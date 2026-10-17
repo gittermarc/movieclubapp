@@ -89,7 +89,8 @@ struct RatingDraftContextResolverTests {
         let other = Rating(reviewerId: UUID(), reviewerName: "Marc", scores: [.action: 2])
         let resolved = RatingDraftContextResolver.rating(
             in: [other, legacy, own], reviewerId: reviewerId,
-            reviewerName: "Marc", baselineRatingID: legacy.id
+            reviewerName: "Marc", members: [User(id: reviewerId, name: "Marc")],
+            baselineRatingID: legacy.id
         )
         #expect(resolved == own)
     }
@@ -97,7 +98,8 @@ struct RatingDraftContextResolverTests {
     @Test func rememberedLegacyRatingIDSurvivesMemberRename() {
         let legacy = Rating(reviewerName: "Bisheriger Name", scores: [.action: 3], comment: "Abgegeben")
         let resolved = RatingDraftContextResolver.rating(
-            in: [legacy], reviewerId: UUID(), reviewerName: "Neuer Name", baselineRatingID: legacy.id
+            in: [legacy], reviewerId: UUID(), reviewerName: "Neuer Name",
+            members: [], baselineRatingID: legacy.id
         )
         #expect(resolved == legacy)
     }
@@ -124,13 +126,13 @@ struct RatingDraftContextResolverTests {
 
         let reopened = RatingDraftEditor(store: RatingDraftStore(rootURL: directory.url, debounce: 600))
         let initialRating = RatingDraftContextResolver.rating(
-            in: [legacy], reviewerId: member.id, reviewerName: member.name
+            in: [legacy], reviewerId: member.id, reviewerName: member.name, members: [member]
         )
         #expect(initialRating == nil)
         await reopened.activate(context: context, submittedRating: initialRating, isAvailable: true, isBacklog: false)
         let resolved = RatingDraftContextResolver.rating(
             in: [legacy], reviewerId: member.id, reviewerName: member.name,
-            baselineRatingID: reopened.baselineRatingID
+            members: [member], baselineRatingID: reopened.baselineRatingID
         )
         reopened.refreshSubmittedRating(resolved, isAvailable: true, isBacklog: false)
 
@@ -142,11 +144,14 @@ struct RatingDraftContextResolverTests {
     }
 
     @Test func legacyNameFallbackRequiresOneUnambiguousUnidentifiedContribution() {
+        let member = User(name: "marc")
         let legacy = Rating(reviewerName: "  Marc\n", scores: [.action: 3])
-        let resolved = RatingDraftContextResolver.rating(in: [legacy], reviewerId: UUID(), reviewerName: "marc")
+        let resolved = RatingDraftContextResolver.rating(
+            in: [legacy], reviewerId: member.id, reviewerName: member.name, members: [member]
+        )
         let ambiguous = RatingDraftContextResolver.rating(
             in: [legacy, Rating(reviewerName: "Marc", scores: [.humor: 1])],
-            reviewerId: UUID(), reviewerName: "marc"
+            reviewerId: member.id, reviewerName: member.name, members: [member]
         )
         #expect(resolved == legacy)
         #expect(ambiguous == nil)
@@ -155,16 +160,32 @@ struct RatingDraftContextResolverTests {
     @Test func knownOtherReviewerCannotBeMatchedByNameOrRememberedRatingID() {
         let other = Rating(reviewerId: UUID(), reviewerName: "Marc", scores: [.action: 3])
         let resolved = RatingDraftContextResolver.rating(
-            in: [other], reviewerId: UUID(), reviewerName: "Marc", baselineRatingID: other.id
+            in: [other], reviewerId: UUID(), reviewerName: "Marc", members: [],
+            baselineRatingID: other.id
         )
+        #expect(resolved == nil)
+    }
+
+    @Test func twoMembersWithTheSameNameDoNotBorrowOneLegacyRating() {
+        let member = User(name: "Marc")
+        let namesake = User(name: "  MARC\n")
+        let legacy = Rating(reviewerName: "Marc", scores: [:], comment: "Nicht eindeutig")
+
+        let resolved = RatingDraftContextResolver.rating(
+            in: [legacy], reviewerId: member.id, reviewerName: member.name,
+            members: [member, namesake]
+        )
+
         #expect(resolved == nil)
     }
 
     @Test func blankNameAndDeletedLegacyContributionRemainAbsent() {
         let legacy = Rating(reviewerName: "Marc", scores: [.action: 3])
-        let unnamed = RatingDraftContextResolver.rating(in: [legacy], reviewerId: UUID(), reviewerName: " \n ")
+        let unnamed = RatingDraftContextResolver.rating(
+            in: [legacy], reviewerId: UUID(), reviewerName: " \n ", members: []
+        )
         let deleted = RatingDraftContextResolver.rating(
-            in: [], reviewerId: UUID(), reviewerName: "Marc", baselineRatingID: legacy.id
+            in: [], reviewerId: UUID(), reviewerName: "Marc", members: [], baselineRatingID: legacy.id
         )
         #expect(unnamed == nil)
         #expect(deleted == nil)

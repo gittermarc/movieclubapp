@@ -9,6 +9,12 @@ internal import SwiftUI
 
 struct ContentView: View {
 
+    let draftStore: RatingDraftStore?
+
+    init(draftStore: RatingDraftStore? = nil) {
+        self.draftStore = draftStore
+    }
+
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var movieNightStore: MovieNightStore
     @EnvironmentObject var userStore: UserStore
@@ -43,7 +49,7 @@ struct ContentView: View {
     // MARK: - View Style
     @AppStorage("ContentView_ViewStyle") private var viewStyleRaw: String = MovieViewStyle.cards.rawValue
 
-    
+
     // MARK: - UI Density Metrics
     private var m: DisplaySettings.LayoutMetrics { displaySettings.metrics }
 
@@ -277,6 +283,16 @@ struct ContentView: View {
                             displayScore: { movie in
                                 displayScore(for: movie)
                             },
+                            draftStore: draftStore,
+                            onRateMovie: { movieId in
+                                route = .movieRating(
+                                    MovieRatingFlowRequest(
+                                        movieId: movieId,
+                                        writeContext: movieStore.ratingWriteContext,
+                                        entry: .ownRating
+                                    )
+                                )
+                            },
                             onRefresh: {
                                 await performPullToRefresh()
                             },
@@ -303,7 +319,8 @@ struct ContentView: View {
                 .contentRouting(
                     route: $route,
                     hasSeenQuickStart: $hasSeenQuickStart,
-                    trackSearchOpened: trackSearchOpened
+                    trackSearchOpened: trackSearchOpened,
+                    draftStore: draftStore
                 )
             }
         )

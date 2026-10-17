@@ -7,6 +7,32 @@
 - No SwiftData, CoreData or `@Model` usage was found.
 - Any item marked **UNKNOWN** is not asserted as fact and is collected in Open Questions.
 
+## Shared rating flow – TMC-UX-PR 1 (aktueller UI-Vertrag)
+
+| Modul | Verantwortung |
+|---|---|
+| `MovieRatingFlowRequest` | Unveränderliche Präsentationsabsicht: Movie-ID, ursprüngliche Gruppe/Aktivierung und eigener oder Gruppen-Einstieg. Keine schreibbare Movie-Kopie. |
+| `MovieRatingFlowSession` | Genau ein Editor, Kontextauflösung, Verfügbarkeitsprüfung, Aktivierung und Namensaktualisierung. |
+| `MovieRatingFlowSession+Submission` | Unveränderliches Submission-Token, bestehender PR-3-Speicheraufruf, revisionsgeprüfter PR-4-Abschluss und Feedback. |
+| `MovieRatingFlowHost` / `MovieRatingFlowUnavailableView` | Sichtbare Präsentation, Store-/Scene-Beobachtung, vorhandenes Formular/Rezensionsnavigation, fehlender Film und Lebenszyklus-Checkpoints. |
+| `MovieRatingDraftStatusProjection` | Ausschließlich lesender Entwurfsstatus für Detail; keine Editierrechte und keine Abfrage pro Listenzeile. |
+| `OwnMovieRatingResolver` | Reine gemeinsame Auflösung gespeicherter eigener Beiträge, einschließlich Text/Fazit und eindeutiger Legacy-Zuordnung. |
+| `ContentRoute.movieRating` / Content-Aktionen | Root-Präsentation oberhalb von Zeilen/Zellen, getrennte Navigations- und Bewertungsaktionen sowie Swipe/Kontextmenü/Accessibility. |
+
+Die Session ist an den ursprünglichen `MovieRatingWriteContext` gebunden. Jede Store-Auflösung und jeder Speicherversuch prüft diese Aktivierung; auch A→B→A kann einen alten Ablauf nicht reaktivieren. Ein Wechsel der User-Gruppe schließt ebenfalls den alten Ablauf. Ein Profilwechsel innerhalb derselben Gruppe aktiviert denselben Editor für den neuen stabilen Schlüssel und schließt vorher vorgemerkte Eingaben ab. Kontextgleichheit ignoriert Anzeigenamen; Umbenennung aktualisiert nur den Namen und bewahrt Entwurfsrevision/Inhalt.
+
+Die neue Präsentation enthält den bisherigen Editorvertrag vollständig: `RatingDraftContextResolver`, nach der Ladung nochmals anhand `baselineRatingID` aufgelöster Legacy-Beitrag, Backlog-/Verfügbarkeitsprüfung, `beginSubmission`, `MovieStore.upsertRating`, `completeSubmission`, Fehler-/Konfliktstatus, vollständige Rezensionsnavigation und Checkpoints bei explizitem/interaktivem Schließen, Navigation, Kontext- und Szenenwechsel. Die bisher im Detail liegende Submission-Implementierung ist ersetzt. Es existiert kein alternativer Rating-Schreibpfad. Die vom Benutzer gestartete Speichertask hält ihre Session bis zum Abschluss, damit Entfernen/Filtern der Ausgangszeile die ursprüngliche Bereinigung nicht abbricht.
+
+Content verwendet seinen vorhandenen zentralen Sheet-Router für den gemeinsamen Host. Der Host ist weder an eine Listenzeile noch an eine Grid-Zelle gekoppelt. Das echte Filmobjekt wird immer über die erfasste ID aus dem aktuellen Store gelesen; Entfernung erzeugt die Nichtverfügbarkeitsansicht bei erhaltener Session und erhaltener Entwurfsdatei. Die normale Detailnavigation bleibt ein eigener NavigationLink. Die separaten Bewertungsbuttons sind dessen Geschwister. Direkte Einstiege erzeugen keinen versteckten Detail-View und lösen keine Detail-`onAppear`-/Metadatenwirkungen aus.
+
+Detail besitzt keinen bearbeitbaren Editor mehr. Die Statusprojektion liest ausschließlich den gewählten Entwurfskontext, schützt überlappende Reads durch Generationen und wird nach Sheet-Dismiss gezielt erneuert. Baseline-ID und Kennzeichen gelten nur für den aktuellen Kontext. Listen nutzen ausschließlich gespeicherte Rating-Beiträge für ihre Beschriftungen und lesen keine Entwurfsdateien. Der optionale `draftStore` wird von Content bzw. der isolierten Fixture bis Detail/Host durchgereicht.
+
+Eigene Beitragsauflösung priorisiert stabile Reviewer-IDs. Ein im Entwurf erfasster nil-ID-Baseline-Datensatz darf nach Umbenennung über seine Rating-ID wiedergefunden werden. Sonst muss der normalisierte Name genau einem Mitglied mit der ausgewählten ID und genau einem Beitrag ohne bekannte Reviewer-ID entsprechen. Bekannte fremde IDs und mehrdeutige Namen werden nicht übernommen. Zahlenwerte sind keine Voraussetzung für einen vorhandenen Beitrag. Die gleiche reine Hilfslogik steuert Aktionsbeschriftung sowie die Kennzeichnung eigener Gruppenbeiträge und steht für UX-PR 3 bereit.
+
+Die folgenden PR-4-/PR-3-/PR-1-Verträge für Persistenz, Sync, Entwurf und Berechnung bleiben unverändert gültig. Ihre historischen Verweise auf die UI-Verantwortung von `MovieDetailView+RatingDrafts` sind durch diese Session-/Host-Anbindung ersetzt. Formularaufbau, Club-Startseite und Hauptnavigation wurden in diesem PR nicht neu gestaltet.
+
+Neue Tests unter `filmfreaksTests/MovieDetail` prüfen Identität, Aktivierungen, Profil-/Gruppenwechsel, Legacy-Fortsetzung, Statusprojektion, entfernten Film, Sortierung/Refresh sowie lokalen Fehler und pending Erfolg. Die erweiterte DEBUG-Fixture nutzt produktive Zeilen/Grid/Host mit isoliertem Entwurfsstore und Fake-Transport. Neue UI-Tests ergänzen den vorhandenen Neustarttest. Swift/Xcode fehlen hier; diese Swift-Tests wurden nicht ausgeführt. Lokale Abnahme ist in `LOCAL_CHECKLIST.md` der Lieferung beschrieben; tatsächlich ausgeführte Prüfungen in `VALIDATION.md`.
+
 ## Rating drafts – TMC-RATINGS-PR 4 (aktueller Editorvertrag)
 
 Entwürfe sind lokale, ausdrücklich noch nicht abgegebene Eingaben. Sie ergänzen den anschließenden weiterhin gültigen PR-3-Speichervertrag und werden weder als MovieRating synchronisiert noch in abgegebene Beiträge oder Auswertungen eingerechnet.
@@ -21,7 +47,7 @@ Entwürfe sind lokale, ausdrücklich noch nicht abgegebene Eingaben. Sie ergänz
 | `RatingDraftStore` | Auf dem MainActor angenommene Eingaben pro Schlüssel, zusammengefasste Writes, Fehlerzustand, expliziter Flush und revisionsgeprüfte Entfernung. |
 | `RatingDraftDiskStorage` / `RatingDraftFileAccess` | Injizierbarer Dateizugriff, JSON-Arbeit auf serieller Utility-Queue, atomarer Austausch und Generationenschutz für Writes/Deletes. |
 | `RatingDraftEditor` / `RatingDraftSubmission` | Sichtbare Aktivierung, Roh-Bindings, Restore-/Konfliktzustand und erfasster ausdrücklicher Speichervorgang mit generationstreuem Abschluss. |
-| `MovieDetailView+RatingDrafts` / `RatingDraftLifecycleCheckpoint` | Kontext- und Verfügbarkeitsanbindung, Checkpoints bei Navigation/Szenenwechsel und kurze Hintergrundzeit für den Abschluss. |
+| `MovieRatingFlowSession` / `MovieRatingFlowHost` / `RatingDraftLifecycleCheckpoint` | Gemeinsame Kontext-/Verfügbarkeitsanbindung, Checkpoints bei Navigation/Szenenwechsel und kurze Hintergrundzeit für den Abschluss. |
 | `MovieRatingDraftStatusView` / `MovieRatingsSheetView` | Dezentes Entwurfskennzeichen, verständliche Konfliktwahl, Verwerfen, Fehler und kontrolliertes Schließen im vorhandenen Bewertungs-Sheet. |
 
 Der dauerhafte Schlüssel ist `(canonicalGroupId?, movieId, reviewerId)`. Leerzeichen um Gruppenwerte werden entfernt; leer und `nil` bezeichnen die Standardgruppe, UUID-Gruppen werden kanonisch kleingeschrieben. Namen sind keine Entwurfsidentität. `RatingDraftContextResolver` verlangt ein tatsächlich ausgewähltes Mitglied im aktuellen Mitgliederbestand und übereinstimmende Movie-/User-/Schreibgruppen. Eine fremde oder während eines Gruppenwechsels noch alte Auswahl liefert keinen Editor-Schlüssel. Vorhandene stabile Reviewer-ID hat bei der Bewertungssuche Vorrang. Ein Entwurf darf die Rating-ID seiner Legacy-Ausgangsbewertung zum Wiederfinden nach einer Umbenennung verwenden; der Namensfallback gilt nur für eindeutig passende Beiträge ohne bekannte Reviewer-ID.

@@ -22,26 +22,11 @@ nonisolated enum RatingDraftContextResolver {
 
     static func rating(
         in ratings: [Rating], reviewerId: UUID, reviewerName: String,
-        baselineRatingID: UUID? = nil
+        members: [User], baselineRatingID: UUID? = nil
     ) -> Rating? {
-        if let identified = ratings.first(where: { $0.reviewerId == reviewerId }) {
-            return identified
-        }
-        // A draft remembers the exact legacy contribution even after its member
-        // is renamed. Never use this fallback for another known reviewer.
-        if let baselineRatingID,
-           let legacy = ratings.first(where: { $0.id == baselineRatingID && $0.reviewerId == nil }) {
-            return legacy
-        }
-        let name = canonicalName(reviewerName)
-        guard !name.isEmpty else { return nil }
-        let legacyMatches = ratings.filter {
-            $0.reviewerId == nil && canonicalName($0.reviewerName) == name
-        }
-        return legacyMatches.count == 1 ? legacyMatches.first : nil
-    }
-
-    private static func canonicalName(_ name: String) -> String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        OwnMovieRatingResolver.rating(
+            in: ratings, reviewerId: reviewerId, reviewerName: reviewerName,
+            members: members, baselineRatingID: baselineRatingID
+        )
     }
 }

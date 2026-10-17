@@ -62,19 +62,16 @@ nonisolated enum MovieRatingPresentation {
     static func orderedRatings(
         _ ratings: [Rating],
         selectedUserID: UUID?,
-        selectedUserName: String?
+        selectedUserName: String?,
+        members: [User] = []
     ) -> [Rating] {
-        ratings.sorted { lhs, rhs in
-            let lhsIsCurrentUser = belongsToCurrentUser(
-                lhs,
-                selectedUserID: selectedUserID,
-                selectedUserName: selectedUserName
-            )
-            let rhsIsCurrentUser = belongsToCurrentUser(
-                rhs,
-                selectedUserID: selectedUserID,
-                selectedUserName: selectedUserName
-            )
+        let ownRatingID = currentRating(
+            in: ratings, selectedUserID: selectedUserID,
+            selectedUserName: selectedUserName, members: members
+        )?.id
+        return ratings.sorted { lhs, rhs in
+            let lhsIsCurrentUser = lhs.id == ownRatingID
+            let rhsIsCurrentUser = rhs.id == ownRatingID
 
             if lhsIsCurrentUser != rhsIsCurrentUser {
                 return lhsIsCurrentUser
@@ -92,21 +89,23 @@ nonisolated enum MovieRatingPresentation {
     static func belongsToCurrentUser(
         _ rating: Rating,
         selectedUserID: UUID?,
-        selectedUserName: String?
+        selectedUserName: String?,
+        ratings: [Rating],
+        members: [User]
     ) -> Bool {
-        if let selectedUserID, rating.reviewerId == selectedUserID {
-            return true
-        }
+        rating.id == currentRating(
+            in: ratings, selectedUserID: selectedUserID,
+            selectedUserName: selectedUserName, members: members
+        )?.id
+    }
 
-        guard rating.reviewerId == nil,
-              let selectedUserName else {
-            return false
-        }
-
-        return rating.reviewerName
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .caseInsensitiveCompare(
-                selectedUserName.trimmingCharacters(in: .whitespacesAndNewlines)
-            ) == .orderedSame
+    private static func currentRating(
+        in ratings: [Rating], selectedUserID: UUID?, selectedUserName: String?, members: [User]
+    ) -> Rating? {
+        guard let selectedUserID else { return nil }
+        return OwnMovieRatingResolver.rating(
+            in: ratings, reviewerId: selectedUserID, reviewerName: selectedUserName ?? "",
+            members: members
+        )
     }
 }

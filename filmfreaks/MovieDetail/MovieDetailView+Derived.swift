@@ -161,7 +161,8 @@ extension MovieDetailView {
         MovieRatingPresentation.orderedRatings(
             movie.ratings,
             selectedUserID: userStore.selectedUser?.id,
-            selectedUserName: userStore.selectedUser?.name
+            selectedUserName: userStore.selectedUser?.name,
+            members: userStore.users
         )
     }
 }

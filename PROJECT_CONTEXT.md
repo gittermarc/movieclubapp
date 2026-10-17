@@ -72,7 +72,7 @@ Views sollten nicht direkt CloudKit oder Dateisystem schreiben. Der aktuelle Cod
 - `filmfreaks/MovieNights`: MovieNight domain, store, calendar, planning, roulette, sheets und UI.
 - `filmfreaks/MovieSearch`: TMDb-Suche, Empfehlungen, Scanner, ViewModel, Result-Komponenten.
 - `filmfreaks/SearchResultDetail`: Detailansicht für TMDb-Suchergebnis und Add-to-list Flow.
-- `filmfreaks/MovieDetail`: Movie-Detail, Ratings-Sheet, Metadata Load Coordinator.
+- `filmfreaks/MovieDetail`: Movie-Detail, Ratings-Sheet, Metadata Load Coordinator; `RatingFlow` separates presentation request, single-editor session, submission, host and read-only detail draft status.
 - `filmfreaks/RatingDrafts`: Entwurfsmodell, Identitätsauflösung, Editorzustand und getrennte lokale Persistenz.
 - `filmfreaks/Testing`: Ausdrücklich aktivierte DEBUG-Fixture für den iCloud-unabhängigen Entwurfs-UI-Test.
 - `filmfreaks/Goals`: Ziele, Custom Goals, GoalsStore, Goal UI.
@@ -246,6 +246,7 @@ Views sollten nicht direkt CloudKit oder Dateisystem schreiben. Der aktuelle Cod
   - `.activity` -> `GroupActivityListView`
   - `.goals` -> `GoalsView`
   - `.groupSettings` -> `NavigationStack { GroupSettingsView }`
+  - `.movieRating(request)` -> `MovieRatingFlowHost`, owned above list rows and poster cells.
 
 ### Primary Flows
 
@@ -256,7 +257,7 @@ Views sollten nicht direkt CloudKit oder Dateisystem schreiben. Der aktuelle Cod
 - Search and add:
   - `MovieSearchView` -> TMDb search -> `SearchResultDetailView` -> add to watched or backlog through closures in `ContentRouting`.
 - Movie detail:
-  - `MovieDetailView` loads extra metadata through `MovieDetailLoadCoordinator` and exposes ratings sheets.
+  - `MovieDetailView` loads extra metadata through `MovieDetailLoadCoordinator`; its own/group rating entries present the shared `MovieRatingFlowHost`. Direct Content entries present that same host without entering detail.
   - `RatingDraftEditor` owns unsubmitted input. Matching drafts restore on entry; opening an unchanged editor creates no draft. The sheet labels drafts and offers discard or an explicit choice if the submitted baseline changed.
   - Only an explicit rating save calls the PR-3 admission API. `.saved` and `.savedPendingSync` remove only the submitted draft revision; local failure and newer typing preserve the draft.
 - Group settings:
@@ -409,6 +410,19 @@ Views sollten nicht direkt CloudKit oder Dateisystem schreiben. Der aktuelle Cod
 - Entwürfe bleiben vollständig außerhalb von `Movie.ratings`, Rating-Journal, MovieRating-CloudKit-Records, Durchschnitten, Statistiken, Aktivitäten und Benachrichtigungen. Vorhandene JSON-Modelle, Bewertungsskalen, Reviewer-Identitäten und die PR-1-/PR-2-/PR-3-Sync-Garantien bleiben bestehen. Die Projektdatei sowie Deployment- und Concurrency-Einstellungen sind unverändert; neue Dateien nutzen vorhandene synchronisierte PBX-Gruppen.
 - Neue Tests unter `filmfreaksTests/RatingDrafts` verwenden temporäre Dateien, kontrollierte Zeit, Dateifehler und Fake-Cloud. Sie prüfen Wiederherstellung, Identität, Kontextwechsel, Konflikte, Verwerfen, Generationen, PR-3-Annahme und die Trennung von abgegebenen Ratings. `RatingDraftUITests` schreibt im echten Editor, schließt und öffnet ihn erneut und setzt den Entwurf nach App-Neustart fort; sein DEBUG-Testmodus besitzt eigene Persistenz und benötigt keine echte iCloud-Verbindung.
 - Validierungsgrenze: In dieser Linux-Umgebung sind weder Xcode noch Swift verfügbar. Es wurden hier kein iOS-Build, keine Swift-Unit-Tests und kein UI-Test ausgeführt. Die lokale Prüfliste der Lieferung beschreibt Debug-/Release-Build, vollständige Tests und manuelle Entwurfsprüfungen mit Profil-/Gruppenwechsel, Hintergrund und Offline-Speichern.
+
+## TMC-UX-PR 1 – Gemeinsamer Bewertungsablauf und direkte Bewertungszugänge
+
+- `MovieRatingFlowRequest` erfasst Film-ID, ursprünglichen `MovieRatingWriteContext` einschließlich Aktivierungs-ID und Einstieg `.ownRating` oder `.groupRatings`. Eine Präsentations-ID unterscheidet neu geöffnete Abläufe. Kein Listenindex und kein alter Movie-Snapshot dient als Schreibquelle.
+- `MovieRatingFlowSession` besitzt genau einen `RatingDraftEditor`. Sie löst den aktuellen Movie nach ID im Store auf und übernimmt Kontextprüfung, Aktivierung, Legacy-Auflösung nach geladenem `baselineRatingID`, Verfügbarkeit, `beginSubmission`, PR-3-Aufruf und `completeSubmission`. Die Submission liegt in einer eigenen kleinen Extension. Späte Abschlüsse bereinigen weiterhin ausschließlich die ursprüngliche Entwurfsrevision, auch wenn die Präsentation bereits geschlossen wurde.
+- `MovieRatingFlowHost` bindet den gemeinsamen Ablauf an das bestehende Formular und die vollständige Rezensionsnavigation. Speicherfeedback bleibt im sichtbaren Ablauf stehen und wird bei neuer Eingabe gelöscht. Ein Mitgliedswechsel sichert den bisherigen Schlüssel und lädt den neuen; Umbenennung ändert weder Eingaben noch Revision. Gruppen-/Aktivierungswechsel sichert den alten Entwurf, sperrt den alten Kontext und schließt die Präsentation.
+- Der eigene Zugang steht direkt unter dem Filmkopf: „Jetzt bewerten“ oder „Bewertung bearbeiten“. Der bisherige Gruppenzugang startet denselben Ablauf bei „Alle Bewertungen“. Karten und kompakte Liste besitzen separate Buttons neben der Filmnavigation und eine führende Swipe-Aktion ohne Full-Swipe. Poster besitzen Kontextmenü- und Accessibility-Aktion. Löschbestätigungen und normale Navigation bleiben bestehen.
+- Content hält `.movieRating(request)` im bestehenden zentralen Sheet-Routing oberhalb der Zeilen und Zellen. Filter, Sortierung, Refresh und eine verschwundene Ausgangszeile zerstören weder Session noch Speicherabschluss. Ein tatsächlich entfernter Film wird als nicht verfügbar angezeigt und nicht wiederangelegt. Direkte Zugänge erzeugen keine Detailansicht und starten deshalb keine Detail-Metadatenabfrage, kein Detail-Onboarding und keine automatische Sehdatumsbelegung.
+- `OwnMovieRatingResolver` ist gemeinsame reine Logik für gespeicherte eigene Beiträge. Stabile Reviewer-ID hat Vorrang, ein erinnerter Legacy-Baseline-Datensatz bleibt zugeordnet, Namensfallback verlangt sowohl einen eindeutigen Legacy-Beitrag ohne Reviewer-ID als auch ein eindeutig passendes Mitglied. Text- und reine Fazitbeiträge zählen als vorhanden. Die Logik kann im nachfolgenden UX-PR 3 wiederverwendet werden.
+- Detail hält für sein Entwurfskennzeichen ausschließlich `MovieRatingDraftStatusProjection`: gezieltes Lesen beim Kontextwechsel und nach dem Sheet-Schließen, kein zweiter editierbarer Editor. Keine Entwurfsdateiabfrage pro Listenzeile. Der injizierte `draftStore` wird bis zum gemeinsamen Host und zur normalen Detailnavigation weitergereicht.
+- Die DEBUG-UI-Fixture verwendet weiterhin isolierte JSON-Dateien und Defaults, jetzt mit echten Karten-/Listen-/Grid-Komponenten und gemeinsamen Flow. Testaktionen erlauben Sortieren, Refresh, Ausblenden/Entfernen, Profil-/Gruppenwechsel und Umbenennen bei offenem Ablauf. Test-only UserStore-Instanzen unterdrücken Änderungen an globaler Mitgliedspersistenz und Benachrichtigungsidentität. Lokale Schreibfehler und pending Sync werden ohne echte Cloud-Anfragen injiziert.
+- Ergänzt sind Session-, Identitäts-, Statusprojektions- und UI-Regressionstests. Die vorhandenen RatingDraft-, RatingSync- und Berechnungstests bleiben erhalten. Die Projektdatei ist bytegleich; Deployment Target, Concurrency, JSON-Formate und CloudKit-Schreib-/Routingmodule wurden nicht verändert. Neue Dateien nutzen bestehende `PBXFileSystemSynchronizedRootGroup`-Gruppen.
+- Validierungsgrenze: In dieser Linux-Umgebung fehlen Swift und Xcode. Kein iOS-Build, kein Swift-Unit-Test und kein UI-Test wurde hier ausgeführt. `LOCAL_CHECKLIST.md` der Lieferung beschreibt die ausstehenden lokalen Builds, vollständigen Testläufe und Geräteprüfungen. Tatsächlich ausgeführte statische Paket-/Installerprüfungen stehen in `VALIDATION.md`.
 
 ## Open Questions
 

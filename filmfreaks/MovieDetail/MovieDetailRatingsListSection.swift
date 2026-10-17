@@ -24,7 +24,8 @@ struct MovieDetailRatingsListSection: View {
         MovieRatingPresentation.orderedRatings(
             ratings,
             selectedUserID: selectedUserID,
-            selectedUserName: selectedUserName
+            selectedUserName: selectedUserName,
+            members: userStore.users
         )
     }
 
@@ -52,7 +53,9 @@ struct MovieDetailRatingsListSection: View {
                         isCurrentUser: MovieRatingPresentation.belongsToCurrentUser(
                             rating,
                             selectedUserID: selectedUserID,
-                            selectedUserName: selectedUserName
+                            selectedUserName: selectedUserName,
+                            ratings: ratings,
+                            members: userStore.users
                         ),
                         tintColor: displaySettings.tintColor,
                         reviewTransitionNamespace: reviewTransitionNamespace

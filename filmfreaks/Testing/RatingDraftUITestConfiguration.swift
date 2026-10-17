@@ -8,6 +8,14 @@ enum RatingDraftUITestConfiguration {
         ProcessInfo.processInfo.arguments.contains("-rating-draft-ui-test")
     }
 
+    static var simulatesLocalFailure: Bool {
+        ProcessInfo.processInfo.arguments.contains("-rating-ui-local-failure")
+    }
+
+    static var simulatesPendingSync: Bool {
+        ProcessInfo.processInfo.arguments.contains("-rating-ui-pending-sync")
+    }
+
     static let sessionID: String = {
         let supplied = ProcessInfo.processInfo.environment["TMC_RATING_DRAFT_UI_SESSION_ID"] ?? ""
         return UUID(uuidString: supplied)?.uuidString.lowercased() ?? "missing-session"

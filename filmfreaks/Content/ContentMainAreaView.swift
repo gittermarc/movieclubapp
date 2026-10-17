@@ -32,6 +32,8 @@ struct ContentMainAreaView: View {
 
     let metrics: DisplaySettings.LayoutMetrics
     let displayScore: (Movie) -> Double?
+    let draftStore: RatingDraftStore?
+    let onRateMovie: (UUID) -> Void
 
     let onRefresh: () async -> Void
     let onOpenSearch: () -> Void
@@ -81,7 +83,9 @@ struct ContentMainAreaView: View {
                                 isBacklog: false,
                                 selectedViewStyle: selectedViewStyle,
                                 query: watchedSearchText,
-                                displayScore: displayScore
+                                displayScore: displayScore,
+                                draftStore: draftStore,
+                                onRateMovie: onRateMovie
                             )
                         case .backlog:
                             ContentMoviesListSection(
@@ -90,7 +94,9 @@ struct ContentMainAreaView: View {
                                 isBacklog: true,
                                 selectedViewStyle: selectedViewStyle,
                                 query: backlogSearchText,
-                                displayScore: displayScore
+                                displayScore: displayScore,
+                                draftStore: draftStore,
+                                onRateMovie: onRateMovie
                             )
                         }
                     }
@@ -242,22 +248,16 @@ struct ContentMainAreaView: View {
             LazyVGrid(columns: columns, spacing: g.spacing) {
                 ForEach(items) { item in
                     if let movie = sourceMovie(for: item, isBacklog: isBacklog) {
-                        NavigationLink {
-                            MovieDetailView(
-                                movie: movieBinding(for: item, isBacklog: isBacklog),
-                                isBacklog: isBacklog
-                            )
-                        } label: {
-                            ContentPosterGridCellView(movie: movie)
-                        }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            Button(role: .destructive) {
+                        ContentPosterGridMovieLink(
+                            movie: movie,
+                            source: movieBinding(for: item, isBacklog: isBacklog),
+                            isBacklog: isBacklog,
+                            draftStore: draftStore,
+                            onRateMovie: onRateMovie,
+                            onDeleteMovie: {
                                 requestGridDelete(movie: movie, isBacklog: isBacklog)
-                            } label: {
-                                Label("Löschen", systemImage: "trash")
                             }
-                        }
+                        )
                     }
                 }
             }

@@ -16,7 +16,6 @@ struct MovieDetailView: View {
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var displaySettings: DisplaySettings
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.scenePhase) private var scenePhase
 
     // Watch Providers Region (Land)
     @AppStorage(WatchProvidersRegionSettings.storageKey)
@@ -49,28 +48,24 @@ struct MovieDetailView: View {
     // Cast klickbar
     @State var selectedPerson: SelectedPerson?
 
-    // Save-UX
-    @StateObject var ratingDraftEditor: RatingDraftEditor
+    // Draft status is read-only here; only the presented flow owns an editor.
+    let ratingDraftStore: RatingDraftStore?
+    @StateObject var ratingDraftStatus: MovieRatingDraftStatusProjection
+    @State var ratingFlowRequest: MovieRatingFlowRequest?
+    @State var ratingStatusRevision = 0
 
     init(movie: Binding<Movie>, isBacklog: Bool, draftStore: RatingDraftStore? = nil) {
         self._movie = movie
         self.isBacklog = isBacklog
-        self._ratingDraftEditor = StateObject(wrappedValue: RatingDraftEditor(store: draftStore))
+        self.ratingDraftStore = draftStore
+        self._ratingDraftStatus = StateObject(wrappedValue: MovieRatingDraftStatusProjection(store: draftStore))
     }
-
-    // Ratings Sheet
-    @State var showRatingsSheet = false
 
     // Trailer Fallback: In-App (SFSafariViewController)
     @State var isTrailerSafariShown = false
 
     // Detail-Recommendations / Filmreihen
     @State var metadataDetailResult: TMDbMovieResult?
-
-    // Save-Toast
-    @State var showSaveToast = false
-    @State var saveToastText = "Bewertung gespeichert"
-    @State var toastDismissWorkItem: DispatchWorkItem?
 
     // MARK: - Metadaten aus TMDb
     // (ausgelagert in MovieDetailView+Derived.swift)
@@ -103,6 +98,18 @@ struct MovieDetailView: View {
                         runtimeText: runtimeText,
                         certificationText: certificationText
                     )
+
+                    if ratingEligibility.canSubmitRating {
+                        Button {
+                            openRatingFlow(entry: .ownRating)
+                        } label: {
+                            Label(ownRatingActionTitle, systemImage: "star.bubble")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity, minHeight: 32)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("rating.editor.open")
+                    }
 
                     // Titel & Basisinfos
                     MovieDetailTitleSectionView(
@@ -220,14 +227,14 @@ struct MovieDetailView: View {
                             selectedUser: userStore.selectedUser,
                             members: userStore.users,
                             groupId: userStore.currentGroupId,
-                            hasPendingChanges: ratingDraftEditor.hasPendingChanges,
+                            hasPendingChanges: ratingDraftStatus.context == ratingDraftContext && ratingDraftStatus.hasDraft,
                             ratingsPreview: Array(sortedRatings.prefix(2)),
                             tintSoftBackground: displaySettings.tintSoftBackground
                         ) {
-                            showRatingsSheet = true
+                            openRatingFlow(entry: .groupRatings)
                         }
-                        .accessibilityIdentifier("rating.editor.open")
-                        if let error = ratingDraftEditor.errorMessage {
+                        .accessibilityIdentifier("rating.group.open")
+                        if let error = ratingDraftStatus.errorMessage {
                             Text(error)
                                 .font(.caption)
                                 .foregroundStyle(.red)
@@ -249,17 +256,6 @@ struct MovieDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollBounceBehavior(.basedOnSize, axes: .vertical)
-        }
-        .overlay(alignment: .bottom) {
-            GeometryReader { proxy in
-                if showSaveToast {
-                    MovieDetailSaveToastView(text: saveToastText)
-                        .padding(.bottom, max(12, proxy.safeAreaInsets.bottom + 12))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
-            .allowsHitTesting(false)
         }
         .navigationTitle(movie.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -313,35 +309,12 @@ struct MovieDetailView: View {
                 )
             }
         }
-        .sheet(isPresented: $showRatingsSheet, onDismiss: checkpointRatingDraft) {
-            MovieRatingsSheetView(
-                movie: $movie,
-                draftEditor: ratingDraftEditor,
-                isEditorContextCurrent: ratingDraftEditor.context == ratingDraftContext,
-                saveFeedbackText: showSaveToast ? saveToastText : nil,
-                onClose: { await RatingDraftLifecycleCheckpoint.flush(ratingDraftEditor) }
-            ) {
-                saveRating()
-            }
+        .sheet(item: $ratingFlowRequest, onDismiss: { ratingStatusRevision += 1 }) { request in
+            MovieRatingFlowHost(request: request, draftStore: ratingDraftStore)
         }
         .onAppear { handleOnAppear() }
-        .onDisappear { checkpointRatingDraft() }
-        .task(id: ratingDraftContext) { await activateRatingDraft() }
-        .onChange(of: submittedRatingForDraft) { _, rating in
-            guard ratingDraftEditor.context == ratingDraftContext else { return }
-            ratingDraftEditor.refreshSubmittedRating(
-                rating, isAvailable: ratingMovieIsAvailable, isBacklog: ratingMovieIsBacklog
-            )
-        }
-        .onChange(of: ratingMovieIsAvailable) { _, _ in
-            refreshRatingDraftAvailability()
-        }
-        .onChange(of: ratingMovieIsBacklog) { _, _ in
-            refreshRatingDraftAvailability()
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active { checkpointRatingDraft() }
-        }
+        .task(id: ratingDraftContext) { await refreshRatingDraftStatus() }
+        .task(id: ratingStatusRevision) { await refreshRatingDraftStatus() }
         .onChange(of: localWatchedDate) { _, newDate in
             handleWatchedDateChange(newDate)
         }
@@ -351,52 +324,9 @@ struct MovieDetailView: View {
         .onChange(of: localSuggestedBy) { _, newSuggested in
             handleSuggestedByChange(newSuggested)
         }
-        .onChange(of: userStore.selectedUser?.name) { _, name in
-            guard ratingDraftEditor.context?.key == ratingDraftContext?.key, let name else { return }
-            ratingDraftEditor.updateReviewerName(name)
-        }
-        .onChange(of: movieStore.ratingWriteContext) { _, _ in
-            checkpointRatingDraft()
-            toastDismissWorkItem?.cancel()
-            showSaveToast = false
-            showRatingsSheet = false
-        }
         .onChange(of: watchProvidersRegionCode) { _, _ in
             handleWatchProvidersRegionChange()
         }
-    }
-
-    // MARK: - Toast
-
-    func presentSaveToast(_ text: String = "Bewertung gespeichert") {
-        saveToastText = text
-        toastDismissWorkItem?.cancel()
-
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
-            showSaveToast = true
-        }
-
-        let workItem = DispatchWorkItem {
-            withAnimation(.easeOut(duration: 0.25)) {
-                showSaveToast = false
-            }
-        }
-        toastDismissWorkItem = workItem
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: workItem)
-    }
-
-    // MARK: - Haptics
-
-    func hapticSuccess() {
-        let gen = UINotificationFeedbackGenerator()
-        gen.prepare()
-        gen.notificationOccurred(.success)
-    }
-
-    func hapticWarning() {
-        let gen = UINotificationFeedbackGenerator()
-        gen.prepare()
-        gen.notificationOccurred(.warning)
     }
 
     // MARK: - Backlog

@@ -8,7 +8,7 @@
 internal import SwiftUI
 
 /// Central routing enum for sheets opened from `ContentView`.
-internal enum ContentRoute: String, Identifiable {
+internal enum ContentRoute: Identifiable, Equatable {
     case settings
     case quickStart
     case movieSearch
@@ -19,8 +19,23 @@ internal enum ContentRoute: String, Identifiable {
     case activity
     case goals
     case groupSettings
+    case movieRating(MovieRatingFlowRequest)
 
-    internal var id: String { rawValue }
+    internal var id: String {
+        switch self {
+        case .settings: return "settings"
+        case .quickStart: return "quickStart"
+        case .movieSearch: return "movieSearch"
+        case .users: return "users"
+        case .stats: return "stats"
+        case .timeline: return "timeline"
+        case .calendar: return "calendar"
+        case .activity: return "activity"
+        case .goals: return "goals"
+        case .groupSettings: return "groupSettings"
+        case .movieRating(let request): return "movieRating.\(request.id)"
+        }
+    }
 }
 
 internal extension View {
@@ -29,13 +44,15 @@ internal extension View {
     func contentRouting(
         route: Binding<ContentRoute?>,
         hasSeenQuickStart: Binding<Bool>,
-        trackSearchOpened: @escaping () -> Void
+        trackSearchOpened: @escaping () -> Void,
+        draftStore: RatingDraftStore? = nil
     ) -> some View {
         modifier(
             ContentRoutingModifier(
                 route: route,
                 hasSeenQuickStart: hasSeenQuickStart,
-                trackSearchOpened: trackSearchOpened
+                trackSearchOpened: trackSearchOpened,
+                draftStore: draftStore
             )
         )
     }
@@ -47,6 +64,7 @@ private struct ContentRoutingModifier: ViewModifier {
     @Binding var hasSeenQuickStart: Bool
 
     let trackSearchOpened: () -> Void
+    let draftStore: RatingDraftStore?
 
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var userStore: UserStore
@@ -101,7 +119,7 @@ private struct ContentRoutingModifier: ViewModifier {
                     existingWatched: movieStore.movies,
                     existingBacklog: movieStore.backlogMovies,
                     onAddToWatched: addMovieToWatched(_:),
-                    onAddToBacklog: addMovieToBacklog(_:) 
+                    onAddToBacklog: addMovieToBacklog(_:)
                 )
             )
 
@@ -147,6 +165,14 @@ private struct ContentRoutingModifier: ViewModifier {
                             }
                         }
                 }
+            )
+
+        case .movieRating(let request):
+            themed(
+                MovieRatingFlowHost(request: request, draftStore: draftStore)
+                    .environmentObject(movieStore)
+                    .environmentObject(userStore)
+                    .environmentObject(displaySettings)
             )
         }
     }

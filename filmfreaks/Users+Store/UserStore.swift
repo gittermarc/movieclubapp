@@ -27,6 +27,9 @@ class UserStore: ObservableObject {
 
     @Published var users: [User] = [] {
         didSet {
+            #if DEBUG
+            if isIsolatedRatingTestStore { return }
+            #endif
             if isApplyingCloudUpdate { return }
             PersistenceManager.shared.saveUsers(users, groupId: currentGroupId)
         }
@@ -35,6 +38,9 @@ class UserStore: ObservableObject {
     /// Wer gerade bewertet etc.
     @Published var selectedUser: User? {
         didSet {
+            #if DEBUG
+            if isIsolatedRatingTestStore { return }
+            #endif
             // Persist per-group selection so the app can restore the active member on next launch.
             SelectedUserSelectionStore.setSelectedUser(
                 groupId: currentGroupId,
@@ -107,9 +113,12 @@ class UserStore: ObservableObject {
     // MARK: - Init
 
     #if DEBUG
+    private var isIsolatedRatingTestStore = false
+
     /// Used exclusively by the offline rating-draft UI fixture. No cloud coordinator,
     /// retry observer, member fetch or persisted profile selection is started here.
     init(testUsers: [User], selectedUser: User?) {
+        isIsolatedRatingTestStore = true
         currentGroupId = nil
         users = testUsers
         self.selectedUser = selectedUser

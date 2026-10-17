@@ -8,7 +8,7 @@
 internal import SwiftUI
 
 /// Separates rating input + all individual ratings into a dedicated sheet.
-/// The actual saving logic stays in `MovieDetailView` (via `onSave`).
+/// The shared flow session handles submission; this view owns only presentation.
 struct MovieRatingsSheetView: View {
 
     @EnvironmentObject private var displaySettings: DisplaySettings
@@ -19,6 +19,8 @@ struct MovieRatingsSheetView: View {
     var isEditorContextCurrent: Bool = true
     var saveFeedbackText: String? = nil
     var onClose: (() async -> Bool)? = nil
+    var entry: MovieRatingFlowRequest.Entry = .ownRating
+    var onEdit: () -> Void = {}
 
     let onSave: () -> Void
 
@@ -42,86 +44,97 @@ struct MovieRatingsSheetView: View {
                 )
                 .ignoresSafeArea()
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                ScrollViewReader { scrollProxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
 
-                        headerCard
+                            headerCard
 
-                        MovieDetailSectionCard(title: "Deine Bewertung") {
-                            VStack(alignment: .leading, spacing: 10) {
-                                if let selectedUser = userStore.selectedUser {
-                                    HStack(spacing: 8) {
-                                        MemberAvatarView(
-                                            member: selectedUser,
-                                            groupId: userStore.currentGroupId,
-                                            size: 34,
-                                            tintColor: displaySettings.tintColor
-                                        )
+                            MovieDetailSectionCard(title: "Deine Bewertung") {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    if let selectedUser = userStore.selectedUser {
+                                        HStack(spacing: 8) {
+                                            MemberAvatarView(
+                                                member: selectedUser,
+                                                groupId: userStore.currentGroupId,
+                                                size: 34,
+                                                tintColor: displaySettings.tintColor
+                                            )
 
-                                        Text("Als: \(selectedUser.name)")
-                                            .font(.subheadline.weight(.semibold))
+                                            Text("Als: \(selectedUser.name)")
+                                                .font(.subheadline.weight(.semibold))
 
-                                        Spacer(minLength: 0)
+                                            Spacer(minLength: 0)
 
-                                        if isEditorContextCurrent, draftEditor.hasDraft {
-                                            Text("Entwurf")
-                                                .font(.caption.weight(.semibold))
-                                                .padding(.horizontal, 10)
-                                                .padding(.vertical, 6)
-                                                .background(Color.orange.opacity(0.16))
-                                                .clipShape(Capsule())
+                                            if isEditorContextCurrent, draftEditor.hasDraft {
+                                                Text("Entwurf")
+                                                    .font(.caption.weight(.semibold))
+                                                    .padding(.horizontal, 10)
+                                                    .padding(.vertical, 6)
+                                                    .background(Color.orange.opacity(0.16))
+                                                    .clipShape(Capsule())
+                                            }
+                                        }
+                                    } else {
+                                        HStack(spacing: 8) {
+                                            Image(systemName: "person.crop.circle.badge.questionmark")
+                                                .foregroundStyle(.secondary)
+                                            Text("Wähle oben in der App eine Person aus, um zu bewerten.")
+                                                .font(.subheadline)
+                                                .foregroundStyle(.secondary)
                                         }
                                     }
-                                } else {
-                                    HStack(spacing: 8) {
-                                        Image(systemName: "person.crop.circle.badge.questionmark")
-                                            .foregroundStyle(.secondary)
-                                        Text("Wähle oben in der App eine Person aus, um zu bewerten.")
-                                            .font(.subheadline)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
 
-                                if !isEditorContextCurrent || draftEditor.isLoading {
-                                    ProgressView("Bewertung wird geladen …")
-                                } else {
-                                    MovieRatingDraftStatusView(editor: draftEditor)
-                                    MovieDetailRatingInputSection(
-                                        hasSelectedUser: draftEditor.context != nil,
-                                        localScores: Binding(get: { draftEditor.content.scores }, set: { draftEditor.editScores($0) }),
-                                        localComment: Binding(get: { draftEditor.content.comment }, set: { draftEditor.editComment($0) }),
-                                        localFazitScore: Binding(get: { draftEditor.content.fazitScore }, set: { draftEditor.editFazit($0) }),
-                                        hasPendingRatingChanges: draftEditor.hasPendingChanges,
-                                        isSaveEnabled: draftEditor.canSubmit
-                                    ) {
-                                        onSave()
+                                    if !isEditorContextCurrent || draftEditor.isLoading {
+                                        ProgressView("Bewertung wird geladen …")
+                                    } else {
+                                        MovieRatingDraftStatusView(editor: draftEditor)
+                                        MovieDetailRatingInputSection(
+                                            hasSelectedUser: draftEditor.context != nil,
+                                            localScores: Binding(get: { draftEditor.content.scores }, set: { onEdit(); draftEditor.editScores($0) }),
+                                            localComment: Binding(get: { draftEditor.content.comment }, set: { onEdit(); draftEditor.editComment($0) }),
+                                            localFazitScore: Binding(get: { draftEditor.content.fazitScore }, set: { onEdit(); draftEditor.editFazit($0) }),
+                                            hasPendingRatingChanges: draftEditor.hasPendingChanges,
+                                            isSaveEnabled: draftEditor.canSubmit
+                                        ) {
+                                            onSave()
+                                        }
+                                        .disabled(!draftEditor.canEdit || isClosing)
                                     }
-                                    .disabled(!draftEditor.canEdit || isClosing)
-                                }
 
-                                if let saveFeedbackText {
-                                    Text(saveFeedbackText)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .fixedSize(horizontal: false, vertical: true)
+                                    if let saveFeedbackText {
+                                        Text(saveFeedbackText)
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                            .accessibilityIdentifier("rating.flow.feedback")
+                                    }
                                 }
                             }
-                        }
 
-                        MovieDetailSectionCard(title: "Alle Bewertungen") {
-                            MovieDetailRatingsListSection(
-                                ratings: movie.ratings,
-                                selectedUserID: userStore.selectedUser?.id,
-                                selectedUserName: userStore.selectedUser?.name,
-                                reviewTransitionNamespace: reviewTransitionNamespace
-                            )
-                        }
+                            MovieDetailSectionCard(title: "Alle Bewertungen") {
+                                MovieDetailRatingsListSection(
+                                    ratings: movie.ratings,
+                                    selectedUserID: userStore.selectedUser?.id,
+                                    selectedUserName: userStore.selectedUser?.name,
+                                    reviewTransitionNamespace: reviewTransitionNamespace
+                                )
+                            }
+                            .id(MovieRatingFlowRequest.Entry.groupRatings.rawValue)
 
-                        Spacer(minLength: 0)
+                            Spacer(minLength: 0)
+                        }
+                        .padding()
                     }
-                    .padding()
+                    .scrollDismissesKeyboard(.interactively)
+                    .task {
+                        guard entry == .groupRatings else { return }
+                        selectedDetent = .large
+                        await Task.yield()
+                        guard !Task.isCancelled else { return }
+                        scrollProxy.scrollTo(MovieRatingFlowRequest.Entry.groupRatings.rawValue, anchor: .top)
+                    }
                 }
-                .scrollDismissesKeyboard(.interactively)
             }
             .navigationTitle("Bewertungen")
             .navigationBarTitleDisplayMode(.inline)
@@ -171,6 +184,7 @@ struct MovieRatingsSheetView: View {
                     Text(movie.title)
                         .font(.headline.weight(.bold))
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("rating.flow.movieTitle")
 
                     Text(movie.year)
                         .font(.subheadline)
@@ -241,7 +255,8 @@ struct MovieRatingsSheetView: View {
                 isCurrentUser: MovieRatingPresentation.belongsToCurrentUser(
                     rating,
                     selectedUserID: userStore.selectedUser?.id,
-                    selectedUserName: userStore.selectedUser?.name
+                    selectedUserName: userStore.selectedUser?.name,
+                    ratings: movie.ratings, members: userStore.users
                 ),
                 tintColor: displaySettings.tintColor
             )

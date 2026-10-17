@@ -21,6 +21,8 @@ struct ContentMoviesListSection: View {
     let selectedViewStyle: MovieViewStyle
     let query: String
     let displayScore: (Movie) -> Double?
+    let draftStore: RatingDraftStore?
+    let onRateMovie: (UUID) -> Void
 
     @State private var pendingDelete: MovieDeleteConfirmation?
 
@@ -48,19 +50,33 @@ struct ContentMoviesListSection: View {
             } else {
                 ForEach(items) { item in
                     if let movie = sourceMovie(for: item) {
-                        NavigationLink {
-                            MovieDetailView(
-                                movie: movieBinding(for: item),
-                                isBacklog: isBacklog
-                            )
-                        } label: {
-                            let average = displayScore(movie)
-                            if selectedViewStyle == .compactList {
-                                ContentCompactMovieRowView(movie: movie, average: average)
-                            } else {
-                                ContentMovieRowView(movie: movie, average: average)
+                        HStack(spacing: 8) {
+                            NavigationLink {
+                                MovieDetailView(
+                                    movie: movieBinding(for: item),
+                                    isBacklog: isBacklog,
+                                    draftStore: draftStore
+                                )
+                            } label: {
+                                let average = displayScore(movie)
+                                if selectedViewStyle == .compactList {
+                                    ContentCompactMovieRowView(movie: movie, average: average)
+                                } else {
+                                    ContentMovieRowView(movie: movie, average: average)
+                                }
                             }
+                            .buttonStyle(.plain)
+
+                            ContentMovieRatingAction(
+                                movie: movie,
+                                compact: selectedViewStyle == .compactList,
+                                onRateMovie: onRateMovie
+                            )
                         }
+                        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                            ContentMovieRatingSwipeAction(movie: movie, onRateMovie: onRateMovie)
+                        }
+                        .accessibilityElement(children: .contain)
                         .listRowBackground(Color.clear)
                         .listRowSeparator(displaySettings.cardStyle == .cards ? .hidden : .automatic)
                     }
