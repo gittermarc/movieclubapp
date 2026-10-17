@@ -26,6 +26,13 @@ enum RatingDraftUITestConfiguration {
     static var usesCompactLists: Bool { contains("-rating-ui-compact-lists") }
     static var usesNarrowScreen: Bool { contains("-rating-ui-narrow-screen") }
     static var usesLongContextNames: Bool { contains("-rating-ui-long-context") }
+    static var usesDetailHierarchy: Bool { contains("-rating-ui-detail-hierarchy") }
+    static var usesLongMovieTitle: Bool { contains("-rating-ui-long-title") }
+    static var usesMissingMetadata: Bool { contains("-rating-ui-missing-metadata") }
+    static var usesMetadataFailure: Bool { contains("-rating-ui-metadata-failure") }
+    static var holdsMetadataLoad: Bool { contains("-rating-ui-hold-metadata") }
+    static var reducesMotion: Bool { contains("-rating-ui-reduce-motion") }
+    static var reducesTransparency: Bool { contains("-rating-ui-reduce-transparency") }
 
     private static func contains(_ argument: String) -> Bool {
         ProcessInfo.processInfo.arguments.contains(argument)

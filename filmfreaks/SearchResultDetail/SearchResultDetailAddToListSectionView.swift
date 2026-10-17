@@ -1,16 +1,7 @@
-//
-//  SearchResultDetailAddToListSectionView.swift
-//  filmfreaks
-//
-//  Created by Marc Fechner on 17.01.26.
-//
-
 internal import SwiftUI
 
 struct SearchResultDetailAddToListSectionView: View {
-
-    @EnvironmentObject private var displaySettings: DisplaySettings
-
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var isInWatched: Bool
     @Binding var isInBacklog: Bool
     let makeMovie: () -> Movie
@@ -19,79 +10,77 @@ struct SearchResultDetailAddToListSectionView: View {
     let onDone: () -> Void
 
     var body: some View {
-        SearchResultDetailSectionCard(title: "Zu deiner Liste hinzufügen") {
-            if isInWatched || isInBacklog {
-                HStack(spacing: 4) {
-                    Image(systemName: "info.circle")
-                        .font(.caption)
-                    statusText
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        SearchResultDetailSectionCard(title: "Deine Sammlung") {
+            if let statusDescription {
+                Label(statusDescription, systemImage: "checkmark.circle")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("search.detail.membership")
             }
 
-            HStack(spacing: 8) {
-                Button {
-                    let movie = makeMovie()
-                    onAddToWatched(movie)
-                    isInWatched = true
-                    onDone()
-                } label: {
-                    HStack {
-                        Image(systemName: "checkmark.circle.fill")
-                        Text(isInWatched ? "Schon in Gesehen" : "Zu gesehen hinzufügen")
+            if dynamicTypeSize.isAccessibilitySize {
+                verticalActions
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        watchedButton
+                        backlogButton
                     }
-                    .font(.footnote.weight(.semibold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity)
-                    .background(
-                        isInWatched
-                        ? Color.green.opacity(0.10)
-                        : Color.green.opacity(0.18)
-                    )
-                    .foregroundStyle(isInWatched ? Color.secondary : Color.green)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .fixedSize(horizontal: true, vertical: false)
+                    verticalActions
                 }
-                .disabled(isInWatched)
-
-                Button {
-                    let movie = makeMovie()
-                    onAddToBacklog(movie)
-                    isInBacklog = true
-                    onDone()
-                } label: {
-                    HStack {
-                        Image(systemName: "text.badge.plus")
-                        Text(isInBacklog ? "Schon im Backlog" : "In Backlog speichern")
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity)
-                    .background(
-                        isInBacklog
-                        ? displaySettings.tintUltraSoftBackground
-                        : displaySettings.tint(0.15)
-                    )
-                    // Avoid ternary type mismatch: .secondary is HierarchicalShapeStyle,
-                    // .tint is TintShapeStyle. Wrap both in AnyShapeStyle.
-                    .foregroundStyle(isInBacklog ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                }
-                .disabled(isInBacklog)
             }
         }
     }
 
-    @ViewBuilder
-    private var statusText: some View {
-        if isInWatched && isInBacklog {
-            Text("Dieser Film ist bereits in „Gesehen“ und im Backlog.")
-        } else if isInWatched {
-            Text("Dieser Film ist bereits in deiner „Gesehen“-Liste.")
-        } else if isInBacklog {
-            Text("Dieser Film ist bereits in deinem Backlog.")
+    private var verticalActions: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            watchedButton
+            backlogButton
         }
+    }
+
+    private var watchedButton: some View {
+        Button {
+            onAddToWatched(makeMovie())
+            isInWatched = true
+            onDone()
+        } label: {
+            Label(isInWatched ? "Schon in Gesehen" : "Zu Gesehen hinzufügen", systemImage: "checkmark.circle")
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44, alignment: .leading)
+        }
+        .buttonStyle(.bordered)
+        .disabled(isInWatched)
+        .accessibilityIdentifier("search.detail.add.watched")
+    }
+
+    private var backlogButton: some View {
+        Button {
+            onAddToBacklog(makeMovie())
+            isInBacklog = true
+            onDone()
+        } label: {
+            Label(isInBacklog ? "Schon im Backlog" : "Zum Backlog hinzufügen", systemImage: "text.badge.plus")
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44, alignment: .leading)
+        }
+        .buttonStyle(.bordered)
+        .disabled(isInBacklog)
+        .accessibilityIdentifier("search.detail.add.backlog")
+    }
+
+    private var statusDescription: String? {
+        if isInWatched && isInBacklog {
+            return "Bereits in Gesehen und im Backlog."
+        } else if isInWatched {
+            return "Bereits in Gesehen."
+        } else if isInBacklog {
+            return "Bereits im Backlog."
+        }
+        return nil
     }
 }

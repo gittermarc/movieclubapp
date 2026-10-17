@@ -8,6 +8,7 @@
 internal import SwiftUI
 
 struct MovieRatingReviewExcerptView: View {
+    @MovieDetailAccessibility private var accessibility
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let ratingID: UUID
@@ -17,6 +18,14 @@ struct MovieRatingReviewExcerptView: View {
     let transitionNamespace: Namespace.ID
 
     var body: some View {
+        if accessibility.reduceMotion {
+            reviewLink
+        } else {
+            reviewLink.matchedTransitionSource(id: ratingID, in: transitionNamespace)
+        }
+    }
+
+    private var reviewLink: some View {
         NavigationLink(value: MovieRatingReviewRoute(ratingID: ratingID)) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
@@ -59,11 +68,7 @@ struct MovieRatingReviewExcerptView: View {
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .background {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(tintColor.opacity(0.055))
-                    }
+                    .fill(accessibility.reduceTransparency ? AnyShapeStyle(Color(.secondarySystemBackground)) : AnyShapeStyle(.ultraThinMaterial))
             }
             .overlay {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -71,7 +76,6 @@ struct MovieRatingReviewExcerptView: View {
             }
         }
         .buttonStyle(.plain)
-        .matchedTransitionSource(id: ratingID, in: transitionNamespace)
         .accessibilityLabel("Ganze Rezension von \(reviewerName) lesen")
         .accessibilityHint("Öffnet die vollständige Rezension.")
     }

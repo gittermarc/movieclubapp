@@ -93,6 +93,8 @@ struct WatchProvidersAvailabilityView: View {
                     Text("Details (Kostenlos / Kostenpflichtig)")
                         .font(.subheadline.weight(.semibold))
                 }
+                .frame(minHeight: 44, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
             }
             .tint(.primary)
 
@@ -102,6 +104,7 @@ struct WatchProvidersAvailabilityView: View {
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
+                        .frame(minHeight: 44)
                         .background(Color.gray.opacity(0.12))
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                 }

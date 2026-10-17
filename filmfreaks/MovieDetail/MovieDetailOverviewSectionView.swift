@@ -8,6 +8,7 @@
 internal import SwiftUI
 
 struct MovieDetailOverviewSectionView: View {
+    @MovieDetailAccessibility private var accessibility
     let overviewText: String?
     @Binding var isExpanded: Bool
 
@@ -22,7 +23,7 @@ struct MovieDetailOverviewSectionView: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     Button {
-                        withAnimation(.easeInOut(duration: 0.2)) {
+                        withAnimation(accessibility.reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                             isExpanded.toggle()
                         }
                     } label: {
@@ -33,10 +34,13 @@ struct MovieDetailOverviewSectionView: View {
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
+                        .frame(minHeight: 44)
                         .background(Color.gray.opacity(0.12))
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("movie.detail.overview.toggle")
+                    .accessibilityValue(isExpanded ? "Vollständige Handlung" : "Kurze Handlung")
                 }
             }
         }
@@ -46,4 +50,5 @@ struct MovieDetailOverviewSectionView: View {
 #Preview {
     MovieDetailOverviewSectionView(overviewText: "Ein Film über Träume im Traum im Traum.", isExpanded: .constant(false))
         .padding()
+        .environmentObject(DisplaySettings())
 }

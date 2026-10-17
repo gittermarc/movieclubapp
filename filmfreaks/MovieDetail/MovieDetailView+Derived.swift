@@ -12,11 +12,15 @@ extension MovieDetailView {
     // MARK: - Metadaten aus TMDb
 
     var director: String? {
-        loadCoordinator.details?.credits?.crew.first(where: { ($0.job ?? "").lowercased() == "director" })?.name
+        directorPerson?.name
+    }
+
+    var directorPerson: TMDbCrew? {
+        loadCoordinator.details?.credits?.crew.first(where: { ($0.job ?? "").lowercased() == "director" })
     }
 
     var castList: [TMDbCast] {
-        Array(loadCoordinator.details?.credits?.cast.prefix(12) ?? [])
+        loadCoordinator.details?.credits?.cast ?? []
     }
 
     var keywordNames: [String] {

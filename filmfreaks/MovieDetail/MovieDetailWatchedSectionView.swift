@@ -1,10 +1,3 @@
-//
-//  MovieDetailWatchedSectionView.swift
-//  filmfreaks
-//
-//  Extracted from MovieDetailView.swift.
-//
-
 internal import SwiftUI
 
 struct MovieDetailWatchedSectionView: View {
@@ -12,122 +5,76 @@ struct MovieDetailWatchedSectionView: View {
     @Binding var localWatchedDate: Date
     @Binding var localWatchedLocation: String
     @Binding var localSuggestedBy: String
-
     let locationOptions: [String]
     let suggestedByOptions: [String]
     let onMarkAsWatched: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-
+        VStack(alignment: .leading, spacing: 14) {
             if isBacklog {
                 Text("Dieser Film ist noch im Backlog.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-
-                Button {
-                    onMarkAsWatched()
-                } label: {
-                    HStack {
-                        Image(systemName: "checkmark.circle.fill")
-                        Text("Als gesehen markieren")
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.green.opacity(0.18))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                Button(action: onMarkAsWatched) {
+                    Label("Als gesehen markieren", systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("movie.detail.watched.markWatched")
             } else {
-                DatePicker(
-                    "Gesehen am",
-                    selection: $localWatchedDate,
-                    displayedComponents: .date
-                )
-                .datePickerStyle(.compact)
-            }
-
-            // Ort
-            HStack {
-                Text("Ort")
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
-
-                Menu {
-                    Button {
-                        localWatchedLocation = ""
-                    } label: {
-                        Label(
-                            "Ohne Angabe",
-                            systemImage: localWatchedLocation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "checkmark" : ""
-                        )
-                    }
-
-                    Divider()
-
-                    ForEach(locationOptions, id: \.self) { loc in
-                        Button {
-                            localWatchedLocation = loc
-                        } label: {
-                            Label(loc, systemImage: localWatchedLocation == loc ? "checkmark" : "")
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(localWatchedLocation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Ohne Angabe" : localWatchedLocation)
-                            .font(.caption)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color.gray.opacity(0.12))
-                    .clipShape(Capsule())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Gesehen am").font(.subheadline.weight(.semibold))
+                    DatePicker("Gesehen am", selection: $localWatchedDate, displayedComponents: .date)
+                        .datePickerStyle(.compact)
+                        .labelsHidden()
+                        .frame(minHeight: 44, alignment: .leading)
+                        .accessibilityLabel("Gesehen am")
+                        .accessibilityIdentifier("movie.detail.watched.date")
                 }
             }
+            selectionMenu(
+                title: "Ort", value: $localWatchedLocation,
+                options: locationOptions, identifier: "movie.detail.watched.location"
+            )
+            selectionMenu(
+                title: "Vorgeschlagen von", value: $localSuggestedBy,
+                options: suggestedByOptions, identifier: "movie.detail.watched.suggestedBy"
+            )
+        }
+    }
 
-            // Vorgeschlagen von
-            HStack {
-                Text("Vorgeschlagen von")
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
-
-                Menu {
-                    Button {
-                        localSuggestedBy = ""
-                    } label: {
-                        Label(
-                            "Ohne Angabe",
-                            systemImage: localSuggestedBy.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "checkmark" : ""
-                        )
-                    }
-
-                    Divider()
-
-                    ForEach(suggestedByOptions, id: \.self) { name in
-                        Button {
-                            localSuggestedBy = name
-                        } label: {
-                            Label(name, systemImage: localSuggestedBy == name ? "checkmark" : "")
-                        }
-                    }
+    private func selectionMenu(title: String, value: Binding<String>, options: [String], identifier: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.subheadline.weight(.semibold))
+            Menu {
+                Button {
+                    value.wrappedValue = ""
                 } label: {
-                    HStack(spacing: 6) {
-                        Text(localSuggestedBy.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Ohne Angabe" : localSuggestedBy)
-                            .font(.caption)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color.gray.opacity(0.12))
-                    .clipShape(Capsule())
+                    Label("Ohne Angabe", systemImage: value.wrappedValue.isEmpty ? "checkmark" : "")
                 }
+                Divider()
+                ForEach(options, id: \.self) { option in
+                    Button {
+                        value.wrappedValue = option
+                    } label: {
+                        Label(option, systemImage: value.wrappedValue == option ? "checkmark" : "")
+                    }
+                }
+            } label: {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(value.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Ohne Angabe" : value.wrappedValue)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.up.chevron.down")
+                }
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
+            .buttonStyle(.bordered)
+            .accessibilityLabel("\(title): \(value.wrappedValue.isEmpty ? "Ohne Angabe" : value.wrappedValue)")
+            .accessibilityIdentifier(identifier)
         }
     }
 }

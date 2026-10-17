@@ -10,6 +10,7 @@ internal import SwiftUI
 // MARK: - UI
 
 struct WatchProvidersIconsRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let providers: [TMDbWatchProvider]
     var preferredProviderIDs: Set<Int> = []
 
@@ -21,7 +22,7 @@ struct WatchProvidersIconsRow: View {
     }
 
     private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: 72), spacing: 12, alignment: .top)]
+        [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 140 : 84), spacing: 12, alignment: .top)]
     }
 
     var body: some View {
@@ -45,7 +46,7 @@ struct WatchProvidersIconsRow: View {
                     Text(provider.provider_name)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                 }

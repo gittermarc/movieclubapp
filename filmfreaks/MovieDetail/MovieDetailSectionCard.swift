@@ -9,6 +9,7 @@ internal import SwiftUI
 
 /// Einheitliches Card-Layout fuer `MovieDetailView`.
 struct MovieDetailSectionCard<Content: View>: View {
+    @EnvironmentObject private var displaySettings: DisplaySettings
     private let title: String?
     private let content: Content
 
@@ -18,19 +19,20 @@ struct MovieDetailSectionCard<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
             if let title {
                 Text(title)
                     .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
             }
             content
         }
-        .padding()
+        .padding(displaySettings.metrics.cardPadding + 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 14)
+            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
                 .fill(Color(.secondarySystemBackground))
         )
-        .shadow(color: Color.black.opacity(0.03), radius: 3, x: 0, y: 1)
+        .fontDesign(displaySettings.preferredFontDesign)
     }
 }

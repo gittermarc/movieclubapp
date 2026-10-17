@@ -7,7 +7,46 @@
 - No SwiftData, CoreData or `@Model` usage was found.
 - Any item marked **UNKNOWN** is not asserted as fact and is collected in Open Questions.
 
-## Compact movie lists – TMC-UX-PR 4 (aktueller Steuerungs-/Sortier-/Anzeigenvertrag)
+## UX-PR-5-Buildfix 1 – Accessibility-Injektion
+
+Die nativen Environment-Werte `accessibilityReduceMotion` und `accessibilityReduceTransparency` besitzen keinen öffentlichen Setter. Der anfängliche UX-PR-5-Stand versuchte, sie in der DEBUG-Fixture und im Hero-Hostingtest mit `.environment` zu setzen; das führte zum gemeldeten WritableKeyPath-Buildfehler.
+
+`MovieDetailAccessibility` ist jetzt ein gemeinsamer DynamicProperty-Wrapper: Er liest die beiden nativen Werte und verwendet sie unverändert, solange kein eigener optionaler `movieDetailAccessibilityOverride` gesetzt ist. Dieser schreibbare Environment-Key trägt ausschließlich die beiden Bool-Werte in einem Sendable-Präsentationswert. Fixture und Hostingtest setzen nur diesen Key. Die sieben betroffenen Detail-/Rezensionsansichten lesen über den Wrapper, damit die isolierten Reduce-Motion-/Transparency-Testflags tatsächlich greifen. Live-Aufrufer erhalten weiterhin automatisch die aktuellen Systemeinstellungen; es werden keine Systempräferenzen geschrieben.
+
+Der Fix verändert keine Inhalts-, Speicher-, Sync-, Entwurfs-, Navigations- oder Projektverträge. Alle ungültigen nativen Environment-Schreibzugriffe wurden in App und Tests entfernt. Prüfung hier ausschließlich statisch und über das Änderungspaket/den Installer; Swift/Xcode sind nicht vorhanden. Lokal Debug/Release und beide Testtargets einschließlich Hero-Hosting- und Detail-UI-Tests erneut ausführen.
+
+## Adaptive movie details – TMC-UX-PR 5 (aktueller Detail-Darstellungsvertrag)
+
+| Komponente | Verantwortung |
+|---|---|
+| `MovieDetailView+Content` / `SearchResultDetailView+Content` | Priorisierte Detailinhalte bei unverändertem Navigation-/Sheet-/Schreibbesitz der bestehenden Views. |
+| `MovieMetadataHeroHeaderView` / `MovieMetadataHeroLayout` / `MovieMetadataHeroImages` | Natürliche Hero-Höhe, vollständiger Titel, korrektes Poster, stabile Bildlade-/Fallbackzustände und gut lesbarer Hintergrund. |
+| `MovieMetadataHeroPresentation` | Reine Titel-/Metadaten-/Quellenpräsentation, keine künstliche Nullwertung bei fehlenden Daten. |
+| `MovieDetailContentLayout` | Lesbare maximale Inhaltsbreite und adaptive Spalten nach verfügbarem Platz/Dynamic Type; leere Spalten verbrauchen keinen Raum. |
+| `MovieDetailRatingAccessView` | Kompakte eigene/Gruppenaktionen und ausschließlich projizierter lokaler Entwurfsstatus. |
+| `MovieDetailDisclosureSection` | Native, standardmäßig geschlossene reine UI-Expansion mit Reduce-Motion-Berücksichtigung. |
+| `MovieMetadataCoreInfoSectionView` / `MovieMetadataCastSectionView` / `MovieMetadataKeywordsDisclosureView` | Gemeinsame kurze Kerninfos und separate vertiefende Abschnitte einschließlich vollständiger Personenaktionen. |
+| `MovieMetadataAdditionalFactsPresentation` / `MovieMetadataAdditionalFactsSectionView` | Nicht doppelte Zusatzfakten: vorhandene reichere Werte behalten, fehlende Original-/Releaseangaben ergänzen; sichtbare Laufzeit nicht wiederholen. |
+| `MovieMetadataTrailerView` | Eigener erkennbarer Trailerbereich; Artwork und erreichbare Wiedergabe-/Link-Aktionen sind getrennt. |
+| `MovieDetailPresentationOverrides` | Optionale lokale Präsentationsabhängigkeiten für isolierte Tests/Previews; standardmäßig nil und bestehende Live-Ziele. |
+
+Der gemeinsame Hero besitzt keinen festen Höhenrahmen und keine Titel-Zeilenbegrenzung. Sein Layout schlägt dem Text die tatsächlich verfügbare Breite und unbegrenzte natürliche Höhe vor. Bei knapper Breite oder Accessibility-Schrift stehen Poster und Text untereinander. Posterbreite und Höhe bleiben 2:3; dekorativer Backdrop oder Posterfallback liegen ausschließlich hinter dem Inhalt. Lade-/Fehlerbilder beeinflussen keine Aktionsgeometrie. Weiße Beschriftungen liegen über einer ausreichend dunklen Bildunterlage; „Transparenz reduzieren“ verwendet opakes Schwarz. Titel, Jahr und die getrennt benannten TMDb-/Gruppenwerte erscheinen nicht noch einmal unmittelbar darunter in einer großen Titelkarte. Beide Hero-Wrapper behalten ihre Schnittstellen und verwenden dieselbe Implementierung.
+
+`MovieDetailReadableContent` begrenzt und zentriert den Inhalt auf maximal 1040 Punkte, übernimmt typografische Einstellungen und einheitliche Dichteabstände. `MovieDetailAdaptiveColumns` misst reale Vorschlagsbreiten, verwendet zwei Spalten erst ab ausreichendem Platz und fällt bei Accessibility-Schrift oder einem leeren Bereich auf volle einspaltige Breite zurück. Es gibt keine Gerätenamen-Heuristik und kein neues iPad-Navigationssystem. Die Lese-/Quellreihenfolge bleibt Hauptinformationen vor Zusatzinformationen.
+
+Sammlung: Hero, kompakte eigene und Gruppen-Bewertungsaktionen, Tagline, kompakte Handlung, Streaming/persönliche Angaben sowie Kerninfos/Trailer, zusätzliche Fakten, Besetzung, Keywords, anschließend Filmreihen/Empfehlungen. Die frühere große Bewertungskarte am Ende wird nicht mehr verwendet. `rating.editor.open` und `rating.group.open` bleiben erhalten. Beide Requests führen unverändert über Film-ID und ursprünglichen Aktivierungskontext zur bestehenden Session; kein zweiter Editor entsteht. Die bestehende lesende Entwurfsprojektion zeigt Draft/Fehler am Kopf und wird weiter bei Kontextänderung/Sheetende aktualisiert. Backlog bleibt gesperrt, ein entfernter Film nicht verfügbar. Der Aufbau verändert weder PR-3-Annahme noch Submitrevision, Feedback oder Checkpoints.
+
+Suche: Derselbe Hero mit anschließendem Mitgliedschafts-/Hinzufügenbereich, Tagline, Handlung/Streaming und Kerninfos/Trailer, dann dieselben vertiefenden Abschnitte und Entdeckungsbereiche. `isInWatched`/`isInBacklog`, bestehende Konvertierung und Add-Callbacks bleiben maßgeblich. Nicht hinzugefügte Suchergebnisse bekommen keinen schreibenden Ratingzugang. Originaltitel/-sprache und Veröffentlichungsinformationen werden in der gemeinsamen Faktenprojektion behalten; die Daten werden nicht aufgrund des Wegfalls der Titelkarte verworfen. Cast ist jetzt vollständig verfügbar statt auf zwölf Einträge begrenzt, bleibt aber hinter der nativen Besetzungs-Disclosure und einem Lazy-Grid. Regie ist bei vorhandener Personen-ID ebenfalls direkt erreichbar.
+
+Aufklappen/Handlungsanzeige halten nur lokalen `@State`; sie rufen keinen Movie-/Rating-/Draftschreiber auf und lesen keine Entwurfsdateien. Filmbearbeitung, Metadatenanreicherung, „Als gesehen markieren“ und bestehende Lifecycle-Aktionen bleiben unverändert. Insbesondere bleibt das schon zuvor vorhandene automatische Sehdatum eines gesehenen Films ohne Datum beim Öffnen bestehen; dieser UI-Umbau führt keinen weiteren Öffnungs-Schreibpfad ein. Persönliche Angaben verwenden die bestehenden Bindings/Handler. Streaming-Land ist auch mit geladenen Anbietern erreichbar; Anbieter, externe Links und Länderwahl bleiben erhalten.
+
+Handlungsanimationen und Disclosure-Transaktionen berücksichtigen Reduce Motion. Der Rezensionen-Reader behält seinen Navigationsstack, vollständigen Text und Rückweg; bei reduzierter Bewegung werden Zoomtransition und zugehörige Quelle nicht angebracht. Bei reduzierter Transparenz ersetzen opake Systemhintergründe die Materialflächen im Reader und Auszug. Detailkarten selbst verwenden opake adaptive Systemflächen; Aktionen liegen nicht in zusätzlichen dekorativen Glasebenen.
+
+Die vorhandenen Detailinitialisierer nehmen optional einen Metadatenkoordinator entgegen; Live-Aufrufer erzeugen weiter denselben Standardkoordinator. Die isolierte DEBUG-Detail-Fixture injiziert lokale Repository-Abhängigkeiten, nil-Bilder sowie optionale Personen-/Trailer-Präsentationen und behandelt externe Links lokal. Ihre eigenen Defaults verhindern globale Länder-/Darstellungsänderungen. Ein inhaltlicher Checkpoint vergleicht Movie-, Rating- und bereits bekannte Entwurfswerte direkt, ohne zusätzlichen Editor oder Entwurfsdatei-Lesezugriff. Tests ergänzen echte View-Hostingmessungen, reine Fakten-/Hero-Präsentation und Interaktionen beider realer Detailansichten. Screenshots werden erst bei lokalen UI-Testläufen als Xcode-Testanhänge erstellt; hier erfolgte keine visuelle Simulatorabnahme.
+
+Die folgenden UX-PR-1-bis-4- sowie Ratingverträge gelten weiter. Projekt, Deployment, Concurrency, gespeicherte DisplaySettings und produktive Persistenz-/Sync-/Entwurfspfade bleiben unverändert; neue Dateien verwenden bestehende synchronisierte Gruppen. Swift und Xcode sind in dieser Umgebung nicht vorhanden, daher keine Builds oder Swift-/UI-Testläufe. Konkrete lokale Build-/Test-/Warnungs- und visuelle Geräte-/Fensterabnahme ist in der Lieferung dokumentiert.
+
+## Compact movie lists – TMC-UX-PR 4 (weiterhin gültiger Steuerungs-/Sortier-/Anzeigenvertrag)
 
 | Komponente | Verantwortung |
 |---|---|

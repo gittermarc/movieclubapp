@@ -8,6 +8,8 @@
 internal import SwiftUI
 
 struct SearchResultDetailOverviewSectionView: View {
+    @MovieDetailAccessibility private var accessibility
+
 
     let overviewText: String
     @Binding var isExpanded: Bool
@@ -22,7 +24,7 @@ struct SearchResultDetailOverviewSectionView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
+                    withAnimation(accessibility.reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                         isExpanded.toggle()
                     }
                 } label: {
@@ -31,12 +33,15 @@ struct SearchResultDetailOverviewSectionView: View {
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                     }
                     .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
                     .background(Color.gray.opacity(0.12))
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("search.detail.overview.toggle")
+                .accessibilityValue(isExpanded ? "Ausgeklappt" : "Eingeklappt")
             }
         }
     }

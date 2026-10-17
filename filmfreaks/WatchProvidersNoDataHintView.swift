@@ -32,23 +32,10 @@ struct WatchProvidersNoDataHintView: View {
             Text("Für \(flag) keine Anbieter gemeldet.")
                 .font(.subheadline.weight(.semibold))
 
-            HStack(spacing: 6) {
-                Text("\(name) (")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(normalizedCode)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                Text(")")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                if isAutomatic {
-                    Text("• Automatisch (Gerät)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            Text("\(name) (\(normalizedCode))\(isAutomatic ? " · Automatisch (Gerät)" : "")")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             Text("TMDb hat für dieses Land gerade keine Streaming-/Kauf-Infos hinterlegt. Du kannst optional ein anderes Land auswählen.")
                 .font(.subheadline)
@@ -62,6 +49,7 @@ struct WatchProvidersNoDataHintView: View {
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
+                    .frame(minHeight: 44)
                     .background(Color.gray.opacity(0.12))
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             }

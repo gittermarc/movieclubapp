@@ -7,13 +7,27 @@ struct RatingDraftUITestFixtureRoot: View {
     @StateObject private var fixture = RatingDraftUITestFixture()
 
     var body: some View {
-        RatingDraftUITestMovieList(fixture: fixture)
+        fixtureContent
             .frame(maxWidth: RatingDraftUITestConfiguration.usesNarrowScreen ? 320 : .infinity)
             .frame(maxWidth: .infinity)
             .environmentObject(fixture.movieStore)
             .environmentObject(fixture.userStore)
             .environmentObject(fixture.displaySettings)
+            .defaultAppStorage(RatingDraftUITestConfiguration.defaults)
+            .environment(\.movieDetailAccessibilityOverride, MovieDetailAccessibilitySettings(
+                reduceMotion: RatingDraftUITestConfiguration.reducesMotion,
+                reduceTransparency: RatingDraftUITestConfiguration.reducesTransparency
+            ))
             .dynamicTypeSize(RatingDraftUITestConfiguration.usesAccessibilityText ? .accessibility2 : .large)
+    }
+
+    @ViewBuilder
+    private var fixtureContent: some View {
+        if RatingDraftUITestConfiguration.usesDetailHierarchy {
+            MovieDetailUITestGallery(fixture: fixture)
+        } else {
+            RatingDraftUITestMovieList(fixture: fixture)
+        }
     }
 }
 #endif

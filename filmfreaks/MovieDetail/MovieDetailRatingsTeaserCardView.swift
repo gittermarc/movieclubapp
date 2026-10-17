@@ -152,4 +152,5 @@ struct MovieDetailRatingsTeaserCardView: View {
         onTap: {}
     )
     .padding()
+    .environmentObject(DisplaySettings())
 }

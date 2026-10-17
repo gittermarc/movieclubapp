@@ -23,7 +23,8 @@ struct MovieDetailWatchProvidersSectionView: View {
     var body: some View {
         Group {
             if isLoading {
-                MovieDetailSectionCard(title: "Film ist verfügbar bei:") {
+                MovieDetailSectionCard(title: "Streaming-Verfügbarkeit") {
+                    countryButton
                     HStack(spacing: 10) {
                         ProgressView()
                         Text("Suche Streaming-Anbieter …")
@@ -32,7 +33,8 @@ struct MovieDetailWatchProvidersSectionView: View {
                     }
                 }
             } else if didLoad {
-                MovieDetailSectionCard(title: "Film ist verfügbar bei:") {
+                MovieDetailSectionCard(title: "Streaming-Verfügbarkeit") {
+                    countryButton
                     if let country,
                        !country.bestEffortProviders.isEmpty {
                         WatchProvidersAvailabilityView(country: country, link: link, preferredProviderIDs: preferredProviderIDs)
@@ -47,6 +49,22 @@ struct MovieDetailWatchProvidersSectionView: View {
             }
         }
     }
+
+    private var countryButton: some View {
+        Button(action: onPickRegion) {
+            Label(
+                "\(WatchProvidersRegionSettings.germanDisplayName(for: regionCode))\(isAutomatic ? " · Automatisch" : "")",
+                systemImage: "globe"
+            )
+            .font(.subheadline)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel("Streaming-Land: \(WatchProvidersRegionSettings.germanDisplayName(for: regionCode))")
+        .accessibilityHint("Wählt ein anderes Land für die Verfügbarkeit.")
+        .accessibilityIdentifier("movie.detail.providers.country")
+    }
 }
 
 #Preview {
@@ -60,4 +78,5 @@ struct MovieDetailWatchProvidersSectionView: View {
         onPickRegion: {}
     )
     .padding()
+    .environmentObject(DisplaySettings())
 }

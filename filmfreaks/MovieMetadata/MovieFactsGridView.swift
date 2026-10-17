@@ -6,11 +6,12 @@
 internal import SwiftUI
 
 struct MovieFactsGridView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let presentation: MovieFactsPresentation
 
-    private let columns = [
-        GridItem(.adaptive(minimum: 132), spacing: 10, alignment: .top)
-    ]
+    private var columns: [GridItem] {
+        [GridItem(dynamicTypeSize.isAccessibilitySize ? .flexible(minimum: 0) : .adaptive(minimum: 180), spacing: 10, alignment: .top)]
+    }
 
     var body: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
@@ -37,13 +38,11 @@ private struct MovieFactCellView: View {
                 Text(item.title)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
 
             Text(item.value)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
-                .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 10)

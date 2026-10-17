@@ -16,6 +16,7 @@ struct MovieDetailView: View {
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var displaySettings: DisplaySettings
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.movieDetailPresentationOverrides) private var presentationOverrides
 
     // Watch Providers Region (Land)
     @AppStorage(WatchProvidersRegionSettings.storageKey)
@@ -27,7 +28,7 @@ struct MovieDetailView: View {
     @State var localWatchedLocation: String = ""
     @State var localSuggestedBy: String = ""
 
-    @StateObject var loadCoordinator = MovieDetailLoadCoordinator()
+    @StateObject var loadCoordinator: MovieDetailLoadCoordinator
 
     // Streaming-Anbieter (Watch Providers)
     @State var showWatchProvidersRegionPicker: Bool = false
@@ -38,7 +39,7 @@ struct MovieDetailView: View {
         ?? WatchProvidersRegionSettings.deviceRegionCode()
     }
 
-    private var isWatchProvidersRegionAutomatic: Bool {
+    var isWatchProvidersRegionAutomatic: Bool {
         watchProvidersRegionCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
@@ -55,11 +56,15 @@ struct MovieDetailView: View {
     @State var ratingFlowRequest: MovieRatingFlowRequest?
     @State var ratingStatusRevision = 0
 
-    init(movie: Binding<Movie>, isBacklog: Bool, draftStore: RatingDraftStore? = nil, uiDefaults: UserDefaults = .standard) {
+    init(
+        movie: Binding<Movie>, isBacklog: Bool, draftStore: RatingDraftStore? = nil,
+        uiDefaults: UserDefaults = .standard, loadCoordinator: MovieDetailLoadCoordinator? = nil
+    ) {
         self._movie = movie
         self.isBacklog = isBacklog
         self.ratingDraftStore = draftStore
         self.ratingUIDefaults = uiDefaults
+        self._loadCoordinator = StateObject(wrappedValue: loadCoordinator ?? MovieDetailLoadCoordinator())
         self._ratingDraftStatus = StateObject(wrappedValue: MovieRatingDraftStatusProjection(store: draftStore))
     }
 
@@ -87,191 +92,33 @@ struct MovieDetailView: View {
             .ignoresSafeArea()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-
-                    MovieMetadataHeroHeaderView(
-                        posterURL: heroPosterURL,
-                        backdropURL: heroBackdropURL,
-                        posterFallbackBackgroundURL: heroPosterFallbackBackgroundURL,
-                        title: movie.title,
-                        yearText: movie.year,
-                        tmdbRating: movie.tmdbRating,
-                        groupRating: movie.groupAverage(for: displaySettings.ratingDisplayMode),
-                        runtimeText: runtimeText,
-                        certificationText: certificationText
-                    )
-
-                    if ratingEligibility.canSubmitRating {
-                        Button {
-                            openRatingFlow(entry: .ownRating)
-                        } label: {
-                            Label(ownRatingActionTitle, systemImage: "star.bubble")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity, minHeight: 32)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("rating.editor.open")
-                    }
-
-                    // Titel & Basisinfos
-                    MovieDetailTitleSectionView(
-                        title: movie.title,
-                        year: movie.year,
-                        taglineText: taglineText,
-                        releaseDateText: nil,
-                        originalTitleText: nil,
-                        originalLanguageText: nil,
-                        tmdbRating: movie.tmdbRating
-                    )
-
-                    // Watch Providers
-                    MovieDetailWatchProvidersSectionView(
-                        isLoading: loadCoordinator.isLoadingWatchProviders,
-                        didLoad: loadCoordinator.didLoadWatchProviders,
-                        country: loadCoordinator.watchProvidersCountry,
-                        link: loadCoordinator.watchProvidersLink,
-                        regionCode: effectiveWatchProvidersRegionCode,
-                        isAutomatic: isWatchProvidersRegionAutomatic
-                    ) {
-                        showWatchProvidersRegionPicker = true
-                    }
-
-                    if let factsPresentation {
-                        MovieDetailSectionCard(title: "Fakten") {
-                            MovieFactsGridView(presentation: factsPresentation)
-                        }
-                    }
-
-                    // Handlung
-                    MovieDetailOverviewSectionView(
-                        overviewText: overviewText,
-                        isExpanded: $isOverviewExpanded
-                    )
-
-                    // Gesehen / Ort / Vorgeschlagen von
-                    MovieDetailSectionCard(title: isBacklog ? "Backlog" : "Gesehen") {
-                        MovieDetailWatchedSectionView(
-                            isBacklog: isBacklog,
-                            localWatchedDate: $localWatchedDate,
-                            localWatchedLocation: $localWatchedLocation,
-                            localSuggestedBy: $localSuggestedBy,
-                            locationOptions: locationOptions,
-                            suggestedByOptions: suggestedByOptions
-                        ) {
-                            markAsWatched()
-                        }
-                    }
-
-                    // TMDb Loading/Error
-                    if loadCoordinator.isLoadingDetails {
-                        MovieDetailSectionCard {
-                            HStack {
-                                ProgressView()
-                                Text("Lade zusätzliche Infos …")
-                                    .font(.subheadline)
-                            }
-                        }
-                    }
-
-                    if let error = loadCoordinator.detailsError {
-                        MovieDetailSectionCard {
-                            Text(error)
-                                .font(.caption)
-                                .foregroundStyle(.red)
-                        }
-                    }
-
-                    // Infos
-                    if director != nil
-                        || !castList.isEmpty
-                        || !keywordNames.isEmpty
-                        || trailerKey != nil
-                        || !genreNames.isEmpty {
-
-                        MovieDetailSectionCard(title: "Infos zum Film") {
-                            MovieDetailFilmInfoSectionView(
-                                movie: movie,
-                                runtimeText: nil,
-                                genreNames: genreNames,
-                                director: director,
-                                castList: castList,
-                                keywordNames: keywordNames,
-                                trailerKey: trailerKey,
-                                trailerPreviewURL: trailerPreviewURL,
-                                trailerWatchURL: trailerWatchURL,
-                                selectedPerson: $selectedPerson,
-                                isTrailerSafariShown: $isTrailerSafariShown
-                            )
-                        }
-                    }
-
-                    if let collectionPresentation {
-                        MovieCollectionSectionView(
-                            presentation: collectionPresentation,
-                            onOpenDetail: openMetadataDetail,
-                            onAddToBacklog: addMetadataResultToBacklog
-                        )
-                    }
-
-                    if let recommendationsPresentation {
-                        MovieRecommendationsSectionView(
-                            presentation: recommendationsPresentation,
-                            onOpenDetail: openMetadataDetail,
-                            onAddToBacklog: addMetadataResultToBacklog
-                        )
-                    }
-
-                    if ratingEligibility.canSubmitRating {
-                        MovieDetailRatingsTeaserCardView(
-                            averageRating: movie.averageRating,
-                            averageFazit: movie.averageFazit,
-                            ratingsCount: movie.ratings.count,
-                            selectedUser: userStore.selectedUser,
-                            members: userStore.users,
-                            groupId: userStore.currentGroupId,
-                            hasPendingChanges: ratingDraftStatus.context == ratingDraftContext && ratingDraftStatus.hasDraft,
-                            ratingsPreview: Array(sortedRatings.prefix(2)),
-                            tintSoftBackground: displaySettings.tintSoftBackground
-                        ) {
-                            openRatingFlow(entry: .groupRatings)
-                        }
-                        .accessibilityIdentifier("rating.group.open")
-                        if let error = ratingDraftStatus.errorMessage {
-                            Text(error)
-                                .font(.caption)
-                                .foregroundStyle(.red)
-                        }
-                    } else if ratingEligibility == .unavailable {
-                        MovieDetailSectionCard {
-                            Label("Film nicht mehr verfügbar", systemImage: "film")
-                            Text("Ein vorhandener Bewertungsentwurf bleibt lokal erhalten. Er kann den Film nicht wiederherstellen.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    } else {
-                        MovieDetailRatingsLockedCardView(movieTitle: movie.title)
-                    }
-
-                    Spacer()
+                MovieDetailReadableContent {
+                    detailContent
                 }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         }
         .navigationTitle(movie.title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selectedPerson) { person in
-            TMDbPersonDetailSheet(
-                personId: person.id,
-                fallbackName: person.name,
-                roleOrCharacter: person.subtitle
-            )
+            if let presentationOverrides {
+                presentationOverrides.person(person.id, person.name, person.subtitle)
+            } else {
+                TMDbPersonDetailSheet(
+                    personId: person.id,
+                    fallbackName: person.name,
+                    roleOrCharacter: person.subtitle
+                )
+            }
         }
         .sheet(isPresented: $isTrailerSafariShown) {
             if let url = trailerWatchURL {
-                SafariView(url: url)
-                    .ignoresSafeArea()
+                if let presentationOverrides {
+                    presentationOverrides.trailer(url)
+                } else {
+                    SafariView(url: url)
+                        .ignoresSafeArea()
+                }
             } else {
                 VStack(spacing: 12) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -333,7 +180,7 @@ struct MovieDetailView: View {
 
     // MARK: - Backlog
 
-    private func markAsWatched() {
+    func markAsWatched() {
         if let index = movieStore.backlogMovies.firstIndex(where: { $0.id == movie.id }) {
             var movedMovie = movieStore.backlogMovies.remove(at: index)
             if movedMovie.watchedDate == nil {

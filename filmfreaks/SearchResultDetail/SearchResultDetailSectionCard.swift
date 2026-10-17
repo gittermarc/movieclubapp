@@ -11,6 +11,8 @@ internal import SwiftUI
 /// Eigene Version, damit SearchResultDetailView unabhängig von anderen Refactors bleibt.
 struct SearchResultDetailSectionCard<Content: View>: View {
 
+    @EnvironmentObject private var displaySettings: DisplaySettings
+
     private let title: String?
     private let content: Content
 
@@ -24,15 +26,17 @@ struct SearchResultDetailSectionCard<Content: View>: View {
             if let title, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(title)
                     .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
             }
             content
         }
-        .padding()
+        .padding(displaySettings.metrics.cardPadding + 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 14)
+            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
                 .fill(Color(.secondarySystemBackground))
         )
-        .shadow(color: Color.black.opacity(0.03), radius: 3, x: 0, y: 1)
+        .fontDesign(displaySettings.preferredFontDesign)
     }
 }

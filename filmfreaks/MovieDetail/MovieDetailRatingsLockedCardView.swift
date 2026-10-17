@@ -27,7 +27,7 @@ struct MovieDetailRatingsLockedCardView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
 
-                    Text("Markiere den Film oben als gesehen, wenn ihr ihn geschaut habt.")
+                    Text("Markiere den Film im Bereich Backlog als gesehen, wenn ihr ihn geschaut habt.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

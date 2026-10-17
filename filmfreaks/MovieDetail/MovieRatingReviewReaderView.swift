@@ -8,6 +8,7 @@
 internal import SwiftUI
 
 struct MovieRatingReviewReaderView: View {
+    @MovieDetailAccessibility private var accessibility
     let movie: Movie
     let rating: Rating
     let comment: String
@@ -79,7 +80,7 @@ struct MovieRatingReviewReaderView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(reviewSurface(.thinMaterial), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(tintColor.opacity(0.16), lineWidth: 1)
@@ -97,7 +98,7 @@ struct MovieRatingReviewReaderView: View {
             )
 
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 7) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(rating.reviewerName)
                         .font(.headline.weight(.bold))
 
@@ -156,7 +157,7 @@ struct MovieRatingReviewReaderView: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(reviewSurface(.regularMaterial), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(tintColor.opacity(0.20), lineWidth: 1)
@@ -170,7 +171,7 @@ struct MovieRatingReviewReaderView: View {
         )
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(reviewSurface(.thinMaterial), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(Color.primary.opacity(0.08), lineWidth: 1)
@@ -183,6 +184,10 @@ struct MovieRatingReviewReaderView: View {
             value: MovieRatingPresentation.scoreText(rating.averageScoreNormalizedTo10),
             color: tintColor
         )
+    }
+
+    private func reviewSurface(_ material: Material) -> AnyShapeStyle {
+        accessibility.reduceTransparency ? AnyShapeStyle(Color(.secondarySystemBackground)) : AnyShapeStyle(material)
     }
 
     private var fazitChip: some View {

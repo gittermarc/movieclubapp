@@ -53,11 +53,15 @@ extension SearchResultDetailView {
     // MARK: - Metadaten aus TMDb (wie MovieDetailView)
 
     var director: String? {
-        details?.credits?.crew.first(where: { ($0.job ?? "").lowercased() == "director" })?.name
+        directorPerson?.name
+    }
+
+    var directorPerson: TMDbCrew? {
+        details?.credits?.crew.first(where: { ($0.job ?? "").lowercased() == "director" })
     }
 
     var castList: [TMDbCast] {
-        Array(details?.credits?.cast.prefix(12) ?? [])
+        details?.credits?.cast ?? []
     }
 
     var keywordNames: [String] {

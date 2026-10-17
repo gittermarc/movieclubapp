@@ -21,12 +21,13 @@ struct SearchResultDetailView: View {
     @State var localBacklogMovies: [Movie]
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.movieDetailPresentationOverrides) private var presentationOverrides
 
     // ✅ NEU: User-Setting für Watch Providers Region (Land)
     @AppStorage(WatchProvidersRegionSettings.storageKey)
     var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
-    @StateObject var loadCoordinator = MovieMetadataLoadCoordinator()
+    @StateObject var loadCoordinator: MovieMetadataLoadCoordinator
 
     @State var showWatchProvidersRegionPicker: Bool = false
 
@@ -48,7 +49,8 @@ struct SearchResultDetailView: View {
         isInitiallyInWatched: Bool,
         isInitiallyInBacklog: Bool,
         onAddToWatched: @escaping (Movie) -> Void,
-        onAddToBacklog: @escaping (Movie) -> Void
+        onAddToBacklog: @escaping (Movie) -> Void,
+        loadCoordinator: MovieMetadataLoadCoordinator? = nil
     ) {
         self.result = result
         self.onAddToWatched = onAddToWatched
@@ -57,6 +59,7 @@ struct SearchResultDetailView: View {
         _isInBacklog = State(initialValue: isInitiallyInBacklog)
         _localWatchedMovies = State(initialValue: existingWatched)
         _localBacklogMovies = State(initialValue: existingBacklog)
+        _loadCoordinator = StateObject(wrappedValue: loadCoordinator ?? MovieMetadataLoadCoordinator())
     }
 
     // MARK: - Body
@@ -74,145 +77,34 @@ struct SearchResultDetailView: View {
             .ignoresSafeArea()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-
-                    // ✅ Wie MovieDetailView: Hero-Header
-                    SearchResultDetailHeroHeaderView(
-                        posterPath: details?.poster_path ?? result.poster_path,
-                        posterURL: posterURL,
-                        title: titleText,
-                        yearText: yearText,
-                        tmdbRating: details?.vote_average ?? result.vote_average,
-                        backdropURL: heroBackdropURL,
-                        runtimeText: runtimeText,
-                        certificationText: certificationText
-                    )
-
-                    // Titel & Basisinfos (wie MovieDetailView)
-                    SearchResultDetailTitleSectionView(
-                        title: titleText,
-                        taglineText: taglineText,
-                        yearText: yearText,
-                        releaseDateText: releaseDateText,
-                        originalTitleText: originalTitleText,
-                        originalLanguageText: originalLanguageText,
-                        tmdbRating: details?.vote_average ?? result.vote_average
-                    )
-
-                    // ✅ NEU: Streaming-Anbieter vor Handlung
-                    SearchResultDetailWatchProvidersSectionView(
-                        isLoading: isLoadingWatchProviders,
-                        didLoad: didLoadWatchProviders,
-                        country: watchProvidersCountry,
-                        link: watchProvidersLink,
-                        effectiveRegionCode: effectiveWatchProvidersRegionCode,
-                        isAutomatic: isWatchProvidersRegionAutomatic
-                    ) {
-                        showWatchProvidersRegionPicker = true
-                    }
-
-                    if let factsPresentation {
-                        SearchResultDetailSectionCard(title: "Fakten") {
-                            MovieFactsGridView(presentation: factsPresentation)
-                        }
-                    }
-
-                    // ✅ Handlung (wie MovieDetailView) – ohne „Beschreibung“-Card
-                    if let overviewText {
-                        SearchResultDetailOverviewSectionView(
-                            overviewText: overviewText,
-                            isExpanded: $isOverviewExpanded
-                        )
-                    }
-
-                    // TMDb Infos / Loading / Error
-                    if isLoading {
-                        SearchResultDetailSectionCard {
-                            HStack {
-                                ProgressView()
-                                Text("Lade zusätzliche Infos …")
-                                    .font(.subheadline)
-                            }
-                        }
-                    }
-
-                    if let errorMessage {
-                        SearchResultDetailSectionCard {
-                            Text(errorMessage)
-                                .font(.caption)
-                                .foregroundStyle(.red)
-                        }
-                    }
-
-                    // ✅ Infos zum Film (wie MovieDetailView)
-                    if runtimeText != nil
-                        || director != nil
-                        || !castList.isEmpty
-                        || !keywordNames.isEmpty
-                        || trailerKey != nil
-                        || !genreNames.isEmpty {
-
-                        SearchResultDetailFilmInfoSectionView(
-                            runtimeText: runtimeText,
-                            genreNames: genreNames,
-                            director: director,
-                            castList: castList,
-                            keywordNames: keywordNames,
-                            shouldShowTrailer: trailerKey != nil,
-                            trailerPreviewURL: trailerPreviewURL,
-                            trailerWatchURL: trailerWatchURL,
-                            isTrailerSafariShown: $isTrailerSafariShown
-                        ) { personId, name, role in
-                            selectPerson(personId: personId, name: name, role: role)
-                        }
-                    }
-
-                    if let collectionPresentation {
-                        MovieCollectionSectionView(
-                            presentation: collectionPresentation,
-                            onOpenDetail: openMetadataDetail,
-                            onAddToBacklog: addMetadataResultToBacklog
-                        )
-                    }
-
-                    if let recommendationsPresentation {
-                        MovieRecommendationsSectionView(
-                            presentation: recommendationsPresentation,
-                            onOpenDetail: openMetadataDetail,
-                            onAddToBacklog: addMetadataResultToBacklog
-                        )
-                    }
-
-                    // ✅ Am Ende behalten: „Zu deiner Liste hinzufügen“
-                    SearchResultDetailAddToListSectionView(
-                        isInWatched: $isInWatched,
-                        isInBacklog: $isInBacklog,
-                        makeMovie: { createMovie() },
-                        onAddToWatched: onAddToWatched,
-                        onAddToBacklog: onAddToBacklog,
-                        onDone: { dismiss() }
-                    )
-
-                    Spacer(minLength: 0)
+                MovieDetailReadableContent {
+                    detailContent(onDone: { dismiss() })
                 }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .accessibilityIdentifier("search.detail.scroll")
             .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         }
         .navigationTitle(result.title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selectedPerson) { person in
-            SRTMDbPersonDetailSheet(
-                personId: person.id,
-                fallbackName: person.name,
-                roleOrCharacter: person.subtitle
-            )
+            if let presentationOverrides {
+                presentationOverrides.person(person.id, person.name, person.subtitle)
+            } else {
+                SRTMDbPersonDetailSheet(
+                    personId: person.id,
+                    fallbackName: person.name,
+                    roleOrCharacter: person.subtitle
+                )
+            }
         }
         .sheet(isPresented: $isTrailerSafariShown) {
             if let url = trailerWatchURL {
-                SafariView(url: url)
-                    .ignoresSafeArea()
+                if let presentationOverrides {
+                    presentationOverrides.trailer(url)
+                } else {
+                    SafariView(url: url)
+                        .ignoresSafeArea()
+                }
             } else {
                 VStack(spacing: 12) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -282,4 +174,5 @@ struct SearchResultDetailView: View {
         onAddToWatched: { _ in },
         onAddToBacklog: { _ in }
     )
+    .environmentObject(DisplaySettings())
 }

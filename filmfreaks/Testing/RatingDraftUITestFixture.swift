@@ -165,6 +165,12 @@ final class RatingDraftUITestFixture: ObservableObject {
         var first = Movie(id: backlogMovieID, title: "Backlog-Testfilm", year: "2024")
         first.groupId = groupId
         first.suggestedBy = members[1].name
+        if RatingDraftUITestConfiguration.usesDetailHierarchy {
+            first.title = MovieDetailUITestMetadata.title
+            first.tmdbId = MovieDetailUITestMetadata.movieID
+            MovieMetadataLoadedMoviePatch(details: MovieDetailUITestMetadata.details(id: MovieDetailUITestMetadata.movieID))
+                .apply(to: &first)
+        }
         guard RatingDraftUITestConfiguration.usesCompactLists else { return [first] }
         first.addedAt = Date(timeIntervalSince1970: 100)
         var second = Movie(id: secondBacklogMovieID, title: "Anderer Backlogfilm", year: "1999")
@@ -201,6 +207,15 @@ final class RatingDraftUITestFixture: ObservableObject {
             )
             rating.id = reviewID
             movies[0].ratings.append(rating)
+        }
+        if RatingDraftUITestConfiguration.usesDetailHierarchy {
+            movies[0].title = MovieDetailUITestMetadata.title
+            movies[0].tmdbId = MovieDetailUITestMetadata.movieID
+            movies[0].watchedDate = Date(timeIntervalSince1970: 1_700_000_000)
+            movies[0].watchedLocation = "Heimkino"
+            movies[0].suggestedBy = members[0].name
+            MovieMetadataLoadedMoviePatch(details: MovieDetailUITestMetadata.details(id: MovieDetailUITestMetadata.movieID))
+                .apply(to: &movies[0])
         }
         for index in movies.indices { movies[index].groupId = groupId }
         return movies
