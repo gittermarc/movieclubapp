@@ -69,15 +69,20 @@ struct PersistenceDurableCheckpointTests {
         )
         let old = Movie(title: "Gesichert", year: "2025", tmdbRating: nil, ratings: [], posterPath: nil)
         try manager.saveMoviesImmediately([old], groupId: "group-a")
-        manager.saveMovies([], groupId: "group-a")
+        // Isolate the failed checkpoint. Retaining a separate accepted deferred
+        // write is covered by PersistenceStrictReadCheckpointTests.
         disk.failWrites = true
 
         #expect(throws: PersistenceCheckpointTestFileAccess.Failure.self) {
             try manager.saveMoviesImmediately([], groupId: "group-a")
         }
+        let durableDuringFailure = manager.loadMovies(groupId: "group-a")
+        #expect(durableDuringFailure == [old])
+
         disk.failWrites = false
         manager.flushPendingWritesForTesting()
-        let restored = try manager.loadMoviesStrict(groupId: "group-a")
+        let restarted = PersistenceManager(baseDir: directory.url, userDefaults: defaults.defaults)
+        let restored = try restarted.loadMoviesStrict(groupId: "group-a")
         #expect(restored == [old])
     }
 
