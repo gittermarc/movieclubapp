@@ -16,10 +16,10 @@ extension ContentView {
             .onAppear {
                 handleInitialAppearance()
             }
-            .onReceive(movieStore.$movies) { _ in
+            .onChange(of: movieStore.movies) { _, _ in
                 handleMovieLibraryChanged()
             }
-            .onReceive(movieStore.$backlogMovies) { _ in
+            .onChange(of: movieStore.backlogMovies) { _, _ in
                 handleBacklogLibraryChanged()
             }
             .onReceive(movieNightStore.$activityByGroup) { _ in
@@ -31,19 +31,23 @@ extension ContentView {
             .onChange(of: backlogSearchText) { _, _ in
                 handleMovieItemsInputsChanged()
             }
-            .onChange(of: filterByUser?.id) { _, _ in
+            .onChange(of: filterByUser) { _, _ in
                 handleMovieItemsInputsChanged()
             }
+            .onChange(of: personalRatingFilter) { _, _ in handleMovieItemsInputsChanged() }
+            .onChange(of: userStore.selectedUser) { _, _ in handleMovieItemsInputsChanged() }
+            .onChange(of: userStore.users) { _, _ in handleMovieItemsInputsChanged() }
+            .onChange(of: userStore.currentGroupId) { _, _ in handleMovieItemsInputsChanged() }
             .onChange(of: selectedSort) { _, _ in
                 handleMovieItemsInputsChanged()
             }
-            .onReceive(displaySettings.$ratingDisplayMode) { _ in
+            .onChange(of: displaySettings.ratingDisplayMode) { _, _ in
                 handleRatingDisplayModeChanged()
             }
-            .onReceive(displaySettings.$showTMDbRatingsInLists) { _ in
+            .onChange(of: displaySettings.showTMDbRatingsInLists) { _, _ in
                 handleRatingSourceVisibilityChanged()
             }
-            .onChange(of: movieStore.currentGroupId) { _, _ in
+            .onChange(of: movieStore.ratingWriteContext) { _, _ in
                 handleCurrentGroupChanged()
             }
             .onChange(of: movieStore.currentGroupName) { _, _ in
@@ -102,6 +106,8 @@ extension ContentView {
     }
 
     func handleCurrentGroupChanged() {
+        personalRatingFilter = .all
+        scheduleMovieItemsRefresh()
         updateOnboardingCompletionFlag()
         scheduleActivityPreviewRefresh()
     }
@@ -111,29 +117,9 @@ extension ContentView {
     }
 
     private func scheduleMovieItemsRefresh() {
-        let coordinator = movieItemsRefreshCoordinator
-        let model = movieItemsModel
-        let watchedMovies = movieStore.movies
-        let backlogMovies = movieStore.backlogMovies
-        let watchedSearchText = watchedSearchText
-        let backlogSearchText = backlogSearchText
-        let filterByUser = filterByUser
-        let selectedSort = selectedSort
-        let ratingDisplayMode = displaySettings.ratingDisplayMode
-        let showTMDbRatingsInLists = displaySettings.showTMDbRatingsInLists
-
-        coordinator.triggerRefresh(debounceSeconds: 0) {
-            model.update(
-                watchedMovies: watchedMovies,
-                backlogMovies: backlogMovies,
-                watchedSearchText: watchedSearchText,
-                backlogSearchText: backlogSearchText,
-                filterByUser: filterByUser,
-                sort: selectedSort,
-                ratingDisplayMode: ratingDisplayMode,
-                showTMDbRatingsInLists: showTMDbRatingsInLists
-            )
-        }
+        // Capture after published changes have been applied. The model starts
+        // its cancellable detached computation; no list filtering runs here.
+        updateMovieItemsModel()
     }
 
     private func scheduleActivityPreviewRefresh() {

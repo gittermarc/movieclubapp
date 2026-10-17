@@ -23,6 +23,9 @@ struct ContentControlsBarView: View {
 
     @Binding var viewStyleRaw: String
     let selectedViewStyle: MovieViewStyle
+    var selectedMode: MovieListMode = .watched
+    var personalRatingFilter: Binding<ContentPersonalRatingFilter> = .constant(.all)
+    var activeSearchText: Binding<String> = .constant("")
 
     var body: some View {
         VStack(spacing: 8) {
@@ -71,20 +74,28 @@ struct ContentControlsBarView: View {
                     ContentControlChip(metrics: metrics, icon: selectedViewStyle.icon, title: selectedViewStyle.rawValue)
                 }
 
-                if filterByUser != nil {
-                    Button {
-                        filterByUser = nil
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel("Filter zurücksetzen")
-                    }
-                    .buttonStyle(.plain)
-                }
-
                 Spacer(minLength: 0)
             }
+
+            if selectedMode == .watched {
+                Toggle("Meine Bewertung fehlt", isOn: Binding(
+                    get: { personalRatingFilter.wrappedValue == .missingOwnRating },
+                    set: { personalRatingFilter.wrappedValue = $0 ? .missingOwnRating : .all }
+                ))
+                .font(.subheadline)
+                .frame(minHeight: 44)
+                .accessibilityHint("Zeigt gesehene Filme ohne deinen ausdrücklich gespeicherten Beitrag.")
+                .accessibilityIdentifier("content.filter.missingOwnRating")
+            }
+
+            ContentActiveFilterChips(
+                personName: filterByUser == nil ? nil : filterLabelText,
+                showsPersonalFilter: selectedMode == .watched && personalRatingFilter.wrappedValue == .missingOwnRating,
+                searchText: activeSearchText.wrappedValue,
+                onClearPerson: { filterByUser = nil },
+                onClearPersonal: { personalRatingFilter.wrappedValue = .all },
+                onClearSearch: { activeSearchText.wrappedValue = "" }
+            )
 
             if let hint = filterHintText {
                 Divider()

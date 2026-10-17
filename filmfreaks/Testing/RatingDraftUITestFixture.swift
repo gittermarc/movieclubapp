@@ -13,6 +13,12 @@ final class RatingDraftUITestFixture: ObservableObject {
     let initialDetailOpenCount: Int
     @Published var hidesPrimaryMovie = false
     @Published var sortsDescending = false
+    @Published var personalFilter = ContentPersonalRatingFilter.all
+    @Published var showsBacklog = false
+    @Published var searchText = ""
+    @Published var filterByUser: User?
+    @Published var showsMemberPicker = false
+    @Published private(set) var deletionFeedback: String?
     @Published private(set) var failsDraftWrites = false
 
     init() {
@@ -27,6 +33,12 @@ final class RatingDraftUITestFixture: ObservableObject {
             for groupId in [nil, Optional(Self.otherGroupID)] {
                 if try persistence.loadMoviesStrict(groupId: groupId).isEmpty {
                     try persistence.saveMoviesImmediately(Self.seedMovies(groupId: groupId), groupId: groupId)
+                }
+                if try persistence.loadBacklogMoviesStrict(groupId: groupId).isEmpty {
+                    var backlog = Movie(id: Self.backlogMovieID, title: "Backlog-Testfilm", year: "2024")
+                    backlog.groupId = groupId
+                    backlog.suggestedBy = Self.members[1].name
+                    try persistence.saveBacklogMoviesImmediately([backlog], groupId: groupId)
                 }
             }
         } catch { preparationError = error.localizedDescription }
@@ -58,10 +70,25 @@ final class RatingDraftUITestFixture: ObservableObject {
     }
 
     var primaryMovie: Movie? { movieStore.movies.first { $0.id == Self.movieID } }
-    var items: [ContentMovieItem] {
-        let visible = movieStore.movies.filter { !hidesPrimaryMovie || $0.id != Self.movieID }
-        return visible.sorted { sortsDescending ? $0.title > $1.title : $0.title < $1.title }
-            .map(ContentMovieItem.init(movie:))
+
+    var personFilter: User? {
+        guard let selectedId = filterByUser?.id else { return nil }
+        return userStore.users.first { $0.id == selectedId }
+    }
+
+    func selectMember(_ id: UUID) {
+        guard userStore.currentGroupId == movieStore.currentGroupId,
+              let member = userStore.users.first(where: { $0.id == id }) else { return }
+        userStore.selectedUser = member
+        showsMemberPicker = false
+    }
+
+    func deleteSelectedRating() async {
+        guard let member = userStore.selectedUser else { return }
+        let result = await movieStore.deleteRating(
+            for: Self.movieID, reviewerId: member.id, context: movieStore.ratingWriteContext
+        )
+        deletionFeedback = result.feedbackText
     }
 
     func refreshPrimaryMovie() {
@@ -110,10 +137,12 @@ final class RatingDraftUITestFixture: ObservableObject {
             movieStore.activateLocalGroup()
         }
         hidesPrimaryMovie = false
+        personalFilter = .all
     }
 
     static let movieID = UUID(uuidString: "ACBAE11B-5771-45BC-A658-C6BC9BD88194")!
     static let secondMovieID = UUID(uuidString: "EF5F5377-261F-4627-9502-512BA103488E")!
+    static let backlogMovieID = UUID(uuidString: "C3B6B464-4F8A-40D6-A45C-267CB5709062")!
     static let otherGroupID = "rating-ui-other-group"
     static let reviewID = UUID(uuidString: "1F34545B-B123-43BE-B24A-2B3DC482FF84")!
     private static let members = [

@@ -10,6 +10,19 @@ import Foundation
 nonisolated struct ContentMovieItemsSnapshot: Sendable {
     let watchedItems: [ContentMovieItem]
     let backlogItems: [ContentMovieItem]
+    let watchedEmptyState: ContentMovieItemsEmptyState?
+    let backlogEmptyState: ContentMovieItemsEmptyState?
+
+    init(
+        watchedItems: [ContentMovieItem], backlogItems: [ContentMovieItem],
+        watchedEmptyState: ContentMovieItemsEmptyState? = nil,
+        backlogEmptyState: ContentMovieItemsEmptyState? = nil
+    ) {
+        self.watchedItems = watchedItems
+        self.backlogItems = backlogItems
+        self.watchedEmptyState = watchedEmptyState
+        self.backlogEmptyState = backlogEmptyState
+    }
 }
 
 nonisolated enum ContentMovieItemsSnapshotBuilder {
@@ -23,6 +36,27 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
         let sort: MovieSortOption
         let ratingDisplayMode: RatingDisplayMode
         let showTMDbRatingsInLists: Bool
+        let personalContext: ContentPersonalRatingContext
+        let personalFilter: ContentPersonalRatingFilter
+
+        init(
+            watchedMovies: [Movie], backlogMovies: [Movie], watchedSearchText: String,
+            backlogSearchText: String, filterByUser: User?, sort: MovieSortOption,
+            ratingDisplayMode: RatingDisplayMode, showTMDbRatingsInLists: Bool,
+            personalContext: ContentPersonalRatingContext = .unavailable,
+            personalFilter: ContentPersonalRatingFilter = .all
+        ) {
+            self.watchedMovies = watchedMovies
+            self.backlogMovies = backlogMovies
+            self.watchedSearchText = watchedSearchText
+            self.backlogSearchText = backlogSearchText
+            self.filterByUser = filterByUser
+            self.sort = sort
+            self.ratingDisplayMode = ratingDisplayMode
+            self.showTMDbRatingsInLists = showTMDbRatingsInLists
+            self.personalContext = personalContext
+            self.personalFilter = personalFilter
+        }
     }
 
     static func build(
@@ -32,27 +66,33 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
         let watchedTokens = searchIndex.normalizedTokens(for: input.watchedSearchText)
         let backlogTokens = searchIndex.normalizedTokens(for: input.backlogSearchText)
 
+        let watched = buildItems(
+            from: input.watchedMovies,
+            isBacklog: false,
+            filterByUser: input.filterByUser,
+            tokens: watchedTokens,
+            sort: input.sort,
+            ratingDisplayMode: input.ratingDisplayMode,
+            showTMDbRatingsInLists: input.showTMDbRatingsInLists,
+            personalContext: input.personalContext,
+            personalFilter: input.personalFilter,
+            searchIndex: searchIndex
+        )
+        let backlog = buildItems(
+            from: input.backlogMovies,
+            isBacklog: true,
+            filterByUser: input.filterByUser,
+            tokens: backlogTokens,
+            sort: input.sort,
+            ratingDisplayMode: input.ratingDisplayMode,
+            showTMDbRatingsInLists: input.showTMDbRatingsInLists,
+            personalContext: input.personalContext,
+            personalFilter: input.personalFilter,
+            searchIndex: searchIndex
+        )
         return ContentMovieItemsSnapshot(
-            watchedItems: buildItems(
-                from: input.watchedMovies,
-                isBacklog: false,
-                filterByUser: input.filterByUser,
-                tokens: watchedTokens,
-                sort: input.sort,
-                ratingDisplayMode: input.ratingDisplayMode,
-                showTMDbRatingsInLists: input.showTMDbRatingsInLists,
-                searchIndex: searchIndex
-            ),
-            backlogItems: buildItems(
-                from: input.backlogMovies,
-                isBacklog: true,
-                filterByUser: input.filterByUser,
-                tokens: backlogTokens,
-                sort: input.sort,
-                ratingDisplayMode: input.ratingDisplayMode,
-                showTMDbRatingsInLists: input.showTMDbRatingsInLists,
-                searchIndex: searchIndex
-            )
+            watchedItems: watched.items, backlogItems: backlog.items,
+            watchedEmptyState: watched.emptyState, backlogEmptyState: backlog.emptyState
         )
     }
 
@@ -64,23 +104,41 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
         sort: MovieSortOption,
         ratingDisplayMode: RatingDisplayMode,
         showTMDbRatingsInLists: Bool,
+        personalContext: ContentPersonalRatingContext,
+        personalFilter: ContentPersonalRatingFilter,
         searchIndex: MovieSearchIndexCache
-    ) -> [ContentMovieItem] {
-        let filtered = movies
-            .filter { movie in
-                if isBacklog {
-                    return passesUserFilterForBacklog(movie, user: filterByUser)
-                        && searchIndex.matches(movie: movie, tokens: tokens)
-                } else {
-                    return passesUserFilterForWatched(movie, user: filterByUser)
-                        && searchIndex.matches(movie: movie, tokens: tokens)
-                }
-            }
+    ) -> (items: [ContentMovieItem], emptyState: ContentMovieItemsEmptyState?) {
+        if !isBacklog && personalFilter == .missingOwnRating && !personalContext.isAvailable {
+            return ([], .needsMember)
+        }
+        guard !movies.isEmpty else { return ([], .emptySource) }
+        let candidates = movies.filter { movie in
+            ContentMovieFilterRules.passesPersonFilter(
+                movie, isBacklog: isBacklog, user: filterByUser,
+                members: personalContext.members
+            ) && searchIndex.matches(movie: movie, tokens: tokens)
+        }.map { movie in
+            ContentMovieItem(
+                movie: movie,
+                ownRatingStatus: isBacklog ? .unavailable : personalContext.status(in: movie)
+            )
+        }
+        guard !candidates.isEmpty else { return ([], .noMatches) }
+        let filtered = candidates.filter {
+            ContentMovieFilterRules.passesPersonalFilter(
+                status: $0.ownRatingStatus, filter: personalFilter, isBacklog: isBacklog
+            )
+        }
+        if filtered.isEmpty {
+            let allSubmitted = candidates.allSatisfy { $0.ownRatingStatus == .submitted }
+            let onlyPersonalFilter = filterByUser == nil && tokens.isEmpty
+            return ([], allSubmitted && onlyPersonalFilter ? .noMissingOwnRatings : .noMatches)
+        }
 
         let sorted = filtered.sorted { lhs, rhs in
             sortIsOrderedBefore(
-                lhs,
-                rhs,
+                lhs.movie,
+                rhs.movie,
                 isBacklog: isBacklog,
                 sort: sort,
                 ratingDisplayMode: ratingDisplayMode,
@@ -88,7 +146,7 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
             )
         }
 
-        return sorted.map { ContentMovieItem(movie: $0) }
+        return (sorted, nil)
     }
 
     private static func displayScore(
@@ -148,20 +206,4 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
         }
     }
 
-    private static func passesUserFilterForWatched(_ movie: Movie, user: User?) -> Bool {
-        guard let user else { return true }
-        return movie.ratings.contains { rating in
-            if let rid = rating.reviewerId {
-                return rid == user.id
-            }
-            return rating.reviewerName.trimmingCharacters(in: .whitespacesAndNewlines)
-                .caseInsensitiveCompare(user.name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
-        }
-    }
-
-    private static func passesUserFilterForBacklog(_ movie: Movie, user: User?) -> Bool {
-        guard let user else { return true }
-        guard let sugg = movie.suggestedBy else { return false }
-        return sugg.lowercased() == user.name.lowercased()
-    }
 }

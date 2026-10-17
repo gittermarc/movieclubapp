@@ -10,6 +10,7 @@ struct ContentPosterGridMovieLink: View {
     let draftStore: RatingDraftStore?
     let onRateMovie: (UUID) -> Void
     let onDeleteMovie: () -> Void
+    var ownRatingStatus: ContentOwnRatingStatus = .unavailable
 
     private var ratingActionTitle: String {
         ContentMovieRatingActionTitle.make(for: movie, selectedUser: userStore.selectedUser, members: userStore.users)
@@ -19,10 +20,10 @@ struct ContentPosterGridMovieLink: View {
         NavigationLink {
             MovieDetailView(movie: $source, isBacklog: isBacklog, draftStore: draftStore)
         } label: {
-            ContentPosterGridCellView(movie: movie)
+            ContentPosterGridCellView(movie: movie, ownRatingStatus: ownRatingStatus)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(movie.title)
+        .accessibilityLabel([movie.title, ContentOwnRatingStatusView.title(for: ownRatingStatus)].compactMap { $0 }.joined(separator: ", "))
         .accessibilityIdentifier("rating.movie.grid.\(movie.id.uuidString)")
         .accessibilityAction(named: Text(ratingActionTitle)) {
             onRateMovie(movie.id)

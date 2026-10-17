@@ -12,10 +12,18 @@ struct ContentPosterGridCellView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     let movie: Movie
+    var ownRatingStatus: ContentOwnRatingStatus = .unavailable
 
     private var g: DisplaySettings.PosterGridMetrics { displaySettings.posterGridMetrics }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            poster
+            ContentOwnRatingStatusView(status: ownRatingStatus, movieId: movie.id)
+        }
+    }
+
+    private var poster: some View {
         ZStack {
             RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius, style: .continuous)
                 .fill(Color(.secondarySystemBackground))

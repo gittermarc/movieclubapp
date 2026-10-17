@@ -70,6 +70,8 @@ struct ContentHeaderView: View {
     let isSyncing: Bool
     let pendingChangesCount: Int
     let lastError: String?
+    var personalRatingFilter: Binding<ContentPersonalRatingFilter> = .constant(.all)
+    var activeSearchText: Binding<String> = .constant("")
 
     var body: some View {
         VStack(spacing: 0) {
@@ -138,7 +140,10 @@ struct ContentHeaderView: View {
                 filterLabelText: filterLabelText,
                 filterHintText: filterHintText,
                 viewStyleRaw: $viewStyleRaw,
-                selectedViewStyle: selectedViewStyle
+                selectedViewStyle: selectedViewStyle,
+                selectedMode: selectedMode,
+                personalRatingFilter: personalRatingFilter,
+                activeSearchText: activeSearchText
             )
             .padding(.horizontal)
             .padding(.top, 6)

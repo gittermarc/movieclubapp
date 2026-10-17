@@ -16,10 +16,12 @@ import Foundation
 nonisolated struct ContentMovieItem: Identifiable, Sendable {
     let movieId: UUID
     let movie: Movie
+    let ownRatingStatus: ContentOwnRatingStatus
 
-    init(movie: Movie) {
+    init(movie: Movie, ownRatingStatus: ContentOwnRatingStatus = .unavailable) {
         self.movieId = movie.id
         self.movie = movie
+        self.ownRatingStatus = ownRatingStatus
     }
 
     var id: UUID { movieId }

@@ -13,6 +13,7 @@ struct ContentCompactMovieRowView: View {
 
     let movie: Movie
     let average: Double?
+    var ownRatingStatus: ContentOwnRatingStatus = .unavailable
 
     private var m: DisplaySettings.LayoutMetrics { displaySettings.metrics }
 
@@ -54,9 +55,13 @@ struct ContentCompactMovieRowView: View {
                 }
             }
 
-            Text(movie.title)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(movie.title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+
+                ContentOwnRatingStatusView(status: ownRatingStatus, movieId: movie.id)
+            }
 
             Spacer()
 

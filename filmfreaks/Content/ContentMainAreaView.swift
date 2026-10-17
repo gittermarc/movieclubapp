@@ -39,6 +39,12 @@ struct ContentMainAreaView: View {
     let onOpenSearch: () -> Void
     let onOpenUsers: () -> Void
     let onOpenGroupSettings: () -> Void
+    var watchedEmptyState: ContentMovieItemsEmptyState? = nil
+    var backlogEmptyState: ContentMovieItemsEmptyState? = nil
+    var hasPersonFilter: Bool = false
+    var personalRatingFilter: ContentPersonalRatingFilter = .all
+    var onClearPersonFilter: () -> Void = {}
+    var onClearPersonalFilter: () -> Void = {}
 
     private var g: DisplaySettings.PosterGridMetrics { displaySettings.posterGridMetrics }
 
@@ -55,7 +61,7 @@ struct ContentMainAreaView: View {
 
     var body: some View {
         Group {
-            if hasAnyMoviesInCurrentGroup {
+            if activeEmptyState == nil {
                 switch selectedViewStyle {
                 case .posterGrid:
                     ScrollView {
@@ -117,6 +123,9 @@ struct ContentMainAreaView: View {
                         .padding(.top, 32)
                     Spacer(minLength: 0)
                 }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    bottomSearchBar
+                }
                 .refreshable {
                     await onRefresh()
                 }
@@ -150,121 +159,63 @@ struct ContentMainAreaView: View {
         }
     }
 
-    // MARK: - Empty State
+    // MARK: - Shared empty state
+
+    private var activeEmptyState: ContentMovieItemsEmptyState? {
+        let provided = selectedMode == .watched ? watchedEmptyState : backlogEmptyState
+        if let provided { return provided }
+        let source = selectedMode == .watched ? movieStore.movies : movieStore.backlogMovies
+        if !hasAnyMoviesInCurrentGroup || source.isEmpty { return .emptySource }
+        let items = selectedMode == .watched ? watchedListItems : backlogListItems
+        return items.isEmpty ? .noMatches : nil
+    }
 
     @ViewBuilder
     private var emptyStateView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "popcorn")
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
-
-            Text("Noch keine Filme in dieser Gruppe")
-                .font(.headline)
-
-            Text("Suche nach einem Film auf TMDb und füge ihn deiner „Gesehen“-Liste oder deinem Backlog hinzu.")
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-
-            Button {
-                onOpenSearch()
-            } label: {
-                HStack {
-                    Image(systemName: "magnifyingglass")
-                    Text("Film suchen")
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-
-            HStack(spacing: 12) {
-                Button {
-                    onOpenUsers()
-                } label: {
-                    HStack {
-                        Image(systemName: "person.3")
-                        Text("Mitglieder hinzufügen")
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-
-                Button {
-                    onOpenGroupSettings()
-                } label: {
-                    HStack {
-                        Image(systemName: "person.3.sequence")
-                        Text("Gruppen verwalten")
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-            }
-            .padding(.top, 4)
+        if let state = activeEmptyState {
+            ContentMovieItemsEmptyView(
+                state: state,
+                isBacklog: selectedMode == .backlog,
+                hasSearch: !activeListSearchText.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                hasPersonFilter: hasPersonFilter,
+                hasPersonalFilter: selectedMode == .watched && personalRatingFilter == .missingOwnRating,
+                onClearSearch: {
+                    activeListSearchText.wrappedValue = ""
+                    listSearchIsFocused = false
+                },
+                onClearPersonFilter: onClearPersonFilter,
+                onClearPersonalFilter: onClearPersonalFilter,
+                onSelectMember: onOpenUsers,
+                onFindMovie: onOpenSearch
+            )
         }
     }
 
-    // MARK: - Grid (Cover-Only)
+    // MARK: - Grid
 
-    @ViewBuilder
     private func posterGrid(items: [ContentMovieItem], isBacklog: Bool) -> some View {
-        let query = (isBacklog ? backlogSearchText : watchedSearchText)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let columns = [GridItem(.adaptive(minimum: g.minColumnWidth), spacing: g.spacing)]
 
-        if items.isEmpty {
-            if !query.isEmpty {
-                VStack(spacing: 12) {
-                    ContentUnavailableView(
-                        "Keine Treffer",
-                        systemImage: "magnifyingglass",
-                        description: Text("Passe den Suchbegriff an oder lösche ihn.")
+        return LazyVGrid(columns: columns, spacing: g.spacing) {
+            ForEach(items) { item in
+                if let movie = sourceMovie(for: item, isBacklog: isBacklog) {
+                    ContentPosterGridMovieLink(
+                        movie: movie,
+                        source: movieBinding(for: item, isBacklog: isBacklog),
+                        isBacklog: isBacklog,
+                        draftStore: draftStore,
+                        onRateMovie: onRateMovie,
+                        onDeleteMovie: {
+                            requestGridDelete(movie: movie, isBacklog: isBacklog)
+                        },
+                        ownRatingStatus: item.ownRatingStatus
                     )
-
-                    Button("Suche zurücksetzen") {
-                        if isBacklog {
-                            backlogSearchText = ""
-                        } else {
-                            watchedSearchText = ""
-                        }
-                        listSearchIsFocused = false
-                    }
-                    .buttonStyle(.bordered)
-                }
-                .padding(.top, 32)
-                .padding(.horizontal)
-            } else {
-                ContentUnavailableView(
-                    "Keine Filme",
-                    systemImage: "film",
-                    description: Text("In dieser Ansicht gibt's gerade nichts anzuzeigen.")
-                )
-                .padding(.top, 32)
-                .padding(.horizontal)
-            }
-        } else {
-            let columns = [GridItem(.adaptive(minimum: g.minColumnWidth), spacing: g.spacing)]
-
-            LazyVGrid(columns: columns, spacing: g.spacing) {
-                ForEach(items) { item in
-                    if let movie = sourceMovie(for: item, isBacklog: isBacklog) {
-                        ContentPosterGridMovieLink(
-                            movie: movie,
-                            source: movieBinding(for: item, isBacklog: isBacklog),
-                            isBacklog: isBacklog,
-                            draftStore: draftStore,
-                            onRateMovie: onRateMovie,
-                            onDeleteMovie: {
-                                requestGridDelete(movie: movie, isBacklog: isBacklog)
-                            }
-                        )
-                    }
                 }
             }
-            .padding(.horizontal)
-            .padding(.top, 10)
-            .padding(.bottom, 18)
         }
+        .padding(.horizontal)
+        .padding(.top, 10)
+        .padding(.bottom, 18)
     }
 
     private func sourceMovie(

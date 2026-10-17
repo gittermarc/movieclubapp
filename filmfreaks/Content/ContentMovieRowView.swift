@@ -13,6 +13,7 @@ struct ContentMovieRowView: View {
 
     let movie: Movie
     let average: Double?
+    var ownRatingStatus: ContentOwnRatingStatus = .unavailable
 
     private var m: DisplaySettings.LayoutMetrics { displaySettings.metrics }
 
@@ -87,6 +88,8 @@ struct ContentMovieRowView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+
+                ContentOwnRatingStatusView(status: ownRatingStatus, movieId: movie.id)
             }
 
             Spacer()

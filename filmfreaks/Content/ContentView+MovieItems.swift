@@ -12,14 +12,16 @@ extension ContentView {
     // MARK: - List/Grid Items (gefiltert + sortiert)
 
     /// Grid: Gesehen
-    var watchedGridItems: [ContentMovieItem] { movieItemsModel.watchedItems }
+    var watchedGridItems: [ContentMovieItem] {
+        movieItemsModel.watchedItems(for: personalRatingContext, filter: personalRatingFilter)
+    }
 
     /// Grid: Backlog
-    var backlogGridItems: [ContentMovieItem] { movieItemsModel.backlogItems }
+    var backlogGridItems: [ContentMovieItem] { movieItemsModel.backlogItems(for: personalRatingContext) }
 
     /// Liste: Gesehen
-    var watchedListItems: [ContentMovieItem] { movieItemsModel.watchedItems }
+    var watchedListItems: [ContentMovieItem] { watchedGridItems }
 
     /// Liste: Backlog
-    var backlogListItems: [ContentMovieItem] { movieItemsModel.backlogItems }
+    var backlogListItems: [ContentMovieItem] { backlogGridItems }
 }

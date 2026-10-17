@@ -32,7 +32,8 @@ struct ContentMovieItemsSnapshotBuilderTests {
                 makeMovie(title: "Missing", year: "2026", suggestedBy: nil)
             ],
             filterByUser: user,
-            sort: .titleAZ
+            sort: .titleAZ,
+            members: [user]
         )
 
         #expect(snapshot.backlogItems.map(\.movie.title) == ["Keep"])
@@ -57,7 +58,8 @@ struct ContentMovieItemsSnapshotBuilderTests {
                 )
             ],
             filterByUser: user,
-            sort: .titleAZ
+            sort: .titleAZ,
+            members: [user]
         )
 
         #expect(snapshot.watchedItems.map(\.movie.title) == ["By ID", "By Legacy Name"])
@@ -117,7 +119,8 @@ struct ContentMovieItemsSnapshotBuilderTests {
         filterByUser: User? = nil,
         sort: MovieSortOption = .dateNewest,
         ratingDisplayMode: RatingDisplayMode = .ratingAverage,
-        showTMDbRatingsInLists: Bool = false
+        showTMDbRatingsInLists: Bool = false,
+        members: [User] = []
     ) -> ContentMovieItemsSnapshot {
         ContentMovieItemsSnapshotBuilder.build(
             input: .init(
@@ -128,7 +131,11 @@ struct ContentMovieItemsSnapshotBuilderTests {
                 filterByUser: filterByUser,
                 sort: sort,
                 ratingDisplayMode: ratingDisplayMode,
-                showTMDbRatingsInLists: showTMDbRatingsInLists
+                showTMDbRatingsInLists: showTMDbRatingsInLists,
+                personalContext: ContentPersonalRatingContext(
+                    groupId: nil, userGroupId: nil, selectedUser: filterByUser, members: members,
+                    writeContext: .init(groupId: nil, activationID: UUID())
+                )
             ),
             searchIndex: MovieSearchIndexCache()
         )

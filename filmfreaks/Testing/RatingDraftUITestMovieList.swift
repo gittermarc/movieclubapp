@@ -6,8 +6,10 @@ internal import SwiftUI
 /// recreate the common rating session or remove its completion/error feedback.
 @MainActor
 struct RatingDraftUITestMovieList: View {
-    @EnvironmentObject private var movieStore: MovieStore
+    @EnvironmentObject var movieStore: MovieStore
+    @EnvironmentObject var userStore: UserStore
     @ObservedObject var fixture: RatingDraftUITestFixture
+    @StateObject var itemsModel = ContentMovieItemsModel()
     @State private var showMovie = false
     @State private var viewStyle = MovieViewStyle.cards
     @State private var ratingRequest: MovieRatingFlowRequest?
@@ -18,8 +20,14 @@ struct RatingDraftUITestMovieList: View {
                 if let failure = fixture.failureMessage {
                     Text(failure).accessibilityIdentifier("rating.fixture.failure")
                 } else {
-                    fixtureStatus
+                    if RatingDraftUITestConfiguration.usesPersonalList {
+                        RatingDraftUITestListFilters(
+                            fixture: fixture, visibleCount: visibleItems.count, viewStyle: $viewStyle
+                        )
                         .dynamicTypeSize(.large)
+                    } else {
+                        fixtureStatus.dynamicTypeSize(.large)
+                    }
                     HStack {
                         styleButton("Karten", style: .cards, id: "cards")
                         styleButton("Kompakt", style: .compactList, id: "compact")
@@ -53,6 +61,11 @@ struct RatingDraftUITestMovieList: View {
                 .safeAreaInset(edge: .top, spacing: 0) {
                     HStack {
                         Text("Teststeuerung")
+                        if RatingDraftUITestConfiguration.usesPersonalList {
+                            Text("Sichtbare Filme: \(visibleItems.count)")
+                                .font(.caption)
+                                .accessibilityIdentifier("rating.fixture.sheetVisibleCount")
+                        }
                         Spacer()
                         RatingDraftUITestControls(fixture: fixture)
                     }
@@ -60,6 +73,12 @@ struct RatingDraftUITestMovieList: View {
                     .padding(.vertical, 6)
                     .background(.regularMaterial)
                 }
+        }
+        .sheet(isPresented: $fixture.showsMemberPicker) {
+            RatingDraftUITestMemberPicker(fixture: fixture)
+        }
+        .onChange(of: inputSignature, initial: true) { _, _ in
+            itemsModel.update(movieItemsInputs)
         }
     }
 
@@ -83,8 +102,12 @@ struct RatingDraftUITestMovieList: View {
                 .accessibilityIdentifier("rating.fixture.watchedDate")
             Text("Detailaufrufe: \(OnboardingProgress.getDetailOpenCount(forGroupId: movieStore.currentGroupId) - fixture.initialDetailOpenCount)")
                 .accessibilityIdentifier("rating.fixture.detailCount")
-            Text("Sichtbare Filme: \(fixture.items.count)")
+            Text("Sichtbare Filme: \(visibleItems.count)")
                 .accessibilityIdentifier("rating.fixture.visibleCount")
+            Text(fixture.personalFilter == .missingOwnRating ? "Meine Bewertung fehlt" : "Alle")
+                .accessibilityIdentifier("rating.fixture.personalFilter")
+            Text(fixture.showsBacklog ? "Backlog" : "Gesehen")
+                .accessibilityIdentifier("rating.fixture.activeList")
             Text(fixture.submittedScoresDescription)
                 .lineLimit(1)
                 .accessibilityLabel(fixture.submittedScoresDescription)
@@ -101,14 +124,25 @@ struct RatingDraftUITestMovieList: View {
 
     @ViewBuilder
     private var movieCollection: some View {
-        if viewStyle == .posterGrid {
+        if let state = emptyState {
+            ContentMovieItemsEmptyView(
+                state: state, isBacklog: fixture.showsBacklog,
+                hasSearch: !fixture.searchText.isEmpty,
+                hasPersonFilter: fixture.personFilter != nil,
+                hasPersonalFilter: !fixture.showsBacklog && fixture.personalFilter == .missingOwnRating,
+                onClearSearch: { fixture.searchText = "" },
+                onClearPersonFilter: { fixture.filterByUser = nil },
+                onClearPersonalFilter: { fixture.personalFilter = .all },
+                onSelectMember: { fixture.showsMemberPicker = true }
+            )
+        } else if viewStyle == .posterGrid {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())]) {
-                    ForEach(fixture.items) { item in
+                    ForEach(visibleItems) { item in
                         ContentPosterGridMovieLink(
-                            movie: item.movie, source: movieBinding(item.movie), isBacklog: false,
+                            movie: item.movie, source: movieBinding(item.movie), isBacklog: fixture.showsBacklog,
                             draftStore: fixture.draftStore, onRateMovie: openRating,
-                            onDeleteMovie: { movieStore.movies.removeAll { $0.id == item.movieId } }
+                            onDeleteMovie: { removeMovie(item.movieId) }, ownRatingStatus: item.ownRatingStatus
                         )
                     }
                 }
@@ -117,8 +151,8 @@ struct RatingDraftUITestMovieList: View {
         } else {
             List {
                 ContentMoviesListSection(
-                    items: fixture.items, movies: $movieStore.movies, isBacklog: false,
-                    selectedViewStyle: viewStyle, query: "", displayScore: { $0.averageRating },
+                    items: visibleItems, movies: sourceMovies, isBacklog: fixture.showsBacklog,
+                    selectedViewStyle: viewStyle, query: fixture.searchText, displayScore: { $0.averageRating },
                     draftStore: fixture.draftStore, onRateMovie: openRating
                 )
             }
@@ -133,10 +167,10 @@ struct RatingDraftUITestMovieList: View {
 
     private func movieBinding(_ snapshot: Movie) -> Binding<Movie> {
         Binding(
-            get: { movieStore.movies.first { $0.id == snapshot.id } ?? snapshot },
+            get: { sourceMovies.wrappedValue.first { $0.id == snapshot.id } ?? snapshot },
             set: { updated in
-                guard let index = movieStore.movies.firstIndex(where: { $0.id == snapshot.id }) else { return }
-                movieStore.movies[index] = updated
+                guard let index = sourceMovies.wrappedValue.firstIndex(where: { $0.id == snapshot.id }) else { return }
+                sourceMovies.wrappedValue[index] = updated
             }
         )
     }

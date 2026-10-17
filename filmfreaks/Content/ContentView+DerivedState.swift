@@ -18,10 +18,12 @@ extension ContentView {
             backlogMovies: movieStore.backlogMovies,
             watchedSearchText: watchedSearchText,
             backlogSearchText: backlogSearchText,
-            filterByUser: filterByUser,
+            filterByUser: currentPersonFilter,
             sort: selectedSort,
             ratingDisplayMode: displaySettings.ratingDisplayMode,
-            showTMDbRatingsInLists: displaySettings.showTMDbRatingsInLists
+            showTMDbRatingsInLists: displaySettings.showTMDbRatingsInLists,
+            personalContext: personalRatingContext,
+            personalFilter: personalRatingFilter
         )
     }
 

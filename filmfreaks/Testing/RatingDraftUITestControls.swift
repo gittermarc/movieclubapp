@@ -26,6 +26,25 @@ struct RatingDraftUITestControls: View {
                 .accessibilityIdentifier("rating.fixture.rename")
             Button("Gruppe wechseln") { fixture.switchGroup() }
                 .accessibilityIdentifier("rating.fixture.group")
+            Menu("Persönliche Filter") {
+                Button("Meine Bewertung fehlt") { fixture.personalFilter = .missingOwnRating }
+                    .accessibilityIdentifier("rating.fixture.missing")
+                Button("Alle Bewertungen") { fixture.personalFilter = .all }
+                    .accessibilityIdentifier("rating.fixture.allRatings")
+                Button(fixture.showsBacklog ? "Gesehen anzeigen" : "Backlog anzeigen") {
+                    fixture.showsBacklog.toggle()
+                }
+                .accessibilityIdentifier("rating.fixture.backlog")
+                Button("Mitglied auswählen") { fixture.showsMemberPicker = true }
+                    .accessibilityIdentifier("rating.fixture.selectMember")
+                Button("Personenfilter wechseln") {
+                    fixture.filterByUser = fixture.filterByUser == nil ? fixture.userStore.users.last : nil
+                }
+                    .accessibilityIdentifier("rating.fixture.personFilter")
+                Button("Eigene Bewertung löschen") { Task { await fixture.deleteSelectedRating() } }
+                    .accessibilityIdentifier("rating.fixture.deleteRating")
+            }
+            .accessibilityIdentifier("rating.fixture.personalActions")
             Button(fixture.failsDraftWrites ? "Entwurfsfehler beenden" : "Entwurfssicherung blockieren") {
                 fixture.toggleDraftWriteFailure()
             }

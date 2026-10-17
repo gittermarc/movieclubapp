@@ -31,11 +31,11 @@ struct ContentView: View {
 
     @State var selectedMode: MovieListMode = .watched
     @State var filterByUser: User? = nil
+    @State var personalRatingFilter: ContentPersonalRatingFilter = .all
     @State var selectedSort: MovieSortOption = .dateNewest
 
     // MARK: - Derived list/grid items (off render path)
     @StateObject var movieItemsModel = ContentMovieItemsModel()
-    @StateObject var movieItemsRefreshCoordinator = AppRefreshCoordinator()
 
     // MARK: - Activity preview (off render path)
     @StateObject var activityPreviewModel = ContentActivityPreviewModel()
@@ -116,7 +116,7 @@ struct ContentView: View {
     }
 
     private var filterLabelText: String {
-        filterByUser?.name ?? "Alle"
+        currentPersonFilter?.name ?? "Alle"
     }
 
     private var filterHintText: String? {
@@ -262,7 +262,9 @@ struct ContentView: View {
                             isConnected: networkMonitor.isConnected,
                             isSyncing: syncStatus.isSyncing,
                             pendingChangesCount: syncStatus.pendingChangesCount,
-                            lastError: syncStatus.lastError
+                            lastError: syncStatus.lastError,
+                            personalRatingFilter: $personalRatingFilter,
+                            activeSearchText: activeListSearchText
                         )
 
                         ContentMainAreaView(
@@ -305,7 +307,13 @@ struct ContentView: View {
                             },
                             onOpenGroupSettings: {
                                 route = .groupSettings
-                            }
+                            },
+                            watchedEmptyState: watchedListEmptyState,
+                            backlogEmptyState: backlogListEmptyState,
+                            hasPersonFilter: currentPersonFilter != nil,
+                            personalRatingFilter: personalRatingFilter,
+                            onClearPersonFilter: { filterByUser = nil },
+                            onClearPersonalFilter: { personalRatingFilter = .all }
                         )
                     }
                 }

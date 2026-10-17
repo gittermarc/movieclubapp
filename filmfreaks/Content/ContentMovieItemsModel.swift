@@ -28,10 +28,34 @@ final class ContentMovieItemsModel: ObservableObject {
         let sort: MovieSortOption
         let ratingDisplayMode: RatingDisplayMode
         let showTMDbRatingsInLists: Bool
+        let personalContext: ContentPersonalRatingContext
+        let personalFilter: ContentPersonalRatingFilter
+
+        init(
+            watchedMovies: [Movie], backlogMovies: [Movie], watchedSearchText: String,
+            backlogSearchText: String, filterByUser: User?, sort: MovieSortOption,
+            ratingDisplayMode: RatingDisplayMode, showTMDbRatingsInLists: Bool,
+            personalContext: ContentPersonalRatingContext = .unavailable,
+            personalFilter: ContentPersonalRatingFilter = .all
+        ) {
+            self.watchedMovies = watchedMovies
+            self.backlogMovies = backlogMovies
+            self.watchedSearchText = watchedSearchText
+            self.backlogSearchText = backlogSearchText
+            self.filterByUser = filterByUser
+            self.sort = sort
+            self.ratingDisplayMode = ratingDisplayMode
+            self.showTMDbRatingsInLists = showTMDbRatingsInLists
+            self.personalContext = personalContext
+            self.personalFilter = personalFilter
+        }
     }
 
     @Published private(set) var watchedItems: [ContentMovieItem] = []
     @Published private(set) var backlogItems: [ContentMovieItem] = []
+    @Published private(set) var watchedEmptyState: ContentMovieItemsEmptyState?
+    @Published private(set) var backlogEmptyState: ContentMovieItemsEmptyState?
+    @Published private(set) var isBuilding = false
 
     let searchIndex: MovieSearchIndexCache
 
@@ -40,6 +64,8 @@ final class ContentMovieItemsModel: ObservableObject {
     private var updateTask: Task<Void, Never>?
     private var buildGeneration: Int = 0
     private var lastInputSignature: ContentMovieItemsInputSignature?
+    private var appliedPersonalContext: ContentPersonalRatingContext?
+    private var appliedPersonalFilter: ContentPersonalRatingFilter?
 
     init(
         searchIndex: MovieSearchIndexCache = MovieSearchIndexCache(),
@@ -56,7 +82,9 @@ final class ContentMovieItemsModel: ObservableObject {
                     filterByUser: inputs.filterByUser,
                     sort: inputs.sort,
                     ratingDisplayMode: inputs.ratingDisplayMode,
-                    showTMDbRatingsInLists: inputs.showTMDbRatingsInLists
+                    showTMDbRatingsInLists: inputs.showTMDbRatingsInLists,
+                    personalContext: inputs.personalContext,
+                    personalFilter: inputs.personalFilter
                 ),
                 searchIndex: searchIndex
             )
@@ -72,7 +100,9 @@ final class ContentMovieItemsModel: ObservableObject {
         filterByUser: User?,
         sort: MovieSortOption,
         ratingDisplayMode: RatingDisplayMode,
-        showTMDbRatingsInLists: Bool
+        showTMDbRatingsInLists: Bool,
+        personalContext: ContentPersonalRatingContext = .unavailable,
+        personalFilter: ContentPersonalRatingFilter = .all
     ) {
         update(
             Inputs(
@@ -83,7 +113,9 @@ final class ContentMovieItemsModel: ObservableObject {
                 filterByUser: filterByUser,
                 sort: sort,
                 ratingDisplayMode: ratingDisplayMode,
-                showTMDbRatingsInLists: showTMDbRatingsInLists
+                showTMDbRatingsInLists: showTMDbRatingsInLists,
+                personalContext: personalContext,
+                personalFilter: personalFilter
             )
         )
     }
@@ -96,6 +128,13 @@ final class ContentMovieItemsModel: ObservableObject {
         }
 
         lastInputSignature = signature
+        if appliedPersonalContext != inputs.personalContext || appliedPersonalFilter != inputs.personalFilter {
+            watchedItems = []
+            backlogItems = []
+            watchedEmptyState = .loading
+            backlogEmptyState = .loading
+        }
+        isBuilding = true
         buildGeneration += 1
         let generation = buildGeneration
         let snapshotBuilder = self.snapshotBuilder
@@ -112,96 +151,41 @@ final class ContentMovieItemsModel: ObservableObject {
             guard !Task.isCancelled else { return }
 
             await MainActor.run { [weak self] in
-                self?.apply(snapshot: snapshot, for: generation)
+                self?.apply(snapshot: snapshot, for: generation, inputs: inputs)
             }
         }
 
         return true
     }
 
-    private func apply(snapshot: Snapshot, for generation: Int) {
+    /// Views use this before their onChange task runs, so a just-changed
+    /// member/group can never render the previous personal labels as current.
+    func isCurrent(
+        personalContext: ContentPersonalRatingContext,
+        personalFilter: ContentPersonalRatingFilter
+    ) -> Bool {
+        appliedPersonalContext == personalContext && appliedPersonalFilter == personalFilter
+    }
+
+    func watchedItems(
+        for context: ContentPersonalRatingContext, filter: ContentPersonalRatingFilter
+    ) -> [ContentMovieItem] {
+        isCurrent(personalContext: context, personalFilter: filter) ? watchedItems : []
+    }
+
+    func backlogItems(for context: ContentPersonalRatingContext) -> [ContentMovieItem] {
+        appliedPersonalContext == context ? backlogItems : []
+    }
+
+    private func apply(snapshot: Snapshot, for generation: Int, inputs: Inputs) {
         guard buildGeneration == generation else { return }
+        appliedPersonalContext = inputs.personalContext
+        appliedPersonalFilter = inputs.personalFilter
         watchedItems = snapshot.watchedItems
         backlogItems = snapshot.backlogItems
+        watchedEmptyState = snapshot.watchedEmptyState
+        backlogEmptyState = snapshot.backlogEmptyState
+        isBuilding = false
     }
 }
 
-nonisolated struct ContentMovieItemsInputSignature: Equatable {
-    private let watchedMovies: [ContentMovieItemsMovieSignature]
-    private let backlogMovies: [ContentMovieItemsMovieSignature]
-    private let watchedSearchText: String
-    private let backlogSearchText: String
-    private let filterUserId: UUID?
-    private let filterUserName: String?
-    private let sort: MovieSortOption
-    private let ratingDisplayMode: RatingDisplayMode
-    private let showTMDbRatingsInLists: Bool
-
-    init(inputs: ContentMovieItemsModel.Inputs) {
-        self.watchedMovies = inputs.watchedMovies.map(ContentMovieItemsMovieSignature.init)
-        self.backlogMovies = inputs.backlogMovies.map(ContentMovieItemsMovieSignature.init)
-        self.watchedSearchText = inputs.watchedSearchText
-        self.backlogSearchText = inputs.backlogSearchText
-        self.filterUserId = inputs.filterByUser?.id
-        self.filterUserName = inputs.filterByUser?.name
-        self.sort = inputs.sort
-        self.ratingDisplayMode = inputs.ratingDisplayMode
-        self.showTMDbRatingsInLists = inputs.showTMDbRatingsInLists
-    }
-}
-
-nonisolated private struct ContentMovieItemsMovieSignature: Equatable {
-    let id: UUID
-    let title: String
-    let year: String
-    let tmdbRating: Double?
-    let ratings: [ContentMovieItemsRatingSignature]
-    let posterPath: String?
-    let watchedDate: Date?
-    let watchedLocation: String?
-    let suggestedBy: String?
-    let cast: [ContentMovieItemsPersonSignature]
-    let directors: [ContentMovieItemsPersonSignature]
-    let genres: [String]
-    let keywords: [String]
-
-    init(movie: Movie) {
-        self.id = movie.id
-        self.title = movie.title
-        self.year = movie.year
-        self.tmdbRating = movie.tmdbRating
-        self.ratings = movie.ratings.map(ContentMovieItemsRatingSignature.init)
-        self.posterPath = movie.posterPath
-        self.watchedDate = movie.watchedDate
-        self.watchedLocation = movie.watchedLocation
-        self.suggestedBy = movie.suggestedBy
-        self.cast = (movie.cast ?? []).map(ContentMovieItemsPersonSignature.init)
-        self.directors = (movie.directors ?? []).map(ContentMovieItemsPersonSignature.init)
-        self.genres = movie.genres ?? []
-        self.keywords = movie.keywords ?? []
-    }
-}
-
-nonisolated private struct ContentMovieItemsRatingSignature: Equatable {
-    let reviewerId: UUID?
-    let reviewerName: String
-    let scores: [RatingCriterion: Int]
-    let fazitScore: Int?
-
-    init(rating: Rating) {
-        self.reviewerId = rating.reviewerId
-        self.reviewerName = rating.reviewerName
-        self.scores = rating.scores
-        self.fazitScore = rating.fazitScore
-    }
-}
-
-nonisolated private struct ContentMovieItemsPersonSignature: Equatable {
-    let personId: Int
-    let name: String
-
-    init(member: CastMember) {
-        self.personId = member.personId
-        self.name = member.name
-    }
-}

@@ -7,6 +7,33 @@
 - No SwiftData, CoreData or `@Model` usage was found.
 - Any item marked **UNKNOWN** is not asserted as fact and is collected in Open Questions.
 
+## Personal contribution projection – TMC-UX-PR 3 (aktueller Listenvertrag)
+
+| Komponente | Verantwortung |
+|---|---|
+| `OwnMovieRatingResolver.resolution` | Gemeinsame reine Reviewer-Zuordnung mit Ergebnissen Rating/fehlend/mehrdeutig/nicht verfügbar; bestehende Aufrufer behalten `rating`-Wrapper. |
+| `ContentPersonalRatingContext` | Vollständiger aktueller Gruppen-/Profil-/Mitglieder-/Aktivierungssnapshot, Validierung über `RatingDraftContextResolver`, optionale bereits bekannte Baseline-IDs. |
+| `ContentOwnRatingStatus` / `ContentPersonalRatingFilter` | Reine Statuswerte und Filterwahl „Alle“/„Meine Bewertung fehlt“; keine Persistenz- oder Synczustände. |
+| `ContentMovieFilterRules` | Eine Personenregel für View-Kompatibilitätshelfer und SnapshotBuilder; persönlicher Filter nur für Gesehen, UND-Verknüpfung mit Suche/Person. |
+| `ContentMovieItemsInputSignature` | Relevant vollständige Profil-, Mitglieder-, Aktivierungs- und Movie-/Rating-Werte; enthält Rating-ID und Kommentar. |
+| `ContentMovieItemsModel` / Builder | Detached Snapshot mit Abbruch/Generation und angewendetem Kontextgate; gemeinsame Leerzustände und projizierte persönliche Statuswerte. |
+| `ContentView+PersonalRatings` | Aktueller Kontext, aktueller Anzeigename des Personenfilters und Lesegates vor Lifecycle-Aktualisierung. |
+| `ContentOwnRatingStatusView` / `ContentActiveFilterChips` / `ContentMovieItemsEmptyView` | Einheitliche textlich zugängliche Darstellung und gezielte Rücksetzaktionen in allen Stilen. |
+
+Vorhandensein wird ausschließlich aus ausdrücklich gespeicherten, zuordenbaren `Rating`-Beiträgen im projizierten MovieStore bestimmt. Ein leerer Legacy-Beitrag, reine Rezension oder ein reines Fazit zählen unabhängig von Durchschnitt/Kriterien. Ein noch nicht abgegebener Entwurf verändert den Status nicht; auch die Bearbeitung eines schon gespeicherten Beitrags bleibt abgegeben. Upserts und Deletes ändern nach der bestehenden lokalen PR-3-Annahme unmittelbar die MovieStore-Projektion. Die Liste interpretiert keine eigenen Sync-Journale. Lokaler Fehler ändert den bisherigen Status nicht, pending Sync ist lokal angenommen.
+
+Der persönliche Kontext verlangt dieselbe gültige Gruppe/Aktivierung und Mitgliedsauswahl wie der Editor. Ohne gültige aktuelle Auswahl ist Status nicht verfügbar; bei aktivem persönlichem Filter hat „Mitglied auswählen“ Vorrang vor einer vermeintlich vollständig fehlenden Sammlung. Stabile Reviewer-ID gewinnt vor Legacy-Auflösung. Bekannte Baseline-Rating-IDs können ohne Dateizugriff als Kontextwerte übergeben werden; die reguläre Liste liest keine Entwurfsdateien. Namensfallback ist nur mit tatsächlichen, eindeutigen Mitgliedern und genau einem passenden nil-ID-Beitrag zulässig. Bekannte fremde IDs bleiben fremd. Unbekannte frühere Namen werden nicht geraten. Mehrdeutigkeit ist ein neutraler eigener Status und wird nicht als sicher fehlend klassifiziert. Die leere persönliche Ansicht erläutert dieses Verhalten; die ungefilterte Liste zeigt „Eigene Zuordnung unklar“.
+
+Der Filter ist UI-State im bestehenden Content-View, kein Rating-Feld. In Gesehen gilt er zusätzlich zu Freitextsuche und Personenfilter als UND. Backlog ignoriert ihn und behält „Vorgeschlagen von“; die Wahl bleibt beim Hin-/Zurückwechsel erhalten. Mitgliedswechsel in derselben Gruppe behält die Wahl und projiziert neu. Jede neue `MovieRatingWriteContext`-Aktivierung setzt sie auf „Alle“ zurück. Suchtext, Person und persönlicher Filter sind sichtbar und jeweils separat löschbar. Personenfilter-Namen werden anhand der aktuellen ID aktualisiert, ohne die explizite Einschränkung zu entfernen.
+
+Inputs, Signatur und Builder erhalten den gesamten persönlichen Kontext einschließlich Gruppenaktivierung. Die Signatur berücksichtigt zusätzlich Rating-ID und Kommentar sowie Namen/IDs/Mitglieder. Ein Profilwechsel ohne veränderte Movies löst deshalb genauso eine neue Berechnung aus wie lokale Rating-Annahme oder Löschung. Alle Ergebnisberechnungen bleiben außerhalb des Renderpfads. Taskabbruch plus Buildgeneration verhindern die Anwendung alter Ergebnisse. Der Modell-Lesegate prüft den **angewendeten** Kontext und Filter, nicht nur den zuletzt angeforderten. Content blendet alte persönliche Zeilen/Labels bereits vor dem onChange-Callback aus; während des Wechsels erscheint ein gemeinsamer Ladezustand. Ein langsamer Snapshot aus altem Profil oder alter Gruppenaktivierung kann den aktuellen nicht ersetzen.
+
+Content erfasst geänderte Movie-Arrays nach ihrer Veröffentlichung über onChange. `updateMovieItemsModel` ist der einzige Input-Updatepfad, damit kein alternativer Aufrufer auf `.unavailable`/`.all` zurückfällt. Nur die entfernte Berechnung liegt im Modell; die separate bestehende Activity-Refreshkoordination bleibt bestehen. `ContentView+Filtering` delegiert Personenregeln an `ContentMovieFilterRules`, anstatt eine zweite „von mir“-Definition zu behalten.
+
+Jedes `ContentMovieItem` trägt die fertige Statusprojektion. Karten, kompakte Liste und Grid verwenden dieselbe Beschriftung getrennt vom Gruppenwert; ohne persönlichen Kontext wird keine falsche Kennzeichnung gezeigt. Gemeinsame Leerzustände gelten für alle Stile. Der zentrale `ContentRoute.movieRating`-Host wird weiterhin oberhalb der Zeilen/Zellen präsentiert. Eine erfolgreiche Abgabe im persönlichen Filter entfernt nur die Ergebniszeile. Editor, Speichertask, revisionsgeprüfte Bereinigung und sichtbares Feedback bleiben bestehen; kein automatisches Weiterschalten.
+
+Tests ergänzen reine Status-/Filterfälle, Profile-/Namens-/Mitglieder-/Aktivierungswechsel ohne Movieänderung und künstlich angehaltene alte Snapshot-Builds. Integration verwendet den echten PR-3-Store und gemeinsamen Flow für Offline-Abgabe/Löschung, lokale Fehler und Entwurfstrennung. Die DEBUG-UI-Fixture verwendet die produktiven Modell-/Filter-/Anzeige-Komponenten mit isolierten Stores, ohne echte Cloud-/TMDb-Zugriffe. Bestehende Berechnungs-, RatingDraft-, RatingSync- und UI-Tests bleiben erhalten. Keine Änderung an `.xcodeproj`, Deployment, Concurrency, Ratingformaten oder produktiven Sync-/Entwurfsschreibpfaden. Swift/Xcode fehlen hier; keine Builds oder Swift-Tests ausgeführt. Konkrete lokale Prüfung in `LOCAL_CHECKLIST.md`, tatsächlich ausgeführte Prüfungen in `VALIDATION.md` der Lieferung.
+
 ## Compact rating editor – TMC-UX-PR 2 (aktueller Darstellungs-/Auswahlvertrag)
 
 | Komponente | Verantwortung |

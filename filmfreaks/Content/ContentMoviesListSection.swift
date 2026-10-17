@@ -40,11 +40,7 @@ struct ContentMoviesListSection: View {
             let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
 
             if !trimmedQuery.isEmpty && items.isEmpty {
-                ContentUnavailableView(
-                    "Keine Treffer",
-                    systemImage: "magnifyingglass",
-                    description: Text("Passe den Suchbegriff an oder lösche ihn.")
-                )
+                ContentMovieItemsEmptyView(state: .noMatches)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             } else {
@@ -60,9 +56,9 @@ struct ContentMoviesListSection: View {
                             } label: {
                                 let average = displayScore(movie)
                                 if selectedViewStyle == .compactList {
-                                    ContentCompactMovieRowView(movie: movie, average: average)
+                                    ContentCompactMovieRowView(movie: movie, average: average, ownRatingStatus: item.ownRatingStatus)
                                 } else {
-                                    ContentMovieRowView(movie: movie, average: average)
+                                    ContentMovieRowView(movie: movie, average: average, ownRatingStatus: item.ownRatingStatus)
                                 }
                             }
                             .buttonStyle(.plain)
