@@ -20,17 +20,26 @@ final class RatingCoordinatorTestClock: RatingSyncTiming {
         sleepCount += 1
         let id = UUID()
         let deadline = now.addingTimeInterval(seconds)
-        try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                if Task.isCancelled {
-                    continuation.resume(throwing: CancellationError())
-                } else {
-                    sleepers[id] = Sleeper(deadline: deadline, continuation: continuation)
+        try await withTaskCancellationHandler(
+            operation: { () async throws -> Void in
+                try await self.waitForAdvance(id: id, deadline: deadline)
+            },
+            onCancel: { [weak self] in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.cancel(id)
                 }
             }
-        } onCancel: {
-            Task { @MainActor [weak self] in
-                self?.cancel(id)
+        )
+        try Task.checkCancellation()
+    }
+
+    private func waitForAdvance(id: UUID, deadline: Date) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            if Task.isCancelled {
+                continuation.resume(throwing: CancellationError())
+            } else {
+                sleepers[id] = Sleeper(deadline: deadline, continuation: continuation)
             }
         }
     }
@@ -40,7 +49,7 @@ final class RatingCoordinatorTestClock: RatingSyncTiming {
         let due = sleepers.filter { $0.value.deadline <= now }
         for (id, sleeper) in due {
             sleepers.removeValue(forKey: id)
-            sleeper.continuation.resume()
+            sleeper.continuation.resume(returning: ())
         }
     }
 

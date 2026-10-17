@@ -44,7 +44,9 @@ final class RatingCoordinatorTestTransport: RatingCloudTransport {
         defer { active -= 1 }
         if let handler { return try await handler(mutation) }
         if hold {
-            return try await withCheckedThrowingContinuation { pending[mutation.id] = $0 }
+            return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<RatingCloudOutcome, any Error>) in
+                pending[mutation.id] = continuation
+            }
         }
         return mutation.operation == .delete ? .deleted : .applied(serverRating: mutation.rating)
     }
