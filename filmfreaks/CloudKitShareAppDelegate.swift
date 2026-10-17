@@ -20,6 +20,9 @@ final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate, UNUserNot
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        #if DEBUG
+        if RatingDraftUITestConfiguration.isEnabled { return true }
+        #endif
         NotificationsPermissionManager.shared.bootstrapIfNeeded(application: application, delegate: self)
         return true
     }

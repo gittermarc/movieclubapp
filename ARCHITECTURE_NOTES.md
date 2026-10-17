@@ -7,7 +7,67 @@
 - No SwiftData, CoreData or `@Model` usage was found.
 - Any item marked **UNKNOWN** is not asserted as fact and is collected in Open Questions.
 
-## Rating sync integration – TMC-RATINGS-PR 3 (aktueller Vertrag)
+## Rating drafts – TMC-RATINGS-PR 4 (aktueller Editorvertrag)
+
+Entwürfe sind lokale, ausdrücklich noch nicht abgegebene Eingaben. Sie ergänzen den anschließenden weiterhin gültigen PR-3-Speichervertrag und werden weder als MovieRating synchronisiert noch in abgegebene Beiträge oder Auswertungen eingerechnet.
+
+### Komponenten und Identität
+
+| Modul | Verantwortung |
+|---|---|
+| `RatingDraftKey` / `RatingDraft` / `RatingDraftContent` | Kanonischer Gruppenkontext, Movie-ID, stabile Reviewer-ID; versionierter vollständiger Rohentwurf mit Änderungszeit, Ausgangsbewertung, Entwurfs- und Revisions-ID. |
+| `RatingDraftContextResolver` / `RatingDraftEditorContext` | Ausgewähltes Mitglied der passenden Gruppe prüfen; unveränderlichen PR-3-Schreibkontext erfassen; bestehende Reviewer-/Legacy-Zuordnung erhalten. |
+| `RatingDraftBaseline` | Inhalt und Vorhandensein einer abgegebenen Bewertung vergleichen, ohne Konflikte allein durch Namen, Record-ID, Identitätsnachfüllung oder Cloud-Zeitstempel zu erzeugen. |
+| `RatingDraftStore` | Auf dem MainActor angenommene Eingaben pro Schlüssel, zusammengefasste Writes, Fehlerzustand, expliziter Flush und revisionsgeprüfte Entfernung. |
+| `RatingDraftDiskStorage` / `RatingDraftFileAccess` | Injizierbarer Dateizugriff, JSON-Arbeit auf serieller Utility-Queue, atomarer Austausch und Generationenschutz für Writes/Deletes. |
+| `RatingDraftEditor` / `RatingDraftSubmission` | Sichtbare Aktivierung, Roh-Bindings, Restore-/Konfliktzustand und erfasster ausdrücklicher Speichervorgang mit generationstreuem Abschluss. |
+| `MovieDetailView+RatingDrafts` / `RatingDraftLifecycleCheckpoint` | Kontext- und Verfügbarkeitsanbindung, Checkpoints bei Navigation/Szenenwechsel und kurze Hintergrundzeit für den Abschluss. |
+| `MovieRatingDraftStatusView` / `MovieRatingsSheetView` | Dezentes Entwurfskennzeichen, verständliche Konfliktwahl, Verwerfen, Fehler und kontrolliertes Schließen im vorhandenen Bewertungs-Sheet. |
+
+Der dauerhafte Schlüssel ist `(canonicalGroupId?, movieId, reviewerId)`. Leerzeichen um Gruppenwerte werden entfernt; leer und `nil` bezeichnen die Standardgruppe, UUID-Gruppen werden kanonisch kleingeschrieben. Namen sind keine Entwurfsidentität. `RatingDraftContextResolver` verlangt ein tatsächlich ausgewähltes Mitglied im aktuellen Mitgliederbestand und übereinstimmende Movie-/User-/Schreibgruppen. Eine fremde oder während eines Gruppenwechsels noch alte Auswahl liefert keinen Editor-Schlüssel. Vorhandene stabile Reviewer-ID hat bei der Bewertungssuche Vorrang. Ein Entwurf darf die Rating-ID seiner Legacy-Ausgangsbewertung zum Wiederfinden nach einer Umbenennung verwenden; der Namensfallback gilt nur für eindeutig passende Beiträge ohne bekannte Reviewer-ID.
+
+### Dateiformat und Schreibgarantien
+
+Schema 1 enthält vollständige Kriterienwerte, optionales Fazit, unbearbeiteten Kommentar einschließlich Leerzeichen/Absätzen, Änderungszeit, vollständige optionale Ausgangsbewertung sowie Entwurfs-ID und bei jeder Benutzeränderung neue Revision. Die Ausgangsbewertung kann ausdrücklich fehlen; das ist nicht dasselbe wie eine inzwischen entstandene Bewertung. Fehlende Kriterien werden im Inhaltsvergleich wie der vorhandene Wert 0 behandelt; tatsächliche Text- und Fazitänderungen bleiben erkennbar.
+
+Unter `GroupScopedStorage.applicationSupportRootURL()` liegen die Dateien getrennt von Movie-Caches und Sync-Journalen:
+
+```text
+groups/<safeGroupFolderName>/rating_drafts/local/<movie-uuid>/<reviewer-uuid>.json
+groups/<safeGroupFolderName>/rating_drafts/group/<movie-uuid>/<reviewer-uuid>.json
+```
+
+`local` gilt nur für den echten Standardkontext `nil`; `group` gilt für benannte Gruppen. Damit kollidiert die historische gemeinsame Gruppenordnerbezeichnung `default` nicht mit einer ausdrücklich so benannten Legacy-Gruppe. Der Pfad verändert kein CloudKit-Routing.
+
+`RatingDraftStore.stage` setzt eine erfolgreiche vorherige Ladung voraus und hält jede Benutzereingabe sofort unter ihrem bestehenden Schlüssel vor. JSON-Encoding und Datei-I/O laufen auf einer eigenen seriellen Queue außerhalb des MainActor. Der Standard-Debounce beträgt 0,3 Sekunden; injizierbare Uhr und Dateigrenze ermöglichen kurze deterministische Tests. Ein Flush erfasst die bei seinem Aufruf vorgemerkten Snapshots; zwischenzeitlich neuere Eingaben behalten ihren eigenen Schreibauftrag. Versions-, Zuordnungs-, Decode- und Schreibfehler bleiben sichtbar. Beschädigte oder fremde zukünftige Versionen werden auch nach einem früher erfolgreichen Read nicht stillschweigend überschrieben oder entfernt.
+
+Alle Writes/Deletes besitzen pro Schlüssel Generationen. Ältere Abschlüsse dürfen weder neuere Pending-Eingaben löschen noch nach einem Verwerfen wieder eine Datei herstellen. `remove(key:matchingRevision:)` entfernt ausschließlich die erfasste Revision; ein Fehler erhält den Entwurf und seine Wiederholungsmöglichkeit. Entwürfe werden nicht in `PersistenceManager`, Movie-Diffs oder Rating-Cloud-Journale eingeschleust.
+
+### Editor, Wechsel und Lebenszyklus
+
+Programmgesteuertes Laden setzt keinen Bearbeitungszustand. Ohne Entwurf öffnet der Editor die zuletzt abgegebene Bewertung; bloßes Öffnen legt keine Datei an. Ausschließlich die Benutzersetter für Kriterien, Fazit und Kommentar erzeugen eine neue Entwurfsrevision. Alle sieben Kriterien und die vorhandene Fazit-Skala bleiben in den bestehenden Eingabekomponenten. Normalisierung des Kommentaraußenraums erfolgt erst beim ausdrücklichen `beginSubmission`; der Rohentwurf wird dafür nicht umgeschrieben.
+
+Jede Änderung wird bereits synchron unter dem bisherigen Schlüssel vorgemerkt. Eine neue Aktivierung schließt ausstehende Writes ab, bevor sie den passenden neuen Entwurf lädt. Aktivierungsgeneration und erfasster Kontext verhindern, dass verspätete Ladungen oder Speicherabschlüsse Eingaben nach Profil-/Gruppen-/Filmwechsel ersetzen. Umbenennung aktualisiert nur den Anzeigenamen. Detail-Verlassen, Sheet-Dismiss und inaktive/Hintergrund-Szenen lösen explizite Checkpoints aus, deren Task den View überlebt; eine kurze iOS-Hintergrundzeit beginnt noch im Lebenszyklusaufruf. Der Schließen-Button wartet auf den Flush und bleibt bei Fehler im Sheet. Ein App-Beenden-Callback ist nicht Teil der Sicherungsstrategie.
+
+Bei inhaltlich veränderter oder inzwischen gelöschter Ausgangsbewertung sind Bearbeiten und Abgeben bis zur Wahl gesperrt. „Entwurf fortsetzen“ bezieht den erhaltenen Rohentwurf ausdrücklich auf den aktuellen abgegebenen Stand. „Aktuelle Bewertung laden“ erläutert das Verwerfen des Entwurfs und stellt den aktuellen Stand her. „Entwurf verwerfen“ verwendet ebenfalls die Revisionsprüfung und ändert keine abgegebene Bewertung. Fehlt der Movie inzwischen, bleibt der Entwurf lokal erhalten, die Oberfläche zeigt dessen fehlende Verfügbarkeit und ein Save darf den Film nicht wiederherstellen. Die Backlog-Sperre gilt unverändert.
+
+### Anschluss an PR 3 und verspätete Abschlüsse
+
+`RatingDraftSubmission` erfasst vor dem Speichertask Gruppe/Aktivierung, Film, Reviewer, Entwurfslinie, Revision, Rohinhalt, Ausgangsbewertung und den ausdrücklich abzugebenden normalisierten Rating-Payload. Ein zweiter Save derselben sichtbaren Aktivierung läuft nicht parallel. Der PR-3-Vertrag bleibt maßgeblich: `.saved` und `.savedPendingSync` sind dauerhaft lokal angenommen; ausstehender Cloud-Sync ist kein lokaler Speicherfehler.
+
+Bei beiden Erfolgsfällen entfernt der Abschluss ausschließlich die übergebene Entwurfsrevision unter dem ursprünglichen Schlüssel, auch wenn die Ansicht inzwischen gewechselt hat. Neuere Eingaben bleiben roh und ungespeichert erhalten; stammen sie weiter aus derselben Entwurfslinie und Ausgangsfassung, werden sie auf den angenommenen Rating-Stand bezogen, ohne ihre Revision als gespeichert zu markieren. Lokaler Annahmefehler oder fachliche Ablehnung erhält den Entwurf. Fehler bei der anschließenden Entwurfsbereinigung werden gesondert angezeigt und setzen die bereits angenommene Bewertung nicht zurück; der verbliebene Entwurf darf nicht als erfolgreich bereinigt gelten. Sichtbare Erfolgsrückmeldungen gelten nur für die noch passende Aktivierung und Eingaberevision.
+
+Entwürfe ändern keine `Movie.ratings`, Durchschnitte, Beitragszahlen, Statistiken, Aktivitäts-Snapshots oder Benachrichtigungen. Erst der ausdrückliche PR-3-Aufruf gibt einen Rating-Beitrag ab. Der bestehende Rating-Sync einschließlich Offline-Annahme und Wiederherstellung ist unabhängig von der lokalen Entwurfsdatei.
+
+### Tests und lokale Abnahme
+
+`filmfreaksTests/RatingDrafts` verwendet temporäre Persistenz, kontrollierte Zeit, injizierte Schreib-/Löschfehler und angehaltene Fortsetzungen. Abgedeckt werden Close-/Restart-Restore, alle Schlüsselachsen einschließlich Standard-/Legacy-default-Gruppe, Umbenennung, offene Writes beim Wechsel, bloßes Öffnen, Konfliktwahl, Verwerfen, beschädigte Dateien und Revisionsrennen. Integrationstests verbinden den echten Editor mit PR-3-MovieStore und Fake-Cloud für pending/offline Erfolg, lokalen Speicherfehler, weitere Eingaben, verspätete Ergebnisse und fehlende Auswirkungen auf Ratings/Auswertungen.
+
+`RatingDraftUITests.testWriteCloseReopenAndContinueDraftAfterRelaunch` nutzt den echten Detail-/Sheet-Editor mit einem festen lokalen Mitglied, separatem Application-Support-Verzeichnis und isolierten Defaults. Der ausdrückliche DEBUG-Startparameter `-rating-draft-ui-test` aktiviert diese Fixture; eine Session-ID ermöglicht Neustartwiederherstellung. Es entstehen keine echten iCloud-/TMDb-Anfragen oder abgegebenen Testbewertungen. `FilmfreaksAppState` bewahrt außerhalb dieses Testpfads die gemeinsame App-weite Besitzstruktur der Live-Stores; `FilmfreaksLiveAppRoot` enthält deren bisherigen UI-/Refresh-Lebenszyklus.
+
+Hier fehlen Swift und Xcode: kein iOS-Build, Unit-Test oder UI-Test wurde ausgeführt. Lokal sind Debug-/Release-Build, die vollständigen bestehenden und neuen Unit-Tests und der neue UI-Test erforderlich. Manuell zusätzlich Rohtext mit Absätzen, Profil-/Gruppenwechsel während Eingabe, Sheet-Swipe, Zurücknavigation, Hintergrund, spätere Wiederöffnung, Konfliktwahl, Verwerfen, Offline-Abgabe mit pending Sync sowie simulierten lokalen Speicherfehler prüfen. Projektdatei, Deployment Target, Concurrency-Einstellungen und DEBUG-/Release-Push-Aktivierung sind unverändert; neue Quellen verwenden vorhandene `PBXFileSystemSynchronizedRootGroup`-Strukturen.
+
+## Rating sync integration – TMC-RATINGS-PR 3 (weiterhin gültiger Speichervertrag)
 
 Die folgenden Garantien beschreiben die produktive Anbindung. Der anschließende PR-2-Abschnitt dokumentiert den historischen Grundlagenstand; dessen damaliger Anschlussplan ist mit diesem Abschnitt umgesetzt und ersetzt.
 
@@ -23,10 +83,10 @@ Die folgenden Garantien beschreiben die produktive Anbindung. Der anschließende
 | `MovieStoreCloudLoading` / `LiveMovieStoreCloudLoader` | Injizierbare Full-/Delta-Abfragen, Initialupload, Routing und erst nach dauerhaftem Merge bestätigte Zone-Tokens. |
 | `MovieRatingCloudMerge` | Rating-Baseline, Remote-Änderungen und Löschungen sowie identitätsbasierte lokale Overlays; erzeugt niemals einen fehlenden Movie. |
 | `MovieRatingRefreshState` / `MoviePresenceRefreshState` | Gezielte sitzungsinterne Revisionen für Änderungen seit Beginn einer Abfrage, unabhängig von inzwischen erfolgten Journal-ACKs. |
-| `MovieRatingSaveResult` / `MovieRatingEditorSaveToken` | Eindeutige lokale Speicherergebnisse und Abschlusszuordnung zu Gruppe, Aktivierung, Film, Profil und Entwurfsrevision. |
+| `MovieRatingSaveResult` / `RatingDraftSubmission` | Eindeutige lokale Speicherergebnisse; die seit PR 4 produktive Entwurfsanbindung ordnet Abschlüsse Gruppe, Aktivierung, Film, Profil und Entwurfsrevision zu. |
 | `CloudSyncStatusSummary` | Gemeinsame Content-/Settings-Darstellung der Movie/Ratings-Summe plus unabhängigem Mitgliederstatus ohne doppelte Zählung. |
 
-`MovieStore.upsertRating(for:rating:context:)` und beide `deleteRating`-Varianten liefern `MovieRatingSaveResult`. `.saved` und `.savedPendingSync` sind dauerhaft lokal angenommen. `.localFailure(message:)` ist kein gespeicherter Entwurf, `.notAllowed(message:)` bezeichnet insbesondere Backlog, fehlenden Film oder einen überholten Gruppenkontext. `ratingWriteContext` liefert Gruppe plus Aktivierungs-ID. Die Methoden verändern den Zielkontext nach einem Gruppenwechsel nicht; der Editor erfasst zusätzlich Movie-ID und Profil vor dem Start seines Tasks.
+`MovieStore.upsertRating(for:rating:context:)` und beide `deleteRating`-Varianten liefern `MovieRatingSaveResult`. `.saved` und `.savedPendingSync` sind dauerhaft lokal angenommen. `.localFailure(message:)` bezeichnet eine fehlgeschlagene Annahme als abgegebene Bewertung; ein vorhandener lokaler Entwurf bleibt dabei erhalten. `.notAllowed(message:)` bezeichnet insbesondere Backlog, fehlenden Film oder einen überholten Gruppenkontext. `ratingWriteContext` liefert Gruppe plus Aktivierungs-ID. Die Methoden verändern den Zielkontext nach einem Gruppenwechsel nicht; der Editor erfasst zusätzlich Movie-ID und Profil vor dem Start seines Tasks.
 
 ### Dauerhafte lokale Annahme und Bestätigung
 
@@ -239,17 +299,20 @@ Files:
 
 - `filmfreaks/MovieDetail/MovieDetailView.swift`
 - `filmfreaks/MovieDetail/MovieDetailLoadCoordinator.swift`
+- `filmfreaks/MovieDetail/MovieDetailView+RatingDrafts.swift`
+- `filmfreaks/RatingDrafts/RatingDraftEditor.swift`
 - `filmfreaks/SearchResultDetail/SearchResultDetailView.swift`
 
 Hotspot reason:
 
 - `MovieDetailView.swift` is a large stateful View that coordinates metadata loading and ratings UI.
 - The detail loader can trigger TMDb network fetches and then patch `MovieStore` via `applyLoadedMoviePatch` in `MovieStore+Mutations.swift`.
+- PR 4 separates unsubmitted rating state and lifecycle checkpoints into `RatingDraftEditor` and the draft persistence modules; metadata loading and submitted-rating sync remain independent.
 - **UNKNOWN**: Exact body recomputation profile was not measured. Risk is based on file size, stateful View orchestration and metadata tasks.
 
 Refactor lever:
 
-- Move detail state orchestration into a small `MovieDetailViewModel` if not already fully covered by `MovieDetailLoadCoordinator`.
+- Preserve `MovieDetailLoadCoordinator` and `RatingDraftEditor` as separate responsibilities when considering any further detail state extraction.
 - Keep subviews stateless and pass precomputed presentation models.
 
 #### Movie roulette

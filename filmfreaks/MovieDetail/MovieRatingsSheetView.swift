@@ -15,12 +15,10 @@ struct MovieRatingsSheetView: View {
 
     @Binding var movie: Movie
 
-    @Binding var localScores: [RatingCriterion: Int]
-    @Binding var localComment: String
-    @Binding var localFazitScore: Int?
-    @Binding var hasPendingRatingChanges: Bool
-
+    @ObservedObject var draftEditor: RatingDraftEditor
+    var isEditorContextCurrent: Bool = true
     var saveFeedbackText: String? = nil
+    var onClose: (() async -> Bool)? = nil
 
     let onSave: () -> Void
 
@@ -29,6 +27,7 @@ struct MovieRatingsSheetView: View {
     @Namespace private var reviewTransitionNamespace
     @State private var reviewPath: [MovieRatingReviewRoute] = []
     @State private var selectedDetent: PresentationDetent = .medium
+    @State private var isClosing = false
 
     var body: some View {
         NavigationStack(path: $reviewPath) {
@@ -64,8 +63,8 @@ struct MovieRatingsSheetView: View {
 
                                         Spacer(minLength: 0)
 
-                                        if hasPendingRatingChanges {
-                                            Text("Ungespeichert")
+                                        if isEditorContextCurrent, draftEditor.hasDraft {
+                                            Text("Entwurf")
                                                 .font(.caption.weight(.semibold))
                                                 .padding(.horizontal, 10)
                                                 .padding(.vertical, 6)
@@ -83,14 +82,21 @@ struct MovieRatingsSheetView: View {
                                     }
                                 }
 
-                                MovieDetailRatingInputSection(
-                                    hasSelectedUser: userStore.selectedUser != nil,
-                                    localScores: $localScores,
-                                    localComment: $localComment,
-                                    localFazitScore: $localFazitScore,
-                                    hasPendingRatingChanges: $hasPendingRatingChanges
-                                ) {
-                                    onSave()
+                                if !isEditorContextCurrent || draftEditor.isLoading {
+                                    ProgressView("Bewertung wird geladen …")
+                                } else {
+                                    MovieRatingDraftStatusView(editor: draftEditor)
+                                    MovieDetailRatingInputSection(
+                                        hasSelectedUser: draftEditor.context != nil,
+                                        localScores: Binding(get: { draftEditor.content.scores }, set: { draftEditor.editScores($0) }),
+                                        localComment: Binding(get: { draftEditor.content.comment }, set: { draftEditor.editComment($0) }),
+                                        localFazitScore: Binding(get: { draftEditor.content.fazitScore }, set: { draftEditor.editFazit($0) }),
+                                        hasPendingRatingChanges: draftEditor.hasPendingChanges,
+                                        isSaveEnabled: draftEditor.canSubmit
+                                    ) {
+                                        onSave()
+                                    }
+                                    .disabled(!draftEditor.canEdit || isClosing)
                                 }
 
                                 if let saveFeedbackText {
@@ -126,8 +132,17 @@ struct MovieRatingsSheetView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     if reviewPath.isEmpty {
                         Button("Schließen") {
-                            dismiss()
+                            isClosing = true
+                            Task {
+                                let saved: Bool
+                                if let onClose { saved = await onClose() }
+                                else { saved = await draftEditor.flush() }
+                                isClosing = false
+                                if saved { dismiss() }
+                            }
                         }
+                        .disabled(isClosing)
+                        .accessibilityIdentifier("rating.editor.close")
                     }
                 }
             }
@@ -139,6 +154,7 @@ struct MovieRatingsSheetView: View {
         }
         .presentationDetents([.medium, .large], selection: $selectedDetent)
         .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(isClosing)
     }
 
     private var headerCard: some View {
@@ -269,10 +285,7 @@ struct MovieRatingsSheetView: View {
                 tmdbId: 27205
             )
         ),
-        localScores: .constant([.action: 2]),
-        localComment: .constant(""),
-        localFazitScore: .constant(nil),
-        hasPendingRatingChanges: .constant(false)
+        draftEditor: RatingDraftEditor()
     ) {
         // no-op
     }

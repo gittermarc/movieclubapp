@@ -106,6 +106,16 @@ class UserStore: ObservableObject {
 
     // MARK: - Init
 
+    #if DEBUG
+    /// Used exclusively by the offline rating-draft UI fixture. No cloud coordinator,
+    /// retry observer, member fetch or persisted profile selection is started here.
+    init(testUsers: [User], selectedUser: User?) {
+        currentGroupId = nil
+        users = testUsers
+        self.selectedUser = selectedUser
+    }
+    #endif
+
     init() {
         // Per-group sync status (so Settings show the right group)
         syncStatusByGroup = Self.loadSyncStatusByGroup()

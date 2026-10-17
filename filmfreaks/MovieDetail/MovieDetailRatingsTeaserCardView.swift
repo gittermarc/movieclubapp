@@ -89,9 +89,9 @@ struct MovieDetailRatingsTeaserCardView: View {
 
                     if hasPendingChanges {
                         HStack(spacing: 8) {
-                            Image(systemName: "exclamationmark.circle.fill")
-                                .foregroundStyle(.orange)
-                            Text("Ungespeicherte Änderungen")
+                            Image(systemName: "square.and.pencil")
+                                .foregroundStyle(.secondary)
+                            Text("Lokaler Bewertungsentwurf")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

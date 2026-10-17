@@ -12,6 +12,7 @@
 - **Watched / Backlog**: Zwei `Movie`-Arrays in `filmfreaks/MovieStore/MovieStore.swift`, lokal getrennt als `movies_watched.json` und `movies_backlog.json`.
 - **Movie**: Codable-Domain-Entity in `filmfreaks/Movie.swift`. Enthält TMDb-Metadaten, lokale eingebettete Ratings, Cast, Directors, Genres, Keywords und Gruppenfelder.
 - **Rating**: Per-Reviewer-Bewertung in `filmfreaks/Movie.swift`. Lokal in `Movie.ratings`, in CloudKit aber separat als `MovieRating`-Record gespeichert.
+- **Rating Draft / Bewertungsentwurf**: Noch nicht abgegebene Eingaben mit eigener lokaler JSON-Persistenz unter `filmfreaks/RatingDrafts`. Entwürfe gehören zu Gruppe, Film und stabiler Mitglieds-ID und sind keine `Rating`-Beiträge.
 - **Member / User**: Gruppenmitglied in `filmfreaks/Users+Store/User.swift`, CloudKit-RecordType `GroupMember`.
 - **Movie Night**: Filmabend-Vorschlag mit Event, Responses, Activity und Roulette-Presets unter `filmfreaks/MovieNights`.
 - **Goals**: Jahresziel und Custom Goals. Jahresziele sind `ViewingGoal`-Records, Custom Goals sind ein versioniertes Payload `ViewingCustomGoals` pro Gruppe.
@@ -23,7 +24,8 @@
 
 - **App Shell**
   - `filmfreaks/filmfreaksApp.swift`
-  - Initialisiert Stores, CloudKit Share Delegate, URLCache, Splash, ScenePhase-Refresh.
+  - `FilmfreaksAppState` hält die Live-Stores weiterhin auf App-Ebene; `FilmfreaksLiveAppRoot` erhält diese gemeinsame Umgebung für Splash und ScenePhase-Refresh. CloudKit Share Delegate und URLCache bleiben am App-Einstieg.
+  - Ein ausdrücklich aktivierter DEBUG-UI-Testpfad lädt stattdessen eine isolierte lokale Entwurfs-Fixture ohne Live-Stores; normale Debug- und alle Release-Starts verwenden die Live-Umgebung.
   - Injiziert `MovieStore`, `MovieNightStore`, `UserStore`, `CloudKitGroupStore`, `NetworkMonitor`, `DisplaySettings` als EnvironmentObjects.
 - **Root UI und Navigation**
   - `filmfreaks/Content/ContentView.swift`
@@ -33,6 +35,7 @@
   - Stores sind überwiegend `@MainActor ObservableObject` und publizieren UI-State.
 - **Local Persistence**
   - `filmfreaks/PersistenceManager.swift`: Movies, Backlog und Users als group-scoped JSON in Application Support.
+  - `filmfreaks/RatingDrafts`: Versionierte, atomare JSON-Dateien je Entwurf, serialisierte Dateiarbeit außerhalb des MainActor und explizite Lebenszyklus-Checkpoints.
   - `filmfreaks/MovieNights/MovieNightLocalPersistence.swift`: ein Snapshot für alle Filmabend-Daten.
   - `filmfreaks/GroupScopedStorage.swift`: Pfade und UserDefaults-Keys.
 - **CloudKit Sync Layer**
@@ -70,6 +73,8 @@ Views sollten nicht direkt CloudKit oder Dateisystem schreiben. Der aktuelle Cod
 - `filmfreaks/MovieSearch`: TMDb-Suche, Empfehlungen, Scanner, ViewModel, Result-Komponenten.
 - `filmfreaks/SearchResultDetail`: Detailansicht für TMDb-Suchergebnis und Add-to-list Flow.
 - `filmfreaks/MovieDetail`: Movie-Detail, Ratings-Sheet, Metadata Load Coordinator.
+- `filmfreaks/RatingDrafts`: Entwurfsmodell, Identitätsauflösung, Editorzustand und getrennte lokale Persistenz.
+- `filmfreaks/Testing`: Ausdrücklich aktivierte DEBUG-Fixture für den iCloud-unabhängigen Entwurfs-UI-Test.
 - `filmfreaks/Goals`: Ziele, Custom Goals, GoalsStore, Goal UI.
 - `filmfreaks/Stats`: StatsView, SnapshotBuilder, Karten und Drilldowns.
 - `filmfreaks/Timeline`: Timeline ViewModel und UI.
@@ -157,6 +162,11 @@ Views sollten nicht direkt CloudKit oder Dateisystem schreiben. Der aktuelle Cod
 - `filmfreaks/MovieNights/MovieNightLocalPersistence.swift`
   - Stores all events, responses, activity and presets in one `movieNights.json` snapshot.
   - Schema version 3 with backwards-compatible decoding.
+- `filmfreaks/RatingDrafts/RatingDraftStore.swift`
+  - Separate draft files use schema version 1 and `GroupScopedStorage.ratingDraftURL`: `groups/<group>/rating_drafts/<local|group>/<movieId>/<reviewerId>.json` beneath the existing Application Support root.
+  - `nil`/empty group IDs identify the standard context; UUID group IDs use lowercase canonical form. The `local`/`group` component keeps the standard context distinct from a named legacy group `default`.
+  - Raw comment text, paragraphs, all criteria, optional Fazit, edit timestamp, draft/revision IDs and the complete original submitted rating are retained. No Movie cache or CloudKit record is written by draft editing.
+  - Writes debounce for 0.3 seconds by default; explicit close/navigation/context/scene checkpoints drain captured pending snapshots. Filesystem and timing dependencies are injectable. Corrupt files and unknown versions remain errors instead of being overwritten.
 - UserDefaults stores small state: current group, known groups, group contexts, selected user, goals, sync metadata, zone tokens and caches.
 
 ### CloudKit Routing
@@ -247,6 +257,8 @@ Views sollten nicht direkt CloudKit oder Dateisystem schreiben. Der aktuelle Cod
   - `MovieSearchView` -> TMDb search -> `SearchResultDetailView` -> add to watched or backlog through closures in `ContentRouting`.
 - Movie detail:
   - `MovieDetailView` loads extra metadata through `MovieDetailLoadCoordinator` and exposes ratings sheets.
+  - `RatingDraftEditor` owns unsubmitted input. Matching drafts restore on entry; opening an unchanged editor creates no draft. The sheet labels drafts and offers discard or an explicit choice if the submitted baseline changed.
+  - Only an explicit rating save calls the PR-3 admission API. `.saved` and `.savedPendingSync` remove only the submitted draft revision; local failure and newer typing preserve the draft.
 - Group settings:
   - `GroupSettingsView` creates, activates, shares, deletes and leaves CloudKit groups.
 - Movie nights:
@@ -384,6 +396,19 @@ Views sollten nicht direkt CloudKit oder Dateisystem schreiben. Der aktuelle Cod
 - `CloudKitMoviePayloadError.malformedRecord` ist in `CloudKitMovieStore+Schema.swift` zentral als `nonisolated`-Fehlertyp definiert. Die drei PR-3-Verwendungen in Vollabfrage, Legacy-Auflösung und Zone-Delta hatten diesen Typ bereits verwendet; die Deklaration fehlte im gelieferten Paket.
 - Der Fix ergänzt ausschließlich die fehlende Deklaration. Fehlerhafte Movie-Payloads bleiben Fehler statt vermeintlicher Remote-Löschungen. Routing, Persistenz, Retry-Logik und Projekteinstellungen bleiben unverändert.
 - Statische Prüfung der drei Verwendungen sowie Paket-/Installer-Prüfung; mangels Swift/Xcode kein Build oder Swift-Testlauf in dieser Umgebung.
+
+## TMC-RATINGS-PR 4 – Bewertungsentwürfe zuverlässig sichern und fortsetzen
+
+- `RatingDraftKey` verwendet kanonischen Gruppenkontext, Movie-ID und stabile ausgewählte Mitglieds-ID. Anzeigenamen ändern den Schlüssel nicht. Ohne gültig ausgewähltes Mitglied derselben Gruppe entsteht kein bearbeitbarer Entwurfskontext. Eine eindeutige bestehende Legacy-Bewertung kann weiterhin über Namen oder ihre im Entwurf bewahrte Rating-ID aufgelöst werden.
+- `RatingDraft` speichert Schema 1, Entwurfs-ID, bei jeder Bearbeitung neue Revision, alle Kriterien, optionales Fazit, den unbearbeiteten Kommentar, Änderungszeit und die vollständige ursprüngliche abgegebene Bewertung. Erst `beginSubmission()` erzeugt den normalisierten Rating-Payload; Entwurfsabsätze und Eingaben bleiben bis dahin unverändert.
+- `RatingDraftStore` hält Eingaben sofort unter ihrem bestehenden Schlüssel vor. `RatingDraftDiskStorage` serialisiert JSON-Arbeit und atomare Dateischreibvorgänge außerhalb des MainActor. Der Standard-Debounce beträgt 0,3 Sekunden; Generationen verhindern, dass alte Schreib- oder Löschabschlüsse neuere Eingaben entfernen oder einen verworfenen Entwurf wiederherstellen.
+- Beim Profil-/Gruppen-/Filmwechsel werden bereits unter dem alten Schlüssel vorgemerkte Eingaben vor dem Laden des neuen Kontextes abgeschlossen. Detailnavigation, Sheet-Schließen und inaktive/Hintergrund-Szenen lösen Checkpoints mit kurzer iOS-Hintergrundzeit aus. Der Schließen-Button wartet auf den Checkpoint und hält das Sheet bei Fehler offen; interaktives Schließen erhält ebenfalls einen Checkpoint. Die Lösung benötigt keinen App-Beenden-Callback.
+- Bloßes Öffnen oder programmgesteuertes Aktualisieren erzeugt keine Bearbeitung und keine Datei. Vorhandene Entwürfe erscheinen dezent als „Entwurf“. Eine inzwischen geänderte oder gelöschte abgegebene Bewertung verlangt „Entwurf fortsetzen“ oder „Aktuelle Bewertung laden“. Fortsetzen übernimmt bewusst die aktuelle Bewertung als neue Ausgangsfassung; Laden verwirft den Entwurf ausdrücklich. Reine Änderungen an Namen, Record-ID oder Cloud-Zeitstempel erzeugen keinen künstlichen Inhaltskonflikt.
+- „Entwurf verwerfen“ entfernt nur die passende Revision und lädt die zuletzt ausdrücklich gespeicherte Bewertung. Fehlende Filme werden als nicht mehr verfügbar dargestellt; der Entwurf bleibt lokal erhalten und kann keinen Movie anlegen. Backlog bleibt gesperrt.
+- `.saved` und `.savedPendingSync` aus PR 3 gelten als dauerhaft lokal angenommene Bewertung. Nur deren übergebene Entwurfsrevision wird bereinigt, auch bei nachfolgendem Profil-/Gruppenwechsel. Während des Speicherns neuere Eingaben bleiben roh und ungespeichert erhalten und werden auf die angenommene Bewertung bezogen. `.localFailure` oder `.notAllowed` erhalten den Entwurf. Überholte Abschlüsse verändern weder fremde Eingaben noch deren Speicherkennzeichnung.
+- Entwürfe bleiben vollständig außerhalb von `Movie.ratings`, Rating-Journal, MovieRating-CloudKit-Records, Durchschnitten, Statistiken, Aktivitäten und Benachrichtigungen. Vorhandene JSON-Modelle, Bewertungsskalen, Reviewer-Identitäten und die PR-1-/PR-2-/PR-3-Sync-Garantien bleiben bestehen. Die Projektdatei sowie Deployment- und Concurrency-Einstellungen sind unverändert; neue Dateien nutzen vorhandene synchronisierte PBX-Gruppen.
+- Neue Tests unter `filmfreaksTests/RatingDrafts` verwenden temporäre Dateien, kontrollierte Zeit, Dateifehler und Fake-Cloud. Sie prüfen Wiederherstellung, Identität, Kontextwechsel, Konflikte, Verwerfen, Generationen, PR-3-Annahme und die Trennung von abgegebenen Ratings. `RatingDraftUITests` schreibt im echten Editor, schließt und öffnet ihn erneut und setzt den Entwurf nach App-Neustart fort; sein DEBUG-Testmodus besitzt eigene Persistenz und benötigt keine echte iCloud-Verbindung.
+- Validierungsgrenze: In dieser Linux-Umgebung sind weder Xcode noch Swift verfügbar. Es wurden hier kein iOS-Build, keine Swift-Unit-Tests und kein UI-Test ausgeführt. Die lokale Prüfliste der Lieferung beschreibt Debug-/Release-Build, vollständige Tests und manuelle Entwurfsprüfungen mit Profil-/Gruppenwechsel, Hintergrund und Offline-Speichern.
 
 ## Open Questions
 

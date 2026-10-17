@@ -11,8 +11,13 @@ import Foundation
 @main
 struct filmfreaksApp: App {
     @UIApplicationDelegateAdaptor(CloudKitShareAppDelegate.self) private var appDelegate
+    @StateObject private var appState = FilmfreaksAppState()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        #if DEBUG
+        if RatingDraftUITestConfiguration.isEnabled { return }
+        #endif
         GroupActivitySessionStateStore.registerAppLaunch()
 
         // Make HTTP caching for images much more effective across app launches.
@@ -21,65 +26,24 @@ struct filmfreaksApp: App {
         URLCache.shared = URLCache(memoryCapacity: memory, diskCapacity: disk, diskPath: "filmfreaks-urlcache")
     }
 
-    @StateObject var movieStore = MovieStore(useCloud: true)
-    @StateObject var movieNightStore = MovieNightStore()
-    @StateObject var userStore = UserStore()
-    @StateObject var groupStore = CloudKitGroupStore()
-    @StateObject var networkMonitor = NetworkMonitor.shared
-
-    @StateObject var displaySettings = DisplaySettings()
-
-    @StateObject private var appRefresh = AppRefreshCoordinator()
-
-    @Environment(\.scenePhase) private var scenePhase
-
-    @State private var showSplash = true
-
     var body: some Scene {
         WindowGroup {
-            ZStack {
-                ContentView()
-                    .environmentObject(movieStore)
-                    .environmentObject(movieNightStore)
-                    .environmentObject(userStore)
-                    .environmentObject(groupStore)
-                    .environmentObject(networkMonitor)
-
-                // Non-blocking banner/toast for things like CloudKit share acceptance.
-                ToastHost()
-                    .zIndex(4)
-
-                if showSplash {
-                    SplashView {
-                        withAnimation {
-                            showSplash = false
-                        }
-                    }
-                    .transition(.opacity)
-                    .zIndex(3)
-                }
-            }
-            .environmentObject(displaySettings)
-            .preferredColorScheme(displaySettings.preferredColorScheme)
-            .tint(displaySettings.tintColor)
-            .fontDesign(displaySettings.preferredFontDesign)
-            .onChange(of: scenePhase) { _, newPhase in
-                guard newPhase == .active else { return }
-
-                // Wenn die App wieder aktiv wird: Cloud-Daten nachziehen.
-                // (Ohne Subscriptions ist das der einfachste Weg, damit Bewertungen/Filme anderer Geräte sichtbar werden.)
-                appRefresh.triggerRefresh {
-                    await groupStore.refresh()
-
-                    // Sobald GroupContexts geladen sind, können ausstehende Filmabend-Änderungen
-                    // sicher in die richtige DB/Zone geflusht werden (ohne Public-Fallback).
-                    movieNightStore.flushPendingCloudChanges()
-
-                    await movieStore.refreshFromCloud(force: false)
-                    await userStore.refreshFromCloud(force: false)
-                    await movieNightStore.refreshFromCloud(groupId: movieStore.currentGroupId, force: false)
-                }
-            }
+            appRoot
         }
+    }
+
+    @ViewBuilder
+    private var appRoot: some View {
+        #if DEBUG
+        if RatingDraftUITestConfiguration.isEnabled {
+            RatingDraftUITestFixtureRoot()
+        } else if let live = appState.live {
+            FilmfreaksLiveAppRoot(state: live, scenePhase: scenePhase)
+        }
+        #else
+        if let live = appState.live {
+            FilmfreaksLiveAppRoot(state: live, scenePhase: scenePhase)
+        }
+        #endif
     }
 }

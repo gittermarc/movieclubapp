@@ -15,7 +15,8 @@ struct MovieDetailRatingInputSection: View {
     @Binding var localScores: [RatingCriterion: Int]
     @Binding var localComment: String
     @Binding var localFazitScore: Int?
-    @Binding var hasPendingRatingChanges: Bool
+    let hasPendingRatingChanges: Bool
+    var isSaveEnabled: Bool = true
 
     let onSave: () -> Void
 
@@ -41,6 +42,7 @@ struct MovieDetailRatingInputSection: View {
                         .font(.subheadline.weight(.semibold))
 
                     TextEditor(text: commentBinding)
+                        .accessibilityIdentifier("rating.editor.comment")
                         .font(.body)
                         .frame(minHeight: 100)
                         .padding(8)
@@ -56,7 +58,7 @@ struct MovieDetailRatingInputSection: View {
                 }
 
                 if hasPendingRatingChanges {
-                    Label("Änderungen noch nicht gespeichert.", systemImage: "circle.dashed")
+                    Label("Entwurf noch nicht abgegeben.", systemImage: "circle.dashed")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -77,6 +79,8 @@ struct MovieDetailRatingInputSection: View {
                     displaySettings.tintActionBackground,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                 )
+                .disabled(!isSaveEnabled)
+                .accessibilityIdentifier("rating.editor.save")
             }
         }
     }
@@ -94,9 +98,7 @@ struct MovieDetailRatingInputSection: View {
             accentColor: { _ in
                 displaySettings.tintColor
             }
-        ) {
-            hasPendingRatingChanges = true
-        }
+        ) {}
     }
 
     private var fazitSlider: some View {
@@ -113,9 +115,7 @@ struct MovieDetailRatingInputSection: View {
                 MovieRatingFazitScale.color(for: value == 0 ? nil : value)
             },
             spectrumColors: MovieRatingFazitScale.gradientColors
-        ) {
-            hasPendingRatingChanges = true
-        }
+        ) {}
     }
 
     private func scoreBinding(for criterion: RatingCriterion) -> Binding<Int> {
@@ -135,7 +135,6 @@ struct MovieDetailRatingInputSection: View {
             set: { newValue in
                 guard newValue != localComment else { return }
                 localComment = newValue
-                hasPendingRatingChanges = true
             }
         )
     }

@@ -1,0 +1,11 @@
+ARCHITECTURE_NOTES.md
+PROJECT_CONTEXT.md
+filmfreaks/CloudKitShareAppDelegate.swift
+filmfreaks/MovieDetail/MovieDetailRatingInputSection.swift
+filmfreaks/MovieDetail/MovieDetailRatingsTeaserCardView.swift
+filmfreaks/MovieDetail/MovieDetailView+Lifecycle.swift
+filmfreaks/MovieDetail/MovieDetailView+Ratings.swift
+filmfreaks/MovieDetail/MovieDetailView.swift
+filmfreaks/MovieDetail/MovieRatingsSheetView.swift
+filmfreaks/Users+Store/UserStore.swift
+filmfreaks/filmfreaksApp.swift

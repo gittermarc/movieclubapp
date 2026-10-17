@@ -16,6 +16,7 @@ struct MovieDetailView: View {
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var displaySettings: DisplaySettings
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     // Watch Providers Region (Land)
     @AppStorage(WatchProvidersRegionSettings.storageKey)
@@ -25,10 +26,7 @@ struct MovieDetailView: View {
 
     @State var localWatchedDate: Date = Date()
     @State var localWatchedLocation: String = ""
-    @State var localScores: [RatingCriterion: Int] = [:]
     @State var localSuggestedBy: String = ""
-    @State var localComment: String = ""
-    @State var localFazitScore: Int? = nil
 
     @StateObject var loadCoordinator = MovieDetailLoadCoordinator()
 
@@ -52,8 +50,13 @@ struct MovieDetailView: View {
     @State var selectedPerson: SelectedPerson?
 
     // Save-UX
-    @State var hasPendingRatingChanges = false
-    @State var ratingDraftRevision = UUID()
+    @StateObject var ratingDraftEditor: RatingDraftEditor
+
+    init(movie: Binding<Movie>, isBacklog: Bool, draftStore: RatingDraftStore? = nil) {
+        self._movie = movie
+        self.isBacklog = isBacklog
+        self._ratingDraftEditor = StateObject(wrappedValue: RatingDraftEditor(store: draftStore))
+    }
 
     // Ratings Sheet
     @State var showRatingsSheet = false
@@ -217,11 +220,24 @@ struct MovieDetailView: View {
                             selectedUser: userStore.selectedUser,
                             members: userStore.users,
                             groupId: userStore.currentGroupId,
-                            hasPendingChanges: hasPendingRatingChanges,
+                            hasPendingChanges: ratingDraftEditor.hasPendingChanges,
                             ratingsPreview: Array(sortedRatings.prefix(2)),
                             tintSoftBackground: displaySettings.tintSoftBackground
                         ) {
                             showRatingsSheet = true
+                        }
+                        .accessibilityIdentifier("rating.editor.open")
+                        if let error = ratingDraftEditor.errorMessage {
+                            Text(error)
+                                .font(.caption)
+                                .foregroundStyle(.red)
+                        }
+                    } else if ratingEligibility == .unavailable {
+                        MovieDetailSectionCard {
+                            Label("Film nicht mehr verfügbar", systemImage: "film")
+                            Text("Ein vorhandener Bewertungsentwurf bleibt lokal erhalten. Er kann den Film nicht wiederherstellen.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
                     } else {
                         MovieDetailRatingsLockedCardView(movieTitle: movie.title)
@@ -297,19 +313,35 @@ struct MovieDetailView: View {
                 )
             }
         }
-        .sheet(isPresented: $showRatingsSheet) {
+        .sheet(isPresented: $showRatingsSheet, onDismiss: checkpointRatingDraft) {
             MovieRatingsSheetView(
                 movie: $movie,
-                localScores: ratingScoresBinding,
-                localComment: ratingCommentBinding,
-                localFazitScore: ratingFazitBinding,
-                hasPendingRatingChanges: $hasPendingRatingChanges,
-                saveFeedbackText: showSaveToast ? saveToastText : nil
+                draftEditor: ratingDraftEditor,
+                isEditorContextCurrent: ratingDraftEditor.context == ratingDraftContext,
+                saveFeedbackText: showSaveToast ? saveToastText : nil,
+                onClose: { await RatingDraftLifecycleCheckpoint.flush(ratingDraftEditor) }
             ) {
                 saveRating()
             }
         }
         .onAppear { handleOnAppear() }
+        .onDisappear { checkpointRatingDraft() }
+        .task(id: ratingDraftContext) { await activateRatingDraft() }
+        .onChange(of: submittedRatingForDraft) { _, rating in
+            guard ratingDraftEditor.context == ratingDraftContext else { return }
+            ratingDraftEditor.refreshSubmittedRating(
+                rating, isAvailable: ratingMovieIsAvailable, isBacklog: ratingMovieIsBacklog
+            )
+        }
+        .onChange(of: ratingMovieIsAvailable) { _, _ in
+            refreshRatingDraftAvailability()
+        }
+        .onChange(of: ratingMovieIsBacklog) { _, _ in
+            refreshRatingDraftAvailability()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { checkpointRatingDraft() }
+        }
         .onChange(of: localWatchedDate) { _, newDate in
             handleWatchedDateChange(newDate)
         }
@@ -319,18 +351,15 @@ struct MovieDetailView: View {
         .onChange(of: localSuggestedBy) { _, newSuggested in
             handleSuggestedByChange(newSuggested)
         }
-        .onChange(of: userStore.selectedUser?.id) { _, _ in
-            handleSelectedUserChange()
+        .onChange(of: userStore.selectedUser?.name) { _, name in
+            guard ratingDraftEditor.context?.key == ratingDraftContext?.key, let name else { return }
+            ratingDraftEditor.updateReviewerName(name)
         }
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
-            ratingDraftRevision = UUID()
+            checkpointRatingDraft()
             toastDismissWorkItem?.cancel()
             showSaveToast = false
             showRatingsSheet = false
-            loadExistingRatingForSelectedUser()
-        }
-        .onChange(of: movie.id) { _, _ in
-            loadExistingRatingForSelectedUser()
         }
         .onChange(of: watchProvidersRegionCode) { _, _ in
             handleWatchProvidersRegionChange()

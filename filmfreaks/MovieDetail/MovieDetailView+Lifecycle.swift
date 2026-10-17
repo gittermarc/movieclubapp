@@ -24,7 +24,6 @@ extension MovieDetailView {
 
         localWatchedLocation = movie.watchedLocation ?? ""
         localSuggestedBy = movie.suggestedBy ?? ""
-        loadExistingRatingForSelectedUser()
 
         if movie.tmdbId != nil {
             Task { await loadDetails() }
@@ -53,10 +52,6 @@ extension MovieDetailView {
         if movie.suggestedBy != newValue {
             movie.suggestedBy = newValue
         }
-    }
-
-    func handleSelectedUserChange() {
-        loadExistingRatingForSelectedUser()
     }
 
     func handleWatchProvidersRegionChange() {
