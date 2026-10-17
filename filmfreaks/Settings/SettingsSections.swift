@@ -2,6 +2,8 @@ internal import SwiftUI
 
 struct SettingsSyncSectionView: View {
     let presentation: SettingsSyncStatusPresentation
+    var onRetry: (() -> Void)? = nil
+    var isRetryDisabled = false
 
     var body: some View {
         Section("iCloud & Sync") {
@@ -32,6 +34,13 @@ struct SettingsSyncSectionView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(3)
                     .accessibilityLabel("Letzter Sync-Fehler: \(errorText)")
+            }
+
+            if let onRetry {
+                Button(action: onRetry) {
+                    Label("Jetzt synchronisieren", systemImage: "arrow.triangle.2.circlepath")
+                }
+                .disabled(isRetryDisabled)
             }
         }
     }

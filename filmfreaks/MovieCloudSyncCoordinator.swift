@@ -151,6 +151,11 @@ final class MovieCloudSyncCoordinator {
         Task { await self.flushNow() }
     }
 
+    /// Refresh must preserve unsent movie saves and tombstones in authoritative snapshots.
+    func pendingEntriesForRefresh(groupId: String?) -> [MovieCloudDirtyJournalEntry] {
+        dirtyJournal.entries(groupId: groupId)
+    }
+
     private func scheduleFlush() {
         scheduledFlush?.cancel()
         scheduledFlush = Task { [debounceNanoseconds] in

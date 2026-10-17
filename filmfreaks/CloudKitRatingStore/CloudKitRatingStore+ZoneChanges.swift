@@ -18,11 +18,12 @@ extension CloudKitRatingStore {
         /// Deletes kommen als (movieId, reviewerIdKey) zurueck.
         let deletedKeys: [(movieId: UUID, reviewerKey: String)]
         let isInitial: Bool
+        var commitToken: (@MainActor () -> Void)? = nil
     }
 
     /// Holt Rating-Aenderungen fuer Sharing-Gruppen inkrementell.
     /// Fuer legacy/public (ohne Zone) gibt es ein leeres Delta zurueck.
-    func fetchRatingChanges(forGroupId groupId: String?) async throws -> RatingChanges {
+    func fetchRatingChanges(forGroupId groupId: String?, deferTokenCommit: Bool = false) async throws -> RatingChanges {
         guard let gid = groupId, !gid.isEmpty, let ctx = GroupContextStore.context(forGroupId: gid) else {
             return RatingChanges(changedByMovieId: [:], deletedKeys: [], isInitial: false)
         }
@@ -45,8 +46,6 @@ extension CloudKitRatingStore {
             }
         )
         let result = fetchResult.changes
-        CloudKitZoneChangeTokenStore.setToken(result.newChangeToken, namespace: namespace, scope: scope, zoneID: zoneID)
-
         // Decode changed ratings
         var changed: [UUID: [Rating]] = [:]
         for record in result.changedRecords where record.recordType == Schema.recordType {
@@ -54,7 +53,7 @@ extension CloudKitRatingStore {
                 let movieIdString = record[Schema.movieIdKey] as? String,
                 let movieUUID = UUID(uuidString: movieIdString),
                 let data = record[Schema.payloadKey] as? Data
-            else { continue }
+            else { throw RatingCloudTransportError.malformedServerPayload }
 
             var rating = try JSONDecoder().decode(Rating.self, from: data)
 
@@ -88,6 +87,14 @@ extension CloudKitRatingStore {
             }
         }
 
-        return RatingChanges(changedByMovieId: changed, deletedKeys: deleted, isInitial: !fetchResult.usedPreviousToken)
+        let nextToken = result.newChangeToken
+        let commit: @MainActor () -> Void = {
+            CloudKitZoneChangeTokenStore.setToken(nextToken, namespace: namespace, scope: scope, zoneID: zoneID)
+        }
+        if !deferTokenCommit { commit() }
+        return RatingChanges(
+            changedByMovieId: changed, deletedKeys: deleted, isInitial: !fetchResult.usedPreviousToken,
+            commitToken: deferTokenCommit ? commit : nil
+        )
     }
 }

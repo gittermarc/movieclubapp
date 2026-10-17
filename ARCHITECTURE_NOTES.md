@@ -7,7 +7,66 @@
 - No SwiftData, CoreData or `@Model` usage was found.
 - Any item marked **UNKNOWN** is not asserted as fact and is collected in Open Questions.
 
-## Rating sync foundation – TMC-RATINGS-PR 2
+## Rating sync integration – TMC-RATINGS-PR 3 (aktueller Vertrag)
+
+Die folgenden Garantien beschreiben die produktive Anbindung. Der anschließende PR-2-Abschnitt dokumentiert den historischen Grundlagenstand; dessen damaliger Anschlussplan ist mit diesem Abschnitt umgesetzt und ersetzt.
+
+### Module und Schnittstellen
+
+| Modul | Verantwortung |
+|---|---|
+| `MovieStoreDependencies` | Injizierbare Persistenz, UserDefaults, Rating-Journal, Transport, Uhr, Netzwerkzustand und Cloud-Lader; Tests können automatische Beobachter und Cloud-Starts ausschalten. |
+| `MovieStore+RatingMutations` | Fachliche Zulässigkeit, unveränderlicher Zielkontext, neue Bearbeitungszeit, dauerhafte Annahme und lokale Aktualisierung ohne Movie-Cloud-Diff. |
+| `MovieStore+RatingSync` | Ein Coordinator, Journal-Erkennung und Wiederherstellung aller Gruppen, Ereignisse, Wiederaufnahme und kontrollierte Konfliktauflösung. |
+| `MovieStore+RatingCheckpoint` | Dauerhafter maßgeblicher Rating-Stand vor ACK, Initialmigration und generationstreue Bereinigung verwaister Aufträge. |
+| `PersistenceFileAccess` / `PersistenceWriteCoordinator` | Injizierbare atomare Dateigrenze; serialisierte verzögerte Writes, unmittelbare Checkpoints und strikte Reads des neuesten lokalen Standes. |
+| `MovieStoreCloudLoading` / `LiveMovieStoreCloudLoader` | Injizierbare Full-/Delta-Abfragen, Initialupload, Routing und erst nach dauerhaftem Merge bestätigte Zone-Tokens. |
+| `MovieRatingCloudMerge` | Rating-Baseline, Remote-Änderungen und Löschungen sowie identitätsbasierte lokale Overlays; erzeugt niemals einen fehlenden Movie. |
+| `MovieRatingRefreshState` / `MoviePresenceRefreshState` | Gezielte sitzungsinterne Revisionen für Änderungen seit Beginn einer Abfrage, unabhängig von inzwischen erfolgten Journal-ACKs. |
+| `MovieRatingSaveResult` / `MovieRatingEditorSaveToken` | Eindeutige lokale Speicherergebnisse und Abschlusszuordnung zu Gruppe, Aktivierung, Film, Profil und Entwurfsrevision. |
+| `CloudSyncStatusSummary` | Gemeinsame Content-/Settings-Darstellung der Movie/Ratings-Summe plus unabhängigem Mitgliederstatus ohne doppelte Zählung. |
+
+`MovieStore.upsertRating(for:rating:context:)` und beide `deleteRating`-Varianten liefern `MovieRatingSaveResult`. `.saved` und `.savedPendingSync` sind dauerhaft lokal angenommen. `.localFailure(message:)` ist kein gespeicherter Entwurf, `.notAllowed(message:)` bezeichnet insbesondere Backlog, fehlenden Film oder einen überholten Gruppenkontext. `ratingWriteContext` liefert Gruppe plus Aktivierungs-ID. Die Methoden verändern den Zielkontext nach einem Gruppenwechsel nicht; der Editor erfasst zusätzlich Movie-ID und Profil vor dem Start seines Tasks.
+
+### Dauerhafte lokale Annahme und Bestätigung
+
+Cloud-Speichern hat ohne Suspension folgende Reihenfolge: lesbaren Cache sicherstellen, bisherigen Movie-Stand unmittelbar atomar sichern, vollständige neue Mutation dauerhaft ins Journal schreiben, dann vorbereiteten Payload lokal anzeigen. Der vorherige Movie-Snapshot und das Journal bilden gemeinsam den wiederherstellbaren Stand. Ein Journal-Schreibfehler lässt weder einen Erfolg noch einen Cloud-Versand zu. Eine nach Annahme ausstehende Cache-Aktualisierung ist durch Baseline plus Journal abgesichert. Bei `useCloud: false` wird stattdessen der neue Movie-Snapshot unmittelbar geschrieben; es gibt keinen Rating-Cloud-Auftrag.
+
+Vor Entfernung der aktuellen Journalgeneration ruft der Coordinator den werfenden `beforeAcknowledgement`-Hook auf. Dieser schreibt den maßgeblichen Rating-Payload beziehungsweise die Löschung in die eigenen Watched-/Backlog-Caches der Mutation. Erst erfolgreicher Checkpoint erlaubt die Journalbereinigung. Ein Fehler hält den Auftrag mit `journalFailure` fest. Der spätere Offline-Neustart benötigt daher auch nach erfolgreichem Upload und leerem Journal keinen Cloud-Fetch für den bestätigten Stand. Für inaktive Gruppen werden deren Caches strikt gelesen; diese Reads schreiben zuerst eventuell neuere verzögerte Snapshots aus. Bereits laufende ältere Writes werden auf derselben seriellen Queue abgeschlossen und können einen unmittelbaren Checkpoint nicht nachträglich überschreiben.
+
+`loadMoviesStrict` / `loadBacklogMoviesStrict` behandeln eine fehlende Datei als leer, melden aber beschädigte oder unlesbare Dateien als Fehler. MovieStore merkt diesen Fehler pro Gruppe und überschreibt ihn beim Rating-Speichern, ACK oder Refresh nicht mit einer vermeintlich leeren Bibliothek. Journale werden ebenfalls niemals automatisch zurückgesetzt. `storedGroupIDs()` entdeckt Journale auch außerhalb der aktuellen Liste bekannter Gruppen; beschädigte Einzeljournale bleiben unabhängige Restore-Kandidaten. Der Standardkontext ist weiterhin echtes `nil`, auch in späten Rückmeldungen nach einem Gruppenwechsel.
+
+### Refresh, Lebenszyklus und Filmabwesenheit
+
+Startup und Gruppenaktivierung laden Movie-Cache, vorhandenes Movie-Journal und Rating-Journal vor dem ersten Cloud-Abgleich. Vordergrund, Wiederverbindung und nachträglich verfügbarer GroupContext stoßen die zuständigen gespeicherten Absichten erneut an. Andere Gruppen behalten ihren ursprünglichen Kontext; ihre ACKs verwenden niemals die gerade sichtbaren Arrays. Eine Aktivierungs-ID verhindert auch das Anwenden einer alten A-Abfrage nach einem A→B→A-Wechsel.
+
+Ein Refresh erfasst Rating- und Movie-Presence-Revision vor seiner ersten Suspension. Aktuelle Pending-Upserts/-Deletes überlagern die Cloud-Baseline immer. Zusätzlich schützen Revisionen nach Abfragestart lokale Änderungen und Löschungen auch dann, wenn ihr Upload inzwischen bereits bestätigt und das Journal bereinigt wurde. Die nächste neu gestartete Abfrage darf anschließend den maßgeblichen Serverstand übernehmen. Full-Abfragen aus Legacy/Public und initialen Zone-Reads sind autoritativ; fehlende Ratings bedeuten tatsächliche Remote-Löschung. Deltas wenden gezielte Delete-Keys über den bestehenden `RatingDeleteKeyIndex` an. Einzelrecord-, Seiten-, Decode- oder Persistenzfehler werden nicht als Vollerfolg behandelt.
+
+Die Live-Abfragen liefern neue Zone-Tokens zunächst nur als vorgemerkten Checkpoint. MovieStore bestätigt diese erst nach dauerhaftem Speichern beider gemergter Listen. Fehler oder verworfene Gruppenaktivierungen verwerfen diese Vormerkung und invalidieren die Baseline. Damit kann ein Prozessabbruch vor dem Cache-Checkpoint keine noch nicht gespeicherten Änderungen hinter einem bereits fortgeschrittenen Token verlieren.
+
+Initialupload ist nur für eine noch nicht bekannte leere Cloud-Baseline zulässig. Ein schon vor PR 3 vorhandenes Movie-`lastSyncAt` übernimmt diese Baseline-Kenntnis einmalig. Der Upload verwendet nach einer Suspension den aktuellen lokalen Stand, entfernt Ratings aus Movie-Cloud-Payloads und migriert eingebettete Beiträge durch dieselbe Rating-Queue. Ein schon vorhandener Schlüssel, insbesondere eine vorgemerkte Löschung, wird nicht neu angelegt. Eine spätere leere Vollabfrage ist echte Remote-Abwesenheit. Movie-Journal und Presence-Revision schützen lokale Film-Löschungen; Rating-Overlays ändern ausschließlich vorhandene Filme. Erst nachdem Filmabwesenheit dauerhaft gespeichert ist, werden verbleibende Rating-Aufträge generationstreu verworfen. Auch ein verspäteter Uploadabschluss kann dadurch keinen Movie wiederherstellen.
+
+### Wiederholung, Konflikte und Status
+
+Die PR-2-Regel mit höchstens drei parallelen Übertragungen und maximal fünf gespeicherten Versuchen bleibt bestehen. Normale Wiederverbindung umgeht keinen Backoff. GroupContext- und Journalfehler werden gezielt wieder freigegeben; Berechtigungs-/Konfigurationsfehler und ausgeschöpftes Budget benötigen den ausdrücklichen Wiederholungsaufruf aus den Einstellungen. Unabhängige Aufträge laufen weiter. `retryPendingRatings(groupId:)` verwirft keine Konflikte.
+
+Ein Konflikt mit einem nach `Rating.updatedAt` eindeutig neueren Server-Payload wird durch den Store automatisch über den dauerhaften ACK-Checkpoint übernommen. Gleiche oder unbekannte Zeitpunkte bleiben mit Server-Payload blockiert. `acceptServerRating(key:matchingMutationID:)` erlaubt eine ausdrücklich generationstreue Serverübernahme; eine neue lokale Bearbeitung erzeugt eine neue Mutation. Weder alte Upload-Ergebnisse noch pauschales Retry dürfen die neuere Absicht entfernen. Die in PR 2 dokumentierte CloudKit-Compare-and-Delete-Grenze bleibt unverändert.
+
+`pendingCloudChangesCount` ist bereits die Summe von Movie- und Rating-Aufträgen. `pendingRatingChangesCount` ist nur der Rating-Anteil und darf nicht zusätzlich addiert werden. `lastCloudSyncError` enthält Movie- und Rating-Fehler; `lastRatingSyncError` liefert den Rating-Anteil. Ein erfolgreicher Movie-Fetch beseitigt keinen offenen Rating-Fehler. Content und Einstellungen addieren über `CloudSyncStatusSummary` ausschließlich den separaten Mitgliederstatus. Textbeiträge bleiben unabhängig von vorhandenen Zahlenwerten vollständige Beiträge; die PR-1-Berechnungsgewichtung bleibt unverändert.
+
+Der Editor meldet „Bewertung gespeichert“ beziehungsweise „Bewertung gespeichert – Synchronisierung ausstehend“. Jede Eingabe erneuert ihre Entwurfsrevision, auch bei einer Änderung zurück auf einen früheren Wert. Ein später Abschluss darf nur den exakt passenden Entwurf als gespeichert markieren; Fehler erhalten die Eingaben und ein Gruppen-/Profilwechsel unterdrückt überholte Rückmeldungen.
+
+### Validierungsgrenze und lokale Abnahme
+
+Neue Integrationstests verwenden temporäre Verzeichnisse, Fake-Transport/-Lader, injizierte Dateifehler, künstliche Zeit und kontrollierte Fortsetzungen. Sie betreffen Offline-Annahme und Neustart, ACK-Checkpoint, Delete-Overlays, veraltete Refreshs und Uploads, Gruppenwechsel, Full-/Delta-Remote-Löschungen, nachgelieferten GroupContext, Initialmigration, beschädigte Caches/Journale und Status-/Editorverträge. Vorhandene PR-1-/PR-2-, Routing-, Persistenz- und Delete-Key-Tests bleiben erhalten.
+
+Diese Linux-Umgebung enthält keinen Swift-Compiler und kein Xcode. Es wurden hier kein iOS-Build und keine Swift-Tests ausgeführt. Lokal sind Debug- und Release-Build, die vollständige `filmfreaksTests`-Suite sowie Offline-Speichern/Löschen mit erzwungenem Neustart und Wiederverbindung zu prüfen. Reale Geräteprüfungen müssen zusätzlich Private-/Shared-Routing, Share-Berechtigungen, verspäteten GroupContext, Account-/Netzwechsel und konkurrierende Bearbeitung auf zwei Geräten abdecken. Projektdatei, Deployment Target, Concurrency-Einstellungen und Push-Aktivierung sind unverändert; neue Dateien werden von den vorhandenen `PBXFileSystemSynchronizedRootGroup`-Strukturen aufgenommen.
+
+### PR-3-Buildfix 1: fehlende Payload-Fehlerdeklaration
+
+`CloudKitMovieStore+Schema.swift` deklariert `nonisolated enum CloudKitMoviePayloadError: Error` mit `malformedRecord`. Die drei bereits vorhandenen Verwendungen in Routing/Legacy-Abfrage und Zone-Changes lösen damit denselben zentralen Fehlertyp auf. Die Deklaration fehlte im ursprünglichen PR-3-Paket. Unvollständige Movie-Abfragen brechen weiterhin ab und dürfen keine lokalen Daten als vermeintlich remote gelöscht ersetzen. Die Korrektur ändert weder Projekteinstellungen noch Sync-Verhalten oder persistierte Daten. Prüfung hier ausschließlich statisch und über Paket-/Installer-Checks; kein Swift-/Xcode-Build ausgeführt.
+
+## Rating sync foundation – TMC-RATINGS-PR 2 (historischer Grundlagenstand)
 
 ### Komponenten und Verantwortungen
 
@@ -51,7 +110,7 @@ Löschungen prüfen ebenfalls den Serverstand gegen den unveränderlichen lokale
 
 Die bestehende Batch-Komfortmethode verarbeitet Elemente einzeln und meldet erfolgreiche Indizes sowie Fehler je Element in `RatingCloudBatchError`. Damit werden Teilerfolge eindeutig ausgewertet und unabhängige Elemente weiter versucht. Gegenüber dem bisherigen 200-Record-Batch entstehen bei Migration/Initial-Upload mehr Einzelanfragen; dies ist die bewusste Abwägung zugunsten versionsgeprüfter, einzeln bestätigter Schreibpfade. Der neue Coordinator begrenzt die parallelen Einzelanfragen separat.
 
-### Verbindlicher Anschlussvertrag für PR 3
+### Historischer Anschlussplan für PR 3 (durch obigen aktuellen Vertrag umgesetzt)
 
 1. Genau einen Coordinator mit Live-Transport, Journal-Root, Netzwerkstatus und Ereignisbehandlung für den Store anlegen. Hier in PR 2 wird er noch nicht von der App instanziiert.
 2. Bei einer neuen Bearbeitung `Rating.updatedAt` einmal auf den Bearbeitungszeitpunkt setzen. `queueUpsert(rating:movieId:groupId:)` aufrufen und erst nach dessen Erfolg die zurückgegebene vorbereitete `mutation.rating` in den lokalen Store übernehmen. Dadurch bleibt auch eine einmalig aufgelöste Legacy-Reviewer-ID bei Umbenennung erhalten. Für neue Löschabsichten `queueDelete(movieId:groupId:reviewerId:)` verwenden. Fehlende Identitäten für Legacy-Löschungen zuvor über dieselbe vorhandene Auflösung klären.
@@ -63,7 +122,7 @@ Die bestehende Batch-Komfortmethode verarbeitet Elemente einzeln und meldet erfo
 
 Tests liegen unter `filmfreaksTests/RatingSync`. Sie verwenden temporäre Verzeichnisse, injizierte Dateifehler, Fake-Cloud-Zugriffe, kontrollierte Continuations und künstliche Zeit. Routingtests erzeugen lokale CloudKit-Werte, führen aber keine iCloud-Netzwerkoperationen aus. Builds und Swift-Tests wurden hier mangels Xcode/Swift nicht ausgeführt; die Lieferung enthält eine konkrete lokale Prüfliste.
 
-## Rating calculation contract – TMC-RATINGS-PR 1
+## Rating calculation contract – TMC-RATINGS-PR 1 (unverändert gültig)
 
 Die Hinweise dieses Abschnitts wurden am aktuellen Code geprüft. Zentrale reine Arithmetik liegt in `filmfreaks/Ratings/RatingCalculation.swift` (`nonisolated`). Ein Kriterium mit 0 ist nicht vergeben. Ohne positive Kriterien liefern beide berechneten Rating-Eigenschaften `nil`. Gespeicherte Fazitwerte werden wie bisher über ihre optionale Anwesenheit berücksichtigt; dieser PR validiert oder verändert keine gespeicherten Werte.
 
@@ -90,7 +149,9 @@ Der PR ändert keine Codable-Felder, IDs, Kommentare, JSON-/CloudKit-Payloads, S
 
 Validierung: statische Aufruferprüfung und Installer-Prüfungen in dieser Umgebung; kein Xcode-/Swift-Build oder Testlauf, weil beide Werkzeuge fehlen. Lokal sind Debug- und Release-Build, die vollständigen Unit-Tests einschließlich neuer Rating-Regressionen und die Anzeigeprüfungen aus der beiliegenden Prüfliste erforderlich.
 
-## Big Files List: Top 15 by Lines
+## Big Files List: Top 15 by Lines (historische Ausgangsanalyse vor PR 3)
+
+Diese Größenrangliste und die daraus abgeleiteten allgemeinen Refactor-Ideen sind eine historische Ausgangsanalyse. Die aktuellen Rating-/Refresh-Module und ihre Garantien stehen im PR-3-Vertrag oben; die damaligen Zeilenzahlen sind keine neu erhobene Messung.
 
 | Rank | Lines | Path | Grober Zweck | Warum riskant |
 |---:|---:|---|---|---|
@@ -287,7 +348,7 @@ Hotspot reason:
 
 - Zone-change apply loops through changed movies and calls `removeAll` on watched and backlog for each entry. This is O(k*n) when many changed records arrive.
 - `enqueueCloudSync` builds dictionaries and filters full arrays on MainActor for each list mutation.
-- `MovieStore+CloudSync.swift` combines sync, merge, local persistence, rating merge and migration trigger in one file.
+- PR 3 separates refresh, rating merge/checkpoints and injected cloud loading into small modules. Existing Movie diff work still runs on the MainActor.
 - `CloudKitMovieStore+Modify.swift` has complex partial-failure and conflict behavior. Some conflicts fall back to individual `save(movie:isBacklog:)` calls.
 
 Refactor lever:
@@ -309,18 +370,18 @@ Positive:
 - Rating records are keyed by stable reviewer identity.
 - Rating deletes can be reconstructed from encoded record names during zone changes.
 - Local UI updates happen before CloudKit writes.
+- Productive upserts/deletes use the durable rating journal; the current PR 3 contract above specifies admission, acknowledgements, stale-refresh protection and offline recovery.
+- Single and batch rating writes both set or repair the group-root parent through the same checked record path.
 
 Hotspot reason:
 
-- `upsertRating` and `deleteRating` do not use a durable dirty journal. If CloudKit write fails, local data remains, but no explicit retry queue was found.
-- `saveRatingsBatch` builds zone-aware record IDs, but unlike `saveRating`, it does not set `record.parent` for shared-zone records. This may matter for batch migration or initial uploads into shared zones.
 - `CloudKitRatingStore+Query.swift` chunks by 100 movie IDs and queries all pages into memory. This is acceptable for moderate libraries but should be watched.
+- Timestamp conflict decisions still depend on device clocks, and CloudKit deletes have no atomic change-tag precondition; see the retained PR 2 conflict limitation.
 
 Refactor lever:
 
-- Add a `RatingCloudDirtyJournal` or fold ratings into the existing movie journal with distinct record type.
-- Set parent root in `saveRatingsBatch` for zone routes.
-- Add tests around batch rating parent assignment.
+- Preserve separate MovieRating mutations and generation-checked acknowledgements when changing the Store.
+- Keep parent/routing tests and validate private/shared behavior on real devices.
 
 #### User sync
 
@@ -338,12 +399,12 @@ Positive:
 Hotspot reason:
 
 - Initial seeding in `UserStore+CloudRefresh.swift` loops over local users and calls `upsertMember` once per user, although `upsertMembersBatch` exists.
-- User mutations use direct Task writes to CloudKit and no durable retry journal was found.
+- Member mutations already use `MemberCloudDirtyJournal` and `UserCloudSyncCoordinator`; preserve their existing retry and status behavior.
 
 Refactor lever:
 
 - Use `upsertMembersBatch` for bootstrap.
-- Introduce a small member mutation queue for add, rename and delete.
+- Reuse the existing member mutation queue for add, rename and delete.
 - Split `CloudKitUserStore.swift` into schema, query, modify and legacy migration files.
 
 #### Goals sync
@@ -503,14 +564,14 @@ Expected benefit:
 
 #### `filmfreaks/MovieStore/MovieStore+CloudSync.swift`
 
-Split into:
+Partly implemented in PR 3 through `MovieStore+CloudRefresh`, `MovieStoreCloudLoading`, `MovieRatingCloudMerge` and the rating checkpoint/sync modules. Further optional splits for the existing Movie path:
 
 - `MovieCloudRefreshService.swift`
   - Chooses zone changes versus public snapshot.
 - `MovieCloudMergeEngine.swift`
   - Applies changed and deleted movies using dictionaries.
 - `MovieRatingMergeEngine.swift`
-  - Preserves local ratings, applies changed and deleted rating records.
+  - Already covered by `MovieRatingCloudMerge`, pending overlays and the refresh revision ledger; preserve their full/delta deletion contract.
 - `MovieInitialUploadService.swift`
   - Handles empty cloud bootstrap.
 - `MovieCloudDiffEngine.swift`
@@ -524,9 +585,10 @@ Expected benefit:
 
 #### `filmfreaks/MovieStore/MovieStore+Mutations.swift`
 
-Split into:
+PR 3 moved productive rating mutations into `MovieStore+RatingMutations.swift`; further optional splits:
 
 - `MovieRatingMutations.swift`
+  - Implemented as `MovieStore+RatingMutations.swift` with separate sync and checkpoint modules.
 - `MoviePatchMutations.swift`
 - `MovieCastMigrationService.swift`
 
@@ -647,12 +709,12 @@ Expected benefit:
 ### Data Loss and Sync Conflicts
 
 - Ratings:
-  - Local rating changes persist in embedded movie JSON, but CloudKit rating write failures have no durable retry queue found.
-  - A user may believe a rating synced while it is local only.
+  - Durable admission, retries and pending/error feedback are implemented by PR 3. Corrupt files and unresolved conflicts remain retained and visible rather than silently dropped.
+  - Timestamp ordering cannot resolve arbitrary device-clock skew; a concurrent change between delete preflight and CloudKit deletion has no atomic compare-and-delete guarantee.
 - Custom Goals:
   - One payload record per group can lose concurrent edits. Last writer wins at record level.
 - Users:
-  - Add/delete operations write directly to CloudKit through Tasks. No durable retry queue found.
+  - Member mutations have their own durable journal/coordinator. Their pending/error state is combined independently with Movie/Rating status.
 - Movie changes:
   - Dirty journal protects offline writes, but MainActor diffing could be expensive during bulk changes.
 - MovieNight changes:
@@ -664,7 +726,7 @@ Expected benefit:
 ### CloudKit Sharing
 
 - `CloudKitGroupStore+Sharing.swift` repair list excludes MovieNight record types.
-- `CloudKitRatingStore+Modify.swift` `saveRatingsBatch` does not attach parent root, while `saveRating` does.
+- `CloudKitRatingStore+Modify.swift` single and batch paths both attach or repair the group-root parent; old shared data still needs real-device verification.
 - Shared database write permissions can fail for participants, especially for migration or repair operations.
 - Existing records without parent may be invisible to CKShare participants.
 
@@ -678,9 +740,9 @@ Expected benefit:
 
 ### Offline and Multi-Device
 
-- Movies and MovieNights have queued retry.
-- Ratings, Users and Goals need an explicit policy: durable retry, manual retry, or clear local-only status.
-- Goals and ratings need clear conflict semantics on multi-device edits.
+- Movies, Ratings, Users and MovieNights have queued retry. Rating persistence, conflicts and explicit retry are specified by the current PR 3 contract.
+- Goals still need an explicit policy: durable retry, manual retry, or clear local-only status.
+- Goals need clear conflict semantics on multi-device edits; rating timestamp and CloudKit-delete limitations remain documented above.
 - Public legacy groups and zone-based groups behave differently. Bugs can hide if only one route is tested.
 
 ### Secrets and Configuration
@@ -747,13 +809,13 @@ Expected benefit:
 
 - **UNKNOWN**: Is iOS 26.0 the intended minimum deployment target for users?
 - **UNKNOWN**: Are public legacy groups still a supported product feature, or only migration compatibility?
-- **UNKNOWN**: What exact offline guarantee is expected for ratings, users and goals?
+- **UNKNOWN**: What exact offline guarantee is expected for goals? Rating guarantees are specified in the PR 3 contract; members already have a durable queue.
 - **UNKNOWN**: Are CloudKit Dashboard indexes configured for all queried fields?
 - **UNKNOWN**: Does production use APNs production entitlement, and should push fetch handling run outside DEBUG?
 - **UNKNOWN**: Should MovieNight records created before parent-root assignment be repaired for existing shared groups?
 - **UNKNOWN**: What is the expected maximum library size, rating count and group count?
 - **UNKNOWN**: Should custom goals merge per goal or remain last-writer-wins by payload?
-- **UNKNOWN**: Should CloudKit conflicts prefer server, client, timestamp or field-level merge for every record type?
+- **UNKNOWN**: Which conflict policy should other record types use? The Rating timestamp/CAS policy and its limits are specified above.
 - **UNKNOWN**: How are CloudKit schema migrations managed between development and production containers?
 - **UNKNOWN**: Are TMDb rate limits a practical concern for cast migration on large local libraries?
 
@@ -795,6 +857,8 @@ Expected benefit:
   - Smaller files and more targeted responsibilities.
 
 ### P0.3: Close CloudKit reliability gaps for ratings, users, goals and sharing parents
+
+Historical recommendation, partly completed: Ratings now have the PR-2/PR-3 queue, checked parent assignment and explicit status; members already have their own journal/coordinator. Remaining work concerns goals and any required MovieNight share-hierarchy repair, plus real-device validation of the existing paths.
 
 - Ziel:
   - Make sync guarantees explicit and prevent records from being local-only or invisible in shared zones.

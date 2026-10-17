@@ -16,8 +16,8 @@ nonisolated enum RatingJournalError: Error, Equatable {
 final class RatingCloudDirtyJournal: RatingMutationJournaling {
     static let shared = RatingCloudDirtyJournal(rootURL: GroupScopedStorage.applicationSupportRootURL())
 
-    private let rootURL: URL
-    private let fileSystem: any RatingJournalFileSystem
+    let rootURL: URL
+    let fileSystem: any RatingJournalFileSystem
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
 

@@ -72,12 +72,13 @@ struct MovieRatingStoreEligibilityTests {
         store.movies = []
         store.backlogMovies = [backlogMovie]
 
-        let didSave = await store.upsertRating(
+        let result = await store.upsertRating(
             for: backlogMovie.id,
             rating: Rating(reviewerName: "Marc", scores: [.action: 3], fazitScore: 9)
         )
 
-        #expect(didSave == false)
+        #expect(result.isLocallyAccepted == false)
+        #expect(result == .notAllowed(message: MovieRatingEligibility.lockedUntilWatched.feedbackText))
         #expect(store.backlogMovies.first?.ratings.isEmpty == true)
     }
 }

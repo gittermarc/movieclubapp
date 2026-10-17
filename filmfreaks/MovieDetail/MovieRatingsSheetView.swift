@@ -20,6 +20,8 @@ struct MovieRatingsSheetView: View {
     @Binding var localFazitScore: Int?
     @Binding var hasPendingRatingChanges: Bool
 
+    var saveFeedbackText: String? = nil
+
     let onSave: () -> Void
 
     @EnvironmentObject private var userStore: UserStore
@@ -89,6 +91,13 @@ struct MovieRatingsSheetView: View {
                                     hasPendingRatingChanges: $hasPendingRatingChanges
                                 ) {
                                     onSave()
+                                }
+
+                                if let saveFeedbackText {
+                                    Text(saveFeedbackText)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                         }

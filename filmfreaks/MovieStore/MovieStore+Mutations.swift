@@ -11,14 +11,6 @@ internal extension MovieStore {
 
     // MARK: - Ratings (Version B: MovieRating Records)
 
-    /// Wrap local `Movie.ratings` mutations so they do not enqueue movie diff work.
-    private func withRatingUpdateGuard(_ work: () -> Void) {
-        let previous = isApplyingRatingUpdate
-        isApplyingRatingUpdate = true
-        work()
-        isApplyingRatingUpdate = previous
-    }
-
     /// Ratings belong to watched movies only. Keeping this rule in the store
     /// prevents stale sheets or secondary entry points from writing backlog ratings.
     func ratingEligibility(for movieId: UUID) -> MovieRatingEligibility {
@@ -61,105 +53,6 @@ internal extension MovieStore {
         }
         return out
     }
-
-    /// Speichert/aktualisiert die Bewertung des aktuellen Users für einen Film.
-    /// - Wichtig: Ratings werden in CloudKit als eigene Records gespeichert (MovieRating).
-    func upsertRating(for movieId: UUID, rating: Rating) async -> Bool {
-        guard ratingEligibility(for: movieId).canSubmitRating else {
-            return false
-        }
-
-        var stampedRating = rating
-        stampedRating.updatedAt = Date()
-
-        // 1) Lokal in die UI-Models mergen (für sofortiges Feedback + Offline)
-        withRatingUpdateGuard {
-            if let idx = movies.firstIndex(where: { $0.id == movieId }) {
-                var m = movies[idx]
-                m.ratings = mergeRatings(existing: m.ratings, incoming: [stampedRating])
-                movies[idx] = m
-            }
-            if let idx = backlogMovies.firstIndex(where: { $0.id == movieId }) {
-                var m = backlogMovies[idx]
-                m.ratings = mergeRatings(existing: m.ratings, incoming: [stampedRating])
-                backlogMovies[idx] = m
-            }
-        }
-
-        // 2) Cloud speichern
-        guard let cloudRatingStore else { return true }
-        do {
-            try await cloudRatingStore.saveRating(stampedRating, movieId: movieId, groupId: currentGroupId)
-            return true
-        } catch {
-            print("CloudKit rating save error: \(error)")
-            return false
-        }
-    }
-
-    /// Löscht eine Bewertung für einen Film anhand der stabilen Reviewer-ID.
-    func deleteRating(for movieId: UUID, reviewerId: UUID) async -> Bool {
-        guard ratingEligibility(for: movieId).canSubmitRating else {
-            return false
-        }
-
-        // Lokal entfernen
-        func remove(from list: inout [Movie]) {
-            guard let idx = list.firstIndex(where: { $0.id == movieId }) else { return }
-            var m = list[idx]
-            m.ratings.removeAll { r in
-                if let rid = r.reviewerId { return rid == reviewerId }
-                // Legacy fallback
-                if let gid = currentGroupId, !gid.isEmpty {
-                    let legacy = StableID.deterministicUUID(forName: r.reviewerName, groupId: gid)
-                    return legacy == reviewerId
-                }
-                return false
-            }
-            list[idx] = m
-        }
-        withRatingUpdateGuard {
-            remove(from: &movies)
-            remove(from: &backlogMovies)
-        }
-
-        guard let cloudRatingStore else { return true }
-        do {
-            try await cloudRatingStore.deleteRating(movieId: movieId, groupId: currentGroupId, reviewerId: reviewerId)
-            return true
-        } catch {
-            print("CloudKit rating delete error: \(error)")
-            return false
-        }
-    }
-
-    /// Legacy Convenience: Löscht per Name (best-effort) – wird auf reviewerId gemappt, wenn möglich.
-    func deleteRating(for movieId: UUID, reviewerName: String) async -> Bool {
-        let trimmed = reviewerName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return true }
-        guard ratingEligibility(for: movieId).canSubmitRating else {
-            return false
-        }
-
-        if let gid = currentGroupId, !gid.isEmpty {
-            let rid = StableID.deterministicUUID(forName: trimmed, groupId: gid)
-            return await deleteRating(for: movieId, reviewerId: rid)
-        }
-
-        // Fallback (no-group): remove by name only locally
-        func remove(from list: inout [Movie]) {
-            guard let idx = list.firstIndex(where: { $0.id == movieId }) else { return }
-            var m = list[idx]
-            m.ratings.removeAll { $0.reviewerName.lowercased() == trimmed.lowercased() }
-            list[idx] = m
-        }
-        withRatingUpdateGuard {
-            remove(from: &movies)
-            remove(from: &backlogMovies)
-        }
-        return true
-    }
-
 
     @discardableResult
     func applyLoadedMoviePatch(
@@ -208,8 +101,9 @@ internal extension MovieStore {
         defer { isMigratingCast = false }
 
         // Snapshot
-        var watched = self.movies
-        var backlog = self.backlogMovies
+        let context = ratingWriteContext
+        let watchedSnapshot = self.movies
+        let backlogSnapshot = self.backlogMovies
 
         func needsMigration(_ movie: Movie) -> Bool {
             guard let cast = movie.cast, !cast.isEmpty else { return movie.tmdbId != nil }
@@ -217,8 +111,8 @@ internal extension MovieStore {
             return cast.contains(where: { $0.personId < 0 }) && movie.tmdbId != nil
         }
 
-        let watchedTargets = watched.filter(needsMigration)
-        let backlogTargets = backlog.filter(needsMigration)
+        let watchedTargets = watchedSnapshot.filter(needsMigration)
+        let backlogTargets = backlogSnapshot.filter(needsMigration)
 
         if watchedTargets.isEmpty && backlogTargets.isEmpty { return }
 
@@ -313,13 +207,15 @@ internal extension MovieStore {
             }
         }
 
-        if updates.isEmpty { return }
+        guard !updates.isEmpty, context == ratingWriteContext else { return }
 
         // ✅ Seed popularity aus Credits (ohne /person Calls)
         let allSeeds: [PersonPopularityStore.Seed] = updates.flatMap { $0.popularitySeeds }
         PersonPopularityStore.shared.ingestPopularity(seeds: allSeeds)
 
-        // Apply in local arrays
+        // Apply only cast fields to the latest models, preserving edits made during the fetch.
+        var watched = self.movies
+        var backlog = self.backlogMovies
         for u in updates {
             if u.isBacklog {
                 if let idx = backlog.firstIndex(where: { $0.id == u.movieId }) {

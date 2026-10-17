@@ -1,6 +1,5 @@
 import Foundation
 
-/// Foundation for PR 3. Not instantiated by MovieStore or the app in this PR.
 /// One coordinator/journal writer owns the application-support root in a process.
 @MainActor
 final class RatingCloudSyncCoordinator {
@@ -12,6 +11,8 @@ final class RatingCloudSyncCoordinator {
     let debounce: TimeInterval
     let networkIsAvailable: () -> Bool
     let onEvent: (RatingSyncEvent) -> Void
+    let beforeAcknowledgement: ((RatingCloudMutation, RatingCloudOutcome) throws -> Void)?
+    let onActivity: ((Bool) -> Void)?
 
     var queue = RatingMutationQueue()
     var inFlight = Set<RatingMutationKey>()
@@ -27,7 +28,9 @@ final class RatingCloudSyncCoordinator {
         maximumConcurrentSends: Int = 3,
         debounce: TimeInterval = 0.6,
         networkIsAvailable: @escaping () -> Bool = { true },
-        onEvent: @escaping (RatingSyncEvent) -> Void = { _ in }
+        onEvent: @escaping (RatingSyncEvent) -> Void = { _ in },
+        beforeAcknowledgement: ((RatingCloudMutation, RatingCloudOutcome) throws -> Void)? = nil,
+        onActivity: ((Bool) -> Void)? = nil
     ) {
         self.journal = journal
         self.transport = transport
@@ -45,6 +48,8 @@ final class RatingCloudSyncCoordinator {
         self.debounce = debounce.isFinite ? max(0, debounce) : 0.6
         self.networkIsAvailable = networkIsAvailable
         self.onEvent = onEvent
+        self.beforeAcknowledgement = beforeAcknowledgement
+        self.onActivity = onActivity
     }
 
     @discardableResult
@@ -94,6 +99,18 @@ final class RatingCloudSyncCoordinator {
         queue.entries(groupId: groupId)
     }
 
+    /// Explicitly cancels a rating belonging to a movie already removed locally.
+    /// This never sends a CloudKit deletion or removes a newer replacement mutation.
+    @discardableResult
+    func discard(key: RatingMutationKey, matchingMutationID: UUID) throws -> Bool {
+        guard let entry = queue.entriesByKey[key], entry.mutation.id == matchingMutationID else { return false }
+        guard try journal.remove(key: key, matchingMutationID: matchingMutationID) else { return false }
+        queue.remove(entry.mutation)
+        publishPending(groupId: key.groupId)
+        requestFlush()
+        return true
+    }
+
     /// Explicit permission/account/context recovery. Conflicts require a separate resolution.
     @discardableResult
     func retryBlocked(key: RatingMutationKey, matchingMutationID: UUID) throws -> Bool {
@@ -109,11 +126,17 @@ final class RatingCloudSyncCoordinator {
         return true
     }
 
-    /// Persisted conflicts remain visible until PR 3 has applied the authoritative server state.
+    /// Persists the authoritative cache through the same checkpoint as a successful send.
     @discardableResult
     func acceptServer(key: RatingMutationKey, matchingMutationID: UUID) throws -> Bool {
         guard let entry = queue.entriesByKey[key], entry.mutation.id == matchingMutationID,
-              entry.block == .conflict, entry.serverRating != nil else { return false }
+              entry.block == .conflict, let serverRating = entry.serverRating else { return false }
+        do {
+            try beforeAcknowledgement?(entry.mutation, .conflict(serverRating: serverRating))
+        } catch {
+            markPersistenceFailure(entry, error: error)
+            throw error
+        }
         guard try journal.remove(key: key, matchingMutationID: matchingMutationID) else { return false }
         queue.remove(entry.mutation)
         publishPending(groupId: key.groupId)

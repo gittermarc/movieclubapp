@@ -40,7 +40,7 @@ struct MovieDetailRatingInputSection: View {
                     Text("Kommentar (optional)")
                         .font(.subheadline.weight(.semibold))
 
-                    TextEditor(text: $localComment)
+                    TextEditor(text: commentBinding)
                         .font(.body)
                         .frame(minHeight: 100)
                         .padding(8)
@@ -52,9 +52,6 @@ struct MovieDetailRatingInputSection: View {
                         .overlay {
                             RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .stroke(displaySettings.tintStroke.opacity(0.65), lineWidth: 1)
-                        }
-                        .onChange(of: localComment) { _, _ in
-                            hasPendingRatingChanges = true
                         }
                 }
 
@@ -128,6 +125,17 @@ struct MovieDetailRatingInputSection: View {
             },
             set: { newValue in
                 localScores[criterion] = newValue
+            }
+        )
+    }
+
+    private var commentBinding: Binding<String> {
+        Binding(
+            get: { localComment },
+            set: { newValue in
+                guard newValue != localComment else { return }
+                localComment = newValue
+                hasPendingRatingChanges = true
             }
         )
     }

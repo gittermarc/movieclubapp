@@ -30,11 +30,7 @@ final class PersistenceManager {
     /// Debounce-Zeit für Writes
     private let debounceSeconds: TimeInterval
 
-    private let queue = DispatchQueue(label: "filmfreaks.persistence", qos: .utility)
-
-    /// Für Debounce-Cancels (thread-safe via lock)
-    private var pendingWrites: [URL: DispatchWorkItem] = [:]
-    private let lock = NSLock()
+    private let writes: PersistenceWriteCoordinator
 
     /// Base Directory: ~/Library/Application Support/FilmFreaks/
     private let baseDir: URL
@@ -47,19 +43,29 @@ final class PersistenceManager {
         self.baseDir = Self.makeBaseDir()
         self.userDefaults = .standard
         self.debounceSeconds = 0.55
+        self.writes = PersistenceWriteCoordinator(fileAccess: AtomicPersistenceFileAccess())
         ensureDirectoryExists(baseDir)
         migrateFromUserDefaultsIfNeeded()
     }
 
-    init(baseDir: URL, userDefaults: UserDefaults, debounceSeconds: TimeInterval = 0.55) {
+    init(
+        baseDir: URL,
+        userDefaults: UserDefaults,
+        debounceSeconds: TimeInterval = 0.55,
+        fileAccess: (any PersistenceFileAccess)? = nil
+    ) {
         self.baseDir = baseDir
         self.userDefaults = userDefaults
         self.debounceSeconds = debounceSeconds
+        self.writes = PersistenceWriteCoordinator(fileAccess: fileAccess ?? AtomicPersistenceFileAccess())
         ensureDirectoryExists(baseDir)
         migrateFromUserDefaultsIfNeeded()
     }
 
     // MARK: - Public API
+
+    /// The rating journal must share the cache's application-support root.
+    var rootURL: URL { baseDir }
 
     // Movies
 
@@ -71,6 +77,17 @@ final class PersistenceManager {
         read([Movie].self, from: fileURL(kind: .watchedMovies, groupId: groupId)) ?? []
     }
 
+    /// Returns only after the atomic cache replacement succeeds. Older deferred writes
+    /// cannot run after this checkpoint and put an obsolete rating back on disk.
+    func saveMoviesImmediately(_ movies: [Movie], groupId: String?) throws {
+        try writeImmediately(movies, to: fileURL(kind: .watchedMovies, groupId: groupId))
+    }
+
+    /// Missing cache is empty; unreadable or corrupt cache is a recoverable error.
+    func loadMoviesStrict(groupId: String?) throws -> [Movie] {
+        try readStrict([Movie].self, from: fileURL(kind: .watchedMovies, groupId: groupId)) ?? []
+    }
+
     // Backlog
 
     func saveBacklogMovies(_ movies: [Movie], groupId: String?) {
@@ -79,6 +96,14 @@ final class PersistenceManager {
 
     func loadBacklogMovies(groupId: String?) -> [Movie] {
         read([Movie].self, from: fileURL(kind: .backlogMovies, groupId: groupId)) ?? []
+    }
+
+    func saveBacklogMoviesImmediately(_ movies: [Movie], groupId: String?) throws {
+        try writeImmediately(movies, to: fileURL(kind: .backlogMovies, groupId: groupId))
+    }
+
+    func loadBacklogMoviesStrict(groupId: String?) throws -> [Movie] {
+        try readStrict([Movie].self, from: fileURL(kind: .backlogMovies, groupId: groupId)) ?? []
     }
 
     // Users
@@ -97,18 +122,8 @@ final class PersistenceManager {
     func deleteGroupData(groupId: String?) {
         let groupDir = GroupScopedStorage.groupDirectoryURL(root: baseDir, groupId: groupId)
 
-        lock.lock()
-        let urlsToCancel = pendingWrites.keys.filter { $0.path.hasPrefix(groupDir.path) }
-        for url in urlsToCancel {
-            pendingWrites[url]?.cancel()
-            pendingWrites.removeValue(forKey: url)
-        }
-        lock.unlock()
-
         do {
-            if FileManager.default.fileExists(atPath: groupDir.path) {
-                try FileManager.default.removeItem(at: groupDir)
-            }
+            try writes.deleteDirectory(groupDir)
         } catch {
             log.error("Delete group dir failed: \(groupDir.path, privacy: .public) – \(error.localizedDescription, privacy: .public)")
         }
@@ -152,15 +167,23 @@ final class PersistenceManager {
 
     private func read<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
         do {
-            guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-            let data = try Data(contentsOf: url)
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .deferredToDate
-            return try decoder.decode(T.self, from: data)
+            guard let data = try writes.readDataIfPresent(at: url) else { return nil }
+            return try decode(type, from: data)
         } catch {
             log.error("Read/decode failed: \(url.lastPathComponent, privacy: .public) – \(error.localizedDescription, privacy: .public)")
             return nil
         }
+    }
+
+    private func readStrict<T: Decodable>(_ type: T.Type, from url: URL) throws -> T? {
+        guard let data = try writes.readLatestDataIfPresent(at: url) else { return nil }
+        return try decode(type, from: data)
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .deferredToDate
+        return try decoder.decode(type, from: data)
     }
 
     func fileURLForTesting(kind: Kind, groupId: String?) -> URL {
@@ -168,59 +191,33 @@ final class PersistenceManager {
     }
 
     func flushPendingWritesForTesting() {
-        lock.lock()
-        let items = Array(pendingWrites.values)
-        pendingWrites.removeAll()
-        lock.unlock()
-
-        for item in items where item.isCancelled == false {
-            item.perform()
-        }
+        writes.flushPendingWrites()
     }
 
     private func writeNow<T: Encodable>(_ value: T, to url: URL) {
         do {
-            ensureDirectoryExists(url.deletingLastPathComponent())
-            let encoder = JSONEncoder()
-            encoder.dateEncodingStrategy = .deferredToDate
-            let data = try encoder.encode(value)
-            try data.write(to: url, options: [.atomic])
+            try writeImmediately(value, to: url)
         } catch {
             log.error("Write failed: \(url.lastPathComponent, privacy: .public) – \(error.localizedDescription, privacy: .public)")
         }
     }
 
-    private func scheduleWrite<T: Encodable>(_ value: T, to url: URL) {
-        if debounceSeconds <= 0 {
-            writeNow(value, to: url)
-            return
-        }
+    private func writeImmediately<T: Encodable>(_ value: T, to url: URL) throws {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .deferredToDate
+        try writes.writeImmediately(encoder.encode(value), to: url)
+    }
 
-        lock.lock()
-        pendingWrites[url]?.cancel()
-
-        let item = DispatchWorkItem { [log] in
-            do {
-                // Encoder pro Write (JSONEncoder ist nicht garantiert thread-safe)
+    private func scheduleWrite<T: Encodable & Sendable>(_ value: T, to url: URL) {
+        do {
+            try writes.schedule({
                 let encoder = JSONEncoder()
                 encoder.dateEncodingStrategy = .deferredToDate
-                let data = try encoder.encode(value)
-
-                try FileManager.default.createDirectory(
-                    at: url.deletingLastPathComponent(),
-                    withIntermediateDirectories: true
-                )
-
-                try data.write(to: url, options: [.atomic])
-            } catch {
-                log.error("Debounced write failed: \(url.lastPathComponent, privacy: .public) – \(error.localizedDescription, privacy: .public)")
-            }
+                return try encoder.encode(value)
+            }, to: url, after: debounceSeconds)
+        } catch {
+            log.error("Write scheduling failed: \(url.lastPathComponent, privacy: .public) – \(error.localizedDescription, privacy: .public)")
         }
-
-        pendingWrites[url] = item
-        lock.unlock()
-
-        queue.asyncAfter(deadline: .now() + debounceSeconds, execute: item)
     }
 
     // MARK: - Migration (UserDefaults → Files)

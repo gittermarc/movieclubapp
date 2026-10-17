@@ -53,6 +53,7 @@ struct MovieDetailView: View {
 
     // Save-UX
     @State var hasPendingRatingChanges = false
+    @State var ratingDraftRevision = UUID()
 
     // Ratings Sheet
     @State var showRatingsSheet = false
@@ -299,10 +300,11 @@ struct MovieDetailView: View {
         .sheet(isPresented: $showRatingsSheet) {
             MovieRatingsSheetView(
                 movie: $movie,
-                localScores: $localScores,
-                localComment: $localComment,
-                localFazitScore: $localFazitScore,
-                hasPendingRatingChanges: $hasPendingRatingChanges
+                localScores: ratingScoresBinding,
+                localComment: ratingCommentBinding,
+                localFazitScore: ratingFazitBinding,
+                hasPendingRatingChanges: $hasPendingRatingChanges,
+                saveFeedbackText: showSaveToast ? saveToastText : nil
             ) {
                 saveRating()
             }
@@ -319,6 +321,16 @@ struct MovieDetailView: View {
         }
         .onChange(of: userStore.selectedUser?.id) { _, _ in
             handleSelectedUserChange()
+        }
+        .onChange(of: movieStore.ratingWriteContext) { _, _ in
+            ratingDraftRevision = UUID()
+            toastDismissWorkItem?.cancel()
+            showSaveToast = false
+            showRatingsSheet = false
+            loadExistingRatingForSelectedUser()
+        }
+        .onChange(of: movie.id) { _, _ in
+            loadExistingRatingForSelectedUser()
         }
         .onChange(of: watchProvidersRegionCode) { _, _ in
             handleWatchProvidersRegionChange()

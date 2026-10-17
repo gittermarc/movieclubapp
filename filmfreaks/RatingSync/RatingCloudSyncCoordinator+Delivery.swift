@@ -6,8 +6,10 @@ extension RatingCloudSyncCoordinator {
         guard !isFlushing, networkIsAvailable(), !Task.isCancelled else { return }
         cancelScheduledFlush()
         isFlushing = true
+        onActivity?(true)
         defer {
             isFlushing = false
+            onActivity?(false)
             if !Task.isCancelled { requestFlush() }
         }
 
@@ -54,6 +56,9 @@ extension RatingCloudSyncCoordinator {
             switch outcome {
             case .applied, .deleted:
                 do {
+                    // The journal remains the durable authority until the final cache
+                    // checkpoint succeeds. A disk error must never look like a cloud ACK.
+                    try beforeAcknowledgement?(mutation, outcome)
                     guard try journal.remove(key: mutation.key, matchingMutationID: mutation.id) else {
                         entry.block = .journalFailure
                         entry.lastError = "Journal acknowledgement did not match the current mutation."

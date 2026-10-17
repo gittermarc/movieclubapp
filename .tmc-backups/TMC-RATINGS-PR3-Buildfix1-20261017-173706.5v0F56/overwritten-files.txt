@@ -1,0 +1,3 @@
+filmfreaks/CloudKitMovieStore/CloudKitMovieStore+Schema.swift
+PROJECT_CONTEXT.md
+ARCHITECTURE_NOTES.md

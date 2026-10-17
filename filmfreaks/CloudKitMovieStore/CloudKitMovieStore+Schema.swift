@@ -8,6 +8,11 @@
 import Foundation
 import CloudKit
 
+/// A partial Movie read must fail instead of looking like an authoritative deletion.
+nonisolated enum CloudKitMoviePayloadError: Error {
+    case malformedRecord
+}
+
 extension CloudKitMovieStore {
 
     // MARK: - Hilfsfunktion: Record → Movie

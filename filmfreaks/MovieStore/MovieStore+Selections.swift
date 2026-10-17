@@ -12,7 +12,8 @@ internal extension MovieStore {
     // MARK: - Published didSet handlers
 
     func handleCurrentGroupIdDidSet() {
-        UserDefaults.standard.set(currentGroupId, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+        ratingGroupActivationID = UUID()
+        defaults.set(currentGroupId, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
         addOrUpdateCurrentGroupInKnownGroups()
 
         // Load per-group sync meta (pending, last sync, last error)
@@ -20,7 +21,7 @@ internal extension MovieStore {
     }
 
     func handleCurrentGroupNameDidSet() {
-        UserDefaults.standard.set(currentGroupName, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupName)
+        defaults.set(currentGroupName, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupName)
         addOrUpdateCurrentGroupInKnownGroups()
     }
 
@@ -50,7 +51,7 @@ internal extension MovieStore {
 
         addOrUpdateCurrentGroupInKnownGroups()
 
-        Task { await self.loadFromCloud() }
+        if automaticallyStartCloudSync { Task { await self.loadFromCloud() } }
     }
 
     /// Aktiviert eine CloudKit-Sharing Gruppe (private/shared DB) als aktuelle Gruppe.
@@ -62,7 +63,7 @@ internal extension MovieStore {
         loadLocalCache(for: group.id)
         addOrUpdateCurrentGroupInKnownGroups()
 
-        Task { await self.loadFromCloud() }
+        if automaticallyStartCloudSync { Task { await self.loadFromCloud() } }
     }
 
     func leaveCurrentGroup() {
@@ -81,7 +82,7 @@ internal extension MovieStore {
         // Fallback auf die lokale Standardgruppe – danach (best effort) Cloud-Reload.
         loadLocalCache(for: nil)
 
-        Task { await self.loadFromCloud() }
+        if automaticallyStartCloudSync { Task { await self.loadFromCloud() } }
     }
 
     func addOrUpdateCurrentGroupInKnownGroups() {
@@ -101,12 +102,12 @@ internal extension MovieStore {
 
     func saveKnownGroups() {
         if let data = try? JSONEncoder().encode(knownGroups) {
-            UserDefaults.standard.set(data, forKey: GroupScopedStorage.UserDefaultsKey.knownGroups)
+            defaults.set(data, forKey: GroupScopedStorage.UserDefaultsKey.knownGroups)
         }
     }
 
-    static func loadKnownGroups() -> [GroupInfo] {
-        guard let data = UserDefaults.standard.data(forKey: GroupScopedStorage.UserDefaultsKey.knownGroups),
+    static func loadKnownGroups(defaults: UserDefaults = .standard) -> [GroupInfo] {
+        guard let data = defaults.data(forKey: GroupScopedStorage.UserDefaultsKey.knownGroups),
               let decoded = try? JSONDecoder().decode([GroupInfo].self, from: data) else {
             return []
         }
@@ -117,9 +118,9 @@ internal extension MovieStore {
 private extension MovieStore {
     func loadLocalCache(for groupId: String?) {
         isApplyingCloudUpdate = true
-        movies = PersistenceManager.shared.loadMovies(groupId: groupId)
-        backlogMovies = PersistenceManager.shared.loadBacklogMovies(groupId: groupId)
+        loadMovieCaches(groupId: groupId)
         isApplyingCloudUpdate = false
+        restorePendingRatings(groupId: groupId)
         restorePendingMovieCloudWritesForCurrentGroup()
     }
 

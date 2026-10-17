@@ -63,13 +63,11 @@ extension CloudKitMovieStore {
         candidates.reserveCapacity(legacyRecords.count)
 
         for record in legacyRecords {
-            do {
-                guard let entry = try decodeMovie(from: record) else { continue }
-                if entry.movie.groupId == groupId {
-                    candidates.append(Candidate(record: record, entry: entry))
-                }
-            } catch {
-                print("CloudKit legacy decode error: \(error)")
+            guard let entry = try decodeMovie(from: record) else {
+                throw CloudKitMoviePayloadError.malformedRecord
+            }
+            if entry.movie.groupId == groupId {
+                candidates.append(Candidate(record: record, entry: entry))
             }
         }
 
@@ -129,9 +127,10 @@ extension CloudKitMovieStore {
         entries.reserveCapacity(records.count)
 
         for record in records {
-            if let entry = try decodeMovie(from: record) {
-                entries.append(entry)
+            guard let entry = try decodeMovie(from: record) else {
+                throw CloudKitMoviePayloadError.malformedRecord
             }
+            entries.append(entry)
         }
 
         return entries
@@ -142,7 +141,7 @@ extension CloudKitMovieStore {
 
 private func queryAllRecords(database: CKDatabase, query: CKQuery, zoneID: CKRecordZone.ID?) async throws -> [CKRecord] {
     try await withCheckedThrowingContinuation { cont in
-        var collected: [CKRecord] = []
+        let accumulator = CloudKitQueryPageAccumulator<CKRecord>()
 
         func run(cursor: CKQueryOperation.Cursor?) {
             let op: CKQueryOperation
@@ -154,18 +153,21 @@ private func queryAllRecords(database: CKDatabase, query: CKQuery, zoneID: CKRec
             }
 
             op.recordMatchedBlock = { _, result in
-                if case .success(let record) = result {
-                    collected.append(record)
-                }
+                accumulator.append(result)
             }
 
             op.queryResultBlock = { result in
                 switch result {
                 case .success(let nextCursor):
-                    if let nextCursor {
-                        run(cursor: nextCursor)
-                    } else {
-                        cont.resume(returning: collected)
+                    do {
+                        let records = try accumulator.snapshot()
+                        if let nextCursor {
+                            run(cursor: nextCursor)
+                        } else {
+                            cont.resume(returning: records)
+                        }
+                    } catch {
+                        cont.resume(throwing: error)
                     }
                 case .failure(let error):
                     cont.resume(throwing: error)

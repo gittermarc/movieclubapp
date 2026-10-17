@@ -11,6 +11,37 @@ extension MovieDetailView {
 
     // MARK: - Rating Helpers
 
+    // Track user-originated writes at the binding boundary. Loading a stored rating
+    // must not be mistaken for another user edit by an asynchronous onChange callback.
+    var ratingScoresBinding: Binding<[RatingCriterion: Int]> {
+        Binding(get: { localScores }, set: { newValue in
+            guard newValue != localScores else { return }
+            localScores = newValue
+            ratingDraftDidChange()
+        })
+    }
+
+    var ratingCommentBinding: Binding<String> {
+        Binding(get: { localComment }, set: { newValue in
+            guard newValue != localComment else { return }
+            localComment = newValue
+            ratingDraftDidChange()
+        })
+    }
+
+    var ratingFazitBinding: Binding<Int?> {
+        Binding(get: { localFazitScore }, set: { newValue in
+            guard newValue != localFazitScore else { return }
+            localFazitScore = newValue
+            ratingDraftDidChange()
+        })
+    }
+
+    private func ratingDraftDidChange() {
+        ratingDraftRevision = UUID()
+        hasPendingRatingChanges = true
+    }
+
     var ratingEligibility: MovieRatingEligibility {
         MovieRatingEligibility(isBacklog: isBacklog)
     }
@@ -89,25 +120,45 @@ extension MovieDetailView {
             }
         }
 
+        let submittedRating = newRating
+        let token = MovieRatingEditorSaveToken(
+            context: movieStore.ratingWriteContext,
+            movieID: movie.id,
+            reviewerID: selectedUser.id,
+            draftRevision: ratingDraftRevision
+        )
+
         Task {
-            let ok = await movieStore.upsertRating(for: movie.id, rating: newRating)
+            let result = await movieStore.upsertRating(
+                for: token.movieID,
+                rating: submittedRating,
+                context: token.context
+            )
 
-            hasPendingRatingChanges = false
+            // A profile/group/movie switch or any later edit gives this completion
+            // no authority over the current draft or its save feedback.
+            guard token.matches(
+                context: movieStore.ratingWriteContext,
+                movieID: movie.id,
+                reviewerID: userStore.selectedUser?.id,
+                draftRevision: ratingDraftRevision
+            ) else { return }
 
-            if ok {
+            if result.isLocallyAccepted {
+                hasPendingRatingChanges = false
                 hapticSuccess()
-                presentSaveToast("Bewertung gespeichert")
-            } else if !movieStore.ratingEligibility(for: movie.id).canSubmitRating {
-                hapticWarning()
-                presentSaveToast(movieStore.ratingEligibility(for: movie.id).feedbackText)
             } else {
+                hasPendingRatingChanges = true
                 hapticWarning()
-                presentSaveToast("Bewertung gespeichert – iCloud Sync fehlgeschlagen")
             }
+            presentSaveToast(result.feedbackText)
         }
     }
 
     func loadExistingRatingForSelectedUser() {
+        ratingDraftRevision = UUID()
+        toastDismissWorkItem?.cancel()
+        showSaveToast = false
         guard let selectedUser = userStore.selectedUser else {
             localScores = [:]
             localComment = ""

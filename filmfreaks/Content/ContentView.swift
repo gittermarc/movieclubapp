@@ -51,6 +51,19 @@ struct ContentView: View {
         (movieStore.currentGroupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var syncStatus: CloudSyncStatusSummary {
+        CloudSyncStatusSummary.make(
+            isMovieSyncing: movieStore.isSyncing,
+            moviePendingCount: movieStore.pendingCloudChangesCount,
+            movieError: movieStore.lastCloudSyncError,
+            movieLastSyncAt: movieStore.lastCloudSyncAt,
+            isMemberSyncing: userStore.isSyncing,
+            memberPendingCount: userStore.pendingCloudChangesCount,
+            memberError: userStore.lastCloudSyncErrorMessage,
+            memberLastSyncAt: userStore.lastCloudSyncSuccessAt
+        )
+    }
+
     // NOTE: Activity preview is computed via `activityPreviewModel`.
 
     // MARK: - Onboarding (derived state)
@@ -241,9 +254,9 @@ struct ContentView: View {
                             viewStyleRaw: $viewStyleRaw,
                             selectedViewStyle: selectedViewStyle,
                             isConnected: networkMonitor.isConnected,
-                            isSyncing: movieStore.isSyncing || userStore.isSyncing,
-                            pendingChangesCount: movieStore.pendingCloudChangesCount + userStore.pendingCloudChangesCount,
-                            lastError: movieStore.lastCloudSyncError ?? userStore.lastCloudSyncErrorMessage
+                            isSyncing: syncStatus.isSyncing,
+                            pendingChangesCount: syncStatus.pendingChangesCount,
+                            lastError: syncStatus.lastError
                         )
 
                         ContentMainAreaView(

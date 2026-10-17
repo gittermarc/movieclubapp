@@ -58,12 +58,22 @@ struct SettingsView: View {
     }
 
     private var syncPresentation: SettingsSyncStatusPresentation {
-        SettingsSyncStatusPresentation.make(
+        let status = CloudSyncStatusSummary.make(
+            isMovieSyncing: movieStore.isSyncing,
+            moviePendingCount: movieStore.pendingCloudChangesCount,
+            movieError: movieStore.lastCloudSyncError,
+            movieLastSyncAt: movieStore.lastCloudSyncAt,
+            isMemberSyncing: userStore.isSyncing,
+            memberPendingCount: userStore.pendingCloudChangesCount,
+            memberError: userStore.lastCloudSyncErrorMessage,
+            memberLastSyncAt: userStore.lastCloudSyncSuccessAt
+        )
+        return SettingsSyncStatusPresentation.make(
             isOffline: !networkMonitor.isConnected,
-            isSyncingNow: movieStore.isSyncing || userStore.isSyncing,
-            lastCloudSyncError: movieStore.lastCloudSyncError,
-            pendingCloudChangesCount: movieStore.pendingCloudChangesCount,
-            lastCloudSyncAt: movieStore.lastCloudSyncAt
+            isSyncingNow: status.isSyncing,
+            lastCloudSyncError: status.lastError,
+            pendingCloudChangesCount: status.pendingChangesCount,
+            lastCloudSyncAt: status.lastSyncAt
         )
     }
 
@@ -71,7 +81,11 @@ struct SettingsView: View {
         NavigationStack {
             ZStack {
                 List {
-                    SettingsSyncSectionView(presentation: syncPresentation)
+                    SettingsSyncSectionView(
+                        presentation: syncPresentation,
+                        onRetry: retrySynchronization,
+                        isRetryDisabled: !networkMonitor.isConnected || movieStore.isSyncing || userStore.isSyncing
+                    )
                     SettingsDisplaySectionView()
                     SettingsStreamingSectionView(watchProvidersRegionLabel: watchProvidersRegionLabel)
                     SettingsCacheSectionView(
@@ -114,6 +128,23 @@ struct SettingsView: View {
         }
         .preferredColorScheme(displaySettings.preferredColorScheme)
         .tint(displaySettings.tintColor)
+    }
+
+    private func retrySynchronization() {
+        let context = movieStore.ratingWriteContext
+        let memberGroupId = userStore.currentGroupId
+        movieStore.retryPendingRatings(groupId: context.groupId)
+        movieStore.flushPendingCloudChanges()
+
+        Task {
+            guard movieStore.ratingWriteContext == context else { return }
+            await movieStore.refreshFromCloud(force: true)
+            guard movieStore.ratingWriteContext == context,
+                  userStore.currentGroupId == memberGroupId,
+                  CloudKitRouting.normalizedGroupId(memberGroupId) == CloudKitRouting.normalizedGroupId(context.groupId)
+            else { return }
+            await userStore.refreshFromCloud(force: true)
+        }
     }
 
     private func clearCache() {

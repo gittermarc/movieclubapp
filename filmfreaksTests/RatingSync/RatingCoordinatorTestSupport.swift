@@ -12,6 +12,8 @@ final class RatingCoordinatorTestJournal: RatingMutationJournaling {
 
     init(rootURL: URL) { base = RatingCloudDirtyJournal(rootURL: rootURL) }
 
+    func storedGroupIDs() throws -> [String?] { try base.storedGroupIDs() }
+
     func entries(groupId: String?) throws -> [RatingJournalEntry] {
         try base.entries(groupId: groupId)
     }

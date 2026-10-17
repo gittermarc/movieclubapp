@@ -33,6 +33,9 @@ struct SettingsSyncStatusPresentation: Equatable {
         } else if hasError {
             statusText = "Problem"
             iconName = "exclamationmark.triangle"
+        } else if pendingCloudChangesCount > 0 {
+            statusText = "Ausstehend"
+            iconName = "clock.arrow.circlepath"
         } else {
             statusText = "OK"
             iconName = "checkmark.circle"

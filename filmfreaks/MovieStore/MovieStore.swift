@@ -41,10 +41,14 @@ class MovieStore: ObservableObject {
     /// Number of locally queued changes that still need to be pushed to iCloud.
     @Published var pendingCloudChangesCount: Int = 0
 
+    /// Included in pendingCloudChangesCount; callers must not add this a second time.
+    @Published var pendingRatingChangesCount: Int = 0
+    @Published var lastRatingSyncError: String?
+
     /// Timestamp of the last successful sync (fetch or upload) for the current group.
     @Published var lastCloudSyncAt: Date?
 
-    /// Last sync error message (best effort). Cleared on success.
+    /// Combined movie/rating error; each subsystem clears only its own failures.
     @Published var lastCloudSyncError: String?
 
     @Published var currentGroupId: String? {
@@ -67,6 +71,27 @@ class MovieStore: ObservableObject {
     // Treat as implementation detail of MovieStore.
     let cloudStore: CloudKitMovieStore?
     let cloudRatingStore: CloudKitRatingStore?
+    let persistence: PersistenceManager
+    let defaults: UserDefaults
+    let ratingJournal: any RatingMutationJournaling
+    let movieDirtyJournal: MovieCloudDirtyJournal
+    let ratingTiming: any RatingSyncTiming
+    let networkIsAvailable: () -> Bool
+    let automaticallyStartCloudSync: Bool
+    let cloudLoader: (any MovieStoreCloudLoading)?
+    var ratingSyncCoordinator: RatingCloudSyncCoordinator?
+    var restoredRatingGroups = Set<String>()
+    var ratingRestoreErrors: [String: String] = [:]
+    var ratingDiscoveryError: String?
+    var cacheLoadErrors: [String: String] = [:]
+    var ratingOperationErrors: [String: String] = [:]
+    var ratingGroupActivationID = UUID()
+    var ratingMergeState = MovieRatingRefreshState()
+    var moviePresenceMergeState = MoviePresenceRefreshState()
+
+    var ratingWriteContext: MovieRatingWriteContext {
+        MovieRatingWriteContext(groupId: currentGroupId, activationID: ratingGroupActivationID)
+    }
 
     // ✅ must be var: we initialize it only after `self` is fully initialized
     var cloudSyncCoordinator: MovieCloudSyncCoordinator?
@@ -105,23 +130,35 @@ class MovieStore: ObservableObject {
     // ✅ Migration Guard
     var isMigratingCast = false
 
-    init(useCloud: Bool = true) {
+    init(useCloud: Bool = true, dependencies: MovieStoreDependencies? = nil) {
+        let dependencies = dependencies ?? MovieStoreDependencies()
+        self.persistence = dependencies.persistence
+        self.defaults = dependencies.defaults
+        self.ratingJournal = dependencies.ratingJournal
+        self.movieDirtyJournal = MovieCloudDirtyJournal(rootURL: dependencies.persistence.rootURL)
+        self.ratingTiming = dependencies.ratingTiming
+        self.networkIsAvailable = dependencies.networkIsAvailable
+        self.automaticallyStartCloudSync = dependencies.automaticallyStartCloudSync
 
         // 1) Initialize all stored properties WITHOUT capturing `self`
-        if useCloud {
-            self.cloudStore = CloudKitMovieStore()
-            self.cloudRatingStore = CloudKitRatingStore()
+        let movieCloud = useCloud ? CloudKitMovieStore() : nil
+        let ratingCloud = useCloud ? CloudKitRatingStore() : nil
+        self.cloudStore = movieCloud
+        self.cloudRatingStore = ratingCloud
+        if let movieCloud {
+            self.cloudLoader = dependencies.cloudLoader ?? LiveMovieStoreCloudLoader(
+                movieStore: movieCloud, ratingStore: ratingCloud
+            )
         } else {
-            self.cloudStore = nil
-            self.cloudRatingStore = nil
+            self.cloudLoader = nil
         }
         self.cloudSyncCoordinator = nil
 
         // 2) Load persisted state
-        self.knownGroups = Self.loadKnownGroups()
+        self.knownGroups = Self.loadKnownGroups(defaults: defaults)
 
-        self.currentGroupId = UserDefaults.standard.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
-        self.currentGroupName = UserDefaults.standard.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupName)
+        self.currentGroupId = defaults.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+        self.currentGroupName = defaults.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupName)
 
         // Load per-group sync meta (pending, last sync, last error)
         loadSyncMetaForCurrentGroup()
@@ -130,24 +167,25 @@ class MovieStore: ObservableObject {
 
         // 3) Load local caches without triggering persistence/sync noise
         isApplyingCloudUpdate = true
-        let stored = PersistenceManager.shared.loadMovies(groupId: currentGroupId)
-        self.movies = stored
-
-        let backlogStored = PersistenceManager.shared.loadBacklogMovies(groupId: currentGroupId)
-        self.backlogMovies = backlogStored
+        loadMovieCaches(groupId: currentGroupId)
         isApplyingCloudUpdate = false
 
-        // ✅ Automatische Migration (lokale Daten)
-        Task { await self.migrateCastDataIfNeeded() }
+        if useCloud {
+            configureRatingSync(transport: dependencies.ratingTransport)
+            restoreAllPendingRatings()
+        }
 
         // 4) Now `self` is fully initialized -> safe to capture `self` in closures.
-        configureCloudSyncIfNeeded(useCloud: useCloud)
+        configureCloudSyncIfNeeded(useCloud: useCloud && automaticallyStartCloudSync)
 
         // Always listen for reconnects; flush is a no-op if Cloud sync isn't enabled.
-        setupNetworkReconnectHandling()
+        if automaticallyStartCloudSync {
+            Task { await self.migrateCastDataIfNeeded() }
+            setupNetworkReconnectHandling()
 
-        // When routing becomes available for a Sharing/Zone group, retry flush + refresh.
-        setupGroupContextRetryHandling()
+            // When routing becomes available for a sharing group, retry flush + refresh.
+            setupGroupContextRetryHandling()
+        }
     }
 
     // MARK: - Preview

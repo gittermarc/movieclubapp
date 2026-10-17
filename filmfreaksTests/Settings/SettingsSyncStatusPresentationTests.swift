@@ -49,6 +49,34 @@ struct SettingsSyncStatusPresentationTests {
         #expect(presentation.errorText == "Problem")
     }
 
+    @Test func pendingRatingsAreNotPresentedAsAnOKState() {
+        let presentation = SettingsSyncStatusPresentation.make(
+            isOffline: false,
+            isSyncingNow: false,
+            lastCloudSyncError: nil,
+            pendingCloudChangesCount: 2,
+            lastCloudSyncAt: nil
+        )
+
+        #expect(presentation.statusText == "Ausstehend")
+        #expect(presentation.pendingText == "2")
+        #expect(presentation.iconName == "clock.arrow.circlepath")
+    }
+
+    @Test func ratingErrorRemainsVisibleAlongsidePendingWork() {
+        let presentation = SettingsSyncStatusPresentation.make(
+            isOffline: false,
+            isSyncingNow: false,
+            lastCloudSyncError: "Bewertung: Schreibrecht fehlt",
+            pendingCloudChangesCount: 1,
+            lastCloudSyncAt: Date()
+        )
+
+        #expect(presentation.statusText == "Problem")
+        #expect(presentation.pendingText == "1")
+        #expect(presentation.errorText == "Bewertung: Schreibrecht fehlt")
+    }
+
     @Test func okStateUsesInjectedRelativeTextForLastSync() {
         let now = Date(timeIntervalSince1970: 500)
         let lastSync = Date(timeIntervalSince1970: 440)

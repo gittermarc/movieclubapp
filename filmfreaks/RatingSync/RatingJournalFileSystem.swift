@@ -6,6 +6,11 @@ protocol RatingJournalFileSystem {
     func fileExists(at url: URL) throws -> Bool
     func read(at url: URL) throws -> Data
     func writeAtomically(_ data: Data, to url: URL) throws
+    func contentsOfDirectory(at url: URL) throws -> [URL]
+}
+
+extension RatingJournalFileSystem {
+    func contentsOfDirectory(at url: URL) throws -> [URL] { [] }
 }
 
 @MainActor
@@ -29,6 +34,10 @@ struct FoundationRatingJournalFileSystem: RatingJournalFileSystem {
 
     func read(at url: URL) throws -> Data {
         try Data(contentsOf: url)
+    }
+
+    func contentsOfDirectory(at url: URL) throws -> [URL] {
+        try fileManager.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
     }
 
     func writeAtomically(_ data: Data, to url: URL) throws {
