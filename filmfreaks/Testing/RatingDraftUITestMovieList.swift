@@ -19,12 +19,14 @@ struct RatingDraftUITestMovieList: View {
                     Text(failure).accessibilityIdentifier("rating.fixture.failure")
                 } else {
                     fixtureStatus
+                        .dynamicTypeSize(.large)
                     HStack {
                         styleButton("Karten", style: .cards, id: "cards")
                         styleButton("Kompakt", style: .compactList, id: "compact")
                         styleButton("Poster", style: .posterGrid, id: "grid")
                     }
                     .buttonStyle(.bordered)
+                    .dynamicTypeSize(.large)
                     movieCollection
                 }
             }
@@ -34,14 +36,20 @@ struct RatingDraftUITestMovieList: View {
             }
             .navigationDestination(isPresented: $showMovie) {
                 if let snapshot = fixture.primaryMovie {
-                    MovieDetailView(movie: movieBinding(snapshot), isBacklog: false, draftStore: fixture.draftStore)
+                    MovieDetailView(
+                        movie: movieBinding(snapshot), isBacklog: false, draftStore: fixture.draftStore,
+                        uiDefaults: RatingDraftUITestConfiguration.defaults
+                    )
                 } else {
                     ContentUnavailableView("Film nicht verfügbar", systemImage: "film")
                 }
             }
         }
         .sheet(item: $ratingRequest) { request in
-            MovieRatingFlowHost(request: request, draftStore: fixture.draftStore)
+            MovieRatingFlowHost(
+                request: request, draftStore: fixture.draftStore,
+                uiDefaults: RatingDraftUITestConfiguration.defaults
+            )
                 .safeAreaInset(edge: .top, spacing: 0) {
                     HStack {
                         Text("Teststeuerung")
@@ -60,6 +68,13 @@ struct RatingDraftUITestMovieList: View {
             Text("Offline-Test").accessibilityIdentifier("rating.fixture.ready")
             Button("Film öffnen") { showMovie = true }
                 .accessibilityIdentifier("rating.fixture.openMovie")
+            Button("Gruppenbewertungen öffnen") {
+                ratingRequest = MovieRatingFlowRequest(
+                    movieId: RatingDraftUITestFixture.movieID,
+                    writeContext: movieStore.ratingWriteContext, entry: .groupRatings
+                )
+            }
+            .accessibilityIdentifier("rating.fixture.openGroupRatings")
             Text("Abgegebene Bewertungen: \(fixture.primaryMovie?.ratings.count ?? 0)")
                 .accessibilityIdentifier("rating.fixture.ratingCount")
             Text("Zweiter Film: \(movieStore.movies.first { $0.id == RatingDraftUITestFixture.secondMovieID }?.ratings.count ?? 0) Bewertungen")
@@ -70,6 +85,16 @@ struct RatingDraftUITestMovieList: View {
                 .accessibilityIdentifier("rating.fixture.detailCount")
             Text("Sichtbare Filme: \(fixture.items.count)")
                 .accessibilityIdentifier("rating.fixture.visibleCount")
+            Text(fixture.submittedScoresDescription)
+                .lineLimit(1)
+                .accessibilityLabel(fixture.submittedScoresDescription)
+                .accessibilityIdentifier("rating.fixture.savedScores")
+            Text("Fazit: \(fixture.submittedPrimaryRating.flatMap { $0.fazitScore }.map { String($0) } ?? "nicht vergeben")")
+                .accessibilityIdentifier("rating.fixture.savedVerdict")
+            Text(fixture.submittedPrimaryRating?.comment ?? "Kein Kommentar")
+                .lineLimit(2)
+                .accessibilityLabel(fixture.submittedPrimaryRating?.comment ?? "Kein Kommentar")
+                .accessibilityIdentifier("rating.fixture.savedComment")
         }
         .font(.caption)
     }

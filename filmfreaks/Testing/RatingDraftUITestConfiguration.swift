@@ -16,6 +16,17 @@ enum RatingDraftUITestConfiguration {
         ProcessInfo.processInfo.arguments.contains("-rating-ui-pending-sync")
     }
 
+    static var seedsCriteria: Bool { contains("-rating-ui-seeded-criteria") }
+    static var seedsGroupReview: Bool { contains("-rating-ui-group-review") }
+    static var startsWithoutProfile: Bool { contains("-rating-ui-no-profile") }
+    static var usesAccessibilityText: Bool { contains("-rating-ui-large-text") }
+    static var holdsDraftCheckpoint: Bool { contains("-rating-ui-hold-checkpoint") }
+    static var holdsDraftCleanup: Bool { contains("-rating-ui-hold-cleanup") }
+
+    private static func contains(_ argument: String) -> Bool {
+        ProcessInfo.processInfo.arguments.contains(argument)
+    }
+
     static let sessionID: String = {
         let supplied = ProcessInfo.processInfo.environment["TMC_RATING_DRAFT_UI_SESSION_ID"] ?? ""
         return UUID(uuidString: supplied)?.uuidString.lowercased() ?? "missing-session"

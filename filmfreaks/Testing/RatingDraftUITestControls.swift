@@ -26,6 +26,12 @@ struct RatingDraftUITestControls: View {
                 .accessibilityIdentifier("rating.fixture.rename")
             Button("Gruppe wechseln") { fixture.switchGroup() }
                 .accessibilityIdentifier("rating.fixture.group")
+            Button(fixture.failsDraftWrites ? "Entwurfsfehler beenden" : "Entwurfssicherung blockieren") {
+                fixture.toggleDraftWriteFailure()
+            }
+            .accessibilityIdentifier("rating.fixture.draftFailure")
+            Button("Entwurfsoperation fortsetzen") { fixture.releaseDraftOperations() }
+                .accessibilityIdentifier("rating.fixture.releaseDraft")
         }
         .accessibilityIdentifier("rating.fixture.actions")
     }

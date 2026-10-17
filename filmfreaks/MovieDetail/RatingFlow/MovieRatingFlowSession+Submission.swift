@@ -5,7 +5,7 @@ extension MovieRatingFlowSession {
     /// finish, even if filtering removed the original row or the host was dismissed.
     @discardableResult
     func save(movieStore: MovieStore, userStore: UserStore) async -> MovieRatingSaveResult? {
-        guard isCurrent(movieStore: movieStore, userStore: userStore),
+        guard !isSelectingMember, isCurrent(movieStore: movieStore, userStore: userStore),
               editor.context == context(movieStore: movieStore, userStore: userStore) else { return nil }
         let eligibility = movieStore.ratingEligibility(for: request.movieId)
         guard eligibility.canSubmitRating else {

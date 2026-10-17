@@ -16,6 +16,7 @@ struct RatingGlassSlider: View {
     let valueText: (Int) -> String
     let accentColor: (Int) -> Color
     let spectrumColors: [Color]
+    let accessibilityIdentifier: String
     let onValueChanged: () -> Void
 
     init(
@@ -27,6 +28,7 @@ struct RatingGlassSlider: View {
         valueText: @escaping (Int) -> String,
         accentColor: @escaping (Int) -> Color,
         spectrumColors: [Color] = [],
+        accessibilityIdentifier: String = "",
         onValueChanged: @escaping () -> Void
     ) {
         self.title = title
@@ -37,6 +39,7 @@ struct RatingGlassSlider: View {
         self.valueText = valueText
         self.accentColor = accentColor
         self.spectrumColors = spectrumColors
+        self.accessibilityIdentifier = accessibilityIdentifier
         self.onValueChanged = onValueChanged
     }
 
@@ -86,8 +89,9 @@ struct RatingGlassSlider: View {
                 .accessibilityLabel(title)
                 .accessibilityValue(displayedValueText)
                 .accessibilityHint("Zum Ändern nach links oder rechts streichen.")
+                .accessibilityIdentifier(accessibilityIdentifier)
             }
-            .frame(height: 34)
+            .frame(minHeight: 44)
 
             HStack(spacing: 8) {
                 Text(unselectedText)

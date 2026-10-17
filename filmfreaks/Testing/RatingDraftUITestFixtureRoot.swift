@@ -11,6 +11,7 @@ struct RatingDraftUITestFixtureRoot: View {
             .environmentObject(fixture.movieStore)
             .environmentObject(fixture.userStore)
             .environmentObject(fixture.displaySettings)
+            .dynamicTypeSize(RatingDraftUITestConfiguration.usesAccessibilityText ? .accessibility2 : .large)
     }
 }
 #endif

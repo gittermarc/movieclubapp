@@ -7,6 +7,33 @@
 - No SwiftData, CoreData or `@Model` usage was found.
 - Any item marked **UNKNOWN** is not asserted as fact and is collected in Open Questions.
 
+## Compact rating editor – TMC-UX-PR 2 (aktueller Darstellungs-/Auswahlvertrag)
+
+| Komponente | Verantwortung |
+|---|---|
+| `MovieRatingsSheetView` | Ein Navigationsstack mit eigenem/Gruppenbereich gemäß Request-Einstieg und unverändert vollständiger Rezensionsnavigation. |
+| `MovieRatingCompactHeaderView` | Kleines Poster, Titel und Jahr statt wiederholtem großem Filmkopf. |
+| `MovieDetailRatingInputSection` | Fazit vor Kommentar vor optional aufgeklappten Kriterien; ausschließlich bestehende Inhaltsbindings. |
+| `MovieRatingCriteriaSectionView` | Sieben Kriterien und „X von 7 bewertet“, separat in injizierten UserDefaults gemerkte Darstellung. |
+| `MovieRatingMemberSelectionView` | Natives Menü und sichtbarer Checkpoint-/Fehlerzustand; schreibt selbst keine UserStore-Auswahl. |
+| `MovieRatingFlowSession+MemberSelection` | Expliziter Profilwechsel: vorheriger Flush, erneute Kontext-/Revisions-/Mitgliedsprüfung, danach bestehende UserStore-Auswahl und Editoraktivierung. |
+| `MovieRatingSaveBar` | Root-/Bereichsabhängiger Keyboard-Safe-Area-Speicherbereich mit bestehenden Editorzulässigkeiten und sichtbarem Ergebnis. |
+| `MovieRatingReviewDestinationView` | Vollständiger Reader im selben Stack; ohne Speicherleiste und ohne Entwurfsstatus über dem Reader. |
+
+Die Rating-Flow-Session bleibt alleinige Besitzerin genau eines `RatingDraftEditor`. Request, Store-ID-Auflösung, `beginSubmission`, PR-3-`upsertRating` und revisionsgeprüfter `completeSubmission` sind unverändert maßgeblich. Der UI-Umbau erzeugt keinen alternativen Speicherpfad und keine andere Berechnung. Das Formular hat keinen eigenen Inhalts-Snapshot. Eingeklappte Kriterien werden aus dem Editorinhalt gelesen; Änderungen an Fazit/Kommentar setzen sie nicht neu auf und entfernen sie nicht aus dem Submit-Payload.
+
+`MovieRatingCriteriaExpanded` ist ein Bool in lokalem UserDefaults, standardmäßig false. Nur die Disclosure-Bindung schreibt diese Präferenz. Sie gehört weder zum `RatingDraft`, Rating-Journal noch zu CloudKit und ruft keine Edit-/Submit-Methoden auf. `uiDefaults` wird über Host und optionalen Detailinitializer injiziert; die UI-Fixture nutzt ihre bestehende getrennte Defaults-Suite. Alle Kriterien bleiben 0 bis 3 (0 fehlt); Fazit-UI-0 bleibt `nil`, vergeben 1 bis 10.
+
+Die Speicherleiste wird am Root-Inhalt über `safeAreaInset(edge: .bottom)` angebracht. Bei „Gruppe“ oder einem aktiven Readerpfad wird sie nicht gerendert. Der Scrollbereich respektiert den verkleinerten Tastatur-/Leistenbereich und nutzt interaktives Tastaturschließen. Es gibt kein `ignoresSafeArea(.keyboard)`. Präsentation erfolgt direkt in `.large`, der Inhalt ist auf 660 Punkte begrenzt und zentriert. Rückmeldungstexte der Leiste sind auf drei Zeilen begrenzt; Accessibility behält den vollständigen Text, der Entwurfsstatus zeigt vollständige Editorfehler. Das ersetzt den alten Button am langen Formularende.
+
+Die Leiste prüft weiterhin `canSubmit`/`isSaving` und Kontextgültigkeit. Das Formular prüft `canEdit` und wird **nicht** allein wegen `isSaving` deaktiviert. Damit können während eines suspendierten Speicherabschlusses neue Entwurfsrevisionen entstehen. Der vorhandene Abschluss entfernt nur die erfasste Revision; eine neuere Fassung bleibt bearbeitbarer Entwurf ohne altes Erfolgsfeedback. Nach angenommener Abgabe bleibt das Sheet offen und zeigt `.saved` beziehungsweise `.savedPendingSync`. Entwurfs-Verwerfen/Konfliktaktionen werden während der Abgabe gezielt gesperrt, nicht das gesamte Formular.
+
+Ein vom Profilmenü ausgelöster Wechsel hat eine zusätzliche UI-Transaktionsgrenze. `selectMember` prüft aktuelle Gruppe/Aktivierung und Ziel-ID, erfasst bisherigen Auswahl-/Editorkontext und setzt `isSelectingMember`. Es wartet auf den bestehenden Lebenszyklus-Checkpoint, bevor es `UserStore.selectedUser` verändert. `draftRevision` ist ein neuer rein lesender Editorzugriff: Wenn während des Flushs noch eine Eingabe ankommt, wird auch diese Revision vor Auswahländerung gesichert. Nach Suspension werden ursprünglicher Kontext und Mitgliedsbestand erneut geprüft. Ein fehlgeschlagener Flush lässt alte Auswahl, alten Kontext und Inhalt bestehen; Fehler bleiben sichtbar und erneut versuchbar. Ein entfernter Zielnutzer oder ein zwischenzeitlich fremder Profilwechsel wird nicht überschrieben. Eine neue Gruppenaktivierung invalidiert weiterhin den alten Ablauf. Der gültige neue Nutzer wird nach dem Flush aus dem aktuellen Mitgliederbestand aufgelöst; danach übernimmt die vorhandene Aktivierung dessen Entwurf. Ohne Anfangsauswahl funktioniert derselbe Pfad.
+
+Nur während dieses ausdrücklich angeforderten Profilcheckpoints sind Eingabe, Save und Schließen kurz gesperrt. Der bisherige Host behandelt externe Profil-/Gruppenänderungen weiter mit seinen Lebenszyklusgarantien. Es wurden keine JSON-/CloudKit-Formate, Rating-Skalen, Berechnungsregeln, Deployment-/Concurrency-Einstellungen oder Xcode-Dateien geändert. Die folgenden UX-PR-1- und Rating-PR-Verträge gelten weiterhin; frühere Angaben zum linearen Formular und zum Gruppen-Scrollziel sind durch die zwei Bereiche ersetzt.
+
+Tests: Neue isolierte Session-/Persistenztests unter `filmfreaksTests/MovieDetail` decken Checkpointreihenfolge einschließlich letzter Eingabe, Fehlversuche, abgebrochene/stale Wechsel, Kriterienerhalt und spätes Save-Cleanup mit neuen Eingaben ab. Die DEBUG-UI-Fixture erweitert ihre injizierten Dateien um kontrollierte Schreib-/Bereinigungsverzögerung und Fehler. Dreizehn neue UI-Tests verwenden produktive Form-/Auswahl-/Save-Komponenten, isolierte Defaults und lokale Daten. Der alte Close-/Reopen-/Relaunch-Test bleibt unverändert erhalten; die bestehenden RatingDraft-/RatingSync-/Berechnungstests bleiben verfügbar. Swift und Xcode fehlen hier: keine Builds oder Swift-/UI-Testläufe. Konkrete lokale Prüfung in `LOCAL_CHECKLIST.md`, tatsächlich ausgeführte Paket-/Installerprüfungen in `VALIDATION.md` der Lieferung.
+
 ## Shared rating flow – TMC-UX-PR 1 (aktueller UI-Vertrag)
 
 | Modul | Verantwortung |

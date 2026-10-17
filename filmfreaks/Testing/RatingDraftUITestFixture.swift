@@ -8,15 +8,19 @@ final class RatingDraftUITestFixture: ObservableObject {
     let userStore: UserStore
     let displaySettings: DisplaySettings
     let draftStore: RatingDraftStore
+    private let draftFileAccess: RatingDraftUITestDraftFileAccess
     let failureMessage: String?
     let initialDetailOpenCount: Int
     @Published var hidesPrimaryMovie = false
     @Published var sortsDescending = false
+    @Published private(set) var failsDraftWrites = false
 
     init() {
         let rootURL = RatingDraftUITestConfiguration.rootURL
         let defaults = RatingDraftUITestConfiguration.defaults
         let fileAccess = RatingDraftUITestCacheFileAccess()
+        let draftAccess = RatingDraftUITestDraftFileAccess()
+        draftFileAccess = draftAccess
         let persistence = PersistenceManager(baseDir: rootURL, userDefaults: defaults, fileAccess: fileAccess)
         var preparationError: String?
         do {
@@ -31,10 +35,18 @@ final class RatingDraftUITestFixture: ObservableObject {
             networkIsAvailable: { false }, automaticallyStartCloudSync: false
         )
         movieStore = MovieStore(useCloud: false, dependencies: dependencies)
-        userStore = UserStore(testUsers: Self.members, selectedUser: Self.members[0])
+        userStore = UserStore(
+            testUsers: Self.members,
+            selectedUser: RatingDraftUITestConfiguration.startsWithoutProfile ? nil : Self.members[0]
+        )
         userStore.currentGroupId = movieStore.currentGroupId
         displaySettings = DisplaySettings(defaults: defaults)
-        draftStore = RatingDraftStore(rootURL: rootURL)
+        draftStore = RatingDraftStore(
+            rootURL: rootURL, fileAccess: draftAccess,
+            debounce: RatingDraftUITestConfiguration.holdsDraftCheckpoint ? 60 : 0.3
+        )
+        if RatingDraftUITestConfiguration.holdsDraftCheckpoint { draftAccess.holdCheckpoints() }
+        if RatingDraftUITestConfiguration.holdsDraftCleanup { draftAccess.holdCleanup() }
         failureMessage = preparationError
         initialDetailOpenCount = OnboardingProgress.getDetailOpenCount(forGroupId: movieStore.currentGroupId)
         // Use the durable queue with a transport that cannot contact CloudKit.
@@ -65,6 +77,22 @@ final class RatingDraftUITestFixture: ObservableObject {
         userStore.selectedUser = userStore.users.first { $0.id != current }
     }
 
+    func toggleDraftWriteFailure() {
+        failsDraftWrites.toggle()
+        draftFileAccess.setFailWrites(failsDraftWrites)
+    }
+
+    func releaseDraftOperations() { draftFileAccess.releaseOperations() }
+
+    var submittedPrimaryRating: Rating? {
+        primaryMovie?.ratings.first { $0.reviewerId == Self.members[0].id }
+    }
+
+    var submittedScoresDescription: String {
+        guard let rating = submittedPrimaryRating else { return "Keine Kriterien" }
+        return RatingCriterion.allCases.map { "\($0.rawValue)=\(rating.scores[$0] ?? 0)" }.joined(separator: ";")
+    }
+
     func renameMember() {
         guard var member = userStore.selectedUser,
               let index = userStore.users.firstIndex(where: { $0.id == member.id }) else { return }
@@ -87,6 +115,7 @@ final class RatingDraftUITestFixture: ObservableObject {
     static let movieID = UUID(uuidString: "ACBAE11B-5771-45BC-A658-C6BC9BD88194")!
     static let secondMovieID = UUID(uuidString: "EF5F5377-261F-4627-9502-512BA103488E")!
     static let otherGroupID = "rating-ui-other-group"
+    static let reviewID = UUID(uuidString: "1F34545B-B123-43BE-B24A-2B3DC482FF84")!
     private static let members = [
         User(id: UUID(uuidString: "A69E9B74-0190-42AA-9CA8-47E5632FB08C")!, name: "Offline-Testmitglied"),
         User(id: UUID(uuidString: "87D29046-B607-4261-965D-91CC13F4519C")!, name: "Zweites Testmitglied")
@@ -97,6 +126,24 @@ final class RatingDraftUITestFixture: ObservableObject {
             Movie(id: movieID, title: "Entwurf fortsetzen", year: "2026"),
             Movie(id: secondMovieID, title: "Zweiter Film", year: "2025")
         ]
+        if RatingDraftUITestConfiguration.seedsCriteria {
+            movies[0].ratings = [Rating(
+                reviewerId: members[0].id, reviewerName: members[0].name,
+                scores: [.action: 3, .suspense: 2, .emotion: 1, .humor: 2, .music: 3, .ambition: 1, .erotic: 2],
+                comment: "Bereits gespeichert.", fazitScore: 6
+            )]
+        }
+        if RatingDraftUITestConfiguration.seedsGroupReview {
+            var rating = Rating(
+                reviewerId: members[1].id, reviewerName: members[1].name,
+                scores: [.suspense: 3, .music: 2],
+                comment: "Ein sorgfältig erzählter Film.\n\n" + String(repeating: "Die Figuren und die Musik bleiben in Erinnerung. ", count: 24)
+                    + "\n\nLetzter Absatz der vollständigen Rezension.",
+                fazitScore: 8
+            )
+            rating.id = reviewID
+            movies[0].ratings.append(rating)
+        }
         for index in movies.indices { movies[index].groupId = groupId }
         return movies
     }

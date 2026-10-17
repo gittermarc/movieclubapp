@@ -33,6 +33,10 @@ final class RatingDraftEditor: ObservableObject {
 
     var canSubmit: Bool { canEdit && hasPendingChanges && !isSaving }
 
+    /// Read-only checkpoint identity. A member switch must also secure edits
+    /// that arrived while an earlier flush was suspended.
+    var draftRevision: UUID? { currentDraft?.revision }
+
     /// Legacy lookup may use the captured record identity after a member rename.
     /// An explicitly absent baseline must stay absent for a new contribution.
     var baselineRatingID: UUID? {

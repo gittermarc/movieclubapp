@@ -9,9 +9,11 @@ struct MovieRatingFlowHost: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var session: MovieRatingFlowSession
+    private let uiDefaults: UserDefaults
 
-    init(request: MovieRatingFlowRequest, draftStore: RatingDraftStore? = nil) {
+    init(request: MovieRatingFlowRequest, draftStore: RatingDraftStore? = nil, uiDefaults: UserDefaults = .standard) {
         _session = StateObject(wrappedValue: MovieRatingFlowSession(request: request, draftStore: draftStore))
+        self.uiDefaults = uiDefaults
     }
 
     var body: some View {
@@ -22,7 +24,14 @@ struct MovieRatingFlowHost: View {
                     isEditorContextCurrent: session.editor.context == currentContext,
                     saveFeedbackText: session.feedbackText,
                     onClose: { await session.close() }, entry: session.request.entry,
-                    onEdit: { session.setFeedback(nil) }
+                    onEdit: { session.setFeedback(nil) },
+                    eligibleMembers: session.eligibleMembers(movieStore: movieStore, userStore: userStore),
+                    onSelectMember: { id in
+                        await session.selectMember(id: id, movieStore: movieStore, userStore: userStore)
+                    },
+                    isSelectingMember: session.isSelectingMember,
+                    memberSelectionError: session.memberSelectionError,
+                    uiDefaults: uiDefaults
                 ) {
                     Task {
                         if let result = await session.save(movieStore: movieStore, userStore: userStore),

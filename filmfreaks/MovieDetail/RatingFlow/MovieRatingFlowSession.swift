@@ -8,6 +8,8 @@ final class MovieRatingFlowSession: ObservableObject {
     let editor: RatingDraftEditor
     @Published private(set) var feedbackText: String?
     @Published private(set) var shouldDismiss = false
+    @Published private(set) var isSelectingMember = false
+    @Published private(set) var memberSelectionError: String?
     private var editorObservation: AnyCancellable?
 
     init(request: MovieRatingFlowRequest, draftStore: RatingDraftStore? = nil) {
@@ -96,4 +98,14 @@ final class MovieRatingFlowSession: ObservableObject {
 
     // Kept in an extension so presentation, activation and submission stay separate.
     func setFeedback(_ text: String?) { feedbackText = text }
+
+    func beginMemberSelection() {
+        memberSelectionError = nil
+        isSelectingMember = true
+    }
+
+    func endMemberSelection(error: String?) {
+        memberSelectionError = error
+        isSelectingMember = false
+    }
 }

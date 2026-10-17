@@ -50,14 +50,16 @@ struct MovieDetailView: View {
 
     // Draft status is read-only here; only the presented flow owns an editor.
     let ratingDraftStore: RatingDraftStore?
+    let ratingUIDefaults: UserDefaults
     @StateObject var ratingDraftStatus: MovieRatingDraftStatusProjection
     @State var ratingFlowRequest: MovieRatingFlowRequest?
     @State var ratingStatusRevision = 0
 
-    init(movie: Binding<Movie>, isBacklog: Bool, draftStore: RatingDraftStore? = nil) {
+    init(movie: Binding<Movie>, isBacklog: Bool, draftStore: RatingDraftStore? = nil, uiDefaults: UserDefaults = .standard) {
         self._movie = movie
         self.isBacklog = isBacklog
         self.ratingDraftStore = draftStore
+        self.ratingUIDefaults = uiDefaults
         self._ratingDraftStatus = StateObject(wrappedValue: MovieRatingDraftStatusProjection(store: draftStore))
     }
 
@@ -310,7 +312,7 @@ struct MovieDetailView: View {
             }
         }
         .sheet(item: $ratingFlowRequest, onDismiss: { ratingStatusRevision += 1 }) { request in
-            MovieRatingFlowHost(request: request, draftStore: ratingDraftStore)
+            MovieRatingFlowHost(request: request, draftStore: ratingDraftStore, uiDefaults: ratingUIDefaults)
         }
         .onAppear { handleOnAppear() }
         .task(id: ratingDraftContext) { await refreshRatingDraftStatus() }

@@ -5,6 +5,8 @@ import CoreGraphics
 /// isolated directory/defaults suite; a test may reuse its app for relaunch checks.
 class RatingFlowUITestCase: XCTestCase {
     let primaryMovieID = "ACBAE11B-5771-45BC-A658-C6BC9BD88194"
+    let firstMemberID = "A69E9B74-0190-42AA-9CA8-47E5632FB08C"
+    let secondMemberID = "87D29046-B607-4261-965D-91CC13F4519C"
 
     override func setUpWithError() throws { continueAfterFailure = false }
 
@@ -78,6 +80,37 @@ class RatingFlowUITestCase: XCTestCase {
         reveal(button, in: app)
         XCTAssertTrue(button.isEnabled)
         button.tap()
+    }
+
+    @MainActor
+    func selectMember(_ memberID: String, in app: XCUIApplication) {
+        let menu = app.buttons["rating.member.open"]
+        reveal(menu, in: app)
+        menu.tap()
+        let member = app.buttons["rating.member.select.\(memberID)"]
+        XCTAssertTrue(member.waitForExistence(timeout: 3))
+        member.tap()
+    }
+
+    @MainActor
+    func showArea(_ area: String, in app: XCUIApplication) {
+        let identified = app.buttons["rating.area.\(area)"]
+        let button = identified.exists ? identified : app.buttons[area == "own" ? "Meine Bewertung" : "Gruppe"]
+        reveal(button, in: app)
+        button.tap()
+    }
+
+    @MainActor
+    func assertActiveMember(_ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let menu = app.buttons["rating.member.open"]
+        XCTAssertEqual(menu.value as? String, name, file: file, line: line)
+    }
+
+    @MainActor
+    func assertSavedFeedback(in app: XCUIApplication) {
+        let feedback = app.staticTexts["rating.flow.feedback"]
+        XCTAssertTrue(feedback.waitForExistence(timeout: 5))
+        XCTAssertEqual(feedback.label, "Bewertung gespeichert")
     }
 
     @MainActor
