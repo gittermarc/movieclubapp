@@ -19,9 +19,11 @@ struct CloudKitRatingStore {
     // MARK: - CloudKit Setup
 
     let container: CKContainer
+    let recordAccess: (any RatingCloudRecordAccess)?
 
-    init(container: CKContainer = .default()) {
+    init(container: CKContainer = .default(), recordAccess: (any RatingCloudRecordAccess)? = nil) {
         self.container = container
+        self.recordAccess = recordAccess
     }
 
     /// Routing in Private/Shared/Public Datenbank + Zone, abhängig von GroupId.

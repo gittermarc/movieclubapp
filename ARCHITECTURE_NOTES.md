@@ -7,6 +7,62 @@
 - No SwiftData, CoreData or `@Model` usage was found.
 - Any item marked **UNKNOWN** is not asserted as fact and is collected in Open Questions.
 
+## Rating sync foundation – TMC-RATINGS-PR 2
+
+### Komponenten und Verantwortungen
+
+| Komponente | Vertrag |
+|---|---|
+| `RatingMutationKey` / `RatingCloudMutation` | Normalisierte Gruppe, Movie-ID, stabile Reviewer-ID; eindeutige Mutations-ID, Operation, vollständiger Upsert-Payload und lokaler Auftragszeitpunkt. Löschungen benötigen keinen Rating-Payload. |
+| `RatingMutationFactory` | Übernimmt vorhandene Reviewer-ID und `Rating.id`; löst fehlende Legacy-ID einmalig über `StableID` auf; ergänzt ausschließlich fehlendes `updatedAt`. Der Rückgabepayload enthält die aufgelöste Identität. |
+| `RatingCloudDirtyJournal` / `RatingJournalFileSystem` | Injizierbarer, synchroner MainActor-Read-Modify-Write; versioniertes JSON, atomarer Dateiaustausch und Fehlerweitergabe. Keine Suspension zwischen den Generationen und kein stilles Leeren fehlerhafter Dateien. |
+| `RatingMutationQueue` | Reine Projektion der dauerhaft angenommenen Aufträge; neueste lokale Absicht pro Schlüssel, generationstreue Entfernung und Auswahl fälliger, nicht blockierter Einträge. |
+| `RatingCloudSyncCoordinator` | Durable enqueue, Wiederherstellung, gespeicherte Versandversuche, begrenzte Parallelität, Flush-Zusammenfassung, tokengeprüfte Bestätigung und auswertbare Ereignisse. |
+| `RatingSyncTiming` / `RatingRetryPolicy` | Injizierbare Uhr und abbrechbares Warten; begrenzter exponentieller Backoff, CloudKit-Mindestwartezeiten, getrennte Blockgründe. |
+| `RatingCloudTransport` / `CloudKitRatingTransport` | Einzelmutation hinein; `applied(serverRating:)`, `deleted` oder `conflict(serverRating:)` heraus. Infrastrukturfehler werden geworfen. |
+| `RatingCloudRecordAccess` / Codec | Injizierbares Routing sowie Record-Fetch/Save/Delete; echtes CloudKit nur in der Live-Implementierung. Bestehendes Schema, Record-ID-Format und Parent-Zuordnung. |
+
+Eine Coordinator-/Journal-Instanz besitzt den Schreibzugriff auf einen Application-Support-Root innerhalb eines Prozesses. Mehrere unabhängige Coordinatoren dürfen denselben Root nicht gleichzeitig beschreiben. Kleine Journaldateien werden hier bewusst synchron auf dem MainActor atomar ersetzt, damit Annahme und In-Memory-Projektion ohne asynchrone Reentranz übereinstimmen. Dieses PR stellt keinen allgemeinen prozessübergreifenden Dateidienst bereit.
+
+### Dauerhafte Daten und Bestätigungen
+
+JSON-Schema Version 1 enthält die optionale echte `groupId` und `RatingJournalEntry` mit Mutation, Anzahl der Versuche, frühestem Folgetermin, Blockgrund, letzter Fehlerbeschreibung und gegebenenfalls maßgeblichem Server-Payload. Dateien:
+
+- Benannte Gruppe: `FilmFreaks/groups/<safeGroupFolderName>/rating_cloud_dirty_journal.json`.
+- Standardkontext: `FilmFreaks/groups/default/rating_cloud_dirty_journal.default.json`.
+
+`nil`, leere und ausschließlich aus Leerzeichen bestehende Gruppen-IDs bezeichnen denselben Standardkontext. Der zusätzliche Dateiname verhindert die bestehende Ordnerkollision mit einer tatsächlich `default` genannten Legacy-Gruppe. `__default__` ist nur der Legacy-Identitätsseed; er wird nicht als künstliche Cloud-Gruppe versendet. Cloud-Record-Namen verwenden für den Standardkontext weiterhin das bestehende Präfix `nogroup`.
+
+Jeder neue Auftrag wird zunächst vollständig gespeichert; erst danach darf der Coordinator ihn im Speicher annehmen und einen Flush auslösen. Auch der jeweilige Versandversuch wird vor dem Cloud-Aufruf gespeichert. `upsert` ersetzt die Absicht für denselben Schlüssel einschließlich des Retry-Zustands. Upsert→Upsert, Upsert→Delete, Delete→Upsert und Delete→Delete sind abgedeckt.
+
+`remove(key:matchingMutationID:)` bestätigt nur die aktuelle Generation. Eine erfolgreiche alte Übertragung entfernt niemals einen neueren lokalen Auftrag. Nicht bestätigte, fehlgeschlagene und nicht aufgelöste Aufträge bleiben erhalten. Bestätigungen schreiben auch eine leere Journalliste atomar. Ein ACK-Schreibfehler hält den Auftrag auf der Platte und blockiert ihn im Speicher mit `journalFailure`; dieser Block kann bei defektem Dateisystem selbst nicht verlässlich mitgespeichert werden. Nach Neustart bleibt deshalb ein erneuter idempotenter Übertragungsversuch möglich.
+
+Beschädigte Dateien, falsche Gruppen, unbekannte Versionen, doppelte Schlüssel/aktive Mutationskennungen und ungültige Payloads werfen Fehler. Es gibt keinen automatischen Datenreset. Diagnose und gegebenenfalls manuelle Reparatur gehören in PR 3; ein fehlerhafter Gruppenbestand darf andere Gruppen weiterhin unabhängig laden lassen.
+
+### Versand, Wiederholung und Konflikte
+
+Standardmäßig höchstens drei gleichzeitige Einzelübertragungen; ein Schlüssel ist nie zweimal gleichzeitig aktiv. Flush-Auslöser werden zusammengefasst, ohne einen bereits früher geplanten Lauf ständig nach hinten zu verschieben. Temporäre Fehler erhalten exponentiellen Backoff mit maximal fünf gespeicherten Sendeversuchen. Ein CloudKit-Retry-Hinweis ist eine Mindestwartezeit und kann über dem lokalen Backoff-Limit liegen. Ein manueller `flushNow()` umgeht einen gespeicherten Folgetermin nicht. Nach einem Neustart zählen bereits begonnene Versuche weiterhin zum Limit.
+
+Fehlender GroupContext, dauerhafte Berechtigungs-/Konfigurationsfehler, ausgeschöpftes Retry-Budget, ungelöste Konflikte und Journalfehler werden getrennt blockiert. Es läuft dafür kein automatischer Timer weiter. Bei Offline-Zustand bleiben Aufträge liegen; PR 3 muss nach wiederhergestelltem Netz `requestFlush()` auslösen. Für Kontext-/Berechtigungswiederherstellung dient die ausdrücklich generationstreue Methode `retryBlocked`. Unabhängige Einträge werden nach einem Einzelfehler weiter verarbeitet.
+
+Konfliktregel für Upserts: Der Record wird zuerst gelesen. Gleicher Payload und korrekter Parent gelten als bereits angewendet. Eine fehlende/falsche Parent-Referenz wird über denselben versionsgeprüften Schreibpfad repariert. Nur ein nach Zeitstempelregel älterer Server-Payload darf überschrieben werden. Neuerer Serverstand, gleicher Zeitstempel mit anderem Payload oder unbekannter Serverzeitpunkt liefern einen Konflikt. Als Serverzeitpunkt gilt das Record-Feld `updatedAt`, ersatzweise der Payload-Zeitstempel oder `modificationDate`. Zeitstempel sind keine globale Versionsuhr; die Regel löst keine Geräte-Uhrabweichungen auf. Der eigentliche Save verwendet zusätzlich `.ifServerRecordUnchanged`. Eine zwischen Fetch und Save auftretende Änderung wird als maßgeblicher Serverstand zurückgegeben und nicht blind erneut überschrieben.
+
+Löschungen prüfen ebenfalls den Serverstand gegen den unveränderlichen lokalen Auftragszeitpunkt. Ein bereits fehlender Record sowie `unknownItem` während der Löschung gelten als Erfolg. **SDK-Grenze:** CloudKit-Löschungen akzeptieren nur Record-IDs, keine Change-Tag-Vorbedingung. Die Vorprüfung verhindert eine Löschung bereits erkennbar neuerer Daten, bietet aber keine atomare Compare-and-Delete-Garantie für eine gleichzeitige Änderung zwischen Fetch und Delete. Eine stärkere Garantie würde ein gesondertes Tombstone-/Versionsprotokoll erfordern; dieses PR ändert das bestehende Record-Protokoll dafür nicht.
+
+Die bestehende Batch-Komfortmethode verarbeitet Elemente einzeln und meldet erfolgreiche Indizes sowie Fehler je Element in `RatingCloudBatchError`. Damit werden Teilerfolge eindeutig ausgewertet und unabhängige Elemente weiter versucht. Gegenüber dem bisherigen 200-Record-Batch entstehen bei Migration/Initial-Upload mehr Einzelanfragen; dies ist die bewusste Abwägung zugunsten versionsgeprüfter, einzeln bestätigter Schreibpfade. Der neue Coordinator begrenzt die parallelen Einzelanfragen separat.
+
+### Verbindlicher Anschlussvertrag für PR 3
+
+1. Genau einen Coordinator mit Live-Transport, Journal-Root, Netzwerkstatus und Ereignisbehandlung für den Store anlegen. Hier in PR 2 wird er noch nicht von der App instanziiert.
+2. Bei einer neuen Bearbeitung `Rating.updatedAt` einmal auf den Bearbeitungszeitpunkt setzen. `queueUpsert(rating:movieId:groupId:)` aufrufen und erst nach dessen Erfolg die zurückgegebene vorbereitete `mutation.rating` in den lokalen Store übernehmen. Dadurch bleibt auch eine einmalig aufgelöste Legacy-Reviewer-ID bei Umbenennung erhalten. Für neue Löschabsichten `queueDelete(movieId:groupId:reviewerId:)` verwenden. Fehlende Identitäten für Legacy-Löschungen zuvor über dieselbe vorhandene Auflösung klären.
+3. Für Startup und Gruppenwechsel `restore(groupId:)` pro relevanter Gruppe aufrufen, einschließlich `nil`. Ein Restore-Fehler darf weder die Journaldatei noch den lokalen Beitrag löschen. Nie beim Retry erneut Factory oder Enqueue für dieselbe Absicht aufrufen.
+4. `pendingEntries(groupId:)` liefert vollständige lokale Absichten samt Block-/Retryzustand. PR 3 muss sie beim Refresh über Cloud-Ergebnisse legen, damit pending Upserts erhalten und pending Deletes nicht wieder eingeblendet werden. Diese Merge-Anbindung ist noch nicht implementiert.
+5. `RatingSyncEvent.completed` liefert Mutation, Ergebnis und `isCurrent`; verspätete Ereignisse mit `false` dürfen den neueren lokalen Stand nicht ersetzen. Zusätzlich Gruppenbezug und Mutations-ID beim Anwenden beachten; `isCurrent` bezeichnet die aktuelle Absicht für diesen Schlüssel, nicht die gerade geöffnete UI-Gruppe. `pendingChanged`, `failed` und `persistenceFailed` sind getrennt auswertbar. Die numerische Beitragsanzeige aus PR 1 bleibt hiervon unabhängig.
+6. Bei `.conflict(serverRating:)` bleibt der Auftrag blockiert und dauerhaft erhalten. Den Serverstand kontrolliert anwenden und erst anschließend `acceptServer(key:matchingMutationID:)` bestätigen. Eine neue bewusste lokale Bearbeitung wird als neue Mutation mit neuem Bearbeitungszeitpunkt angenommen. Ein älteres Ergebnis darf keinen aktuellen Konflikt lösen.
+7. Nach Kontext-/Account-/Berechtigungsänderungen den passenden blockierten Auftrag ausdrücklich über `retryBlocked(key:matchingMutationID:)` freigeben; Konflikte werden damit nicht pauschal verworfen. Für normale Netzwerk-/Refresh-Auslöser `requestFlush()` verwenden, für einen angeforderten sofortigen Lauf `await flushNow()`. Beim Beenden eines Besitzers `cancelScheduledFlush()` aufrufen.
+
+Tests liegen unter `filmfreaksTests/RatingSync`. Sie verwenden temporäre Verzeichnisse, injizierte Dateifehler, Fake-Cloud-Zugriffe, kontrollierte Continuations und künstliche Zeit. Routingtests erzeugen lokale CloudKit-Werte, führen aber keine iCloud-Netzwerkoperationen aus. Builds und Swift-Tests wurden hier mangels Xcode/Swift nicht ausgeführt; die Lieferung enthält eine konkrete lokale Prüfliste.
+
 ## Rating calculation contract – TMC-RATINGS-PR 1
 
 Die Hinweise dieses Abschnitts wurden am aktuellen Code geprüft. Zentrale reine Arithmetik liegt in `filmfreaks/Ratings/RatingCalculation.swift` (`nonisolated`). Ein Kriterium mit 0 ist nicht vergeben. Ohne positive Kriterien liefern beide berechneten Rating-Eigenschaften `nil`. Gespeicherte Fazitwerte werden wie bisher über ihre optionale Anwesenheit berücksichtigt; dieser PR validiert oder verändert keine gespeicherten Werte.

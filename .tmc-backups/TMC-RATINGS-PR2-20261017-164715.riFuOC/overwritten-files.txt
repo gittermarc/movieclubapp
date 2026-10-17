@@ -1,0 +1,5 @@
+ARCHITECTURE_NOTES.md
+PROJECT_CONTEXT.md
+filmfreaks/CloudKitRatingStore/CloudKitRatingStore+Modify.swift
+filmfreaks/CloudKitRatingStore/CloudKitRatingStore+Schema.swift
+filmfreaks/CloudKitRatingStore/CloudKitRatingStore.swift

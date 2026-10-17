@@ -1,0 +1,152 @@
+import Foundation
+
+/// Foundation for PR 3. Not instantiated by MovieStore or the app in this PR.
+/// One coordinator/journal writer owns the application-support root in a process.
+@MainActor
+final class RatingCloudSyncCoordinator {
+    let journal: any RatingMutationJournaling
+    let transport: any RatingCloudTransport
+    let timing: any RatingSyncTiming
+    let retryPolicy: RatingRetryPolicy
+    let maximumConcurrentSends: Int
+    let debounce: TimeInterval
+    let networkIsAvailable: () -> Bool
+    let onEvent: (RatingSyncEvent) -> Void
+
+    var queue = RatingMutationQueue()
+    var inFlight = Set<RatingMutationKey>()
+    var isFlushing = false
+    var scheduledFlush: Task<Void, Never>?
+    var scheduledDate: Date?
+
+    init(
+        journal: any RatingMutationJournaling,
+        transport: any RatingCloudTransport,
+        timing: (any RatingSyncTiming)? = nil,
+        retryPolicy: RatingRetryPolicy? = nil,
+        maximumConcurrentSends: Int = 3,
+        debounce: TimeInterval = 0.6,
+        networkIsAvailable: @escaping () -> Bool = { true },
+        onEvent: @escaping (RatingSyncEvent) -> Void = { _ in }
+    ) {
+        self.journal = journal
+        self.transport = transport
+        if let timing {
+            self.timing = timing
+        } else {
+            self.timing = SystemRatingSyncTiming()
+        }
+        if let retryPolicy {
+            self.retryPolicy = retryPolicy
+        } else {
+            self.retryPolicy = RatingRetryPolicy()
+        }
+        self.maximumConcurrentSends = max(1, min(10, maximumConcurrentSends))
+        self.debounce = debounce.isFinite ? max(0, debounce) : 0.6
+        self.networkIsAvailable = networkIsAvailable
+        self.onEvent = onEvent
+    }
+
+    @discardableResult
+    func queueUpsert(rating: Rating, movieId: UUID, groupId: String?) throws -> RatingCloudMutation {
+        let mutation = try RatingMutationFactory.makeUpsert(
+            rating: rating, movieId: movieId, groupId: groupId, now: timing.now
+        )
+        try enqueue(mutation)
+        return mutation
+    }
+
+    @discardableResult
+    func queueDelete(movieId: UUID, groupId: String?, reviewerId: UUID) throws -> RatingCloudMutation {
+        let mutation = RatingMutationFactory.makeDelete(
+            movieId: movieId, groupId: groupId, reviewerId: reviewerId, now: timing.now
+        )
+        try enqueue(mutation)
+        return mutation
+    }
+
+    func enqueue(_ mutation: RatingCloudMutation) throws {
+        let entry = RatingJournalEntry(mutation: mutation)
+        do { try journal.upsert(entry) }
+        catch {
+            onEvent(.persistenceFailed(mutation: mutation, message: error.localizedDescription))
+            throw error
+        }
+        queue.put(entry)
+        publishPending(groupId: mutation.key.groupId)
+        requestFlush()
+    }
+
+    /// Call for every relevant group at startup, including nil for the default context.
+    func restore(groupId: String?) throws {
+        do {
+            let entries = try journal.entries(groupId: groupId)
+            queue.restore(entries, groupId: groupId)
+        } catch {
+            onEvent(.persistenceFailed(mutation: nil, message: error.localizedDescription))
+            throw error
+        }
+        publishPending(groupId: groupId)
+        requestFlush()
+    }
+
+    func pendingEntries(groupId: String?) -> [RatingJournalEntry] {
+        queue.entries(groupId: groupId)
+    }
+
+    /// Explicit permission/account/context recovery. Conflicts require a separate resolution.
+    @discardableResult
+    func retryBlocked(key: RatingMutationKey, matchingMutationID: UUID) throws -> Bool {
+        guard var entry = queue.entriesByKey[key], entry.mutation.id == matchingMutationID,
+              entry.block != nil, entry.block != .conflict else { return false }
+        entry.block = nil
+        entry.attempts = 0
+        entry.nextAttemptAt = nil
+        entry.lastError = nil
+        try journal.upsert(entry)
+        queue.put(entry)
+        requestFlush()
+        return true
+    }
+
+    /// Persisted conflicts remain visible until PR 3 has applied the authoritative server state.
+    @discardableResult
+    func acceptServer(key: RatingMutationKey, matchingMutationID: UUID) throws -> Bool {
+        guard let entry = queue.entriesByKey[key], entry.mutation.id == matchingMutationID,
+              entry.block == .conflict, entry.serverRating != nil else { return false }
+        guard try journal.remove(key: key, matchingMutationID: matchingMutationID) else { return false }
+        queue.remove(entry.mutation)
+        publishPending(groupId: key.groupId)
+        return true
+    }
+
+    func cancelScheduledFlush() {
+        scheduledFlush?.cancel()
+        scheduledFlush = nil
+        scheduledDate = nil
+    }
+
+    /// Coalesces triggers without postponing an earlier scheduled flush indefinitely.
+    func requestFlush() {
+        guard !isFlushing, networkIsAvailable() else { return }
+        let next = queue.entriesByKey.values.filter { $0.block == nil }.map {
+            max($0.nextAttemptAt ?? timing.now.addingTimeInterval(debounce), timing.now)
+        }.min()
+        guard let next else { cancelScheduledFlush(); return }
+        if let scheduledDate, scheduledDate <= next { return }
+        cancelScheduledFlush()
+        scheduledDate = next
+        scheduledFlush = Task { [weak self, timing] in
+            do { try await timing.sleep(for: max(0, next.timeIntervalSince(timing.now))) }
+            catch { return }
+            guard !Task.isCancelled, let self else { return }
+            self.scheduledFlush = nil
+            self.scheduledDate = nil
+            await self.flushNow()
+        }
+    }
+
+    func publishPending(groupId: String?) {
+        onEvent(.pendingChanged(groupId: groupId, count: queue.entries(groupId: groupId).count))
+    }
+}

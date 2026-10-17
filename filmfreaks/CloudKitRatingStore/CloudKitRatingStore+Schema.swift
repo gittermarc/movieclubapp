@@ -30,25 +30,11 @@ extension CloudKitRatingStore {
     }
 
     func stableReviewerId(for rating: Rating, groupId: String?) -> UUID {
-        if let rid = rating.reviewerId { return rid }
-        guard let gid = groupId, !gid.isEmpty else {
-            // Offline/no-group: best-effort deterministic based on name only is not stable on rename,
-            // but offline groups are local anyway.
-            return UUID()
-        }
-        return StableID.deterministicUUID(forName: rating.reviewerName, groupId: gid)
+        RatingCloudRecordCodec.reviewerId(for: rating, groupId: groupId)
     }
 
     func recordID(groupId: String?, movieId: UUID, reviewerId: UUID) -> CKRecord.ID {
-        // Stabil & safe: base64-url of "gid|movieId|reviewerId"
-        let gid = normalizedGroupId(groupId)
-        let raw = gid + "|" + movieId.uuidString + "|" + reviewerId.uuidString.lowercased()
-        let data = raw.data(using: .utf8) ?? Data()
-        var b64 = data.base64EncodedString()
-        b64 = b64.replacingOccurrences(of: "+", with: "-")
-        b64 = b64.replacingOccurrences(of: "/", with: "_")
-        b64 = b64.replacingOccurrences(of: "=", with: "")
-        return CKRecord.ID(recordName: b64)
+        RatingCloudRecordCodec.recordID(groupId: groupId, movieId: movieId, reviewerId: reviewerId)
     }
 
     /// Parsed content of our stable recordName encoding.

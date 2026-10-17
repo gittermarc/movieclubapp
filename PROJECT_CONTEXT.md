@@ -196,7 +196,8 @@ Views sollten nicht direkt CloudKit oder Dateisystem schreiben. Der aktuelle Cod
 ### Offline Behavior
 
 - Movies and MovieNight writes are local-first and have durable dirty journals for later retry.
-- Ratings, Users and Goals are local-first or locally cached, but no equivalent durable CloudKit retry journal was found for their failed writes. This is a sync reliability risk.
+- Ratings still use direct productive calls until TMC-RATINGS-PR 3. PR 2 supplies a durable journal and coordinator under `filmfreaks/RatingSync`, but does not instantiate or connect them to MovieStore yet.
+- Users have `MemberCloudDirtyJournal` and `UserCloudSyncCoordinator`. Goals remain without an equivalent durable retry journal.
 - `NetworkMonitor` reconnect triggers flush for pending movie and movie-night changes.
 
 ### CloudKit Sharing
@@ -347,6 +348,19 @@ Views sollten nicht direkt CloudKit oder Dateisystem schreiben. Der aktuelle Cod
 - Gespeicherte Felder, Kriterien, IDs, Kommentare, Codable-Formate, JSON-Persistenz und CloudKit-Schreibpfade sind unverändert. Keine Datenmigration und kein pauschales Neuschreiben erforderlich. Die Backlog-Bewertungssperre bleibt bestehen.
 - Gewichtungsdetails und Prüfpunkte stehen im Abschnitt „Rating calculation contract“ der `ARCHITECTURE_NOTES.md`. Neue Regressionstests liegen unter `filmfreaksTests/Ratings`, `MovieDetail`, `Content`, `Notifications`, `MovieSearch/Discovery` und `Stats`.
 - Validierungsgrenze dieser Umsetzung: Linux-Umgebung ohne Xcode und Swift-Compiler; kein iOS-Build und kein Swift-Testlauf ausgeführt. Die mitgelieferte lokale Prüfliste beschreibt die noch ausstehenden Xcode-Prüfungen.
+
+## TMC-RATINGS-PR 2 – Dauerhafte Bewertungswarteschlange als Grundlage
+
+- Neue Komponenten liegen unter `filmfreaks/RatingSync`: stabile Mutationen und Schlüssel, einmalige Legacy-Auflösung, injizierbares Dateisystem, versioniertes Journal, reine Queue-Projektion, Zeitabstraktion, Retry-Policy, Ereignisse und Coordinator.
+- Der Schlüssel ist `(groupId?, movieId, reviewerId)`. Mutations-ID und vollständiger vorbereiteter Payload werden vor einem Versand atomar gespeichert. Neue lokale Absichten ersetzen ältere für denselben Schlüssel; eine Bestätigung gilt ausschließlich für die passende Mutations-ID.
+- Journaldateien liegen in den bestehenden Application-Support-Gruppenordnern. Der Standardkontext bleibt `nil` und routet weiterhin wie bisher; sein separater Dateiname vermeidet eine Kollision mit einer ausdrücklich `default` genannten Legacy-Gruppe.
+- Lesefehler, beschädigtes JSON, fremde Schemaversionen und Schreibfehler werden weitergegeben. Es gibt keinen automatischen Reset beschädigter Daten. Fehlgeschlagene Speicherung erlaubt keinen Versand.
+- Wiederherstellung, begrenzte gleichzeitige Übertragungen, zusammengefasste Flush-Auslösung, gespeicherter Backoff, CloudKit-Retry-Hinweise und blockierte Zustände sind vorbereitet. Fehlender GroupContext, Berechtigungsfehler und Konflikte lösen keine automatische Endlosschleife aus.
+- `CloudKitRatingStore` bleibt für vorhandene Aufrufer direkt verwendbar. Die Schreibpfade erhalten nun Zeitstempel, prüfen Fetch-Fehler, setzen/reparieren Parent-Referenzen, behandeln bereits fehlende Records beim Löschen als Erfolg und liefern Konflikte statt veraltete Inhalte blind zu überschreiben.
+- Es bleibt bei `MovieRating` und dem vorhandenen Record-ID-Format. UUID-Gruppen ohne GroupContext gelangen nicht in die Public DB. Private-, Shared-, Legacy- und Standardkontext bleiben erhalten.
+- Noch keine produktive Anbindung der neuen Queue: MovieStore, App-Lebenszyklus, Refresh, Netzwerkbeobachter und Oberfläche bleiben in diesem PR unverändert. Die PR-1-Berechnungen und deren Testkorrektur sind im Ausgangsprojekt enthalten und bleiben erhalten.
+- Schnittstellen, Garantien, Konfliktregel, Grenzen und konkrete PR-3-Schritte stehen im neuen Abschnitt „Rating sync foundation“ der `ARCHITECTURE_NOTES.md`.
+- Validierung: statische Code-/Aufruferprüfung und Paket-/Installer-Prüfungen. Xcode und Swift fehlen in dieser Umgebung; kein iOS-Build und kein Swift-Testlauf ausgeführt. Die Lieferung enthält eine konkrete lokale Prüfliste.
 
 ## Open Questions
 
