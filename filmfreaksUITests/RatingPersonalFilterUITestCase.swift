@@ -9,9 +9,14 @@ class RatingPersonalFilterUITestCase: RatingFlowUITestCase {
 
     @MainActor
     func enableMissingFilter(in app: XCUIApplication) {
-        let toggle = app.switches["content.filter.missingOwnRating"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        if toggle.value as? String != "1" { toggle.tap() }
+        if app.staticTexts["rating.fixture.personalFilter"].label == "Meine Bewertung fehlt" { return }
+        let menu = app.buttons["content.controls.filterSort"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        menu.tap()
+        // A native Menu presents its Toggle as an accessible menu action.
+        let toggle = app.descendants(matching: .any).matching(identifier: "content.filter.missingOwnRating").firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 3))
+        toggle.tap()
         assertLabel("Meine Bewertung fehlt", identifier: "rating.fixture.personalFilter", in: app)
     }
 

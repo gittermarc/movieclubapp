@@ -7,7 +7,34 @@
 - No SwiftData, CoreData or `@Model` usage was found.
 - Any item marked **UNKNOWN** is not asserted as fact and is collected in Open Questions.
 
-## Personal contribution projection – TMC-UX-PR 3 (aktueller Listenvertrag)
+## Compact movie lists – TMC-UX-PR 4 (aktueller Steuerungs-/Sortier-/Anzeigenvertrag)
+
+| Komponente | Verantwortung |
+|---|---|
+| `ContentHeaderView` / `ContentContextBar` | Immer erreichbarer lokaler/Gruppenkontext, adaptive Auswahlaktionen, Listenwechsel und Ergebniszahl. |
+| `ContentControlsBarView` / `ContentActiveFilterChips` | Native Filter-/Sortiersektionen, separater Ansichtsumschalter, einzeln entfernbare aktive Einschränkungen. |
+| `ContentListCountPresentation` | Ungefilterte Gesamtzahl, eingeschränktes Ergebnis mit Nenner, neutraler Lade-/Nichtverfügbarkeitszustand. |
+| `ContentView+Sorting` | Binding auf zwei unabhängige State-Werte für Gesehen und Backlog. |
+| `ContentMovieSortRules` / `MovieSortOption.options(for:)` | Eine reine, modeabhängige Sortierdefinition mit optionalen Werten, numerischen Jahren und deterministischen Gleichständen. |
+| `ContentMovieItemsInputSignature` / `ContentMovieItemsQuerySignature` | Vollständige Recheninvalidierung einschließlich addedAt/beider Sortierungen sowie leichter angewendeter Aktualitätsgate für Kopfzahlen. |
+| `ContentRatingValuePresentation` / `ContentRatingValueView` | Gemeinsamer optionaler Zahlenwert mit tatsächlicher Quelle und adaptiver nativer Badge-Anzeige. |
+| `ContentPosterGridCellView` / `ContentPosterGridMovieLink` | 2:3-Poster, getrennt darunter Titel/Jahr/Status/Zahl und vollständige zugängliche Navigation/Aktionen. |
+
+`watchedSort` startet mit `.dateNewest`, `backlogSort` mit `.addedNewest`. Ein Listenwechsel ersetzt keinen der Werte; der aktive Binding wählt nur den passenden Zustand. Es gibt keine Migration von DisplaySettings oder `ContentView_ViewStyle`: „Cover-Grid“, „Details“ und „Liste (kompakt)“ bleiben unverändert. Die Sortierwahl ist weiterhin lokaler View-State, keine Movie- oder CloudKit-Eigenschaft.
+
+Backlog-Hinzugefügt-Sortierung verwendet ausschließlich den optionalen gespeicherten `Movie.addedAt`-Wert. `nil` bleibt `nil`; weder Erscheinungsjahr noch Refreshzeitpunkt erzeugen Ersatzdaten. Beide Datumsrichtungen und beide Jahrrichtungen ordnen fehlende Werte ans Ende. Erscheinungsjahre werden aus getrimmten positiven Ganzzahlen gelesen; ungültiger Text bleibt fehlend. Jede Sortierung löst gleiche Primärwerte über Titel aufsteigend und UUID auf. Auch numerisch fehlende Ratings werden am Ende eingeordnet. Die konfigurierte Ratingquelle für die Sortierung bleibt der bisherige Gruppenwert mit optionalem TMDb-Fallback.
+
+`movieItemsInputs` ist der zentrale Input-Snapshot im Content-View. Beide Sortierungen laufen durch Model, InputSignature und Builder; Lifecycle beobachtet beide State-Werte. Die Signatur berücksichtigt `addedAt`. Der Builder bleibt detached, die bestehende Taskabbruch-/Generationsprüfung verhindert alte angewendete Ergebnisse. Der QueryGate enthält ohne erneuten Movie-Scan Suchtexte, Personenfilter, beide Sortierungen, Ratingeinstellungen, persönlichen Kontext/Filter und Quellanzahlen. Die Kopfzahl wird erst für einen passenden angewendeten Query und ohne laufenden Build gezeigt. Persönliche Kennzeichnungen bleiben zusätzlich durch die UX-PR-3-Kontextprüfung geschützt.
+
+Im Kopf bleiben Mitglieder-/Gruppenaktionen auch ohne benannte Gruppe verfügbar. Zwei sichtbare Namenszeilen begrenzen den Platzbedarf; vollständige Labels bleiben zugänglich. Flexible Zeilen/Spalten ersetzen überfüllte feste Steuerchips. Syncbehauptungen kommen weiterhin aus `ContentSyncStatusPresentation` und den bestehenden kombinierten Store-Zuständen. Zusätzliche ausstehende Anzahl und volle Fehlerdetails bleiben auch dann sichtbar, wenn die Hauptzeile Offline/Synchronisieren anzeigt. Fehler werden nicht durch Layoutverdichtung oder ein neues Disclosure versteckt.
+
+Die Wertepräsentation berechnet keine neue Skala: Kriterienmodus verwendet `Movie.averageRating`; Fazitmodus verwendet zuerst `Movie.averageFazit`, andernfalls den Film-Kriterienwert mit ausdrücklicher Fallbackquelle. Erst ohne passenden Gruppenwert und bei aktivem TMDb-Fallback erscheint TMDb. `showRatings == false` blendet alle Zahlen und Quellen aus. Keine Zahl wird aus dem persönlichen Beitragsstatus abgeleitet. Eine reine Rezension kann „Von mir bewertet“ zeigen, ohne numerischen Gruppenwert. Badge-Stil, Farben und sonstige DisplaySettings bleiben unverändert. Bei knapper Breite wechselt Zahl/Quelle auf eine vertikale Anordnung.
+
+Das Grid verwendet adaptive Mindestbreiten und Abstände aus den bestehenden Dichtemetriken, bei Accessibility-Schriften eine ausreichende Mindestbreite. Das Poster selbst hat unabhängig von der Zahl der Spalten Verhältnis 2:3; Bildinhalt wird zugeschnitten. Titel, Jahr, persönlicher Status und Zahl/Quelle liegen darunter, ohne überlagerte Bedienelemente. Die vollständige Accessibility-Beschriftung nennt Titel/Jahr/Status/Quelle. Kontextmenü und eigene Accessibility-Aktion öffnen denselben oberhalb der Zellen präsentierten RatingHost. Karten-/Listenaktionen bleiben Geschwister der NavigationLinks, bei Accessibility-Größen untereinander. Bestätigungen erfassen Film-IDs und entfernen nach Filterung/Neusortierung ausschließlich diese IDs.
+
+Tests erweitern die reine Sortier-/Quellen-/Zähllogik und die vorhandene isolierte UI-Fixture. Ein ausdrücklicher `-rating-ui-compact-lists`-Start verwendet produktiven Header und MainArea mit isolierten Stores, separaten Defaults und ohne echte Cloud-/TMDb-Anfragen. Kontrollierte schmale Breite und große Schrift prüfen Bedienbarkeit und Aktionsabgrenzung. Frühere Entwurfs-, persönlicher-Filter- und Rating-Tests bleiben verfügbar; Menüzugriffe wurden konsistent angepasst. Die folgenden UX-PR-1-bis-3- und Ratingverträge gelten weiterhin. Kein Projekt-/Deployment-/Concurrency-/Persistenz-/Syncformat geändert. In dieser Linux-Umgebung fehlen Swift/Xcode; keine Builds oder Swift-/UI-Tests ausgeführt. Lokale Xcode-Abnahme und tatsächlich ausgeführte Prüfungen stehen in der Lieferung.
+
+## Personal contribution projection – TMC-UX-PR 3 (weiterhin gültiger Beitrags-/Filtervertrag)
 
 | Komponente | Verantwortung |
 |---|---|

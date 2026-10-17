@@ -11,20 +11,25 @@ extension ContentView {
 
     // MARK: - Derived-State Refresh
 
-    @MainActor
-    func updateMovieItemsModel() {
-        movieItemsModel.update(
+    var movieItemsInputs: ContentMovieItemsModel.Inputs {
+        .init(
             watchedMovies: movieStore.movies,
             backlogMovies: movieStore.backlogMovies,
             watchedSearchText: watchedSearchText,
             backlogSearchText: backlogSearchText,
             filterByUser: currentPersonFilter,
-            sort: selectedSort,
+            sort: watchedSort,
             ratingDisplayMode: displaySettings.ratingDisplayMode,
             showTMDbRatingsInLists: displaySettings.showTMDbRatingsInLists,
             personalContext: personalRatingContext,
-            personalFilter: personalRatingFilter
+            personalFilter: personalRatingFilter,
+            backlogSort: backlogSort
         )
+    }
+
+    @MainActor
+    func updateMovieItemsModel() {
+        movieItemsModel.update(movieItemsInputs)
     }
 
     @MainActor

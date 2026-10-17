@@ -12,7 +12,6 @@ struct ContentCompactMovieRowView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     let movie: Movie
-    let average: Double?
     var ownRatingStatus: ContentOwnRatingStatus = .unavailable
 
     private var m: DisplaySettings.LayoutMetrics { displaySettings.metrics }
@@ -58,21 +57,13 @@ struct ContentCompactMovieRowView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(movie.title)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(2)
 
                 ContentOwnRatingStatusView(status: ownRatingStatus, movieId: movie.id)
-            }
 
-            Spacer()
-
-            if displaySettings.showRatings {
-                RatingBadgeView(
-                    value: average,
-                    font: .subheadline.weight(.semibold),
-                    isCompactContext: true,
-                    placeholder: "-"
-                )
+                ContentRatingValueView(movie: movie, compact: true)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
 
         if displaySettings.cardStyle == .cards {

@@ -11,6 +11,7 @@ struct ContentMainAreaView: View {
 
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let hasAnyMoviesInCurrentGroup: Bool
 
@@ -31,7 +32,6 @@ struct ContentMainAreaView: View {
     @FocusState.Binding var listSearchIsFocused: Bool
 
     let metrics: DisplaySettings.LayoutMetrics
-    let displayScore: (Movie) -> Double?
     let draftStore: RatingDraftStore?
     let onRateMovie: (UUID) -> Void
 
@@ -89,7 +89,6 @@ struct ContentMainAreaView: View {
                                 isBacklog: false,
                                 selectedViewStyle: selectedViewStyle,
                                 query: watchedSearchText,
-                                displayScore: displayScore,
                                 draftStore: draftStore,
                                 onRateMovie: onRateMovie
                             )
@@ -100,7 +99,6 @@ struct ContentMainAreaView: View {
                                 isBacklog: true,
                                 selectedViewStyle: selectedViewStyle,
                                 query: backlogSearchText,
-                                displayScore: displayScore,
                                 draftStore: draftStore,
                                 onRateMovie: onRateMovie
                             )
@@ -194,7 +192,8 @@ struct ContentMainAreaView: View {
     // MARK: - Grid
 
     private func posterGrid(items: [ContentMovieItem], isBacklog: Bool) -> some View {
-        let columns = [GridItem(.adaptive(minimum: g.minColumnWidth), spacing: g.spacing)]
+        let minimum = dynamicTypeSize.isAccessibilitySize ? max(200, g.minColumnWidth) : g.minColumnWidth
+        let columns = [GridItem(.adaptive(minimum: minimum), spacing: g.spacing, alignment: .top)]
 
         return LazyVGrid(columns: columns, spacing: g.spacing) {
             ForEach(items) { item in

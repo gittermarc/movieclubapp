@@ -24,4 +24,10 @@ extension ContentView {
 
     /// Liste: Backlog
     var backlogListItems: [ContentMovieItem] { backlogGridItems }
+
+    var selectedModeResultCount: Int? {
+        if selectedMode == .watched && personalRatingFilter == .missingOwnRating
+            && !personalRatingContext.isAvailable { return nil }
+        return selectedMode == .watched ? watchedListItems.count : backlogListItems.count
+    }
 }

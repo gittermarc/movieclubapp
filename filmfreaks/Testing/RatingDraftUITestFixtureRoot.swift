@@ -8,6 +8,8 @@ struct RatingDraftUITestFixtureRoot: View {
 
     var body: some View {
         RatingDraftUITestMovieList(fixture: fixture)
+            .frame(maxWidth: RatingDraftUITestConfiguration.usesNarrowScreen ? 320 : .infinity)
+            .frame(maxWidth: .infinity)
             .environmentObject(fixture.movieStore)
             .environmentObject(fixture.userStore)
             .environmentObject(fixture.displaySettings)

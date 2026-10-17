@@ -11,7 +11,8 @@ struct RatingDraftUITestMovieList: View {
     @ObservedObject var fixture: RatingDraftUITestFixture
     @StateObject var itemsModel = ContentMovieItemsModel()
     @State private var showMovie = false
-    @State private var viewStyle = MovieViewStyle.cards
+    @State var viewStyle = MovieViewStyle.cards
+    @FocusState var listSearchIsFocused: Bool
     @State private var ratingRequest: MovieRatingFlowRequest?
 
     var body: some View {
@@ -20,7 +21,14 @@ struct RatingDraftUITestMovieList: View {
                 if let failure = fixture.failureMessage {
                     Text(failure).accessibilityIdentifier("rating.fixture.failure")
                 } else {
-                    if RatingDraftUITestConfiguration.usesPersonalList {
+                    if RatingDraftUITestConfiguration.usesCompactLists {
+                        RatingDraftUITestListHeader(
+                            fixture: fixture, visibleCount: visibleItems.count,
+                            isCurrent: itemsModel.isCurrent(query: movieItemsInputs.querySignature) && !itemsModel.isBuilding,
+                            viewStyle: $viewStyle,
+                            resultCountIsAvailable: fixture.showsBacklog || fixture.personalFilter != .missingOwnRating || personalContext.isAvailable
+                        )
+                    } else if RatingDraftUITestConfiguration.usesPersonalList {
                         RatingDraftUITestListFilters(
                             fixture: fixture, visibleCount: visibleItems.count, viewStyle: $viewStyle
                         )
@@ -28,14 +36,20 @@ struct RatingDraftUITestMovieList: View {
                     } else {
                         fixtureStatus.dynamicTypeSize(.large)
                     }
-                    HStack {
-                        styleButton("Karten", style: .cards, id: "cards")
-                        styleButton("Kompakt", style: .compactList, id: "compact")
-                        styleButton("Poster", style: .posterGrid, id: "grid")
+                    if !RatingDraftUITestConfiguration.usesCompactLists {
+                        HStack {
+                            styleButton("Karten", style: .cards, id: "cards")
+                            styleButton("Kompakt", style: .compactList, id: "compact")
+                            styleButton("Poster", style: .posterGrid, id: "grid")
+                        }
+                        .buttonStyle(.bordered)
+                        .dynamicTypeSize(.large)
                     }
-                    .buttonStyle(.bordered)
-                    .dynamicTypeSize(.large)
-                    movieCollection
+                    if RatingDraftUITestConfiguration.usesCompactLists {
+                        productionMovieCollection
+                    } else {
+                        movieCollection
+                    }
                 }
             }
             .navigationTitle("Entwurfstest")
@@ -76,6 +90,20 @@ struct RatingDraftUITestMovieList: View {
         }
         .sheet(isPresented: $fixture.showsMemberPicker) {
             RatingDraftUITestMemberPicker(fixture: fixture)
+        }
+        .sheet(isPresented: $fixture.showsGroupPicker) {
+            RatingDraftUITestGroupPicker(fixture: fixture)
+        }
+        .sheet(isPresented: $fixture.showsActivity) {
+            NavigationStack {
+                ContentUnavailableView("Keine neuen Aktivitäten", systemImage: "bell")
+                    .accessibilityIdentifier("rating.fixture.activity")
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Fertig") { fixture.showsActivity = false }
+                        }
+                    }
+            }
         }
         .onChange(of: inputSignature, initial: true) { _, _ in
             itemsModel.update(movieItemsInputs)
@@ -152,7 +180,7 @@ struct RatingDraftUITestMovieList: View {
             List {
                 ContentMoviesListSection(
                     items: visibleItems, movies: sourceMovies, isBacklog: fixture.showsBacklog,
-                    selectedViewStyle: viewStyle, query: fixture.searchText, displayScore: { $0.averageRating },
+                    selectedViewStyle: viewStyle, query: fixture.searchText,
                     draftStore: fixture.draftStore, onRateMovie: openRating
                 )
             }
@@ -175,7 +203,7 @@ struct RatingDraftUITestMovieList: View {
         )
     }
 
-    private func openRating(_ movieId: UUID) {
+    func openRating(_ movieId: UUID) {
         ratingRequest = MovieRatingFlowRequest(
             movieId: movieId, writeContext: movieStore.ratingWriteContext, entry: .ownRating
         )

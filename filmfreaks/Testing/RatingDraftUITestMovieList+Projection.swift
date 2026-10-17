@@ -18,10 +18,12 @@ extension RatingDraftUITestMovieList {
             backlogMovies: movieStore.backlogMovies,
             watchedSearchText: fixture.searchText, backlogSearchText: fixture.searchText,
             filterByUser: fixture.personFilter,
-            sort: fixture.sortsDescending ? .titleZA : .titleAZ,
+            sort: RatingDraftUITestConfiguration.usesCompactLists
+                ? fixture.watchedSort : (fixture.sortsDescending ? .titleZA : .titleAZ),
             ratingDisplayMode: fixture.displaySettings.ratingDisplayMode,
             showTMDbRatingsInLists: fixture.displaySettings.showTMDbRatingsInLists,
-            personalContext: personalContext, personalFilter: fixture.personalFilter
+            personalContext: personalContext, personalFilter: fixture.personalFilter,
+            backlogSort: fixture.backlogSort
         )
     }
 

@@ -13,11 +13,15 @@ final class RatingDraftUITestFixture: ObservableObject {
     let initialDetailOpenCount: Int
     @Published var hidesPrimaryMovie = false
     @Published var sortsDescending = false
+    @Published var watchedSort = MovieSortOption.dateNewest
+    @Published var backlogSort = MovieSortOption.addedNewest
     @Published var personalFilter = ContentPersonalRatingFilter.all
     @Published var showsBacklog = false
     @Published var searchText = ""
     @Published var filterByUser: User?
     @Published var showsMemberPicker = false
+    @Published var showsGroupPicker = false
+    @Published var showsActivity = false
     @Published private(set) var deletionFeedback: String?
     @Published private(set) var failsDraftWrites = false
 
@@ -35,10 +39,7 @@ final class RatingDraftUITestFixture: ObservableObject {
                     try persistence.saveMoviesImmediately(Self.seedMovies(groupId: groupId), groupId: groupId)
                 }
                 if try persistence.loadBacklogMoviesStrict(groupId: groupId).isEmpty {
-                    var backlog = Movie(id: Self.backlogMovieID, title: "Backlog-Testfilm", year: "2024")
-                    backlog.groupId = groupId
-                    backlog.suggestedBy = Self.members[1].name
-                    try persistence.saveBacklogMoviesImmediately([backlog], groupId: groupId)
+                    try persistence.saveBacklogMoviesImmediately(Self.seedBacklog(groupId: groupId), groupId: groupId)
                 }
             }
         } catch { preparationError = error.localizedDescription }
@@ -70,6 +71,13 @@ final class RatingDraftUITestFixture: ObservableObject {
     }
 
     var primaryMovie: Movie? { movieStore.movies.first { $0.id == Self.movieID } }
+
+    var groupDisplayName: String? {
+        guard movieStore.currentGroupId != nil else { return nil }
+        return RatingDraftUITestConfiguration.usesLongContextNames
+            ? "Gemeinsamer Filmclub mit einem besonders langen Gruppennamen für den schmalen Bildschirm"
+            : "Offline-Testgruppe"
+    }
 
     var personFilter: User? {
         guard let selectedId = filterByUser?.id else { return nil }
@@ -143,18 +151,39 @@ final class RatingDraftUITestFixture: ObservableObject {
     static let movieID = UUID(uuidString: "ACBAE11B-5771-45BC-A658-C6BC9BD88194")!
     static let secondMovieID = UUID(uuidString: "EF5F5377-261F-4627-9502-512BA103488E")!
     static let backlogMovieID = UUID(uuidString: "C3B6B464-4F8A-40D6-A45C-267CB5709062")!
+    static let secondBacklogMovieID = UUID(uuidString: "9AC51C5E-F641-4CCD-BBED-FA9D5A713E2A")!
     static let otherGroupID = "rating-ui-other-group"
     static let reviewID = UUID(uuidString: "1F34545B-B123-43BE-B24A-2B3DC482FF84")!
-    private static let members = [
-        User(id: UUID(uuidString: "A69E9B74-0190-42AA-9CA8-47E5632FB08C")!, name: "Offline-Testmitglied"),
+    private static var members: [User] { [
+        User(id: UUID(uuidString: "A69E9B74-0190-42AA-9CA8-47E5632FB08C")!, name: RatingDraftUITestConfiguration.usesLongContextNames
+             ? "Offline-Testmitglied mit einem besonders langen Anzeigenamen"
+             : "Offline-Testmitglied"),
         User(id: UUID(uuidString: "87D29046-B607-4261-965D-91CC13F4519C")!, name: "Zweites Testmitglied")
-    ]
+    ] }
+
+    private static func seedBacklog(groupId: String?) -> [Movie] {
+        var first = Movie(id: backlogMovieID, title: "Backlog-Testfilm", year: "2024")
+        first.groupId = groupId
+        first.suggestedBy = members[1].name
+        guard RatingDraftUITestConfiguration.usesCompactLists else { return [first] }
+        first.addedAt = Date(timeIntervalSince1970: 100)
+        var second = Movie(id: secondBacklogMovieID, title: "Anderer Backlogfilm", year: "1999")
+        second.groupId = groupId
+        second.suggestedBy = members[0].name
+        second.addedAt = Date(timeIntervalSince1970: 200)
+        return [first, second]
+    }
 
     private static func seedMovies(groupId: String?) -> [Movie] {
         var movies = [
             Movie(id: movieID, title: "Entwurf fortsetzen", year: "2026"),
             Movie(id: secondMovieID, title: "Zweiter Film", year: "2025")
         ]
+        if RatingDraftUITestConfiguration.usesCompactLists {
+            movies[0].watchedDate = Date(timeIntervalSince1970: 100)
+            movies[1].watchedDate = Date(timeIntervalSince1970: 200)
+            movies[0].tmdbRating = 7.8
+        }
         if RatingDraftUITestConfiguration.seedsCriteria {
             movies[0].ratings = [Rating(
                 reviewerId: members[0].id, reviewerName: members[0].name,

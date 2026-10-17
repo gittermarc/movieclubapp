@@ -32,7 +32,8 @@ struct ContentView: View {
     @State var selectedMode: MovieListMode = .watched
     @State var filterByUser: User? = nil
     @State var personalRatingFilter: ContentPersonalRatingFilter = .all
-    @State var selectedSort: MovieSortOption = .dateNewest
+    @State var watchedSort: MovieSortOption = .dateNewest
+    @State var backlogSort: MovieSortOption = .addedNewest
 
     // MARK: - Derived list/grid items (off render path)
     @StateObject var movieItemsModel = ContentMovieItemsModel()
@@ -143,21 +144,6 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Rating display helper
-
-    /// Einheitliche Kennzahl für Anzeige/Sortierung (abhängig von Einstellungen).
-    /// Fällt auf TMDb zurück, wenn die Gruppe noch nichts bewertet hat.
-    func displayScore(for movie: Movie) -> Double? {
-        if displaySettings.showTMDbRatingsInLists {
-            return movie.displayAverage(for: displaySettings.ratingDisplayMode)
-        } else {
-            // Kein TMDb-Fallback: in Listen nur echte Gruppenwerte anzeigen.
-            return movie.groupAverage(for: displaySettings.ratingDisplayMode)
-        }
-    }
-
-
-
     // NOTE: Derived-state updates live in ContentView+DerivedState.swift.
 
 
@@ -166,12 +152,18 @@ struct ContentView: View {
 
     // MARK: - Aktives Mitglied (rechts neben der Gruppe)
 
+    private var activeMember: User? {
+        guard personalRatingContext.isAvailable,
+              let id = userStore.selectedUser?.id else { return nil }
+        return userStore.users.first { $0.id == id }
+    }
+
     private var hasActiveMemberSelected: Bool {
-        userStore.selectedUser != nil
+        activeMember != nil
     }
 
     private var activeMemberDisplayName: String {
-        guard let raw = userStore.selectedUser?.name else { return "Keins gewählt" }
+        guard let raw = activeMember?.name else { return "Keins gewählt" }
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? "Keins gewählt" : trimmed
     }
@@ -217,7 +209,7 @@ struct ContentView: View {
                     Color(.systemGroupedBackground)
                         .ignoresSafeArea()
 
-                    VStack {
+                    VStack(spacing: 0) {
                         ContentHeaderView(
                             groupName: movieStore.currentGroupName,
                             totalMoviesInGroup: movieStore.movies.count + movieStore.backlogMovies.count,
@@ -226,7 +218,7 @@ struct ContentView: View {
                             activeMemberDisplayName: activeMemberDisplayName,
                             activeMemberInitials: activeMemberInitials,
                             hasActiveMemberSelected: hasActiveMemberSelected,
-                            activeMember: userStore.selectedUser,
+                            activeMember: activeMember,
                             activeMemberGroupId: movieStore.currentGroupId,
                             showsActivityButton: displaySettings.showGroupActivityCard,
                             activityNewEventsCount: activityNewEventsCount,
@@ -252,7 +244,7 @@ struct ContentView: View {
                                 listSearchIsFocused = false
                             },
                             metrics: m,
-                            selectedSort: $selectedSort,
+                            selectedSort: activeSort,
                             filterByUser: $filterByUser,
                             users: userStore.users,
                             filterLabelText: filterLabelText,
@@ -264,7 +256,9 @@ struct ContentView: View {
                             pendingChangesCount: syncStatus.pendingChangesCount,
                             lastError: syncStatus.lastError,
                             personalRatingFilter: $personalRatingFilter,
-                            activeSearchText: activeListSearchText
+                            activeSearchText: activeListSearchText,
+                            activeListResultCount: selectedModeResultCount,
+                            isResultCountCurrent: movieItemsModel.isCurrent(query: movieItemsInputs.querySignature) && !movieItemsModel.isBuilding
                         )
 
                         ContentMainAreaView(
@@ -282,9 +276,6 @@ struct ContentView: View {
                             activeListSearchText: activeListSearchText,
                             listSearchIsFocused: $listSearchIsFocused,
                             metrics: m,
-                            displayScore: { movie in
-                                displayScore(for: movie)
-                            },
                             draftStore: draftStore,
                             onRateMovie: { movieId in
                                 route = .movieRating(

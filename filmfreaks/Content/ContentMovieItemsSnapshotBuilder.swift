@@ -34,6 +34,7 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
         let backlogSearchText: String
         let filterByUser: User?
         let sort: MovieSortOption
+        let backlogSort: MovieSortOption
         let ratingDisplayMode: RatingDisplayMode
         let showTMDbRatingsInLists: Bool
         let personalContext: ContentPersonalRatingContext
@@ -44,7 +45,8 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
             backlogSearchText: String, filterByUser: User?, sort: MovieSortOption,
             ratingDisplayMode: RatingDisplayMode, showTMDbRatingsInLists: Bool,
             personalContext: ContentPersonalRatingContext = .unavailable,
-            personalFilter: ContentPersonalRatingFilter = .all
+            personalFilter: ContentPersonalRatingFilter = .all,
+            backlogSort: MovieSortOption = .addedNewest
         ) {
             self.watchedMovies = watchedMovies
             self.backlogMovies = backlogMovies
@@ -52,6 +54,7 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
             self.backlogSearchText = backlogSearchText
             self.filterByUser = filterByUser
             self.sort = sort
+            self.backlogSort = backlogSort
             self.ratingDisplayMode = ratingDisplayMode
             self.showTMDbRatingsInLists = showTMDbRatingsInLists
             self.personalContext = personalContext
@@ -83,7 +86,7 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
             isBacklog: true,
             filterByUser: input.filterByUser,
             tokens: backlogTokens,
-            sort: input.sort,
+            sort: input.backlogSort,
             ratingDisplayMode: input.ratingDisplayMode,
             showTMDbRatingsInLists: input.showTMDbRatingsInLists,
             personalContext: input.personalContext,
@@ -136,10 +139,10 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
         }
 
         let sorted = filtered.sorted { lhs, rhs in
-            sortIsOrderedBefore(
+            ContentMovieSortRules.isOrderedBefore(
                 lhs.movie,
                 rhs.movie,
-                isBacklog: isBacklog,
+                mode: isBacklog ? .backlog : .watched,
                 sort: sort,
                 ratingDisplayMode: ratingDisplayMode,
                 showTMDbRatingsInLists: showTMDbRatingsInLists
@@ -147,63 +150,6 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
         }
 
         return (sorted, nil)
-    }
-
-    private static func displayScore(
-        for movie: Movie,
-        mode: RatingDisplayMode,
-        showTMDbRatingsInLists: Bool
-    ) -> Double? {
-        if showTMDbRatingsInLists {
-            return movie.displayAverage(for: mode)
-        } else {
-            return movie.groupAverage(for: mode)
-        }
-    }
-
-    private static func sortIsOrderedBefore(
-        _ lhs: Movie,
-        _ rhs: Movie,
-        isBacklog: Bool,
-        sort: MovieSortOption,
-        ratingDisplayMode: RatingDisplayMode,
-        showTMDbRatingsInLists: Bool
-    ) -> Bool {
-        switch sort {
-        case .titleAZ:
-            return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
-
-        case .titleZA:
-            return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedDescending
-
-        case .ratingHigh:
-            let l = displayScore(for: lhs, mode: ratingDisplayMode, showTMDbRatingsInLists: showTMDbRatingsInLists) ?? -Double.infinity
-            let r = displayScore(for: rhs, mode: ratingDisplayMode, showTMDbRatingsInLists: showTMDbRatingsInLists) ?? -Double.infinity
-            return l > r
-
-        case .ratingLow:
-            let l = displayScore(for: lhs, mode: ratingDisplayMode, showTMDbRatingsInLists: showTMDbRatingsInLists) ?? Double.infinity
-            let r = displayScore(for: rhs, mode: ratingDisplayMode, showTMDbRatingsInLists: showTMDbRatingsInLists) ?? Double.infinity
-            return l < r
-
-        case .dateNewest:
-            if isBacklog {
-                return lhs.year > rhs.year
-            } else {
-                let l = lhs.watchedDate ?? .distantPast
-                let r = rhs.watchedDate ?? .distantPast
-                return l > r
-            }
-
-        case .dateOldest:
-            if isBacklog {
-                return lhs.year < rhs.year
-            } else {
-                let l = lhs.watchedDate ?? .distantFuture
-                let r = rhs.watchedDate ?? .distantFuture
-                return l < r
-            }
-        }
     }
 
 }

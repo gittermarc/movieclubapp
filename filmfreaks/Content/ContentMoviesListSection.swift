@@ -14,13 +14,13 @@ internal import SwiftUI
 struct ContentMoviesListSection: View {
 
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let items: [ContentMovieItem]
     @Binding var movies: [Movie]
     let isBacklog: Bool
     let selectedViewStyle: MovieViewStyle
     let query: String
-    let displayScore: (Movie) -> Double?
     let draftStore: RatingDraftStore?
     let onRateMovie: (UUID) -> Void
 
@@ -46,7 +46,7 @@ struct ContentMoviesListSection: View {
             } else {
                 ForEach(items) { item in
                     if let movie = sourceMovie(for: item) {
-                        HStack(spacing: 8) {
+                        rowLayout {
                             NavigationLink {
                                 MovieDetailView(
                                     movie: movieBinding(for: item),
@@ -54,14 +54,14 @@ struct ContentMoviesListSection: View {
                                     draftStore: draftStore
                                 )
                             } label: {
-                                let average = displayScore(movie)
                                 if selectedViewStyle == .compactList {
-                                    ContentCompactMovieRowView(movie: movie, average: average, ownRatingStatus: item.ownRatingStatus)
+                                    ContentCompactMovieRowView(movie: movie, ownRatingStatus: item.ownRatingStatus)
                                 } else {
-                                    ContentMovieRowView(movie: movie, average: average, ownRatingStatus: item.ownRatingStatus)
+                                    ContentMovieRowView(movie: movie, ownRatingStatus: item.ownRatingStatus)
                                 }
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("content.movie.open.\(item.movieId.uuidString)")
 
                             ContentMovieRatingAction(
                                 movie: movie,
@@ -94,6 +94,12 @@ struct ContentMoviesListSection: View {
         } message: { pending in
             Text(pending.alertMessage)
         }
+    }
+
+    private var rowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 8))
     }
 
     private func sourceMovie(for item: ContentMovieItem) -> Movie? {

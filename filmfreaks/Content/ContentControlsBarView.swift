@@ -1,26 +1,13 @@
-//
-//  ContentControlsBarView.swift
-//  filmfreaks
-//
-//  Created by Marc Fechner on 05.02.26.
-//
-
 internal import SwiftUI
 
-/// Kompakte Sortier-/Filter-/Ansicht-Leiste.
-///
-/// Ziel: ContentView entlasten, ohne Logik zu verstecken.
+/// Native menus keep filtering, sorting and presentation reachable at every text size.
 struct ContentControlsBarView: View {
-
     let metrics: DisplaySettings.LayoutMetrics
-
     @Binding var selectedSort: MovieSortOption
     @Binding var filterByUser: User?
     let users: [User]
-
     let filterLabelText: String
     let filterHintText: String?
-
     @Binding var viewStyleRaw: String
     let selectedViewStyle: MovieViewStyle
     var selectedMode: MovieListMode = .watched
@@ -28,64 +15,11 @@ struct ContentControlsBarView: View {
     var activeSearchText: Binding<String> = .constant("")
 
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 10) {
-                Menu {
-                    ForEach(MovieSortOption.allCases) { option in
-                        Button(option.rawValue) {
-                            selectedSort = option
-                        }
-                    }
-                } label: {
-                    ContentControlChip(metrics: metrics, icon: "arrow.up.arrow.down", title: selectedSort.rawValue)
-                }
-
-                Menu {
-                    Button("Alle") {
-                        filterByUser = nil
-                    }
-
-                    if users.isEmpty {
-                        Text("Keine Mitglieder")
-                    } else {
-                        ForEach(users) { user in
-                            Button(user.name) {
-                                filterByUser = user
-                            }
-                        }
-                    }
-                } label: {
-                    ContentControlChip(
-                        metrics: metrics,
-                        icon: "line.3.horizontal.decrease.circle",
-                        title: filterLabelText
-                    )
-                }
-
-                Menu {
-                    ForEach(MovieViewStyle.allCases) { style in
-                        Button {
-                            viewStyleRaw = style.rawValue
-                        } label: {
-                            Label(style.rawValue, systemImage: style.icon)
-                        }
-                    }
-                } label: {
-                    ContentControlChip(metrics: metrics, icon: selectedViewStyle.icon, title: selectedViewStyle.rawValue)
-                }
-
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 8) {
+                filterAndSortMenu
                 Spacer(minLength: 0)
-            }
-
-            if selectedMode == .watched {
-                Toggle("Meine Bewertung fehlt", isOn: Binding(
-                    get: { personalRatingFilter.wrappedValue == .missingOwnRating },
-                    set: { personalRatingFilter.wrappedValue = $0 ? .missingOwnRating : .all }
-                ))
-                .font(.subheadline)
-                .frame(minHeight: 44)
-                .accessibilityHint("Zeigt gesehene Filme ohne deinen ausdrücklich gespeicherten Beitrag.")
-                .accessibilityIdentifier("content.filter.missingOwnRating")
+                viewMenu
             }
 
             ContentActiveFilterChips(
@@ -96,52 +30,95 @@ struct ContentControlsBarView: View {
                 onClearPersonal: { personalRatingFilter.wrappedValue = .all },
                 onClearSearch: { activeSearchText.wrappedValue = "" }
             )
-
-            if let hint = filterHintText {
-                Divider()
-                    .opacity(0.7)
-
-                Text(hint)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
         }
-        .padding(metrics.cardPadding)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(.secondarySystemBackground))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.black.opacity(0.06), lineWidth: 1)
-        )
     }
-}
 
-private struct ContentControlChip: View {
+    private var filterAndSortMenu: some View {
+        Menu {
+            Section("Filter") {
+                Menu {
+                    Button {
+                        filterByUser = nil
+                    } label: {
+                        selectionLabel("Alle", isSelected: filterByUser == nil)
+                    }
+                    .accessibilityIdentifier("content.filter.person.all")
 
-    let metrics: DisplaySettings.LayoutMetrics
-    let icon: String
-    let title: String
+                    if users.isEmpty {
+                        Text("Keine Mitglieder")
+                    } else {
+                        ForEach(users) { user in
+                            Button {
+                                filterByUser = user
+                            } label: {
+                                selectionLabel(user.name, isSelected: filterByUser?.id == user.id)
+                            }
+                            .accessibilityIdentifier("content.filter.person.\(user.id.uuidString)")
+                        }
+                    }
+                } label: {
+                    Label(selectedMode == .watched ? "Bewertet von" : "Vorgeschlagen von", systemImage: "person")
+                }
+                .accessibilityIdentifier("content.filter.person")
 
-    var body: some View {
-        HStack(spacing: metrics.chipContentSpacing) {
-            Image(systemName: icon)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                if selectedMode == .watched {
+                    Toggle("Meine Bewertung fehlt", isOn: Binding(
+                        get: { personalRatingFilter.wrappedValue == .missingOwnRating },
+                        set: { personalRatingFilter.wrappedValue = $0 ? .missingOwnRating : .all }
+                    ))
+                    .accessibilityHint("Zeigt gesehene Filme ohne deinen ausdrücklich gespeicherten Beitrag.")
+                    .accessibilityIdentifier("content.filter.missingOwnRating")
+                }
+            }
 
-            Text(title)
+            Section("Sortierung") {
+                ForEach(MovieSortOption.options(for: selectedMode)) { option in
+                    Button {
+                        selectedSort = option
+                    } label: {
+                        selectionLabel(option.rawValue, isSelected: selectedSort == option)
+                    }
+                    .accessibilityIdentifier("content.sort.\(String(describing: option))")
+                }
+            }
+        } label: {
+            Label("Filter & Sortierung", systemImage: "line.3.horizontal.decrease")
                 .font(.subheadline)
-                .lineLimit(1)
-
-            Image(systemName: "chevron.down")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44)
         }
-        .padding(.horizontal, metrics.chipHorizontalPadding)
-        .padding(.vertical, metrics.chipVerticalPadding)
-        .background(Color.black.opacity(0.05))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("content.controls.filterSort")
+        .accessibilityHint(filterHintText ?? "Personenfilter und Sortierung auswählen")
+    }
+
+    private var viewMenu: some View {
+        Menu {
+            ForEach(MovieViewStyle.allCases) { style in
+                Button {
+                    viewStyleRaw = style.rawValue
+                } label: {
+                    Label(style.rawValue, systemImage: style == selectedViewStyle ? "checkmark" : style.icon)
+                }
+                .accessibilityIdentifier("content.view.\(String(describing: style))")
+            }
+        } label: {
+            Label("Ansicht", systemImage: selectedViewStyle.icon)
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel("Ansicht")
+        .accessibilityValue(selectedViewStyle.rawValue)
+        .accessibilityIdentifier("content.controls.view")
+    }
+
+    @ViewBuilder
+    private func selectionLabel(_ title: String, isSelected: Bool) -> some View {
+        if isSelected {
+            Label(title, systemImage: "checkmark")
+        } else {
+            Text(title)
+        }
     }
 }

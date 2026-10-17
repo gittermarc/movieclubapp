@@ -26,19 +26,35 @@ struct ContentSyncStatusLineView: View {
         )
     }
 
+    private var errorMessage: String? {
+        guard let message = lastError?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !message.isEmpty else { return nil }
+        return message
+    }
+
     var body: some View {
         if presentation.shouldShow {
-            HStack(spacing: 6) {
-                Image(systemName: presentation.iconName)
-                Text(presentation.labelText)
-                    .lineLimit(2)
-                Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 2) {
+                Label(presentation.labelText, systemImage: presentation.iconName)
+                    .accessibilityIdentifier("content.sync.status")
+
+                if (!isConnected || isSyncing) && pendingChangesCount > 0 {
+                    Text(pendingChangesCount == 1 ? "1 Änderung ausstehend" : "\(pendingChangesCount) Änderungen ausstehend")
+                        .accessibilityIdentifier("content.sync.pending")
+                }
+
+                if let errorMessage {
+                    Text(errorMessage)
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier("content.sync.error")
+                }
             }
-            .font(.caption2)
+            .font(.caption)
             .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal)
-            .padding(.bottom, 6)
-            .accessibilityLabel(presentation.labelText)
+            .padding(.bottom, 4)
         }
     }
 }

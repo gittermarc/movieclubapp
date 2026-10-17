@@ -23,6 +23,9 @@ enum RatingDraftUITestConfiguration {
     static var holdsDraftCheckpoint: Bool { contains("-rating-ui-hold-checkpoint") }
     static var holdsDraftCleanup: Bool { contains("-rating-ui-hold-cleanup") }
     static var usesPersonalList: Bool { contains("-rating-ui-personal-list") }
+    static var usesCompactLists: Bool { contains("-rating-ui-compact-lists") }
+    static var usesNarrowScreen: Bool { contains("-rating-ui-narrow-screen") }
+    static var usesLongContextNames: Bool { contains("-rating-ui-long-context") }
 
     private static func contains(_ argument: String) -> Bool {
         ProcessInfo.processInfo.arguments.contains(argument)

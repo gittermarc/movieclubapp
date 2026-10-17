@@ -38,7 +38,10 @@ extension ContentView {
             .onChange(of: userStore.selectedUser) { _, _ in handleMovieItemsInputsChanged() }
             .onChange(of: userStore.users) { _, _ in handleMovieItemsInputsChanged() }
             .onChange(of: userStore.currentGroupId) { _, _ in handleMovieItemsInputsChanged() }
-            .onChange(of: selectedSort) { _, _ in
+            .onChange(of: watchedSort) { _, _ in
+                handleMovieItemsInputsChanged()
+            }
+            .onChange(of: backlogSort) { _, _ in
                 handleMovieItemsInputsChanged()
             }
             .onChange(of: displaySettings.ratingDisplayMode) { _, _ in

@@ -72,29 +72,45 @@ struct ContentHeaderView: View {
     let lastError: String?
     var personalRatingFilter: Binding<ContentPersonalRatingFilter> = .constant(.all)
     var activeSearchText: Binding<String> = .constant("")
+    var activeListResultCount: Int? = nil
+    var isResultCountCurrent: Bool = true
+
+    private var contextGroupName: String {
+        let name = groupName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return name.isEmpty ? "Lokale Sammlung" : name
+    }
+
+    private var countPresentation: ContentListCountPresentation {
+        ContentListCountPresentation.make(
+            totalCount: activeListTotalCount,
+            resultCount: activeListResultCount,
+            hasRestrictions: filterByUser != nil
+                || !activeSearchText.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || (selectedMode == .watched && personalRatingFilter.wrappedValue == .missingOwnRating),
+            isCurrent: isResultCountCurrent
+        )
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            if let name = groupName {
-                ContentContextBar(
-                    groupName: name,
-                    totalMoviesInGroup: totalMoviesInGroup,
-                    tintColor: tintColor,
-                    activeMemberDisplayName: activeMemberDisplayName,
-                    activeMemberInitials: activeMemberInitials,
-                    hasActiveMemberSelected: hasActiveMemberSelected,
-                    activeMember: activeMember,
-                    activeMemberGroupId: activeMemberGroupId,
-                    showsActivityButton: showsActivityButton,
-                    activityNewEventsCount: activityNewEventsCount,
-                    onTapGroup: onTapGroup,
-                    onTapActiveMember: onTapActiveMember,
-                    onTapActivity: onTapActivity
-                )
-                .padding(.horizontal)
-                .padding(.top, 8)
-                .fixedSize(horizontal: false, vertical: true)
-            }
+            ContentContextBar(
+                groupName: contextGroupName,
+                totalMoviesInGroup: totalMoviesInGroup,
+                tintColor: tintColor,
+                activeMemberDisplayName: activeMemberDisplayName,
+                activeMemberInitials: activeMemberInitials,
+                hasActiveMemberSelected: hasActiveMemberSelected,
+                activeMember: activeMember,
+                activeMemberGroupId: activeMemberGroupId,
+                showsActivityButton: showsActivityButton,
+                activityNewEventsCount: activityNewEventsCount,
+                onTapGroup: onTapGroup,
+                onTapActiveMember: onTapActiveMember,
+                onTapActivity: onTapActivity
+            )
+            .padding(.horizontal)
+            .padding(.top, 4)
+            .fixedSize(horizontal: false, vertical: true)
 
             if shouldShowOnboardingChecklist {
                 ContentOnboardingChecklistView(
@@ -113,21 +129,19 @@ struct ContentHeaderView: View {
                 .padding(.top, 8)
             }
 
-            HStack(spacing: 8) {
-                Picker("Liste", selection: $selectedMode) {
-                    ForEach(MovieListMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
-                    }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    modePicker
+                    countText
+                        .fixedSize(horizontal: true, vertical: true)
                 }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: .infinity)
-                .layoutPriority(0)
-
-                ContentListCountText(totalCount: activeListTotalCount)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .layoutPriority(1)
+                VStack(alignment: .leading, spacing: 4) {
+                    modePicker
+                    countText
+                }
             }
-            .padding([.horizontal, .top])
+            .padding(.horizontal)
+            .padding(.top, 6)
             .onChange(of: selectedMode) { _, _ in
                 onModeChanged()
             }
@@ -146,8 +160,8 @@ struct ContentHeaderView: View {
                 activeSearchText: activeSearchText
             )
             .padding(.horizontal)
-            .padding(.top, 6)
-            .padding(.bottom, 4)
+            .padding(.top, 4)
+            .padding(.bottom, 2)
 
             ContentSyncStatusLineView(
                 isConnected: isConnected,
@@ -157,19 +171,25 @@ struct ContentHeaderView: View {
             )
         }
     }
-}
 
-private struct ContentListCountText: View {
+    private var modePicker: some View {
+        Picker("Liste", selection: $selectedMode) {
+            ForEach(MovieListMode.allCases) { mode in
+                Text(mode.rawValue).tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+        .frame(minWidth: 190, maxWidth: .infinity)
+        .accessibilityIdentifier("content.list.mode")
+    }
 
-    let totalCount: Int
-
-    var body: some View {
-        Text(totalCount, format: .number)
+    private var countText: some View {
+        Text(countPresentation.text)
             .monospacedDigit()
-            .font(.caption2)
+            .font(.caption)
             .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            .allowsTightening(true)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(countPresentation.accessibilityLabel)
+            .accessibilityIdentifier("content.list.resultCount")
     }
 }
