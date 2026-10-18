@@ -77,6 +77,7 @@ final class AppShellUITestFixture: ObservableObject {
         draftStore = RatingDraftStore(rootURL: root, fileAccess: draftAccess, debounce: 0.3)
         if AppShellUITestConfiguration.holdsDraftCleanup { draftAccess.holdCleanup() }
         searchViewModel = AppShellUITestSearch.makeModel(movies: movieStore.movies, backlog: movieStore.backlogMovies)
+        prepareSettingsErrorData()
         if AppShellUITestConfiguration.usesClubHomeData { isReady = false }
         if AppShellUITestConfiguration.queuesEarlyPush { enqueuePush() }
     }

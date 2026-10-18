@@ -5,14 +5,14 @@ struct AppShellToolbar: ToolbarContent {
     @Environment(\.appNavigation) private var navigate
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(id: "shell.global.search", placement: .topBarTrailing) {
             Button { navigate(.discover(focusSearch: true)) } label: {
                 Image(systemName: "magnifyingglass")
             }
             .accessibilityLabel("Film suchen")
             .accessibilityIdentifier("shell.global.search")
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(id: "shell.global.menu", placement: .topBarTrailing) {
             Menu {
                 Button { onPresentation(.groups) } label: { Label("Gruppen", systemImage: "person.3.sequence") }
                     .accessibilityIdentifier("shell.global.groups")
@@ -35,7 +35,7 @@ struct AppShellToolbar: ToolbarContent {
                     .accessibilityIdentifier("shell.global.goals")
                 Divider()
                 Button { onPresentation(.settings) } label: { Label("Einstellungen", systemImage: "gearshape") }
-                    .accessibilityIdentifier("shell.global.settings")
+                    .accessibilityIdentifier("shell.global.settings.menu")
                 Button { onPresentation(.quickStart) } label: { Label("Quickstart", systemImage: "hand.wave") }
             } label: { Image(systemName: "ellipsis.circle") }
             .accessibilityLabel("Mehr")

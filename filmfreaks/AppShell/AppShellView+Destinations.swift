@@ -3,30 +3,36 @@ internal import SwiftUI
 extension AppShellView {
     @ViewBuilder
     func clubDestination(_ destination: AppClubDestination) -> some View {
-        if navigation.context == movieStore.ratingWriteContext {
-            switch destination {
-            case .calendar: MovieNightPlanningView(initialSection: .calendar)
-            case .roulette: MovieNightPlanningView(initialSection: .roulette)
-            case .activity: GroupActivityListView()
-            case .pendingMovieNightResponses: ClubPendingResponsesView()
-            case .movieNight(let selection):
-                if selection.isCurrent(in: movieStore.ratingWriteContext) {
-                    MovieNightDetailSheet(groupId: selection.groupID ?? "", eventId: selection.eventID, isEmbedded: true,
-                                          context: selection.context)
+        Group {
+            if navigation.context == movieStore.ratingWriteContext {
+                switch destination {
+                case .calendar: MovieNightPlanningView(initialSection: .calendar)
+                case .roulette: MovieNightPlanningView(initialSection: .roulette)
+                case .activity: GroupActivityListView()
+                case .pendingMovieNightResponses: ClubPendingResponsesView()
+                case .movieNight(let selection):
+                    if selection.isCurrent(in: movieStore.ratingWriteContext) {
+                        MovieNightDetailSheet(groupId: selection.groupID ?? "", eventId: selection.eventID, isEmbedded: true,
+                                              context: selection.context)
+                    }
                 }
             }
         }
+        .toolbar { shellToolbar }
     }
 
     @ViewBuilder
     func statsDestination(_ destination: AppStatisticsDestination) -> some View {
-        if navigation.context == movieStore.ratingWriteContext {
-            switch destination {
-            case .timeline: TimelineView()
-            case .goals: GoalsView()
-            case .overview, .tasteDynamics: EmptyView()
+        Group {
+            if navigation.context == movieStore.ratingWriteContext {
+                switch destination {
+                case .timeline: TimelineView()
+                case .goals: GoalsView()
+                case .overview, .tasteDynamics: EmptyView()
+                }
             }
         }
+        .toolbar { shellToolbar }
     }
 
     @ViewBuilder

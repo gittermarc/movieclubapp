@@ -28,14 +28,14 @@ extension AppShellView {
                          onGroups: { show(.groups) }, onMembers: { show(.users) },
                          onRefresh: refreshCollection)
                 .navigationDestination(for: AppClubDestination.self, destination: clubDestination)
+                .toolbar { shellToolbar }
         }
-        .toolbar { shellToolbar }
     }
 
     var moviesStack: some View {
         AppMoviesSplitView(navigation: navigation, draftStore: draftStore,
-                           onAction: handleLibraryAction, onRefresh: refreshCollection)
-        .toolbar { shellToolbar }
+                           onAction: handleLibraryAction, onRefresh: refreshCollection,
+                           globalToolbar: shellToolbar)
     }
 
     var discoverStack: some View {
@@ -43,8 +43,8 @@ extension AppShellView {
             AppShellDiscoverView(viewModel: searchViewModel, movieStore: movieStore, userStore: userStore,
                                  focusRequestID: navigation.discoverFocusRequestID)
                 .accessibilityIdentifier("shell.tab.discover")
+                .toolbar { shellToolbar }
         }
-        .toolbar { shellToolbar }
     }
 
     var statsStack: some View {
@@ -53,15 +53,15 @@ extension AppShellView {
                       onNavigate: { navigation.request(.statistics($0)) })
                 .accessibilityIdentifier("shell.tab.stats")
                 .navigationDestination(for: AppStatisticsDestination.self, destination: statsDestination)
+                .toolbar { shellToolbar }
         }
-        .toolbar { shellToolbar }
     }
 
     @ToolbarContentBuilder
     var shellToolbar: some ToolbarContent {
         AppShellToolbar(onPresentation: presentationAction)
         if pushInbox.deliveryPaused, pushInbox.pendingCount > 0 {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(id: "shell.push.retry", placement: .topBarTrailing) {
                 Button("Mitteilung öffnen", systemImage: "bell.badge") {
                     pushInbox.resumeDelivery()
                     drainPushInbox()

@@ -3,9 +3,12 @@ internal import SwiftUI
 extension AppShellView {
     var contextHeader: some View {
         let context = movieStore.ratingWriteContext
-        return ClubContextHeaderView { action in
-            guard movieStore.ratingWriteContext == context else { return }
-            handleContextAction(action)
+        let show = presentationAction
+        return AppShellHeaderView(onSettings: { show(.settings) }) {
+            ClubContextHeaderView { action in
+                guard movieStore.ratingWriteContext == context else { return }
+                handleContextAction(action)
+            }
         }
     }
 

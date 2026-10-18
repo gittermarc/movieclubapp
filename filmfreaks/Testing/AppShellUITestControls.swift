@@ -20,15 +20,25 @@ private nonisolated struct AppShellUITestControlsKey: EnvironmentKey {
     static let defaultValue: AppShellUITestControlsActions? = nil
 }
 
+private nonisolated struct AppShellUITestSettingsActionKey: EnvironmentKey {
+    static let defaultValue: (@MainActor @Sendable () -> Void)? = nil
+}
+
 extension EnvironmentValues {
     var appShellUITestControls: AppShellUITestControlsActions? {
         get { self[AppShellUITestControlsKey.self] }
         set { self[AppShellUITestControlsKey.self] = newValue }
     }
+
+    var appShellUITestOpenSettings: (@MainActor @Sendable () -> Void)? {
+        get { self[AppShellUITestSettingsActionKey.self] }
+        set { self[AppShellUITestSettingsActionKey.self] = newValue }
+    }
 }
 
 private struct AppShellUITestRatingControlsModifier: ViewModifier {
     @Environment(\.appShellUITestControls) private var controls
+    @Environment(\.appShellUITestOpenSettings) private var openSettings
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom) {
@@ -46,6 +56,10 @@ private struct AppShellUITestRatingControlsModifier: ViewModifier {
                             .accessibilityIdentifier("shell.fixture.rating.draftFailure")
                     }
                     HStack {
+                        if let openSettings {
+                            Button("Einstellungen", action: openSettings)
+                                .accessibilityIdentifier("shell.fixture.rating.settings")
+                        }
                         Button("Schmal", action: controls.makeNarrow)
                             .accessibilityIdentifier("shell.fixture.rating.resize.compact")
                         Button("Fensterbreite", action: controls.makeWide)
@@ -86,6 +100,20 @@ private struct AppShellUITestMovieDetailProbeModifier: ViewModifier {
 #endif
 
 extension View {
+    /// Exposes the shell's real guarded presentation entry only to the opt-in fixture.
+    @ViewBuilder
+    func appShellUITestSettingsAction(_ action: @escaping @MainActor @Sendable () -> Void) -> some View {
+        #if DEBUG
+        if AppShellUITestConfiguration.isEnabled {
+            environment(\.appShellUITestOpenSettings, action)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
+
     /// Identity in Release and in every ordinary launch, including Debug.
     @ViewBuilder
     func appShellUITestRatingControls() -> some View {

@@ -3,7 +3,7 @@ internal import SwiftUI
 /// Both columns and the one detail host keep their identities when the window changes.
 /// `moviesPath` remains the sole window-owned, activation-bound film selection.
 @MainActor
-struct AppMoviesSplitView: View {
+struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
     @EnvironmentObject private var movieStore: MovieStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.appRatingHandoff) private var ratingHandoff
@@ -16,6 +16,7 @@ struct AppMoviesSplitView: View {
     let draftStore: RatingDraftStore?
     let onAction: (MovieLibraryAction) -> Void
     let onRefresh: () async -> Void
+    let globalToolbar: GlobalToolbar
 
     var body: some View {
         GeometryReader { geometry in
@@ -28,6 +29,11 @@ struct AppMoviesSplitView: View {
             NavigationSplitView(columnVisibility: $columnVisibility,
                                 preferredCompactColumn: compactColumn) {
                 collection
+                    .toolbar {
+                        if !showsColumns, navigation.movieSelection == nil {
+                            globalToolbar
+                        }
+                    }
                     .navigationSplitViewColumnWidth(
                         min: collectionMinimumWidth,
                         ideal: max(collectionMinimumWidth, geometry.size.width * 0.38),
@@ -38,6 +44,9 @@ struct AppMoviesSplitView: View {
                     detail
                         .navigationBarBackButtonHidden(!showsColumns)
                         .toolbar {
+                            if showsColumns || navigation.movieSelection != nil {
+                                globalToolbar
+                            }
                             if !showsColumns, let selection = navigation.movieSelection {
                                 ToolbarItem(placement: .topBarLeading) {
                                     Button("Filme", systemImage: "chevron.left") {

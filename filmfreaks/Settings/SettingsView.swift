@@ -57,8 +57,11 @@ struct SettingsView: View {
         return "\(flag) \(name) (\(effective))"
     }
 
-    private var syncPresentation: SettingsSyncStatusPresentation {
-        let status = CloudSyncStatusSummary.make(
+    private var syncSnapshot: SettingsSyncSnapshot {
+        SettingsSyncSnapshot.make(
+            groupID: movieStore.currentGroupId,
+            groupName: movieStore.currentGroupName,
+            memberGroupID: userStore.currentGroupId,
             isMovieSyncing: movieStore.isSyncing,
             moviePendingCount: movieStore.pendingCloudChangesCount,
             movieError: movieStore.lastCloudSyncError,
@@ -68,6 +71,10 @@ struct SettingsView: View {
             memberError: userStore.lastCloudSyncErrorMessage,
             memberLastSyncAt: userStore.lastCloudSyncSuccessAt
         )
+    }
+
+    private var syncPresentation: SettingsSyncStatusPresentation {
+        let status = syncSnapshot.status
         return SettingsSyncStatusPresentation.make(
             isOffline: !networkMonitor.isConnected,
             isSyncingNow: status.isSyncing,
@@ -83,6 +90,8 @@ struct SettingsView: View {
                 List {
                     SettingsSyncSectionView(
                         presentation: syncPresentation,
+                        groupName: syncSnapshot.groupName,
+                        groupID: syncSnapshot.groupID,
                         onRetry: retrySynchronization,
                         isRetryDisabled: !networkMonitor.isConnected || movieStore.isSyncing || userStore.isSyncing
                     )

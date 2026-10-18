@@ -68,6 +68,7 @@ struct AppShellView: View {
                     .environment(\.appNavigation, navigationAction)
                     .environment(\.appRatingHandoff, ratingHandoff)
                     .environment(\.appContextTransition, contextTransitionAction)
+                    .appShellUITestSettingsAction { presentationAction(.settings) }
                     .onAppear { lastPresentation = presentation }
             }
             .onAppear(perform: appear)

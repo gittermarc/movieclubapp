@@ -1,0 +1,45 @@
+internal import SwiftUI
+
+struct AppShellToolbar: ToolbarContent {
+    let onPresentation: (AppShellPresentation) -> Void
+    @Environment(\.appNavigation) private var navigate
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button { navigate(.discover(focusSearch: true)) } label: {
+                Image(systemName: "magnifyingglass")
+            }
+            .accessibilityLabel("Film suchen")
+            .accessibilityIdentifier("shell.global.search")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                Button { onPresentation(.groups) } label: { Label("Gruppen", systemImage: "person.3.sequence") }
+                    .accessibilityIdentifier("shell.global.groups")
+                Button { onPresentation(.users) } label: { Label("Mitglieder & Profil", systemImage: "person.3") }
+                    .accessibilityIdentifier("shell.global.members")
+                Button { navigate(.activity) } label: { Label("Aktivität", systemImage: "sparkles") }
+                    .accessibilityIdentifier("shell.global.activity")
+                Divider()
+                Button { navigate(.calendar) } label: { Label("Kalender", systemImage: "calendar") }
+                    .accessibilityIdentifier("shell.global.calendar")
+                Button { navigate(.roulette) } label: { Label("Roulette", systemImage: "dice") }
+                    .accessibilityIdentifier("shell.global.roulette")
+                Button { navigate(.statistics(.overview)) } label: { Label("Statistikübersicht", systemImage: "chart.bar") }
+                    .accessibilityIdentifier("shell.global.stats")
+                Button { navigate(.statistics(.tasteDynamics)) } label: { Label("Geschmack & Dynamik", systemImage: "person.2.wave.2") }
+                    .accessibilityIdentifier("shell.global.taste")
+                Button { navigate(.statistics(.timeline)) } label: { Label("Timeline", systemImage: "rectangle.stack") }
+                    .accessibilityIdentifier("shell.global.timeline")
+                Button { navigate(.statistics(.goals)) } label: { Label("Ziele", systemImage: "target") }
+                    .accessibilityIdentifier("shell.global.goals")
+                Divider()
+                Button { onPresentation(.settings) } label: { Label("Einstellungen", systemImage: "gearshape") }
+                    .accessibilityIdentifier("shell.global.settings")
+                Button { onPresentation(.quickStart) } label: { Label("Quickstart", systemImage: "hand.wave") }
+            } label: { Image(systemName: "ellipsis.circle") }
+            .accessibilityLabel("Mehr")
+            .accessibilityIdentifier("shell.global.menu")
+        }
+    }
+}

@@ -2,11 +2,28 @@ internal import SwiftUI
 
 struct SettingsSyncSectionView: View {
     let presentation: SettingsSyncStatusPresentation
+    let groupName: String
+    let groupID: String?
     var onRetry: (() -> Void)? = nil
     var isRetryDisabled = false
 
     var body: some View {
         Section("iCloud & Sync") {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Aktuelle Gruppe: \(groupName)")
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("settings.sync.group")
+                if let groupID {
+                    Text("Gruppen-ID: \(groupID)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("settings.sync.groupID")
+                }
+            }
+
             HStack {
                 Label("Status", systemImage: presentation.iconName)
                 Spacer()
@@ -32,8 +49,10 @@ struct SettingsSyncSectionView: View {
                 Text(errorText)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
                     .accessibilityLabel("Letzter Sync-Fehler: \(errorText)")
+                    .accessibilityIdentifier("settings.sync.error")
             }
 
             if let onRetry {

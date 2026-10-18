@@ -18,6 +18,7 @@ struct AppShellUITestStatusView: View {
             Text(shellState.movieSelection?.movieID.uuidString ?? "none")
                 .accessibilityIdentifier("shell.fixture.selectedMovieID")
             Text("\(shellState.clubPath.count)").accessibilityIdentifier("shell.fixture.clubPathCount")
+            Text("\(shellState.statsPath.count)").accessibilityIdentifier("shell.fixture.statsPathCount")
             Text("\(pushInbox.pendingCount)").accessibilityIdentifier("shell.fixture.pendingPushCount")
             Text("\(movieStore.movies.first { $0.id == AppShellUITestFixture.movieID }?.ratings.count ?? 0)")
                 .accessibilityIdentifier("shell.fixture.submittedRatingCount")

@@ -1,5 +1,28 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-NACHARBEIT-PR 1/3 – Settingszugang außerhalb der Navigationsleisten
+
+| Modul | Verantwortung |
+|---|---|
+| `AppShellHeaderView` | Ein gemeinsamer nativer Einstellungsbutton neben dem umbruchfähigen Gruppen-/Profilkontext; keine Navigation oder Storehaltung. |
+| `AppShellView.contextHeader` | Übergibt die bestehende, aktivierungsgeprüfte `presentationAction(.settings)`. |
+| `AppShellView+Tabs` / `+Destinations` | Globale Toolbar im tatsächlichen Navigationsinhalt statt außerhalb des NavigationStack. |
+| `AppMoviesSplitView<GlobalToolbar>` | Unveränderte permanente Splitstruktur mit genau einem globalen Toolbar-Eigentümer je Breiten-/Auswahlzustand. |
+| `AppShellToolbar` | Bestehende Aktionen mit stabilen ToolbarItem-IDs; separater Menü-Identifier für Settings. |
+| `SettingsSyncSnapshot` | Rein lesende aktuelle Gruppenzuordnung vor der unveränderten gemeinsamen Synczusammenfassung. |
+| `SettingsSyncSectionView` | Vollständiger vorhandener Fehlertext, auswählbar, mit sichtbarem Bezug auf aktuelle Gruppe/ID. |
+| DEBUG-Shell-Settingsaktion | Testhook für den realen geschützten Präsentationsweg während eines offenen Editors; Release bleibt Identität. |
+
+Die Shell-Kopfzeile existiert einmal oberhalb der vier dauerhaft identifizierten Hauptbereiche. Ihr Zahnrad ist unabhängig davon, welche native Navigationsleiste gerade eine Spalte oder Unteransicht besitzt. Die Darstellung reserviert den Platz für den Button; Gruppen-/Profilinhalt verwendet weiterhin die vorhandene adaptive Kontextdarstellung. Es entstehen keine größenabhängigen Identitätsresets, zusätzlichen Domain-Stores oder neuen Settingsrouter.
+
+Der Film-Split behält seine Auswahl-, Detail- und Entwurfsidentitäten. Der eingereichte globale Toolbarinhalt erscheint breit im Detail, kompakt ohne Film in der Sammlung und kompakt mit Film im Detail. Die native Zurück-Aktion und die bisherigen Detailtoolbars bleiben erhalten. Club-/Statistikziele erhalten ihre globalen Aktionen im zuständigen Stackinhalt. Das Menü behält alle bisherigen Ziele; allein die Settingskennung unterscheidet jetzt direkten Button und Menüeintrag.
+
+Die Settings-Präsentation durchläuft unverändert `AppRatingHandoffCoordinator`, Checkpoint und echtes Host-/Sheet-Ende. Der neue DEBUG-Testhook ruft genau diese Action auf und setzt niemals die Präsentation direkt. Das Schreiben, die Sicherung neuer Revisionen und sämtliche Fehler-/Wiederholenentscheidungen bleiben im bisherigen Bewertungsablauf.
+
+Die lesende Syncprojektion vergleicht normalisierte MovieStore-/UserStore-Gruppen, bevor sie Mitgliederdaten zur Anzeige hinzunimmt. Unpassende Mitgliederfehler und -zähler sind keine Fehler der aktuell sichtbaren Sammlung. Movie-/Ratingzähler bleiben genau einmal enthalten; vorhandene Fehlertexte werden nicht umgedeutet oder als neue CloudKitdiagnose ergänzt. `SettingsView.retrySynchronization` bleibt bytegleich.
+
+Gruppenerkennung, Cloudzugriffe, Startkoordination und Wiederholungsabrufe sind nicht Teil dieses PRs. Projektdateien, Datenformate, Deployment und Signing bleiben unverändert. Die Lieferung dokumentiert statische/Installerprüfungen und noch offene lokale Xcode-/Geräteabnahme getrennt.
+
 ## TMC-CLUB-PR 6/6 – Eine adaptive Shell, geschützte Push-Zielauflösung
 
 | Modul | Verantwortung |

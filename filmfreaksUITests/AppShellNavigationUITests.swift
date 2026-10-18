@@ -57,7 +57,7 @@ final class AppShellNavigationUITests: AppShellUITestCase {
             openGlobalMenu(in: app)
             XCTAssertTrue(app.buttons["shell.global.groups"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.buttons["shell.global.members"].exists)
-            app.buttons["shell.global.settings"].tap()
+            app.buttons["shell.global.settings.menu"].tap()
             XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 5))
             app.buttons["Schließen"].firstMatch.tap()
             XCTAssertTrue(app.navigationBars["Einstellungen"].waitForNonExistence(timeout: 5))
