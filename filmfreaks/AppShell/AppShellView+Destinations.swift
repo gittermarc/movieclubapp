@@ -18,6 +18,7 @@ extension AppShellView {
                 }
             }
         }
+        .appShellContextInset()
         .toolbar { shellToolbar }
     }
 
@@ -32,6 +33,7 @@ extension AppShellView {
                 }
             }
         }
+        .appShellContextInset()
         .toolbar { shellToolbar }
     }
 

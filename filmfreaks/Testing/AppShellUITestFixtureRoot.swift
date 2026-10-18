@@ -9,6 +9,28 @@ struct AppShellUITestFixtureRoot: View {
     @StateObject private var avatars = AppShellUITestAvatars()
 
     var body: some View {
+        VStack(spacing: 0) {
+            fixtureControls
+            shell
+        }
+        .task {
+            await fixture.prepareClubData()
+            await fixture.prepareRefreshTesting()
+        }
+        .onReceive(fixture.refreshCoordinator.$lastResult) { fixture.updateRefreshStatus($0) }
+        .onChange(of: fixture.movieStore.ratingWriteContext) { _, context in
+            fixture.refreshCoordinator.contextDidChange(context)
+        }
+        .onReceive(fixture.movieStore.$currentGroupId) { groupID in
+            if fixture.userStore.currentGroupId != groupID {
+                fixture.userStore.currentGroupId = groupID
+                fixture.userStore.users = AppShellUITestFixture.members
+                fixture.userStore.selectedUser = AppShellUITestFixture.members[0]
+            }
+        }
+    }
+
+    private var shell: some View {
         AppShellView(shellState: fixture.shellState, draftStore: fixture.draftStore,
                      pushInbox: fixture.pushInbox, isReady: fixture.isReady,
                      searchViewModel: fixture.searchViewModel, clubHomeModel: fixture.clubHomeModel,
@@ -44,22 +66,6 @@ struct AppShellUITestFixtureRoot: View {
                 removeMovie: fixture.removeClubMovie,
                 reportMovieDetail: fixture.reportDetailInstance
             ))
-            .safeAreaInset(edge: .top, spacing: 0) { fixtureControls }
-            .task {
-                await fixture.prepareClubData()
-                await fixture.prepareRefreshTesting()
-            }
-            .onReceive(fixture.refreshCoordinator.$lastResult) { fixture.updateRefreshStatus($0) }
-            .onChange(of: fixture.movieStore.ratingWriteContext) { _, context in
-                fixture.refreshCoordinator.contextDidChange(context)
-            }
-            .onReceive(fixture.movieStore.$currentGroupId) { groupID in
-                if fixture.userStore.currentGroupId != groupID {
-                    fixture.userStore.currentGroupId = groupID
-                    fixture.userStore.users = AppShellUITestFixture.members
-                    fixture.userStore.selectedUser = AppShellUITestFixture.members[0]
-                }
-            }
     }
 
     private var fixtureControls: some View {

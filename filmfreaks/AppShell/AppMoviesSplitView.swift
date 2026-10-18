@@ -29,6 +29,7 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
             NavigationSplitView(columnVisibility: $columnVisibility,
                                 preferredCompactColumn: compactColumn) {
                 collection
+                    .appShellContextInset(isEnabled: !showsColumns && navigation.movieSelection == nil)
                     .toolbar {
                         if !showsColumns, navigation.movieSelection == nil {
                             globalToolbar
@@ -42,6 +43,7 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
             } detail: {
                 NavigationStack {
                     detail
+                        .appShellContextInset(isEnabled: showsColumns || navigation.movieSelection != nil)
                         .navigationBarBackButtonHidden(!showsColumns)
                         .toolbar {
                             if showsColumns || navigation.movieSelection != nil {

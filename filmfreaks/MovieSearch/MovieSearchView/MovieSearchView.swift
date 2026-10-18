@@ -157,10 +157,9 @@ struct MovieSearchView: View {
     private var stickySearchHeader: some View {
         MovieSearchStickyHeaderView(
             query: $viewModel.query, selectedSort: $viewModel.selectedSort,
-            headerTopSpacer: headerTopSpacer, isLoading: viewModel.isLoading,
+            isLoading: viewModel.isLoading,
             resultsCount: viewModel.results.count, totalResults: viewModel.totalResults,
-            keyboardAnimationDuration: keyboard.animationDuration,
-            isSearchFieldFocused: isSearchFieldFocused, focusBinding: $isSearchFieldFocused,
+            focusBinding: $isSearchFieldFocused,
             onSubmit: { isSearchFieldFocused = false; startSearch(reset: true) },
             onClear: clearSearch, onScanTap: handleScanTap
         )

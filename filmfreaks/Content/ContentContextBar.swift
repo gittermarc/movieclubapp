@@ -1,10 +1,13 @@
 internal import SwiftUI
 
-/// Compact when names fit; selection controls wrap instead of hiding member names.
+/// Compact flexible names share one row whenever the actual width permits it.
 struct ContentContextBar: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var layoutDirection
     @MovieDetailAccessibility private var accessibility
+    @ScaledMetric(relativeTo: .subheadline) private var groupMinimum: CGFloat = 96
+    @ScaledMetric(relativeTo: .subheadline) private var memberMinimum: CGFloat = 88
 
     let groupName: String
     let totalMoviesInGroup: Int
@@ -23,21 +26,14 @@ struct ContentContextBar: View {
     private var m: DisplaySettings.LayoutMetrics { displaySettings.metrics }
 
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                stackedContext
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: m.contextBarItemSpacing) {
-                        groupButton
-                        memberButton
-                        if showsActivityButton { activityButton }
-                    }
-                    .fixedSize(horizontal: true, vertical: false)
-
-                    stackedContext
-                }
-            }
+        ContentContextLayout(
+            groupMinimum: groupMinimum, memberMinimum: memberMinimum,
+            spacing: max(4, m.contextBarItemSpacing - 4),
+            usesAccessibilityText: dynamicTypeSize.isAccessibilitySize, layoutDirection: layoutDirection
+        ) {
+            groupButton
+            memberButton
+            if showsActivityButton { activityButton }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, m.contextBarHorizontalPadding)
@@ -59,30 +55,9 @@ struct ContentContextBar: View {
         }
     }
 
-    private var stackedContext: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            groupButton
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: m.contextBarItemSpacing) {
-                    memberButton
-                        .fixedSize(horizontal: true, vertical: false)
-                    Spacer(minLength: 0)
-                    if showsActivityButton { activityButton }
-                }
-
-                VStack(alignment: .leading, spacing: 0) {
-                    memberButton
-                    if showsActivityButton { activityButton }
-                }
-            }
-        }
-    }
-
     private var groupButton: some View {
         Button(action: onTapGroup) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(systemName: "person.3.sequence.fill")
                     .foregroundStyle(tintColor)
                     .accessibilityHidden(true)
@@ -95,6 +70,7 @@ struct ContentContextBar: View {
             .font(.subheadline)
             .multilineTextAlignment(.leading)
             .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -105,7 +81,7 @@ struct ContentContextBar: View {
 
     private var memberButton: some View {
         Button(action: onTapActiveMember) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 MemberAvatarView(
                     member: activeMember,
                     fallbackName: activeMemberInitials,
@@ -122,6 +98,7 @@ struct ContentContextBar: View {
             }
             .multilineTextAlignment(.leading)
             .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -134,6 +111,7 @@ struct ContentContextBar: View {
         GroupActivityStatusButton(
             tintColor: tintColor,
             newEventsCount: activityNewEventsCount,
+            usesCompactLabel: true,
             action: onTapActivity
         )
         .frame(minWidth: 44, minHeight: 44)

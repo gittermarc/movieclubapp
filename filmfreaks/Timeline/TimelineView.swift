@@ -81,6 +81,7 @@ struct TimelineView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: TimelineMovieDestination.self) { destination in
             TimelineMovieDetailDestinationView(destination: destination)
+                .appShellContextInset()
         }
         .onAppear {
             refreshTimelineSnapshot()

@@ -81,6 +81,7 @@ struct GroupActivityRowView: View {
             if let movieLocation {
                 NavigationLink {
                     destination(for: movieLocation)
+                        .appShellContextInset()
                 } label: {
                     rowContent
                 }

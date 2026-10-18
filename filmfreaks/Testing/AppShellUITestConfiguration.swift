@@ -18,6 +18,7 @@ enum AppShellUITestConfiguration {
     static var clubReducesTransparency: Bool { contains("-club-home-reduce-transparency") }
     static var clubIncreasesContrast: Bool { contains("-club-home-increase-contrast") }
     static var startsNarrow: Bool { contains("-shell-ui-start-narrow") }
+    static var usesLongLayoutContext: Bool { contains("-shell-ui-long-layout-context") }
     static var holdsPushRefresh: Bool { contains("-shell-ui-hold-push-refresh") }
     static var holdsDraftCleanup: Bool { contains("-shell-ui-hold-draft-cleanup") }
     static var usesSettingsErrorData: Bool { contains("-shell-ui-settings-errors") }

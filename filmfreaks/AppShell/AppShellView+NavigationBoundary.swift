@@ -1,13 +1,11 @@
 internal import SwiftUI
 
 extension AppShellView {
-    var contextHeader: some View {
+    var contextAction: AppShellContextAction {
         let context = movieStore.ratingWriteContext
-        return AppShellHeaderView {
-            ClubContextHeaderView { action in
-                guard movieStore.ratingWriteContext == context else { return }
-                handleContextAction(action)
-            }
+        return AppShellContextAction { action in
+            guard movieStore.ratingWriteContext == context, navigation.context == context else { return }
+            handleContextAction(action)
         }
     }
 

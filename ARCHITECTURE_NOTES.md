@@ -1,5 +1,34 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-LAYOUT-PR 1/1 – Inhaltsbezogener Kontext statt äußerem Tab-Inset
+
+Dieser Vertrag ersetzt die historischen Beschreibungen eines einzelnen außerhalb der TabView montierten Kontextkopfes. Er ändert ausschließlich die Präsentationszuständigkeit, nicht den appweiten Datenbesitz.
+
+| Modul | Verantwortung |
+|---|---|
+| `AppShellContextInset` | Nativer oberer Inhalts-Inset mit natürlicher Headerhöhe und Inline-Titel; derselbe Modifier bleibt auch ohne sichtbare Leiste erhalten. Kein Inset um TabView, NavigationStack oder NavigationSplitView. |
+| `AppShellContextAction` / `AppShellView.contextAction` | Optionale fensterbezogene Umgebung, ursprünglicher `MovieRatingWriteContext`, synchroner Live- und Navigationskontextgate, Weitergabe an den bisherigen geschützten Aktionsweg. |
+| `AppShellView+Tabs` / `+Destinations` | Gemeinsame Präsentationsgrenze an den fünf Wurzeln und den vorhandenen typisierten Zielen. Settings behält seine native NavigationBarDrawer-Suche. |
+| `AppMoviesSplitView` | Kompakt ohne Auswahl: Kontext in der Sammlung; breit oder mit Auswahl: Kontext im Detail. Ein sichtbarer Host, dieselben dauerhaften Spalten, derselbe Detailhost. |
+| Aktivitäts-, Timeline- und Ziele-Filmzugänge | Derselbe Inhalts-Inset auch am tatsächlich gepushten Filmziel, nicht nur an dessen Vorgängerseite. Bestehende Filmbindungen und Navigation bleiben zuständig. |
+| `ContentContextLayoutPolicy` / `ContentContextLayout` | Kleine reine Breitenregel und Layoutmessung derselben Kindplätze, skalierte Minima, optionale Aktivität ohne Leerplatz, natürliche Zeilenhöhen und gespiegelte RTL-Platzierung. |
+| `ClubContextHeaderView` | Gemeinsame vorhandene Aktivitätsprojektion; ein Fallbackmodell wird nur für eigenständige Aufrufer ohne injizierte Projektion konstruiert. |
+| `MovieNightCalendarMonthControls` | Monatsnavigation direkt am Monat; bestehende Elternzustände und Änderungen an Monat/Tag, ohne eigene Daten- oder Refreshzuständigkeit. |
+| `AppShellToolbar` | Eigene Fachaktionen erhalten Platz; der Filmsuch-Shortcut bleibt bei Bedarf mit unveränderter Navigationsabsicht im Mehr-Menü. Der vorhandene explizite Push-Retry bleibt direkt. |
+| Shell-Fixture / Layoutregressionen | Echte native Navigationshosts, reservierter Platz für Fixturekontrollen und geometrische Trennung einschließlich tatsächlicher Bedienaktionen. |
+
+Die Kontextzeile wird bewusst am Inhalt innerhalb der zuständigen Navigation befestigt. Ihr Platz folgt aus der SwiftUI-Messung; es gibt weder einen geratenen Bildschirmversatz noch einen gemessenen Höhen-Feedbackzustand. Die normale neue Zeile verwendet skalierte Gruppen-/Profilminima von 96/88 Punkten. Der Aktivitätsbutton wird mit seiner natürlichen kompakten Breite und mindestens 44 Punkten berücksichtigt. Kann die Zeile nicht passen, werden Gruppe und Profil/Aktivität auf getrennte Zeilen verteilt; reicht die zweite Zeile ebenfalls nicht, stehen alle Kontrollen untereinander. Accessibility erzwingt mindestens die zweizeilige Variante. Die bisherigen vollständigen Accessibility-Namen und höchstens zwei sichtbaren Namenszeilen bleiben erhalten.
+
+Alle aktiven Inset-Hosts lesen dasselbe in `AppShellView` besessene `ContentActivityPreviewModel`. Das bestehende `bind` bleibt idempotent. Ein Größenwechsel baut keine Aktivitätsprojektion, keinen Domainstore, keine Suche und keinen Detailhost neu auf. Das eigene Kontextlayout misst maximal drei bereits vorhandene Kindplätze; es gibt keine zweite alternative Avatarhierarchie. Die bisherige kontextgeprüfte Zähl-/Gelesen-Semantik und die Avatar-/Poster-Generationen bleiben erhalten. Breiten-/Schriftänderungen fordern keinen eigenen Apprefresh an.
+
+Ein modaler Shell-Auftrag erhält eine explizit leere Kontextaktionsumgebung. Gruppen-/Profilwahl wird weiterhin erst über `openPresentation`, `AppRatingHandoffCoordinator` und den tatsächlichen Präsentationsabschluss abgewickelt. Normale Tabwechsel und Film-Splitwechsel erhalten ihre vorhandenen Zustände; tatsächliche Gruppenaktivierungen behalten ihre bisherigen synchronen Entwertungen, auch nach A→B→A. Es gibt keinen zweiten Router und keine Änderung am persistierten Kontext.
+
+Der Kalender besitzt weiterhin Monat, gewählten Tag, Snapshot und kontextgesicherte Vorschlags-/Detailpräsentationen. Die verlagerten Monats-/Heute-Aktionen ändern exakt diese bisherigen Zustände. Das Suchmodell behält Sammlung, Anfragegenerationen, Fokusbindung, Scrollanker und Scanner. Entfernt sind ausschließlich der pauschale Titelspacer und seine zusätzliche Fokusvergrößerung samt zugehöriger Präsentationsanimation. Settings verwendet weiterhin die native Suche; ihre Fläche muss nicht künstlich in die Kontextzeile verlegt werden.
+
+Die Fixturekontrollen stehen vor der echten Shell in einem normalen, Platz reservierenden `VStack`. Sie legen selbst keinen äußeren Safe-Area-Inset um die Navigation. Neue UI-Prüfungen unterscheiden Toolbaraktionen oberhalb des Kontextes von lokalen Inhaltskontrollen darunter und prüfen tatsächliche Rahmen, Bedienbarkeit und Zustandsbeibehaltung. Eine vorhandene/hittable Teilfläche allein gilt nicht als Beweis vollständiger Sichtbarkeit. Parserprüfungen können weder SwiftUI-Typprüfung noch die native Safe-Area-Weitergabe beweisen; Apple-Builds, vollständige Tests und Geräteabnahme bleiben lokal erforderlich.
+
+Projektdateien, Deployment, Concurrency, Runtime-Isolation, allgemeine Refreshkoordination, Domainformate, Persistenz, Outboxes, Bewertung und CloudKit-Routing bleiben bytegleich. Historische Abschnitte darunter beschreiben den jeweiligen damaligen Implementierungsstand.
+
 ## TMC-CLUB-VISUAL-PR 3/3 – Stabile adaptive Gesamtkomposition
 
 Die visuelle Serie ist im Implementierungsstand abgeschlossen; die lokale Apple-Abnahme bleibt offen. Frühere PR-Abschnitte sind historische Stände. Die appweite Datenzuständigkeit und die fensterbezogene Projektion werden durch diesen Abschluss nicht verändert.

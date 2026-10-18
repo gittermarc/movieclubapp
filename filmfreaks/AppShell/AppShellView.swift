@@ -54,11 +54,7 @@ struct AppShellView: View {
 
     var body: some View {
         shellTabs
-            .safeAreaInset(edge: .top, spacing: 0) {
-                contextHeader
-                    .padding(.bottom, 6)
-                    .background(.bar)
-            }
+            .environment(\.appShellContextAction, contextAction)
             .environment(\.appNavigation, navigationAction)
             .environment(\.appRatingHandoff, ratingHandoff)
             .environment(\.appContextTransition, contextTransitionAction)
@@ -66,6 +62,7 @@ struct AppShellView: View {
             .environmentObject(clubHomeModel)
             .sheet(item: $navigation.presentation, onDismiss: sheetDidDismiss) { presentation in
                 presentedView(presentation)
+                    .environment(\.appShellContextAction, nil)
                     .environment(\.appNavigation, navigationAction)
                     .environment(\.appRatingHandoff, ratingHandoff)
                     .environment(\.appContextTransition, contextTransitionAction)

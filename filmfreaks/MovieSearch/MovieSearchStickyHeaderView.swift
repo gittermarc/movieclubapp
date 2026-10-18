@@ -12,13 +12,10 @@ struct MovieSearchStickyHeaderView: View {
     @Binding var query: String
     @Binding var selectedSort: MovieSearchSortOption
 
-    let headerTopSpacer: CGFloat
     let isLoading: Bool
     let resultsCount: Int
     let totalResults: Int
 
-    let keyboardAnimationDuration: Double
-    let isSearchFieldFocused: Bool
     let focusBinding: FocusState<Bool>.Binding
 
     let onSubmit: () -> Void
@@ -28,32 +25,32 @@ struct MovieSearchStickyHeaderView: View {
     var body: some View {
         VStack(spacing: 10) {
 
-            // ✅ Platzhalter, damit das Suchfeld beim Fokus nicht unter den Inline-Titel rutscht
-            Color.clear
-                .frame(height: headerTopSpacer)
-                .accessibilityHidden(true)
-
             HStack(spacing: 10) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.secondary)
 
                     TextField("Filmtitel suchen…", text: $query)
+                        .accessibilityIdentifier("discover.search.field")
                         .focused(focusBinding)
                         .textFieldStyle(.plain)
                         .submitLabel(.search)
                         .onSubmit(onSubmit)
+                        .frame(minHeight: 44)
 
                     if !query.isEmpty {
                         Button(action: onClear) {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.secondary)
+                                .frame(minWidth: 44, minHeight: 44)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("Suche löschen")
+                        .accessibilityIdentifier("discover.search.clear")
                     }
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                .frame(minHeight: 44)
                 .background(.thinMaterial)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
 
@@ -74,10 +71,12 @@ struct MovieSearchStickyHeaderView: View {
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
+                    .frame(minHeight: 44)
                     .background(displaySettings.tintSoftBackground)
                     .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("discover.search.scan")
 
                 Spacer()
             }
@@ -130,10 +129,11 @@ struct MovieSearchStickyHeaderView: View {
         }
         .padding(.top, 10)
         .padding(.bottom, 10)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("discover.search.header")
         .background(.ultraThinMaterial)
         .overlay(alignment: .bottom) {
             Divider().opacity(0.35)
         }
-        .animation(.easeOut(duration: keyboardAnimationDuration), value: isSearchFieldFocused)
     }
 }

@@ -11,6 +11,7 @@ struct GroupActivityStatusButton: View {
 
     let tintColor: Color
     let newEventsCount: Int
+    var usesCompactLabel = false
     let action: () -> Void
 
     private var hasNewEvents: Bool {
@@ -26,13 +27,20 @@ struct GroupActivityStatusButton: View {
 
     var body: some View {
         Button(action: action) {
-            ViewThatFits(in: .horizontal) {
-                fullContent
-                compactContent
-                iconOnlyContent
+            Group {
+                if usesCompactLabel {
+                    compactContent
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        fullContent
+                        compactContent
+                        iconOnlyContent
+                    }
+                }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
+            .frame(minWidth: 44, minHeight: 44)
             .background(
                 Capsule(style: .continuous)
                     .fill(hasNewEvents ? tintColor.opacity(0.12) : Color.primary.opacity(0.05))

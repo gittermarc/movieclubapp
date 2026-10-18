@@ -3,14 +3,25 @@ internal import SwiftUI
 /// Shared group/profile/activity row, independent of collection controls.
 struct ClubContextHeaderView: View {
     @Environment(\.clubActivityModel) private var sharedActivityModel
-    @StateObject private var fallbackActivityModel = ContentActivityPreviewModel()
     let onAction: (ClubContextAction) -> Void
 
     var body: some View {
-        ClubContextHeaderContent(
-            activityPreviewModel: sharedActivityModel ?? fallbackActivityModel,
-            onAction: onAction
-        )
+        if let sharedActivityModel {
+            ClubContextHeaderContent(activityPreviewModel: sharedActivityModel, onAction: onAction)
+        } else {
+            StandaloneClubContextHeader(onAction: onAction)
+        }
+    }
+}
+
+/// The shell supplies its existing projection, so only standalone callers
+/// construct a fallback. Navigation hosts do not create unused extra models.
+private struct StandaloneClubContextHeader: View {
+    @StateObject private var activityModel = ContentActivityPreviewModel()
+    let onAction: (ClubContextAction) -> Void
+
+    var body: some View {
+        ClubContextHeaderContent(activityPreviewModel: activityModel, onAction: onAction)
     }
 }
 
@@ -92,8 +103,8 @@ private struct ClubContextHeaderContent: View {
             onTapActiveMember: { onAction(.members) },
             onTapActivity: { onAction(.activity) }
         )
-        .padding(.horizontal)
-        .padding(.top, 4)
+        .padding(.horizontal, 8)
+        .padding(.top, 2)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear {
             activityPreviewModel.bind(movieStore: movieStore, movieNightStore: movieNightStore,

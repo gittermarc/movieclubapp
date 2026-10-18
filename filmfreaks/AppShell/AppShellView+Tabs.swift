@@ -28,6 +28,7 @@ extension AppShellView {
             ClubHomeView(onboarding: onboarding,
                          onGroups: { show(.groups) }, onMembers: { show(.users) },
                          onRefresh: refreshCollection)
+                .appShellContextInset()
                 .navigationDestination(for: AppClubDestination.self, destination: clubDestination)
                 .toolbar { shellToolbar }
         }
@@ -44,6 +45,7 @@ extension AppShellView {
             AppShellDiscoverView(viewModel: searchViewModel, movieStore: movieStore, userStore: userStore,
                                  focusRequestID: navigation.discoverFocusRequestID)
                 .accessibilityIdentifier("shell.tab.discover")
+                .appShellContextInset()
                 .toolbar { shellToolbar }
         }
     }
@@ -53,6 +55,7 @@ extension AppShellView {
             StatsView(scrollRequest: navigation.statsScrollRequest,
                       onNavigate: { navigation.request(.statistics($0)) })
                 .accessibilityIdentifier("shell.tab.stats")
+                .appShellContextInset()
                 .navigationDestination(for: AppStatisticsDestination.self, destination: statsDestination)
                 .toolbar { shellToolbar }
         }
@@ -62,8 +65,10 @@ extension AppShellView {
         NavigationStack(path: $navigation.settingsPath) {
             SettingsView()
                 .accessibilityIdentifier("shell.tab.settings")
+                .appShellContextInset()
                 .navigationDestination(for: SettingsDestination.self) { destination in
                     SettingsDestinationView(destination: destination)
+                        .appShellContextInset()
                         .toolbar { shellToolbar }
                 }
                 .toolbar { shellToolbar }
@@ -72,7 +77,7 @@ extension AppShellView {
 
     @ToolbarContentBuilder
     var shellToolbar: some ToolbarContent {
-        AppShellToolbar(onPresentation: presentationAction)
+        AppShellToolbar(onPresentation: presentationAction, showsSearchButton: offersSearchShortcut)
         if pushInbox.deliveryPaused, pushInbox.pendingCount > 0 {
             ToolbarItem(id: "shell.push.retry", placement: .topBarTrailing) {
                 Button("Mitteilung öffnen", systemImage: "bell.badge") {
@@ -81,6 +86,16 @@ extension AppShellView {
                 }
                 .accessibilityIdentifier("shell.push.retry")
             }
+        }
+    }
+
+    private var offersSearchShortcut: Bool {
+        guard !pushInbox.deliveryPaused || pushInbox.pendingCount == 0 else { return false }
+        switch navigation.selectedTab {
+        case .club: return navigation.clubPath.isEmpty
+        case .movies: return navigation.movieSelection == nil
+        case .discover, .settings: return false
+        case .stats: return navigation.statsPath.isEmpty
         }
     }
 

@@ -2,18 +2,28 @@ internal import SwiftUI
 
 struct AppShellToolbar: ToolbarContent {
     let onPresentation: (AppShellPresentation) -> Void
+    var showsSearchButton = true
     @Environment(\.appNavigation) private var navigate
 
     var body: some ToolbarContent {
-        ToolbarItem(id: "shell.global.search", placement: .topBarTrailing) {
-            Button { navigate(.discover(focusSearch: true)) } label: {
-                Image(systemName: "magnifyingglass")
+        if showsSearchButton {
+            ToolbarItem(id: "shell.global.search", placement: .topBarTrailing) {
+                Button { navigate(.discover(focusSearch: true)) } label: {
+                    Image(systemName: "magnifyingglass")
+                }
+                .accessibilityLabel("Film suchen")
+                .accessibilityIdentifier("shell.global.search")
             }
-            .accessibilityLabel("Film suchen")
-            .accessibilityIdentifier("shell.global.search")
         }
         ToolbarItem(id: "shell.global.menu", placement: .topBarTrailing) {
             Menu {
+                if !showsSearchButton {
+                    Button { navigate(.discover(focusSearch: true)) } label: {
+                        Label("Film suchen", systemImage: "magnifyingglass")
+                    }
+                    .accessibilityIdentifier("shell.global.search")
+                    Divider()
+                }
                 Button { onPresentation(.groups) } label: { Label("Gruppen", systemImage: "person.3.sequence") }
                     .accessibilityIdentifier("shell.global.groups")
                 Button { onPresentation(.users) } label: { Label("Mitglieder & Profil", systemImage: "person.3") }

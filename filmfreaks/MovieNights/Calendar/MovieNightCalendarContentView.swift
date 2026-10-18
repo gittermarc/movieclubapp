@@ -20,6 +20,7 @@ struct MovieNightCalendarContentView: View {
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var groupStore: CloudKitGroupStore
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var monthAnchor: Date = Calendar.current.startOfMonth(for: .now)
     @State private var selectedDay: Date = Calendar.current.startOfDay(for: .now)
@@ -120,20 +121,7 @@ struct MovieNightCalendarContentView: View {
             updateSnapshot()
         }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    selectedDay = Calendar.current.startOfDay(for: .now)
-                    monthAnchor = Calendar.current.startOfMonth(for: .now)
-                } label: {
-                    Text("Heute")
-                }
-                .disabled(
-                    Calendar.current.isDate(selectedDay, inSameDayAs: .now) &&
-                    Calendar.current.isDate(monthAnchor, equalTo: .now, toGranularity: .month)
-                )
-            }
-
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     guard movieStore.ratingWriteContext == context else { return }
                     proposal = ProposalPresentation(groupId: groupId, context: context, initialDate: defaultProposedStart)
@@ -141,21 +129,8 @@ struct MovieNightCalendarContentView: View {
                     Image(systemName: "plus")
                 }
                 .accessibilityLabel("Filmabend vorschlagen")
+                .accessibilityIdentifier("movieNight.calendar.propose")
                 .disabled(userStore.selectedUser == nil || !isGroupContextReady)
-
-                Button {
-                    monthAnchor = Calendar.current.date(byAdding: .month, value: -1, to: monthAnchor) ?? monthAnchor
-                } label: {
-                    Image(systemName: "chevron.left")
-                }
-                .accessibilityLabel("Vorheriger Monat")
-
-                Button {
-                    monthAnchor = Calendar.current.date(byAdding: .month, value: 1, to: monthAnchor) ?? monthAnchor
-                } label: {
-                    Image(systemName: "chevron.right")
-                }
-                .accessibilityLabel("Nächster Monat")
             }
         }
         .sheet(item: $proposal) { presentation in
@@ -182,19 +157,26 @@ struct MovieNightCalendarContentView: View {
 
     private var headerCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(monthTitle)
-                        .font(.title3.weight(.semibold))
-                    Text(groupName)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+            MovieNightCalendarMonthControls(title: monthTitle,
+                onPrevious: { changeMonth(by: -1) }, onNext: { changeMonth(by: 1) })
+
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    todayButton
+                    statusPill
                 }
-
-                Spacer(minLength: 10)
-
-                statusPill
+            } else {
+                HStack(spacing: 10) {
+                    todayButton
+                    Spacer(minLength: 10)
+                    statusPill
+                }
             }
+
+            Text(groupName)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             if !movieNightStore.isLoaded {
                 HStack(spacing: 10) {
@@ -258,6 +240,22 @@ struct MovieNightCalendarContentView: View {
             RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
                 .stroke(Color.primary.opacity(0.06), lineWidth: 1)
         )
+    }
+
+    private func changeMonth(by value: Int) {
+        monthAnchor = Calendar.current.date(byAdding: .month, value: value, to: monthAnchor) ?? monthAnchor
+    }
+
+    private var todayButton: some View {
+        Button {
+            selectedDay = Calendar.current.startOfDay(for: .now)
+            monthAnchor = Calendar.current.startOfMonth(for: .now)
+        } label: {
+            Text("Heute").frame(minHeight: 44)
+        }
+        .disabled(Calendar.current.isDate(selectedDay, inSameDayAs: .now)
+            && Calendar.current.isDate(monthAnchor, equalTo: .now, toGranularity: .month))
+        .accessibilityIdentifier("movieNight.calendar.today")
     }
 
     private var statusPill: some View {

@@ -101,6 +101,9 @@ final class AppShellUITestFixture: ObservableObject {
         if AppShellUITestConfiguration.holdsDraftCleanup { draftAccess.holdCleanup() }
         searchViewModel = AppShellUITestSearch.makeModel(movies: movieStore.movies, backlog: movieStore.backlogMovies)
         prepareSettingsErrorData()
+        if AppShellUITestConfiguration.usesLongLayoutContext {
+            movieStore.currentGroupName = "Unsere Filmgruppe mit einem besonders langen Gruppennamen"
+        }
         if AppShellUITestConfiguration.usesClubHomeData { isReady = false }
         if AppShellUITestConfiguration.appRefreshScenario == "held-domain" { refreshGate.hold() }
         if AppShellUITestConfiguration.queuesEarlyPush { enqueuePush() }
@@ -147,7 +150,9 @@ final class AppShellUITestFixture: ObservableObject {
     static let ratedMovieID = UUID(uuidString: "53678330-A695-4141-A8AA-AB52404F08CA")!
     static let backlogID = UUID(uuidString: "5AD68207-8C90-4690-BD61-14A741EC5DCB")!
     static var members: [User] { [
-        User(id: UUID(uuidString: "322334E4-7671-4443-B50B-D159BEE8EC05")!, name: "Shell-Profil Eins",
+        User(id: UUID(uuidString: "322334E4-7671-4443-B50B-D159BEE8EC05")!,
+             name: AppShellUITestConfiguration.usesLongLayoutContext
+                ? "Shell-Profil mit einem besonders langen Anzeigenamen" : "Shell-Profil Eins",
              avatarVersion: avatarVersion),
         User(id: UUID(uuidString: "F9A2A089-FDBB-4324-8B25-C2A3747D078A")!, name: "Shell-Profil Zwei",
              avatarVersion: avatarVersion)

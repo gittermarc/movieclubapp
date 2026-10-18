@@ -20,14 +20,6 @@ extension MovieSearchView {
         shouldShowDiscovery
     }
 
-    var baseHeaderSpacer: CGFloat { 22 }
-
-    var focusedHeaderSpacer: CGFloat {
-        (isSearchFieldFocused || keyboard.height > 0) ? 12 : 0
-    }
-
-    var headerTopSpacer: CGFloat { baseHeaderSpacer + focusedHeaderSpacer }
-
     var errorMessage: String? {
         viewModel.errorMessage
     }

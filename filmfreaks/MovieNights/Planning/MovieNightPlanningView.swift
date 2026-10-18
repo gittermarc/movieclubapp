@@ -44,6 +44,7 @@ struct MovieNightPlanningView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .accessibilityIdentifier("movieNight.planning.section")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

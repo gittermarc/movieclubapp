@@ -21,6 +21,7 @@ struct GoalMoviePosterNavTile: View {
                     movie: $movieStore.movies[idx],
                     isBacklog: false
                 )
+                .appShellContextInset()
             } label: {
                 GoalPosterTileView(movie: movie, size: size, cornerRadius: cornerRadius)
             }

@@ -1,6 +1,6 @@
 internal import SwiftUI
 
-/// One window-level header, independent of the active tab's navigation bars.
+/// One visible context bar in the owning navigation content or movie column.
 struct AppShellHeaderView<Context: View>: View {
     private let context: Context
 
