@@ -14,9 +14,9 @@ nonisolated struct ImagePixelSizeTests {
     }
 
     @Test func invalidOrUnboundedGeometryCannotCreateAnUnboundedBitmap() {
-        #expect(ImagePixelSize(pointSize: CGSize(width: .infinity, height: 100), displayScale: 3) == nil)
+        #expect(ImagePixelSize(pointSize: CGSize(width: CGFloat.infinity, height: 100), displayScale: 3) == nil)
         #expect(ImagePixelSize(pointSize: CGSize(width: 0, height: 100), displayScale: 3) == nil)
-        #expect(ImagePixelSize(pointSize: CGSize(width: 100, height: 100), displayScale: .nan) == nil)
+        #expect(ImagePixelSize(pointSize: CGSize(width: 100, height: 100), displayScale: CGFloat.nan) == nil)
         #expect(ImagePixelSize(pixelsWide: Int.max, pixelsHigh: Int.max)?.width == 2_048)
     }
 
