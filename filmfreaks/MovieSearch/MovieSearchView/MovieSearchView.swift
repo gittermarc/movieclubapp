@@ -60,6 +60,7 @@ struct MovieSearchView: View {
                     searchContent
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
+                .appSectionReadableWidth()
             }
         }
     }

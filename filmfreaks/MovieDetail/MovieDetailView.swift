@@ -52,18 +52,24 @@ struct MovieDetailView: View {
     // Draft status is read-only here; only the presented flow owns an editor.
     let ratingDraftStore: RatingDraftStore?
     let ratingUIDefaults: UserDefaults
+    let onRatingRequest: ((MovieRatingFlowRequest) -> Void)?
+    let externalRatingStatusRevision: UUID?
     @StateObject var ratingDraftStatus: MovieRatingDraftStatusProjection
     @State var ratingFlowRequest: MovieRatingFlowRequest?
     @State var ratingStatusRevision = 0
 
     init(
         movie: Binding<Movie>, isBacklog: Bool, draftStore: RatingDraftStore? = nil,
-        uiDefaults: UserDefaults = DataSafetyRuntime.defaults, loadCoordinator: MovieDetailLoadCoordinator? = nil
+        uiDefaults: UserDefaults = DataSafetyRuntime.defaults, loadCoordinator: MovieDetailLoadCoordinator? = nil,
+        onRatingRequest: ((MovieRatingFlowRequest) -> Void)? = nil,
+        externalRatingStatusRevision: UUID? = nil
     ) {
         self._movie = movie
         self.isBacklog = isBacklog
         self.ratingDraftStore = draftStore
         self.ratingUIDefaults = uiDefaults
+        self.onRatingRequest = onRatingRequest
+        self.externalRatingStatusRevision = externalRatingStatusRevision
         self._loadCoordinator = StateObject(wrappedValue: loadCoordinator ?? MovieDetailLoadCoordinator())
         self._ratingDraftStatus = StateObject(wrappedValue: MovieRatingDraftStatusProjection(store: draftStore))
     }
@@ -162,6 +168,9 @@ struct MovieDetailView: View {
         }
         .task(id: ratingDraftContext) { await refreshRatingDraftStatus() }
         .task(id: ratingStatusRevision) { await refreshRatingDraftStatus() }
+        .onChange(of: externalRatingStatusRevision) { _, _ in
+            Task { await refreshRatingDraftStatus() }
+        }
         .onChange(of: localWatchedDate) { _, newDate in
             handleWatchedDateChange(newDate)
         }

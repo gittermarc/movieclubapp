@@ -12,7 +12,7 @@ extension UserStore {
     // MARK: - Public selection / group loading API
 
     /// Wird aufgerufen, wenn die Gruppe wechselt (neue Gruppe / join / wechseln)
-    func loadUsers(forGroupId groupId: String?) {
+    func loadUsers(forGroupId groupId: String?, refresh: Bool = true) {
         currentGroupId = groupId
 
         // Switch the displayed sync status immediately when the group changes.
@@ -30,7 +30,7 @@ extension UserStore {
         restoreSelection(forGroupId: groupId)
 
         // Für Gruppen: direkt Cloud-Fetch.
-        if useCloud, let gid = groupId, !gid.isEmpty {
+        if refresh, useCloud, let gid = groupId, !gid.isEmpty {
             Task { await self.refreshFromCloud(force: true) }
         }
     }

@@ -15,6 +15,7 @@ struct AppShellView: View {
     @StateObject var activityModel = ContentActivityPreviewModel()
     @StateObject var navigation: AppShellState
     @StateObject var ratingHandoff = AppRatingHandoffCoordinator()
+    @StateObject var pushNavigation = AppPushNavigationCoordinator()
     @StateObject var searchViewModel: MovieSearchViewModel
     @ObservedObject var pushInbox: AppPushInbox
     @ObservedObject var quickStartCoordinator = AppQuickStartCoordinator.shared
@@ -28,11 +29,13 @@ struct AppShellView: View {
     let draftStore: RatingDraftStore?
     let isReady: Bool
     let onRefresh: () async -> Void
+    let pushServices: AppPushNavigationServices?
 
     init(shellState: AppShellState? = nil, draftStore: RatingDraftStore? = nil,
          pushInbox: AppPushInbox = .shared, isReady: Bool = true,
          searchViewModel: MovieSearchViewModel? = nil,
          clubHomeModel: ClubHomeModel? = nil,
+         pushServices: AppPushNavigationServices? = nil,
          onRefresh: @escaping () async -> Void = {}) {
         _navigation = StateObject(wrappedValue: shellState ?? AppShellState())
         _clubHomeModel = StateObject(wrappedValue: clubHomeModel ?? ClubHomeModel())
@@ -41,6 +44,7 @@ struct AppShellView: View {
         self.pushInbox = pushInbox
         self.isReady = isReady
         self.onRefresh = onRefresh
+        self.pushServices = pushServices
     }
 
     var onboarding: ContentOnboarding.State {

@@ -17,9 +17,26 @@ class AppShellUITestCase: XCTestCase {
 
     @MainActor
     func selectTab(_ title: String, rawValue: String, in app: XCUIApplication) {
-        let button = app.tabBars.buttons[title]
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
-        button.tap()
+        let tab = app.tabBars.buttons[title]
+        if tab.exists, tab.isHittable {
+            tab.tap()
+        } else {
+            // Native sidebarAdaptable may expose its selections as sidebar buttons.
+            var button = app.buttons[title].firstMatch
+            let cell = app.cells.containing(.staticText, identifier: title).firstMatch
+            if (!button.exists || !button.isHittable), cell.exists, cell.isHittable { button = cell }
+            if !button.exists || !button.isHittable {
+                let sidebar = app.buttons.matching(NSPredicate(
+                    format: "identifier == %@ OR label CONTAINS[c] %@ OR label CONTAINS[c] %@",
+                    "ToggleSidebar", "Seitenleiste", "Sidebar")).firstMatch
+                if sidebar.exists, sidebar.isHittable { sidebar.tap() }
+                button = app.buttons[title].firstMatch
+                if (!button.exists || !button.isHittable), cell.exists, cell.isHittable { button = cell }
+            }
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            XCTAssertTrue(button.isHittable)
+            button.tap()
+        }
         waitLabel("shell.fixture.selectedTab", equals: rawValue, in: app)
     }
 
@@ -41,7 +58,7 @@ class AppShellUITestCase: XCTestCase {
             if app.buttons["shell.fixture.ready"].isHittable { break }
             controls.swipeRight()
         }
-        for _ in 0..<8 {
+        for _ in 0..<18 {
             if button.exists && button.isHittable { button.tap(); return }
             controls.swipeLeft()
         }

@@ -85,10 +85,15 @@ internal extension MovieStore {
     /// - App kommt wieder in den Vordergrund
     /// - Pull-to-Refresh
     /// - manuelles Sync
-    func refreshFromCloud(force: Bool = false) async {
+    func refreshFromCloud(force: Bool = false, waitForCurrentRefresh: Bool = false) async {
         guard cloudLoader != nil, !isRepairingMovieCache else { return }
         flushPendingCloudChanges()
-        if isRefreshingFromCloud { return }
+        let requestedContext = ratingWriteContext
+        if isRefreshingFromCloud, !waitForCurrentRefresh { return }
+        while isRefreshingFromCloud {
+            guard await cloudRefreshCompletion.wait(), ratingWriteContext == requestedContext else { return }
+        }
+        guard !Task.isCancelled else { return }
 
         if !force, let last = lastRefreshAt, Date().timeIntervalSince(last) < minRefreshInterval {
             return

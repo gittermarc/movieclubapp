@@ -38,8 +38,7 @@ struct ClubHomeView: View {
                     .accessibilityIdentifier("shell.club.loading")
                 }
             }
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .appSectionReadableWidth(maximum: 760)
             .padding(displaySettings.metrics.rowPadding + 6)
         }
         .refreshable { await onRefresh() }

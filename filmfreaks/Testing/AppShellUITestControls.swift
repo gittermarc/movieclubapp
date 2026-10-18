@@ -8,6 +8,12 @@ nonisolated struct AppShellUITestControlsActions: Sendable {
     let enqueuePush: @MainActor @Sendable () -> Void
     let toggleDraftFailure: @MainActor @Sendable () -> Void
     let failsDraftWrites: Bool
+    let makeNarrow: @MainActor @Sendable () -> Void
+    let makeWide: @MainActor @Sendable () -> Void
+    let releaseDraftOperations: @MainActor @Sendable () -> Void
+    let releasePushRefresh: @MainActor @Sendable () -> Void
+    let removeMovie: @MainActor @Sendable () -> Void
+    let reportMovieDetail: @MainActor @Sendable (UUID, Bool) -> Void
 }
 
 private nonisolated struct AppShellUITestControlsKey: EnvironmentKey {
@@ -27,16 +33,34 @@ private struct AppShellUITestRatingControlsModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom) {
             if AppShellUITestConfiguration.isEnabled, let controls {
-                HStack {
-                    Button("Aktivität", action: controls.openActivity)
-                        .accessibilityIdentifier("shell.fixture.rating.activity")
-                    Button("Entdecken", action: controls.openDiscover)
-                        .accessibilityIdentifier("shell.fixture.rating.discover")
-                    Button("Push", action: controls.enqueuePush)
-                        .accessibilityIdentifier("shell.fixture.rating.push")
-                    Button(controls.failsDraftWrites ? "Schreibfehler aus" : "Schreibfehler an",
-                           action: controls.toggleDraftFailure)
-                        .accessibilityIdentifier("shell.fixture.rating.draftFailure")
+                VStack(spacing: 4) {
+                    HStack {
+                        Button("Aktivität", action: controls.openActivity)
+                            .accessibilityIdentifier("shell.fixture.rating.activity")
+                        Button("Entdecken", action: controls.openDiscover)
+                            .accessibilityIdentifier("shell.fixture.rating.discover")
+                        Button("Push", action: controls.enqueuePush)
+                            .accessibilityIdentifier("shell.fixture.rating.push")
+                        Button(controls.failsDraftWrites ? "Schreibfehler aus" : "Schreibfehler an",
+                               action: controls.toggleDraftFailure)
+                            .accessibilityIdentifier("shell.fixture.rating.draftFailure")
+                    }
+                    HStack {
+                        Button("Schmal", action: controls.makeNarrow)
+                            .accessibilityIdentifier("shell.fixture.rating.resize.compact")
+                        Button("Fensterbreite", action: controls.makeWide)
+                            .accessibilityIdentifier("shell.fixture.rating.resize.wide")
+                        Button("Film entfernen", action: controls.removeMovie)
+                            .accessibilityIdentifier("shell.fixture.rating.removeMovie")
+                    }
+                    if AppShellUITestConfiguration.holdsDraftCleanup {
+                        Button("Entwurfsoperation freigeben", action: controls.releaseDraftOperations)
+                            .accessibilityIdentifier("shell.fixture.rating.releaseDraft")
+                    }
+                    if AppShellUITestConfiguration.holdsPushRefresh {
+                        Button("Push-Refresh freigeben", action: controls.releasePushRefresh)
+                            .accessibilityIdentifier("shell.fixture.rating.releasePushRefresh")
+                    }
                 }
                 .font(.caption)
                 .buttonStyle(.bordered)
@@ -47,6 +71,18 @@ private struct AppShellUITestRatingControlsModifier: ViewModifier {
         }
     }
 }
+
+/// Counts actual mounted detail views. No second feature view is constructed by the probe.
+private struct AppShellUITestMovieDetailProbeModifier: ViewModifier {
+    @Environment(\.appShellUITestControls) private var controls
+    @State private var token = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { controls?.reportMovieDetail(token, true) }
+            .onDisappear { controls?.reportMovieDetail(token, false) }
+    }
+}
 #endif
 
 extension View {
@@ -55,6 +91,15 @@ extension View {
     func appShellUITestRatingControls() -> some View {
         #if DEBUG
         modifier(AppShellUITestRatingControlsModifier())
+        #else
+        self
+        #endif
+    }
+
+    @ViewBuilder
+    func appShellUITestMovieDetailProbe() -> some View {
+        #if DEBUG
+        modifier(AppShellUITestMovieDetailProbeModifier())
         #else
         self
         #endif

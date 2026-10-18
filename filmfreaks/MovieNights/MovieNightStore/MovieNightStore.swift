@@ -44,6 +44,7 @@ final class MovieNightStore: ObservableObject {
     let cloudStore: CloudKitMovieNightStore?
 
     var isRefreshingFromCloud: Bool = false
+    let cloudRefreshCompletion = CloudRefreshCompletion()
     var lastRefreshAtByGroup: [String: Date] = [:]
     let minRefreshInterval: TimeInterval = 8
 

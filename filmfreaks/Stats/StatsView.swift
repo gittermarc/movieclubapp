@@ -107,6 +107,7 @@ struct StatsView: View {
                     suggestionQualityCard
                     ratingsPerPersonCard
                 }
+                .appSectionReadableWidth()
                 .padding(.horizontal)
                 .padding(.top, 12)
                 .padding(.bottom, 22)

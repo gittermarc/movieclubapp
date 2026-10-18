@@ -18,6 +18,7 @@ extension AppShellView {
             Tab("Entdecken", systemImage: "sparkle.magnifyingglass", value: AppTab.discover) { discoverStack }
             Tab("Statistik", systemImage: "chart.bar.fill", value: AppTab.stats) { statsStack }
         }
+        .tabViewStyle(.sidebarAdaptable)
     }
 
     var clubStack: some View {
@@ -32,20 +33,8 @@ extension AppShellView {
     }
 
     var moviesStack: some View {
-        NavigationStack(path: $navigation.moviesPath) {
-            MovieLibraryView(
-                draftStore: draftStore, onAction: handleLibraryAction, onRefresh: refreshCollection,
-                onOpenMovie: { selection in
-                    guard selection.isCurrent(in: movieStore.ratingWriteContext) else { return }
-                    navigation.request(.movie(selection.movieID))
-                }, navigationRequest: navigation.libraryNavigationRequest
-            )
-            .navigationTitle("Filme")
-            .accessibilityIdentifier("shell.tab.movies")
-            .navigationDestination(for: AppMovieSelection.self) { selection in
-                MovieLibraryDetailDestination(selection: selection, draftStore: draftStore)
-            }
-        }
+        AppMoviesSplitView(navigation: navigation, draftStore: draftStore,
+                           onAction: handleLibraryAction, onRefresh: refreshCollection)
         .toolbar { shellToolbar }
     }
 

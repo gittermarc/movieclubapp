@@ -10,7 +10,10 @@ struct AppShellUITestFixtureRoot: View {
         AppShellView(shellState: fixture.shellState, draftStore: fixture.draftStore,
                      pushInbox: fixture.pushInbox, isReady: fixture.isReady,
                      searchViewModel: fixture.searchViewModel, clubHomeModel: fixture.clubHomeModel,
+                     pushServices: fixture.pushServices,
                      onRefresh: fixture.refreshForTesting)
+            .frame(width: fixture.forcedWidth)
+            .frame(maxWidth: .infinity)
             .environmentObject(fixture.movieStore)
             .environmentObject(fixture.userStore)
             .environmentObject(fixture.movieNightStore)
@@ -24,7 +27,13 @@ struct AppShellUITestFixtureRoot: View {
                 openDiscover: { fixture.shellState.request(.discover(focusSearch: false)) },
                 enqueuePush: fixture.enqueuePush,
                 toggleDraftFailure: fixture.toggleDraftFailure,
-                failsDraftWrites: fixture.failsDraftWrites
+                failsDraftWrites: fixture.failsDraftWrites,
+                makeNarrow: { fixture.forcedWidth = 540 },
+                makeWide: { fixture.forcedWidth = nil },
+                releaseDraftOperations: fixture.releaseDraftOperations,
+                releasePushRefresh: fixture.releasePushRefresh,
+                removeMovie: fixture.removeClubMovie,
+                reportMovieDetail: fixture.reportDetailInstance
             ))
             .safeAreaInset(edge: .top, spacing: 0) { fixtureControls }
             .task { await fixture.prepareClubData() }
@@ -50,6 +59,14 @@ struct AppShellUITestFixtureRoot: View {
                 .font(.system(size: 6))
             AppShellUITestStatusView(movieStore: fixture.movieStore, userStore: fixture.userStore,
                                      shellState: fixture.shellState, pushInbox: fixture.pushInbox)
+            HStack(spacing: 3) {
+                Text("\(fixture.detailInstances.count)").accessibilityIdentifier("shell.fixture.detailInstanceCount")
+                Text("\(fixture.detailPeakCount)").accessibilityIdentifier("shell.fixture.detailPeakCount")
+                Text("\(fixture.pushEnqueueCount)").accessibilityIdentifier("shell.fixture.pushEnqueueCount")
+                Text("\(fixture.pushRefreshCount)").accessibilityIdentifier("shell.fixture.pushRefreshCount")
+                Text(fixture.forcedWidth == nil ? "window" : "540").accessibilityIdentifier("shell.fixture.width")
+            }
+            .font(.system(size: 5))
             if AppShellUITestConfiguration.usesClubHomeData {
                 Text("\(fixture.coordinatedRefreshCount)")
                     .font(.system(size: 5))
@@ -63,6 +80,11 @@ struct AppShellUITestFixtureRoot: View {
                     control("Push", id: "push", action: fixture.enqueuePush)
                     control("Bewerten", id: "rating", action: fixture.openRating)
                     control("Film", id: "movie") { fixture.shellState.request(.movie(AppShellUITestFixture.movieID)) }
+                    control("Schmal", id: "resize.compact") { fixture.forcedWidth = 540 }
+                    control("Fensterbreite", id: "resize.wide") { fixture.forcedWidth = nil }
+                    control("Film entfernen", id: "remove-movie", action: fixture.removeClubMovie)
+                    control("Testfilm wiederherstellen", id: "restore-movie", action: fixture.restoreFixtureMovie)
+                    control("Push-Refresh freigeben", id: "push-refresh.release", action: fixture.releasePushRefresh)
                     control("Offene Bewertungen", id: "missing") { fixture.shellState.request(.moviesMissingOwnRatings) }
                     control("Timeline", id: "timeline") { fixture.shellState.request(.statistics(.timeline)) }
                     control("Ziele", id: "goals") { fixture.shellState.request(.statistics(.goals)) }

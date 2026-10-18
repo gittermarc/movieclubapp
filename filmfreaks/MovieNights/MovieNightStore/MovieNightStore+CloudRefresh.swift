@@ -14,7 +14,7 @@ extension MovieNightStore {
     /// Pulls movie night data from CloudKit for a given group and merges it into the local snapshot.
     ///
     /// Phase 3 is read-only: local changes are NOT uploaded yet.
-    func refreshFromCloud(groupId: String?, force: Bool = false) async {
+    func refreshFromCloud(groupId: String?, force: Bool = false, waitForCurrentRefresh: Bool = false) async {
         guard useCloud, let cloudStore else { return }
 
         let gid = (groupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -37,7 +37,14 @@ extension MovieNightStore {
             await task.value
         }
 
-        if isRefreshingFromCloud { return }
+        if isRefreshingFromCloud, !waitForCurrentRefresh { return }
+        while isRefreshingFromCloud {
+            guard await cloudRefreshCompletion.wait() else { return }
+        }
+        guard !Task.isCancelled else { return }
+        // Routing may have been removed while the initial load/another fetch
+        // was awaited. A UUID group must still never enter the public path.
+        if UUID(uuidString: gid) != nil, GroupContextStore.context(forGroupId: gid) == nil { return }
         if !force, let last = lastRefreshAtByGroup[gid], Date().timeIntervalSince(last) < minRefreshInterval {
             return
         }
@@ -47,6 +54,7 @@ extension MovieNightStore {
         beginSync()
         defer {
             isRefreshingFromCloud = false
+            cloudRefreshCompletion.finish()
             endSync()
         }
 

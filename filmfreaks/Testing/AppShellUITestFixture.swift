@@ -24,6 +24,13 @@ final class AppShellUITestFixture: ObservableObject {
     @Published private(set) var failsDraftWrites = false
     @Published var clubDataReady = !AppShellUITestConfiguration.usesClubHomeData
     @Published var coordinatedRefreshCount = 0
+    @Published var forcedWidth: CGFloat? = AppShellUITestConfiguration.startsNarrow ? 540 : nil
+    @Published var detailInstances: Set<UUID> = []
+    @Published var detailPeakCount = 0
+    @Published var pushEnqueueCount = 0
+    @Published var pushRefreshCount = 0
+    var holdsPushRefresh = AppShellUITestConfiguration.holdsPushRefresh
+    var pushRefreshWaiters: [CheckedContinuation<Void, Never>] = []
     var capturedClubAction: ClubHomeActionRequest?
 
     init() {
@@ -68,6 +75,7 @@ final class AppShellUITestFixture: ObservableObject {
         groupStore = CloudKitGroupStore()
         displaySettings = DisplaySettings(defaults: defaults)
         draftStore = RatingDraftStore(rootURL: root, fileAccess: draftAccess, debounce: 0.3)
+        if AppShellUITestConfiguration.holdsDraftCleanup { draftAccess.holdCleanup() }
         searchViewModel = AppShellUITestSearch.makeModel(movies: movieStore.movies, backlog: movieStore.backlogMovies)
         if AppShellUITestConfiguration.usesClubHomeData { isReady = false }
         if AppShellUITestConfiguration.queuesEarlyPush { enqueuePush() }
@@ -89,8 +97,6 @@ final class AppShellUITestFixture: ObservableObject {
         userStore.selectedUser = Self.members.first { $0.id != userStore.selectedUser?.id }
     }
 
-    func enqueuePush() { pushInbox.enqueue(groupID: Self.groupA, kind: "movieNight") }
-
     func openRating() {
         shellState.request(.rating(MovieRatingFlowRequest(movieId: Self.movieID,
             writeContext: movieStore.ratingWriteContext, entry: .ownRating)))
@@ -99,6 +105,15 @@ final class AppShellUITestFixture: ObservableObject {
     func toggleDraftFailure() {
         failsDraftWrites.toggle()
         draftAccess.setFailWrites(failsDraftWrites)
+    }
+
+    func releaseDraftOperations() { draftAccess.releaseOperations() }
+
+    func restoreFixtureMovie() {
+        guard !movieStore.movies.contains(where: { $0.id == Self.movieID }),
+              let groupID = movieStore.currentGroupId,
+              let movie = Self.movies(groupID: groupID).first(where: { $0.id == Self.movieID }) else { return }
+        movieStore.movies.append(movie)
     }
 
     static let groupA = "shell-ui-group-a"

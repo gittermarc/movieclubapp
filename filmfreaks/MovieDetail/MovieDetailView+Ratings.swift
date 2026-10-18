@@ -17,8 +17,13 @@ extension MovieDetailView {
     }
 
     func openRatingFlow(entry: MovieRatingFlowRequest.Entry) {
-        ratingFlowRequest = MovieRatingFlowRequest(
+        let request = MovieRatingFlowRequest(
             movieId: movie.id, writeContext: movieStore.ratingWriteContext, entry: entry
         )
+        if let onRatingRequest {
+            onRatingRequest(request)
+        } else {
+            ratingFlowRequest = request
+        }
     }
 }

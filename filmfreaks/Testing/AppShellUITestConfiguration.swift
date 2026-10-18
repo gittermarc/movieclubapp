@@ -9,6 +9,11 @@ enum AppShellUITestConfiguration {
     static var startsWithQuickstart: Bool { contains("-shell-ui-quickstart") }
     static var queuesEarlyPush: Bool { contains("-shell-ui-early-push") }
     static var usesClubHomeData: Bool { contains("-club-home-ui-test") }
+    static var startsNarrow: Bool { contains("-shell-ui-start-narrow") }
+    static var holdsPushRefresh: Bool { contains("-shell-ui-hold-push-refresh") }
+    static var holdsDraftCleanup: Bool { contains("-shell-ui-hold-draft-cleanup") }
+    static var pushScenario: String { argument(after: "-shell-ui-push-scenario") ?? "activity" }
+    static var pushGroup: String { argument(after: "-shell-ui-push-group") ?? "current" }
     static var clubScenario: String {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: "-club-home-scenario"),
@@ -18,6 +23,12 @@ enum AppShellUITestConfiguration {
 
     private static func contains(_ value: String) -> Bool {
         ProcessInfo.processInfo.arguments.contains(value)
+    }
+
+    private static func argument(after value: String) -> String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: value), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
     }
 
     static let sessionID: String = {

@@ -5,6 +5,9 @@ nonisolated struct MovieRatingFlowRequest: Identifiable, Equatable, Sendable {
     enum Entry: String, Sendable {
         case ownRating
         case groupRatings
+
+        /// Navigation name for the existing read-first group ratings area.
+        nonisolated static var allRatings: Self { .groupRatings }
     }
 
     let id: UUID

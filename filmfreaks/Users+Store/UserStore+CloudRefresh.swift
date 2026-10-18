@@ -12,7 +12,7 @@ extension UserStore {
     // MARK: - Cloud refresh
 
     /// Manuelles Refresh (z.B. Pull-to-refresh oder App-Resume)
-    func refreshFromCloud(force: Bool = false) async {
+    func refreshFromCloud(force: Bool = false, waitForCurrentRefresh: Bool = false) async {
         guard useCloud else { return }
         guard let gid = CloudKitRouting.normalizedGroupId(currentGroupId) else {
             // Standard-/Offline-Gruppe bleibt lokal.
@@ -24,12 +24,18 @@ extension UserStore {
         }
         lastRefreshAt = Date()
 
-        if isRefreshingFromCloud { return }
+        let activation = groupActivationID
+        if isRefreshingFromCloud, !waitForCurrentRefresh { return }
+        while isRefreshingFromCloud {
+            guard await cloudRefreshCompletion.wait(), groupActivationID == activation else { return }
+        }
+        guard !Task.isCancelled else { return }
         isRefreshingFromCloud = true
         beginCloudSync()
         defer {
             endCloudSync()
             isRefreshingFromCloud = false
+            cloudRefreshCompletion.finish()
         }
 
         // Local-first member changes are submitted before the authoritative fetch. The pending
@@ -40,7 +46,8 @@ extension UserStore {
             let members = try await cloudStore.fetchMembers(forGroupId: gid)
 
             // A group switch during the fetch must never overwrite the members of the new group.
-            guard CloudKitRouting.normalizedGroupId(currentGroupId) == gid else { return }
+            guard CloudKitRouting.normalizedGroupId(currentGroupId) == gid,
+                  groupActivationID == activation, !Task.isCancelled else { return }
 
             let resolvedMembers = membersApplyingPendingCloudChanges(members, groupId: gid)
 
@@ -62,6 +69,7 @@ extension UserStore {
                 }
             }
         } catch {
+            guard groupActivationID == activation, !Task.isCancelled else { return }
             recordCloudSyncError(error, forGroupId: gid)
             print("UserStore: Fehler beim Laden aus CloudKit: \(error)")
         }

@@ -1,5 +1,33 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-PR 6/6 – Eine adaptive Shell, geschützte Push-Zielauflösung
+
+| Modul | Verantwortung |
+|---|---|
+| `AppShellView.shellTabs` | Dieselben vier nativen Tabs mit `.sidebarAdaptable`; keine gerätespezifische zweite Navigation. |
+| `AppMoviesSplitView` / `AppShellLayoutPolicy` | Ein permanenter Split, tatsächliche Spaltenbreite und skalierte Schriftmetriken; eine aktivierungsgebundene Filmauswahl und ein Detailhost. |
+| `MovieLibraryDetailDestination` | Aktueller Store statt Filmkopie, nicht verfügbarer Zustand und Weitergabe der Ratinganforderung an die vorhandene Shell-Präsentation. |
+| `AppSectionReadableWidth` | Begrenzte Lesebreiten in bestehenden Club-/Such-/Statistikinhalten; keine weiteren Master-/Detailumbauten. |
+| `PushDeepLinkRouter` / `AppPushInbox.Request` | Tatsächlich gelieferte UUID-Ziele und Reviewer-Kontext; dieselbe gepufferte exklusive Zustellung. |
+| `CloudKitGroupStore.resolveAccessiblePushGroup` | Lesende Prüfung des echten Gruppen-Roots in privater/geteilter Zone; keine Beitritte oder Public-Fallbacks. |
+| `AppPushNavigationCoordinator` | Anfragegeneration, volle Ursprungs-/Zielaktivierung und erneute geschützte Übergabe vor Aktivierung und Zielübernahme. |
+| `AppPushTargetResolver` | Aktuelle IDs nach dem Refresh, bestehende Film-/Rating-/Filmabendziele oder vollständige Aktivität. |
+| `CloudRefreshCompletion` / `waitForCurrentRefresh` | Abbrechbares Warten auf tatsächlich beendete Storearbeit; nur Pushnavigation wählt diese zusätzliche Wartepolitik. |
+| `UserStore.groupActivationID` | Zurückweisung verspäteter Mitgliederantworten auch bei A→B→A; kein persistierter Zustand. |
+| Erweiterte isolierte Shell-Fixture | Dieselbe produktive Shell mit lokalen Diensten, gemessenen Breiten, Detailproben und kontrollierten asynchronen Vorgängen. |
+
+Die native Split-Struktur bleibt bei Breiten- und Schriftänderungen identisch. Die Detail-ID enthält ausschließlich Film und Gruppenaktivierung. Ein Frameworkcallback für die bevorzugte Kompaktspalte ist keine fachliche Zurück-Aktion und verändert daher keine Auswahl. Der explizite kompakte Zurück-Button verwendet denselben `AppRatingHandoffCoordinator` wie bereichsübergreifende Aktionen. Die UX-Detailkomponenten und die bestehenden Backlog-/Ratingregeln bleiben zuständig.
+
+Im Hauptdetail besitzt die Shell den Ratinghost. Das Entfernen des Films darf dessen Checkpoint nicht durch Entfernen eines lokalen Präsentationsankers umgehen. Der Host zeigt weiterhin den vorhandenen nicht verfügbaren Editorzustand und sichert über den bisherigen Close-Vertrag. Nach dem Ende aktualisiert eine flüchtige Revision die rein lesende Entwurfsanzeige. Eigenständige Detailverwendungen bleiben kompatibel.
+
+Gruppenauflösung und Refresh sind zwei asynchrone Grenzen. Gültige IDs allein geben keine Navigationsberechtigung. Der Resolver liest nur bereits zugängliche Zonen und den Gruppen-Root; erst der generation-/aktivierungsgeprüfte Callback übernimmt den `GroupContext`. Vor dieser Übernahme und vor dem abschließenden Ziel werden die aktuell registrierten Editoren aller Fenster erneut geprüft. Alle tatsächlichen Sheet-Enden werden abgewartet. Ein während eines Refreshs geöffneter Editor kann deshalb weder ersetzt noch automatisch abgegeben werden.
+
+Pushs warten bei Bedarf auf die echte vorhandene Refresharbeit, prüfen erneut die Aktivierung und fordern dann den aktuellen Bestand an. Mehrere wartende Aufrufer prüfen die Refreshbelegung nach jeder Suspension erneut. Cancellation beendet nur den wartenden Verbraucher. Normale Refreshaufrufe behalten ihre bisherigen frühen Rückgaben und Drosselung. Keine Änderungen an allgemeiner Push-Synchronisierung, Benachrichtigungsberechtigungen oder Subscriptionkonfiguration.
+
+`Entry.allRatings` ist eine kompatible Alias-Schreibweise für den bestehenden Gruppenbewertungsbereich. Sie erzeugt keine neue Pickeroption, Reviewer-Auswahl oder Schreibregel. Fehlende/ungültige Ziel-IDs werden nicht aus Kind, Subscription oder Recordnamen ergänzt. Entfernte Einzelziele führen erst nach erfolgreicher Gruppenprüfung zum vollständigen Feed; unzugängliche Gruppen werden nicht aktiviert.
+
+Neue Tests und die konkrete lokale Abnahme sind im Paket dokumentiert. Statische Prüfungen sind kein Xcode-Build; iOS-Swift-/UI-Tests und native iPad-Darstellung müssen lokal ausgeführt werden. Projektdatei, Datenformate, Deployment und Bewertungsberechnung/-Sync bleiben unverändert.
+
 ## TMC-CLUB-PR 5/6 – Home-Darstellung auf bestehenden Verträgen
 
 | Modul | Verantwortung |

@@ -19,6 +19,7 @@ internal extension MovieStore {
         defer {
             endSync()
             isRefreshingFromCloud = false
+            cloudRefreshCompletion.finish()
             // An activation that occurred while this request was running needs its own request.
             if ratingGroupActivationID != activationID, automaticallyStartCloudSync, !isRepairingMovieCache {
                 Task { await self.loadFromCloud() }

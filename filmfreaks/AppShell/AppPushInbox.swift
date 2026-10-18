@@ -11,6 +11,9 @@ final class AppPushInbox: ObservableObject {
         let id: UUID
         let groupID: String
         let kind: String?
+        let movieID: UUID?
+        let eventID: UUID?
+        let reviewerID: UUID?
     }
 
     private struct Claim {
@@ -27,10 +30,12 @@ final class AppPushInbox: ObservableObject {
     var pendingCount: Int { pending.count + (activeClaim == nil ? 0 : 1) }
 
     @discardableResult
-    func enqueue(groupID: String, kind: String? = nil) -> Request? {
+    func enqueue(groupID: String, kind: String? = nil, movieID: UUID? = nil,
+                 eventID: UUID? = nil, reviewerID: UUID? = nil) -> Request? {
         let trimmed = groupID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        let request = Request(id: UUID(), groupID: trimmed, kind: kind)
+        let request = Request(id: UUID(), groupID: trimmed, kind: kind,
+                              movieID: movieID, eventID: eventID, reviewerID: reviewerID)
         pending.append(request)
         revision &+= 1
         return request

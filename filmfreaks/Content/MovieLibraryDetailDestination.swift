@@ -6,6 +6,8 @@ struct MovieLibraryDetailDestination: View {
 
     let selection: AppMovieSelection
     var draftStore: RatingDraftStore? = nil
+    var onRatingRequest: ((MovieRatingFlowRequest) -> Void)? = nil
+    var ratingStatusRevision: UUID? = nil
 
     private var resolution: MovieLibrarySelectionResolver.Resolution? {
         MovieLibrarySelectionResolver.resolve(
@@ -18,13 +20,17 @@ struct MovieLibraryDetailDestination: View {
 
     var body: some View {
         if let resolution {
-            MovieDetailView(movie: currentMovie, isBacklog: resolution.isBacklog, draftStore: draftStore)
+            MovieDetailView(movie: currentMovie, isBacklog: resolution.isBacklog, draftStore: draftStore,
+                            onRatingRequest: onRatingRequest, externalRatingStatusRevision: ratingStatusRevision)
+                .accessibilityIdentifier("shell.movies.detail.\(selection.movieID.uuidString)")
+                .appShellUITestMovieDetailProbe()
         } else {
             ContentUnavailableView(
                 "Film nicht verfügbar",
                 systemImage: "film",
                 description: Text("Die Gruppe wurde gewechselt oder der Film entfernt.")
             )
+            .accessibilityIdentifier("shell.movies.unavailable")
         }
     }
 

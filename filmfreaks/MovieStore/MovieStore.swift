@@ -113,6 +113,7 @@ class MovieStore: ObservableObject {
     // Combined sync state (fetch + upload). We use a counter to avoid flicker.
     var syncCount: Int = 0
     var isRefreshingFromCloud: Bool = false
+    let cloudRefreshCompletion = CloudRefreshCompletion()
 
     // Throttle gegen zu viele Cloud-Fetches
     var lastRefreshAt: Date?

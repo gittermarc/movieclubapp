@@ -25,6 +25,7 @@ extension AppShellView {
         pushInbox.handoffs.unregister(windowID: windowID)
         quickStartCoordinator.release(windowID: windowID)
         ratingHandoff.cancelPending()
+        pushNavigation.cancel()
         cancelSheetHandoff()
         activePush = nil
         pushInbox.release(windowID: windowID)
@@ -49,8 +50,8 @@ extension AppShellView {
         cancelSheetHandoff()
         navigation.activate(context: context)
         ContentOnboarding.updateCompletionFlagIfNeeded(for: onboarding)
-        // The push that caused this activation has already been committed below.
-        // Other context changes invalidate captured navigation but never the section.
+        // A push adopts its activation synchronously before this observer. All
+        // other changes invalidate the outstanding generation, including A -> B -> A.
     }
 
     func drainPushInbox() {
@@ -67,6 +68,7 @@ extension AppShellView {
         guard activePush?.id == request.id else { return }
         // The claim stays recoverable across both checkpoint and sheet-dismissal waits.
         activePush = nil
+        pushNavigation.cancel()
         pushInbox.release(windowID: windowID, pauseDelivery: hasAppeared)
     }
 
@@ -76,30 +78,25 @@ extension AppShellView {
             pushInbox.release(windowID: windowID)
             return
         }
-        let groupID = request.groupID
-        if let context = GroupContextStore.context(forGroupId: groupID) {
-            if movieStore.currentGroupId != context.id {
-                movieStore.activateGroup(id: context.id, name: context.name, refresh: false)
-            } else if movieStore.currentGroupName != context.name {
-                movieStore.currentGroupName = context.name
-            }
-        } else if movieStore.currentGroupId != groupID {
-            movieStore.activateGroup(id: groupID, name: nil, refresh: false)
-        }
-        userStore.loadUsers(forGroupId: groupID)
-        let activation = movieStore.ratingWriteContext
-        navigation.activate(context: activation)
-        navigation.apply(.activity, context: activation)
-        activePush = nil
-        pushInbox.complete(requestID: request.id, windowID: windowID)
-        Task { @MainActor in
-            await groupStore.refresh()
-            guard movieStore.ratingWriteContext == activation else { return }
-            await movieStore.refreshFromCloud(force: true)
-            guard movieStore.ratingWriteContext == activation else { return }
-            await userStore.refreshFromCloud(force: true)
-            guard movieStore.ratingWriteContext == activation else { return }
-            await movieNightStore.refreshFromCloud(groupId: groupID, force: true)
-        }
+        pushNavigation.start(request: request, initialContext: movieStore.ratingWriteContext,
+            services: pushServices ?? livePushServices,
+            currentContext: { movieStore.ratingWriteContext },
+            protect: { operation in protectPushTransition(request, operation: operation) },
+            activate: { group in
+                // Resolution is read-only. Adopt verified routing only after the
+                // coordinator has checked this request's original activation.
+                GroupContextStore.upsert(group)
+                if movieStore.currentGroupId != group.id {
+                    movieStore.activateGroup(id: group.id, name: group.name, refresh: false)
+                } else if movieStore.currentGroupName != group.name {
+                    movieStore.currentGroupName = group.name
+                }
+                userStore.loadUsers(forGroupId: group.id, refresh: false)
+                let context = movieStore.ratingWriteContext
+                navigation.activate(context: context)
+                return context
+            }, complete: { context, message in
+                finishPush(request, context: context, message: message)
+            })
     }
 }

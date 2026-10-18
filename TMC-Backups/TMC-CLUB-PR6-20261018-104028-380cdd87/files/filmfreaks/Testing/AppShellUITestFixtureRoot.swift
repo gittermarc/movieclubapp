@@ -1,0 +1,97 @@
+#if DEBUG
+internal import SwiftUI
+
+/// Exercises AppShellView itself, including its actual feature/navigation hosts.
+@MainActor
+struct AppShellUITestFixtureRoot: View {
+    @StateObject private var fixture = AppShellUITestFixture()
+
+    var body: some View {
+        AppShellView(shellState: fixture.shellState, draftStore: fixture.draftStore,
+                     pushInbox: fixture.pushInbox, isReady: fixture.isReady,
+                     searchViewModel: fixture.searchViewModel, clubHomeModel: fixture.clubHomeModel,
+                     onRefresh: fixture.refreshForTesting)
+            .environmentObject(fixture.movieStore)
+            .environmentObject(fixture.userStore)
+            .environmentObject(fixture.movieNightStore)
+            .environmentObject(fixture.goalsStore)
+            .environmentObject(fixture.groupStore)
+            .environmentObject(fixture.displaySettings)
+            .environmentObject(NetworkMonitor.shared)
+            .defaultAppStorage(AppShellUITestConfiguration.defaults)
+            .environment(\.appShellUITestControls, AppShellUITestControlsActions(
+                openActivity: fixture.openFixtureActivity,
+                openDiscover: { fixture.shellState.request(.discover(focusSearch: false)) },
+                enqueuePush: fixture.enqueuePush,
+                toggleDraftFailure: fixture.toggleDraftFailure,
+                failsDraftWrites: fixture.failsDraftWrites
+            ))
+            .safeAreaInset(edge: .top, spacing: 0) { fixtureControls }
+            .task { await fixture.prepareClubData() }
+            .onReceive(fixture.movieStore.$currentGroupId) { groupID in
+                if fixture.userStore.currentGroupId != groupID {
+                    fixture.userStore.currentGroupId = groupID
+                    fixture.userStore.users = AppShellUITestFixture.members
+                    fixture.userStore.selectedUser = AppShellUITestFixture.members[0]
+                }
+            }
+    }
+
+    private var fixtureControls: some View {
+        VStack(spacing: 2) {
+            if let error = fixture.preparationError {
+                Text(error).accessibilityIdentifier("shell.fixture.error")
+            } else if fixture.clubDataReady {
+                Text("Isolierte produktive Shell").accessibilityIdentifier("shell.fixture.ready")
+            } else {
+                Text("Club-Testdaten werden geladen").accessibilityIdentifier("shell.fixture.preparing")
+            }
+            Text(fixture.storeIdentity).accessibilityIdentifier("shell.fixture.storeIdentity")
+                .font(.system(size: 6))
+            AppShellUITestStatusView(movieStore: fixture.movieStore, userStore: fixture.userStore,
+                                     shellState: fixture.shellState, pushInbox: fixture.pushInbox)
+            if AppShellUITestConfiguration.usesClubHomeData {
+                Text("\(fixture.coordinatedRefreshCount)")
+                    .font(.system(size: 5))
+                    .accessibilityIdentifier("shell.fixture.refreshCount")
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 5) {
+                    control("Bereit", id: "ready") { fixture.isReady = true }
+                    control("Gruppe wechseln", id: "group", action: fixture.switchGroup)
+                    control("Profil wechseln", id: "profile", action: fixture.switchProfile)
+                    control("Push", id: "push", action: fixture.enqueuePush)
+                    control("Bewerten", id: "rating", action: fixture.openRating)
+                    control("Film", id: "movie") { fixture.shellState.request(.movie(AppShellUITestFixture.movieID)) }
+                    control("Offene Bewertungen", id: "missing") { fixture.shellState.request(.moviesMissingOwnRatings) }
+                    control("Timeline", id: "timeline") { fixture.shellState.request(.statistics(.timeline)) }
+                    control("Ziele", id: "goals") { fixture.shellState.request(.statistics(.goals)) }
+                    control("Geschmack", id: "taste") { fixture.shellState.request(.statistics(.tasteDynamics)) }
+                    if AppShellUITestConfiguration.usesClubHomeData { clubControls }
+                }
+            }
+            .accessibilityIdentifier("shell.fixture.controls")
+        }
+        .font(.caption2)
+        .padding(4)
+        .background(.bar)
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private var clubControls: some View {
+        control("Profil abwählen", id: "club.no-profile") { fixture.userStore.selectedUser = nil }
+        control("Bewertung merken", id: "club.capture-rating", action: fixture.captureClubRating)
+        control("Termin merken", id: "club.capture-night", action: fixture.captureClubNight)
+        control("Film entfernen", id: "club.remove-movie", action: fixture.removeClubMovie)
+        control("Termin entfernen", id: "club.remove-night", action: fixture.removeClubNight)
+        control("Gemerkten Auftrag öffnen", id: "club.execute", action: fixture.executeCapturedClubAction)
+        control("Termine leeren", id: "club.no-night", action: fixture.clearClubNights)
+    }
+
+    private func control(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action).buttonStyle(.bordered)
+            .accessibilityIdentifier("shell.fixture.\(id)")
+    }
+}
+#endif

@@ -85,7 +85,10 @@ class UserStore: ObservableObject {
     var syncStatusByGroup: [String: SyncStatus] = [:]
 
     /// Zu welcher Gruppe gehören diese `users`?
-    var currentGroupId: String?
+    var currentGroupId: String? {
+        didSet { if oldValue != currentGroupId { groupActivationID = UUID() } }
+    }
+    var groupActivationID = UUID()
 
     /// CloudKit-Backend (Members).
     lazy var cloudStore = CloudKitUserStore()
@@ -107,6 +110,7 @@ class UserStore: ObservableObject {
     var lastRefreshAt: Date?
     let minRefreshInterval: TimeInterval = 8
     var isRefreshingFromCloud = false
+    let cloudRefreshCompletion = CloudRefreshCompletion()
 
     /// Referenzzählung verhindert, dass paralleler Pull-to-Refresh und Outbox-Flush den Status verfälschen.
     var activeCloudSyncOperationCount = 0
