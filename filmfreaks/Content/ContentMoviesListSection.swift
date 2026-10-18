@@ -14,6 +14,7 @@ internal import SwiftUI
 struct ContentMoviesListSection: View {
 
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @EnvironmentObject private var movieStore: MovieStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let items: [ContentMovieItem]
@@ -23,8 +24,10 @@ struct ContentMoviesListSection: View {
     let query: String
     let draftStore: RatingDraftStore?
     let onRateMovie: (UUID) -> Void
+    var onOpenMovie: ((UUID) -> Void)? = nil
 
     @State private var pendingDelete: MovieDeleteConfirmation?
+    @State private var pendingDeleteContext: MovieRatingWriteContext?
 
     private var isPresentingDeleteAlert: Binding<Bool> {
         Binding(
@@ -47,21 +50,7 @@ struct ContentMoviesListSection: View {
                 ForEach(items) { item in
                     if let movie = sourceMovie(for: item) {
                         rowLayout {
-                            NavigationLink {
-                                MovieDetailView(
-                                    movie: movieBinding(for: item),
-                                    isBacklog: isBacklog,
-                                    draftStore: draftStore
-                                )
-                            } label: {
-                                if selectedViewStyle == .compactList {
-                                    ContentCompactMovieRowView(movie: movie, ownRatingStatus: item.ownRatingStatus)
-                                } else {
-                                    ContentMovieRowView(movie: movie, ownRatingStatus: item.ownRatingStatus)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("content.movie.open.\(item.movieId.uuidString)")
+                            movieLink(movie: movie, item: item)
 
                             ContentMovieRatingAction(
                                 movie: movie,
@@ -69,6 +58,7 @@ struct ContentMoviesListSection: View {
                                 onRateMovie: onRateMovie
                             )
                         }
+                        .id(item.movieId)
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
                             ContentMovieRatingSwipeAction(movie: movie, onRateMovie: onRateMovie)
                         }
@@ -94,6 +84,40 @@ struct ContentMoviesListSection: View {
         } message: { pending in
             Text(pending.alertMessage)
         }
+        .onChange(of: movieStore.ratingWriteContext) { _, _ in
+            pendingDelete = nil
+            pendingDeleteContext = nil
+        }
+    }
+
+    @ViewBuilder
+    private func movieLink(movie: Movie, item: ContentMovieItem) -> some View {
+        Group {
+            if let onOpenMovie {
+                Button {
+                    onOpenMovie(item.movieId)
+                } label: {
+                    rowLabel(movie: movie, item: item)
+                }
+            } else {
+                NavigationLink {
+                    MovieDetailView(movie: movieBinding(for: item), isBacklog: isBacklog, draftStore: draftStore)
+                } label: {
+                    rowLabel(movie: movie, item: item)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("content.movie.open.\(item.movieId.uuidString)")
+    }
+
+    @ViewBuilder
+    private func rowLabel(movie: Movie, item: ContentMovieItem) -> some View {
+        if selectedViewStyle == .compactList {
+            ContentCompactMovieRowView(movie: movie, ownRatingStatus: item.ownRatingStatus)
+        } else {
+            ContentMovieRowView(movie: movie, ownRatingStatus: item.ownRatingStatus)
+        }
     }
 
     private var rowLayout: AnyLayout {
@@ -107,18 +131,25 @@ struct ContentMoviesListSection: View {
     }
 
     private func movieBinding(for item: ContentMovieItem) -> Binding<Movie> {
-        Binding(
+        let context = movieStore.ratingWriteContext
+        return Binding(
             get: {
-                sourceMovie(for: item) ?? item.movie
+                guard context == movieStore.ratingWriteContext else {
+                    return Movie(id: item.movieId, title: "Film nicht verfügbar", year: "")
+                }
+                return sourceMovie(for: item) ?? Movie(id: item.movieId, title: "Film nicht verfügbar", year: "")
             },
             set: { updatedMovie in
-                guard let sourceIndex = movies.firstIndex(where: { $0.id == item.movieId }) else { return }
+                guard context == movieStore.ratingWriteContext,
+                      updatedMovie.id == item.movieId,
+                      let sourceIndex = movies.firstIndex(where: { $0.id == item.movieId }) else { return }
                 movies[sourceIndex] = updatedMovie
             }
         )
     }
 
     private func requestDelete(_ indexSet: IndexSet) {
+        pendingDeleteContext = movieStore.ratingWriteContext
         pendingDelete = ContentMovieSourceLookup.deleteConfirmation(
             for: indexSet,
             items: items,
@@ -128,8 +159,14 @@ struct ContentMoviesListSection: View {
     }
 
     private func confirmDelete(_ pending: MovieDeleteConfirmation) {
+        guard pendingDeleteContext == movieStore.ratingWriteContext else {
+            pendingDelete = nil
+            pendingDeleteContext = nil
+            return
+        }
         let ids = Set(pending.movieIds)
         movies.removeAll { ids.contains($0.id) }
         pendingDelete = nil
+        pendingDeleteContext = nil
     }
 }

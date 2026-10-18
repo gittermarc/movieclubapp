@@ -71,6 +71,25 @@ struct MovieRouletteViewModelTests {
         #expect(viewModel.winningCandidate == nil)
     }
 
+    @Test func reactivatedSameGroupCancelsItsSpinAndRestoresExcludedCandidates() {
+        let viewModel = MovieRouletteViewModel()
+        let movies = [makeMovie(title: "Heat", groupId: "group-1"), makeMovie(title: "Arrival", groupId: "group-1")]
+        viewModel.update(backlogMovies: movies, currentGroupId: "group-1", currentGroupName: "Friday Crew", presets: [])
+
+        #expect(viewModel.removeCandidateFromCurrentSession(candidateId: movies[0].id))
+        viewModel.spin()
+        #expect(viewModel.isSpinning)
+
+        // A new activation can have the same textual group ID and same films.
+        viewModel.resetForGroupActivation()
+        viewModel.update(backlogMovies: movies, currentGroupId: "group-1", currentGroupName: "Friday Crew", presets: [])
+
+        #expect(!viewModel.isSpinning)
+        #expect(viewModel.winningCandidate == nil)
+        #expect(Set(viewModel.candidates.map(\.id)) == Set(movies.map(\.id)))
+        #expect(Set(viewModel.displayCandidates.map(\.id)) == Set(movies.map(\.id)))
+    }
+
     private func makeMovie(title: String, groupId: String?) -> Movie {
         var movie = Movie(title: title, year: "1995", addedAt: .now)
         movie.groupId = groupId

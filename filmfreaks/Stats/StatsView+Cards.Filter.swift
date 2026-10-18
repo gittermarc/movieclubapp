@@ -49,6 +49,9 @@ extension StatsView {
                                         .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityIdentifier("stats.range.\(range.id)")
+                                .accessibilityValue(isSelected ? "Ausgewählt" : "")
+                                .accessibilityAddTraits(isSelected ? .isSelected : [])
                             }
                         }
                     }

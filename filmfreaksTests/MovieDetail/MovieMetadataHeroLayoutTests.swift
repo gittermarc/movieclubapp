@@ -1,4 +1,4 @@
-import SwiftUI
+internal import SwiftUI
 import UIKit
 import Testing
 @testable import filmfreaks

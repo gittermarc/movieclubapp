@@ -24,7 +24,7 @@ nonisolated enum DataSafetyRuntime {
                         "XCInjectBundle", "XCInjectBundleInto"]
         if testKeys.contains(where: { environment[$0] != nil }) { return true }
         if environment["DYLD_INSERT_LIBRARIES"]?.localizedCaseInsensitiveContains("XCTestBundleInject") == true { return true }
-        return arguments.contains { $0 == "-rating-draft-ui-test" || $0 == "-tmc-isolated-test-host"
+        return arguments.contains { $0 == "-rating-draft-ui-test" || $0 == "-app-shell-ui-test" || $0 == "-tmc-isolated-test-host"
             || $0.hasSuffix(".xctest") || $0.contains("/xctest") }
     }
 
@@ -40,10 +40,14 @@ nonisolated enum DataSafetyRuntime {
         guard requiresIsolation else { return .standard }
         // The explicit UI fixture keeps its own session across app relaunches.
         // Shared helpers and AppStorage must use that same isolated suite.
-        let session = ProcessInfo.processInfo.environment["TMC_RATING_DRAFT_UI_SESSION_ID"]
+        let isShellFixture = ProcessInfo.processInfo.arguments.contains("-app-shell-ui-test")
+        let session = ProcessInfo.processInfo.environment[isShellFixture
+            ? "TMC_APP_SHELL_UI_SESSION_ID" : "TMC_RATING_DRAFT_UI_SESSION_ID"]
         let uiSession = session.flatMap { UUID(uuidString: $0)?.uuidString.lowercased() }
         let suiteName: String
-        if ProcessInfo.processInfo.arguments.contains("-rating-draft-ui-test"), let uiSession {
+        if isShellFixture {
+            suiteName = "filmfreaks.app-shell-ui-test.\(uiSession ?? processID)"
+        } else if ProcessInfo.processInfo.arguments.contains("-rating-draft-ui-test"), let uiSession {
             suiteName = "filmfreaks.rating-draft-ui-test.\(uiSession)"
         } else {
             suiteName = "filmfreaks.isolated.process.\(processID)"

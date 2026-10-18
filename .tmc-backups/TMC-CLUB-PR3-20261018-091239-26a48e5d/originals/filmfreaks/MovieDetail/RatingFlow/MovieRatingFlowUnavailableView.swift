@@ -1,0 +1,40 @@
+internal import SwiftUI
+
+struct MovieRatingFlowUnavailableView: View {
+    @ObservedObject var session: MovieRatingFlowSession
+    @Environment(\.dismiss) private var dismiss
+    @State private var isClosing = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    ContentUnavailableView(
+                        "Film nicht mehr verfügbar", systemImage: "film",
+                        description: Text("Ein vorhandener Bewertungsentwurf bleibt lokal erhalten.")
+                    )
+                    MovieRatingDraftStatusView(editor: session.editor)
+                    if let text = session.feedbackText { Text(text).font(.caption) }
+                }
+                .padding()
+            }
+            .navigationTitle("Bewertungen")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Schließen") {
+                        isClosing = true
+                        Task {
+                            let saved = await session.close()
+                            isClosing = false
+                            if saved { dismiss() }
+                        }
+                    }
+                    .disabled(isClosing)
+                    .accessibilityIdentifier("rating.editor.close")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .interactiveDismissDisabled(isClosing)
+    }
+}

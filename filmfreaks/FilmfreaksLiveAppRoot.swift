@@ -22,7 +22,7 @@ struct FilmfreaksLiveAppRoot: View {
 
     var body: some View {
         ZStack {
-            ContentView()
+            AppShellView(isReady: !state.showSplash)
                 .environmentObject(movieStore)
                 .environmentObject(state.goalsStore)
                 .environmentObject(movieNightStore)

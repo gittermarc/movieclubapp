@@ -39,6 +39,8 @@ struct ContentMainAreaView: View {
     let onOpenSearch: () -> Void
     let onOpenUsers: () -> Void
     let onOpenGroupSettings: () -> Void
+    var onOpenMovie: ((UUID) -> Void)? = nil
+    var scrollPositionID: Binding<UUID?> = .constant(nil)
     var watchedEmptyState: ContentMovieItemsEmptyState? = nil
     var backlogEmptyState: ContentMovieItemsEmptyState? = nil
     var hasPersonFilter: Bool = false
@@ -49,6 +51,7 @@ struct ContentMainAreaView: View {
     private var g: DisplaySettings.PosterGridMetrics { displaySettings.posterGridMetrics }
 
     @State private var pendingGridDelete: MovieDeleteConfirmation?
+    @State private var pendingGridDeleteContext: MovieRatingWriteContext?
 
     private var isPresentingGridDeleteAlert: Binding<Bool> {
         Binding(
@@ -72,6 +75,7 @@ struct ContentMainAreaView: View {
                             posterGrid(items: backlogGridItems, isBacklog: true)
                         }
                     }
+                    .scrollPosition(id: scrollPositionID, anchor: .top)
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         bottomSearchBar
                     }
@@ -90,7 +94,8 @@ struct ContentMainAreaView: View {
                                 selectedViewStyle: selectedViewStyle,
                                 query: watchedSearchText,
                                 draftStore: draftStore,
-                                onRateMovie: onRateMovie
+                                onRateMovie: onRateMovie,
+                                onOpenMovie: onOpenMovie
                             )
                         case .backlog:
                             ContentMoviesListSection(
@@ -100,10 +105,12 @@ struct ContentMainAreaView: View {
                                 selectedViewStyle: selectedViewStyle,
                                 query: backlogSearchText,
                                 draftStore: draftStore,
-                                onRateMovie: onRateMovie
+                                onRateMovie: onRateMovie,
+                                onOpenMovie: onOpenMovie
                             )
                         }
                     }
+                    .scrollPosition(id: scrollPositionID, anchor: .top)
                     .scrollContentBackground(.hidden)
                     .listStyle(.plain)
                     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -142,6 +149,10 @@ struct ContentMainAreaView: View {
             }
         } message: { pending in
             Text(pending.alertMessage)
+        }
+        .onChange(of: movieStore.ratingWriteContext) { _, _ in
+            pendingGridDelete = nil
+            pendingGridDeleteContext = nil
         }
     }
 
@@ -207,11 +218,14 @@ struct ContentMainAreaView: View {
                         onDeleteMovie: {
                             requestGridDelete(movie: movie, isBacklog: isBacklog)
                         },
-                        ownRatingStatus: item.ownRatingStatus
+                        ownRatingStatus: item.ownRatingStatus,
+                        onOpenMovie: onOpenMovie
                     )
+                    .id(item.movieId)
                 }
             }
         }
+        .scrollTargetLayout()
         .padding(.horizontal)
         .padding(.top, 10)
         .padding(.bottom, 18)
@@ -231,11 +245,17 @@ struct ContentMainAreaView: View {
         for item: ContentMovieItem,
         isBacklog: Bool
     ) -> Binding<Movie> {
-        Binding(
+        let context = movieStore.ratingWriteContext
+        return Binding(
             get: {
-                sourceMovie(for: item, isBacklog: isBacklog) ?? item.movie
+                guard context == movieStore.ratingWriteContext else {
+                    return Movie(id: item.movieId, title: "Film nicht verfügbar", year: "")
+                }
+                return sourceMovie(for: item, isBacklog: isBacklog)
+                    ?? Movie(id: item.movieId, title: "Film nicht verfügbar", year: "")
             },
             set: { updatedMovie in
+                guard context == movieStore.ratingWriteContext, updatedMovie.id == item.movieId else { return }
                 if isBacklog {
                     guard let sourceIndex = movieStore.backlogMovies.firstIndex(where: { $0.id == item.movieId }) else { return }
                     movieStore.backlogMovies[sourceIndex] = updatedMovie
@@ -250,6 +270,7 @@ struct ContentMainAreaView: View {
     // MARK: - Deletion confirmation (Grid)
 
     private func requestGridDelete(movie: Movie, isBacklog: Bool) {
+        pendingGridDeleteContext = movieStore.ratingWriteContext
         pendingGridDelete = MovieDeleteConfirmation(
             movieIds: [movie.id],
             movieTitles: [movie.title],
@@ -258,6 +279,11 @@ struct ContentMainAreaView: View {
     }
 
     private func confirmGridDelete(_ pending: MovieDeleteConfirmation) {
+        guard pendingGridDeleteContext == movieStore.ratingWriteContext else {
+            pendingGridDelete = nil
+            pendingGridDeleteContext = nil
+            return
+        }
         let ids = Set(pending.movieIds)
         if pending.isBacklog {
             movieStore.backlogMovies.removeAll { ids.contains($0.id) }
@@ -265,5 +291,6 @@ struct ContentMainAreaView: View {
             movieStore.movies.removeAll { ids.contains($0.id) }
         }
         pendingGridDelete = nil
+        pendingGridDeleteContext = nil
     }
 }

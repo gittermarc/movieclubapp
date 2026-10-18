@@ -79,6 +79,7 @@ struct ContentControlsBarView: View {
                         selectionLabel(option.rawValue, isSelected: selectedSort == option)
                     }
                     .accessibilityIdentifier("content.sort.\(String(describing: option))")
+                    .accessibilityValue(selectedSort == option ? "Ausgewählt" : "")
                 }
             }
         } label: {

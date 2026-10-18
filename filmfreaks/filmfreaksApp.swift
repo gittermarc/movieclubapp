@@ -35,6 +35,8 @@ struct filmfreaksApp: App {
         #if DEBUG
         if RatingDraftUITestConfiguration.isEnabled {
             RatingDraftUITestFixtureRoot()
+        } else if AppShellUITestConfiguration.isEnabled {
+            AppShellUITestFixtureRoot()
         } else if let live = appState.live {
             FilmfreaksLiveAppRoot(state: live, scenePhase: scenePhase)
         } else {

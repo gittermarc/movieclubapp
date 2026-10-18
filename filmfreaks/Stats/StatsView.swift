@@ -9,6 +9,14 @@ internal import SwiftUI
 import Foundation
 
 struct StatsView: View {
+    let scrollRequest: AppStatisticsScrollRequest?
+    let onNavigate: ((AppStatisticsDestination) -> Void)?
+
+    init(scrollRequest: AppStatisticsScrollRequest? = nil,
+         onNavigate: ((AppStatisticsDestination) -> Void)? = nil) {
+        self.scrollRequest = scrollRequest
+        self.onNavigate = onNavigate
+    }
 
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var userStore: UserStore
@@ -17,6 +25,7 @@ struct StatsView: View {
     @State var selectedRange: StatsTimeRange = .all
     @State var selectedLocationFilter: String? = nil
     @State var selectionContext: MovieRatingWriteContext?
+    @State private var lastAppliedScrollRequestID: UUID?
 
     @StateObject var viewModel = StatsViewModel()
 
@@ -50,63 +59,90 @@ struct StatsView: View {
     }()
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
 
-                filterCard
+                    if let onNavigate {
+                        HStack(spacing: 12) {
+                            Button { onNavigate(.timeline) } label: {
+                                Label("Timeline", systemImage: "rectangle.stack")
+                            }
+                            .accessibilityIdentifier("shell.stats.timeline")
+                            Button { onNavigate(.goals) } label: {
+                                Label("Ziele", systemImage: "target")
+                            }
+                            .accessibilityIdentifier("shell.stats.goals")
+                        }
+                        .buttonStyle(.bordered)
+                    }
 
-                heroCard
+                    filterCard
+                        .id(AppStatisticsDestination.overview)
 
-                kpiRow
+                    heroCard
 
-                groupHealthCard
+                    kpiRow
 
-                ratingDimensionsCard
+                    groupHealthCard
 
-                tasteDynamicsCard
+                    ratingDimensionsCard
 
-                pickInsightsCard
+                    tasteDynamicsCard
+                        .id(AppStatisticsDestination.tasteDynamics)
 
-                trendsCard
+                    pickInsightsCard
 
-                highlightsCard
+                    trendsCard
 
-                criticsCard
+                    highlightsCard
 
-                // ✅ Bestehende Bereiche – erstmal nur "schöner" (kein neuer Funktionsumfang)
-                genresCard
-                actorsCard
-                locationsCard
-                suggestionsCard
-                suggestionQualityCard
-                ratingsPerPersonCard
+                    criticsCard
+
+                    // ✅ Bestehende Bereiche – erstmal nur "schöner" (kein neuer Funktionsumfang)
+                    genresCard
+                    actorsCard
+                    locationsCard
+                    suggestionsCard
+                    suggestionQualityCard
+                    ratingsPerPersonCard
+                }
+                .padding(.horizontal)
+                .padding(.top, 12)
+                .padding(.bottom, 22)
             }
-            .padding(.horizontal)
-            .padding(.top, 12)
-            .padding(.bottom, 22)
-        }
-        .background(Color(.systemGroupedBackground).ignoresSafeArea())
-        .navigationTitle("Statistiken")
-        .task(id: statsRefreshInputs) {
-            refreshStatsSnapshot()
-        }
-        .onChange(of: movieStore.ratingWriteContext, initial: true) { _, _ in
-            resetGroupSelections()
-        }
-        .onChange(of: actorsDisclosureExpanded) {
-            handleActorsDisclosureExpandedChange()
-        }
-        .sheet(isPresented: $showingActorSheet, onDismiss: { personDetails.clear() }) {
-            actorDetailSheet()
-        }
-        .sheet(item: $selectedGenreDrilldown) { selection in
-            if selection.isCurrent(in: movieStore.ratingWriteContext) {
-                genreMoviesSheet(for: selection.value)
+            .task(id: scrollRequest) {
+                guard let request = scrollRequest, request.id != lastAppliedScrollRequestID else { return }
+                let context = movieStore.ratingWriteContext
+                await Task.yield()
+                guard !Task.isCancelled, scrollRequest?.id == request.id,
+                      movieStore.ratingWriteContext == context else { return }
+                proxy.scrollTo(request.target, anchor: .top)
+                lastAppliedScrollRequestID = request.id
             }
-        }
-        .sheet(item: $selectedDrilldown) { drilldown in
-            if drilldown.isCurrent(in: movieStore.ratingWriteContext) {
-                drilldownMoviesSheet(drilldown.value)
+            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .navigationTitle("Statistiken")
+            .task(id: statsRefreshInputs) {
+                refreshStatsSnapshot()
+            }
+            .onChange(of: movieStore.ratingWriteContext, initial: true) { _, _ in
+                resetGroupSelections()
+            }
+            .onChange(of: actorsDisclosureExpanded) {
+                handleActorsDisclosureExpandedChange()
+            }
+            .sheet(isPresented: $showingActorSheet, onDismiss: { personDetails.clear() }) {
+                actorDetailSheet()
+            }
+            .sheet(item: $selectedGenreDrilldown) { selection in
+                if selection.isCurrent(in: movieStore.ratingWriteContext) {
+                    genreMoviesSheet(for: selection.value)
+                }
+            }
+            .sheet(item: $selectedDrilldown) { drilldown in
+                if drilldown.isCurrent(in: movieStore.ratingWriteContext) {
+                    drilldownMoviesSheet(drilldown.value)
+                }
             }
         }
     }

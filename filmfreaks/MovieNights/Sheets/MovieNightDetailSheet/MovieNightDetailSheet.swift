@@ -13,6 +13,9 @@ struct MovieNightDetailSheet: View {
 
     let groupId: String
     let eventId: UUID
+    let isEmbedded: Bool
+
+    @EnvironmentObject var movieStore: MovieStore
 
     @EnvironmentObject var movieNightStore: MovieNightStore
     @EnvironmentObject var userStore: UserStore
@@ -21,6 +24,26 @@ struct MovieNightDetailSheet: View {
     @Environment(\.dismiss) var dismiss
 
     @State var showDeleteConfirm: Bool = false
+    @State private var openingContext: MovieRatingWriteContext?
+
+    init(
+        groupId: String,
+        eventId: UUID,
+        isEmbedded: Bool = false,
+        context: MovieRatingWriteContext? = nil
+    ) {
+        self.groupId = groupId
+        self.eventId = eventId
+        self.isEmbedded = isEmbedded
+        self._openingContext = State(initialValue: context)
+    }
+
+    var isOpeningContextCurrent: Bool {
+        guard let openingContext else { return false }
+        return movieStore.ratingWriteContext == openingContext
+            && (openingContext.groupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                == groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     var event: MovieNightEvent? {
         movieNightStore.events(for: groupId).first(where: { $0.id == eventId })
@@ -38,11 +61,31 @@ struct MovieNightDetailSheet: View {
     }
 
     var actionsDisabled: Bool {
-        requiresGroupContext && !isGroupContextReady
+        !isOpeningContextCurrent
+            || (userStore.currentGroupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                != groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+            || (requiresGroupContext && !isGroupContextReady)
     }
 
     var body: some View {
-        NavigationStack {
+        Group {
+            if isEmbedded {
+                detailContent
+            } else {
+                NavigationStack { detailContent }
+            }
+        }
+        .tint(displaySettings.tintColor)
+        .onAppear {
+            if openingContext == nil { openingContext = movieStore.ratingWriteContext }
+        }
+        .onChange(of: movieStore.ratingWriteContext) { _, _ in
+            showDeleteConfirm = false
+            if !isEmbedded { dismiss() }
+        }
+    }
+
+    private var detailContent: some View {
             Group {
                 if let event {
                     ScrollView {
@@ -71,7 +114,9 @@ struct MovieNightDetailSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fertig") { dismiss() }
+                    if !isEmbedded {
+                        Button("Fertig") { dismiss() }
+                    }
                 }
 
                 ToolbarItem(placement: .primaryAction) {
@@ -111,6 +156,7 @@ struct MovieNightDetailSheet: View {
                 titleVisibility: .visible
             ) {
                 Button("Löschen", role: .destructive) {
+                    guard isOpeningContextCurrent else { return }
                     if let event {
                         deleteEventAndDismiss(event)
                     } else {
@@ -121,13 +167,12 @@ struct MovieNightDetailSheet: View {
             } message: {
                 Text("Der Vorschlag wird aus der Gruppe entfernt.")
             }
-        }
-        .tint(displaySettings.tintColor)
     }
 }
 
 #Preview {
     MovieNightDetailSheet(groupId: "", eventId: UUID())
+        .environmentObject(MovieStore.preview())
         .environmentObject(MovieNightStore.preview())
         .environmentObject(UserStore.preview())
         .environmentObject(CloudKitGroupStore())

@@ -25,7 +25,7 @@ struct MovieNightCalendarContentView: View {
     @State private var selectedDay: Date = Calendar.current.startOfDay(for: .now)
     @State private var snapshot = MovieNightCalendarSnapshot()
 
-    @State private var isProposeSheetPresented: Bool = false
+    @State private var proposal: ProposalPresentation?
     @State private var selectedEvent: SelectedEvent? = nil
 
     private var m: DisplaySettings.LayoutMetrics { displaySettings.metrics }
@@ -66,6 +66,7 @@ struct MovieNightCalendarContentView: View {
     }
 
     var body: some View {
+        let context = movieStore.ratingWriteContext
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 headerCard
@@ -81,7 +82,8 @@ struct MovieNightCalendarContentView: View {
                     groupId: groupId,
                     events: snapshot.eventsForSelectedDay,
                     onSelectEvent: { event in
-                        selectedEvent = SelectedEvent(id: event.id)
+                        guard movieStore.ratingWriteContext == context else { return }
+                        selectedEvent = SelectedEvent(id: event.id, groupId: groupId, context: context)
                     }
                 )
             }
@@ -90,9 +92,11 @@ struct MovieNightCalendarContentView: View {
             .padding(.bottom, 20)
         }
         .background(Color(.systemGroupedBackground))
-        .task(id: groupId) {
+        .task(id: context) {
+            guard movieStore.ratingWriteContext == context else { return }
+            let requestedGroupId = (context.groupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             updateSnapshot()
-            await movieNightStore.refreshFromCloud(groupId: groupId, force: false)
+            await movieNightStore.refreshFromCloud(groupId: requestedGroupId, force: false)
         }
         .onAppear {
             updateSnapshot()
@@ -100,7 +104,9 @@ struct MovieNightCalendarContentView: View {
         .onChange(of: movieNightStore.eventsByGroup) { _, _ in
             updateSnapshot()
         }
-        .onChange(of: groupId) { _, _ in
+        .onChange(of: movieStore.ratingWriteContext) { _, _ in
+            proposal = nil
+            selectedEvent = nil
             updateSnapshot()
         }
         .onChange(of: monthAnchor) { _, newValue in
@@ -129,7 +135,8 @@ struct MovieNightCalendarContentView: View {
 
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
-                    isProposeSheetPresented = true
+                    guard movieStore.ratingWriteContext == context else { return }
+                    proposal = ProposalPresentation(groupId: groupId, context: context, initialDate: defaultProposedStart)
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -151,17 +158,25 @@ struct MovieNightCalendarContentView: View {
                 .accessibilityLabel("Nächster Monat")
             }
         }
-        .sheet(isPresented: $isProposeSheetPresented) {
-            ProposeMovieNightSheet(groupId: groupId, initialDate: defaultProposedStart)
+        .sheet(item: $proposal) { presentation in
+          if movieStore.ratingWriteContext == presentation.context {
+            ProposeMovieNightSheet(
+                groupId: presentation.groupId,
+                initialDate: presentation.initialDate,
+                context: presentation.context
+            )
                 .environmentObject(movieNightStore)
                 .environmentObject(userStore)
                 .environmentObject(displaySettings)
+          }
         }
         .sheet(item: $selectedEvent) { selection in
-            MovieNightDetailSheet(groupId: groupId, eventId: selection.id)
+          if movieStore.ratingWriteContext == selection.context {
+            MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id, context: selection.context)
                 .environmentObject(movieNightStore)
                 .environmentObject(userStore)
                 .environmentObject(displaySettings)
+          }
         }
     }
 
@@ -206,9 +221,15 @@ struct MovieNightCalendarContentView: View {
                     Spacer(minLength: 8)
 
                     Button("Neu laden") {
+                        let requestedContext = movieStore.ratingWriteContext
+                        let requestedGroupId = groupId
                         Task {
                             await groupStore.refresh()
-                            await movieNightStore.refreshFromCloud(groupId: groupId, force: true)
+                            guard movieStore.ratingWriteContext == requestedContext,
+                                  !Task.isCancelled else { return }
+                            await movieNightStore.refreshFromCloud(groupId: requestedGroupId, force: true)
+                            guard movieStore.ratingWriteContext == requestedContext,
+                                  !Task.isCancelled else { return }
                             movieNightStore.flushPendingCloudChanges()
                         }
                     }
@@ -269,6 +290,15 @@ struct MovieNightCalendarContentView: View {
 
     private struct SelectedEvent: Identifiable {
         let id: UUID
+        let groupId: String
+        let context: MovieRatingWriteContext
+    }
+
+    private struct ProposalPresentation: Identifiable {
+        let id = UUID()
+        let groupId: String
+        let context: MovieRatingWriteContext
+        let initialDate: Date
     }
 }
 

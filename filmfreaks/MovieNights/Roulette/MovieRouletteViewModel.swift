@@ -211,6 +211,15 @@ final class MovieRouletteViewModel: ObservableObject {
         }
     }
 
+    /// A textual group ID can be active again after A → B → A. Its previous
+    /// spin and preset selections still belong to the earlier activation.
+    func resetForGroupActivation() {
+        selectedSource = .backlog
+        selectedPresetId = nil
+        excludedCandidateIds.removeAll()
+        recalculateCandidates(clearWinner: true)
+    }
+
     func selectSource(_ source: MovieRouletteSource) {
         guard selectedSource != source else { return }
         selectedSource = source
@@ -246,6 +255,7 @@ final class MovieRouletteViewModel: ObservableObject {
             try? await Task.sleep(nanoseconds: MovieRouletteSpinEngine.animationDurationNanoseconds)
             guard Task.isCancelled == false else { return }
             await MainActor.run {
+                guard Task.isCancelled == false else { return }
                 self?.winningCandidate = plan.winningCandidate
                 self?.isSpinning = false
             }

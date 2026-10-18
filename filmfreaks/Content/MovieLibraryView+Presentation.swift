@@ -45,6 +45,19 @@ extension MovieLibraryView {
         )
     }
 
+    var activeScrollPositionID: Binding<UUID?> {
+        Binding(
+            get: { selectedMode == .watched ? watchedScrollPositionID : backlogScrollPositionID },
+            set: { movieID in
+                if selectedMode == .watched {
+                    watchedScrollPositionID = movieID
+                } else {
+                    backlogScrollPositionID = movieID
+                }
+            }
+        )
+    }
+
     var filterLabelText: String {
         currentPersonFilter?.name ?? "Alle"
     }

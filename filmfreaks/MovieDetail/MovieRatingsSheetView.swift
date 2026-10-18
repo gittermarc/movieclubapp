@@ -17,6 +17,8 @@ struct MovieRatingsSheetView: View {
     var onSelectMember: ((UUID) async -> Bool)? = nil
     var isSelectingMember: Bool = false
     var memberSelectionError: String? = nil
+    var isNavigationTransitioning: Bool = false
+    var isNavigationHeld: Bool = false
     var uiDefaults: UserDefaults = DataSafetyRuntime.defaults
     let onSave: () -> Void
 
@@ -31,7 +33,9 @@ struct MovieRatingsSheetView: View {
         onClose: (() async -> Bool)? = nil, entry: MovieRatingFlowRequest.Entry = .ownRating,
         onEdit: @escaping () -> Void = {}, eligibleMembers: [User] = [],
         onSelectMember: ((UUID) async -> Bool)? = nil, isSelectingMember: Bool = false,
-        memberSelectionError: String? = nil, uiDefaults: UserDefaults = DataSafetyRuntime.defaults,
+        memberSelectionError: String? = nil, isNavigationTransitioning: Bool = false,
+        isNavigationHeld: Bool = false,
+        uiDefaults: UserDefaults = DataSafetyRuntime.defaults,
         onSave: @escaping () -> Void
     ) {
         _movie = movie
@@ -45,6 +49,8 @@ struct MovieRatingsSheetView: View {
         self.onSelectMember = onSelectMember
         self.isSelectingMember = isSelectingMember
         self.memberSelectionError = memberSelectionError
+        self.isNavigationTransitioning = isNavigationTransitioning
+        self.isNavigationHeld = isNavigationHeld
         self.uiDefaults = uiDefaults
         self.onSave = onSave
         _selectedArea = State(initialValue: entry)
@@ -70,7 +76,7 @@ struct MovieRatingsSheetView: View {
                 if selectedArea == .ownRating, reviewPath.isEmpty {
                     MovieRatingSaveBar(
                         editor: draftEditor, isContextCurrent: isEditorContextCurrent,
-                        isBusy: isClosing || isSelectingMember,
+                        isBusy: isClosing || isSelectingMember || isNavigationTransitioning,
                         feedbackText: saveFeedbackText, onSave: onSave
                     )
                 }
@@ -87,7 +93,7 @@ struct MovieRatingsSheetView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     if reviewPath.isEmpty {
                         Button("Schließen", action: close)
-                            .disabled(isClosing || isSelectingMember)
+                            .disabled(isClosing || isSelectingMember || isNavigationTransitioning)
                             .accessibilityIdentifier("rating.editor.close")
                     }
                 }
@@ -96,7 +102,7 @@ struct MovieRatingsSheetView: View {
         .tint(displaySettings.tintColor)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .interactiveDismissDisabled(isClosing || isSelectingMember)
+        .interactiveDismissDisabled(isClosing || isSelectingMember || isNavigationTransitioning || isNavigationHeld)
     }
 
     private var areaPicker: some View {
@@ -125,6 +131,7 @@ struct MovieRatingsSheetView: View {
                 isSelecting: isSelectingMember, errorMessage: memberSelectionError,
                 onSelect: onSelectMember
             )
+            .disabled(isNavigationTransitioning)
             if !isEditorContextCurrent || draftEditor.isLoading {
                 ProgressView("Bewertung wird geladen")
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -136,9 +143,9 @@ struct MovieRatingsSheetView: View {
                     localFazitScore: Binding(get: { draftEditor.content.fazitScore }, set: { onEdit(); draftEditor.editFazit($0) }),
                     uiDefaults: uiDefaults
                 )
-                .disabled(!draftEditor.canEdit || isClosing || isSelectingMember)
+                .disabled(!draftEditor.canEdit || isClosing || isSelectingMember || isNavigationTransitioning)
                 MovieRatingDraftStatusView(editor: draftEditor)
-                    .disabled(isClosing || isSelectingMember || draftEditor.isSaving)
+                    .disabled(isClosing || isSelectingMember || draftEditor.isSaving || isNavigationTransitioning)
             }
         }
         .accessibilityIdentifier("rating.area.content.own")

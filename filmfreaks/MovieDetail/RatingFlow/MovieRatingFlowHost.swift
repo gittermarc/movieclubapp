@@ -8,7 +8,10 @@ struct MovieRatingFlowHost: View {
     @EnvironmentObject private var userStore: UserStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.appRatingHandoff) private var ratingHandoff
     @StateObject private var session: MovieRatingFlowSession
+    @State private var isHandingOff = false
+    @State private var isNavigationHeld = false
     private let uiDefaults: UserDefaults
 
     init(request: MovieRatingFlowRequest, draftStore: RatingDraftStore? = nil, uiDefaults: UserDefaults = DataSafetyRuntime.defaults) {
@@ -23,7 +26,7 @@ struct MovieRatingFlowHost: View {
                     movie: .constant(movie), draftEditor: session.editor,
                     isEditorContextCurrent: session.editor.context == currentContext,
                     saveFeedbackText: session.feedbackText,
-                    onClose: { await session.close() }, entry: session.request.entry,
+                    onClose: { await closeFromEditor() }, entry: session.request.entry,
                     onEdit: { session.setFeedback(nil) },
                     eligibleMembers: session.eligibleMembers(movieStore: movieStore, userStore: userStore),
                     onSelectMember: { id in
@@ -31,6 +34,8 @@ struct MovieRatingFlowHost: View {
                     },
                     isSelectingMember: session.isSelectingMember,
                     memberSelectionError: session.memberSelectionError,
+                    isNavigationTransitioning: isHandingOff,
+                    isNavigationHeld: isNavigationHeld,
                     uiDefaults: uiDefaults
                 ) {
                     Task {
@@ -43,9 +48,15 @@ struct MovieRatingFlowHost: View {
                     }
                 }
             } else {
-                MovieRatingFlowUnavailableView(session: session)
+                MovieRatingFlowUnavailableView(
+                    session: session,
+                    isNavigationTransitioning: isHandingOff,
+                    isNavigationHeld: isNavigationHeld,
+                    onClose: { await closeFromEditor() }
+                )
             }
         }
+        .onAppear { registerNavigationHandoff() }
         .task(id: currentContext) { await session.activate(movieStore: movieStore, userStore: userStore) }
         .onChange(of: movieStore.movies) { _, _ in refresh() }
         .onChange(of: movieStore.backlogMovies) { _, _ in refresh() }
@@ -54,7 +65,20 @@ struct MovieRatingFlowHost: View {
         .onChange(of: userStore.currentGroupId) { _, _ in refresh() }
         .onChange(of: session.shouldDismiss) { _, close in if close { dismiss() } }
         .onChange(of: scenePhase) { _, phase in if phase != .active { session.checkpoint() } }
-        .onDisappear { session.checkpoint() }
+        .onDisappear {
+            session.checkpoint()
+            ratingHandoff?.didDismiss(id: session.request.id)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let ratingHandoff {
+                MovieRatingNavigationHandoffStatusView(
+                    coordinator: ratingHandoff,
+                    onTransitionEnded: { isHandingOff = false },
+                    onPendingChanged: { isNavigationHeld = $0 }
+                )
+            }
+        }
+        .appShellUITestRatingControls()
     }
 
     private var currentContext: RatingDraftEditorContext? {
@@ -62,4 +86,29 @@ struct MovieRatingFlowHost: View {
     }
 
     private func refresh() { session.refresh(movieStore: movieStore, userStore: userStore) }
+
+    private func closeFromEditor() async -> Bool {
+        if let ratingHandoff, ratingHandoff.hasPendingRequest {
+            // A held route still owns the close contract, including its failure
+            // state. Its retry performs the flush and final dismissal together.
+            ratingHandoff.retry()
+            return false
+        }
+        return await session.close()
+    }
+
+    private func registerNavigationHandoff() {
+        guard let ratingHandoff else { return }
+        let registered = ratingHandoff.register(
+            id: session.request.id,
+            close: {
+                isHandingOff = true
+                let secured = await session.checkpointForNavigation()
+                if !secured { isHandingOff = false }
+                return secured
+            },
+            dismiss: { dismiss() }
+        )
+        if !registered { dismiss() }
+    }
 }

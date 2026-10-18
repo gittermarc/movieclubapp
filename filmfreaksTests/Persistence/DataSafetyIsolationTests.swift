@@ -12,6 +12,7 @@ struct DataSafetyIsolationTests {
             (["DYLD_INSERT_LIBRARIES": "/synthetic/libXCTestBundleInject.dylib"], [], false),
             (["XCODE_RUNNING_FOR_PREVIEWS": "1"], [], false),
             ([:], ["App", "-rating-draft-ui-test"], false),
+            ([:], ["App", "-app-shell-ui-test"], false),
             ([:], ["App", "-tmc-isolated-test-host"], false),
             ([:], [], true)
         ]

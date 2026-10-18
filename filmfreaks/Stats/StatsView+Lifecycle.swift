@@ -35,6 +35,7 @@ extension StatsView {
     }
 
     func resetGroupSelections() {
+        guard selectionContext != movieStore.ratingWriteContext else { return }
         selectionContext = movieStore.ratingWriteContext
         selectedLocationFilter = nil
         selectedDrilldown = nil

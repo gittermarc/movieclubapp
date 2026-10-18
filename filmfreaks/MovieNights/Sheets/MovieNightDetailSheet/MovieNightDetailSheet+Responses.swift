@@ -31,17 +31,17 @@ extension MovieNightDetailSheet {
                     decisionButton(title: "Dabei", systemImage: "checkmark", isSelected: myDecision == .accepted) {
                         setDecision(.accepted, for: me, event: event)
                     }
-                    .disabled(requiresGroupContext && !isGroupContextReady)
+                    .disabled(actionsDisabled)
 
                     decisionButton(title: "Nein", systemImage: "xmark", isSelected: myDecision == .declined) {
                         setDecision(.declined, for: me, event: event)
                     }
-                    .disabled(requiresGroupContext && !isGroupContextReady)
+                    .disabled(actionsDisabled)
 
                     decisionButton(title: "Offen", systemImage: "hourglass", isSelected: myDecision == .pending) {
                         setDecision(.pending, for: me, event: event)
                     }
-                    .disabled(requiresGroupContext && !isGroupContextReady)
+                    .disabled(actionsDisabled)
                 }
             } else {
                 ContentUnavailableView(
@@ -107,6 +107,9 @@ extension MovieNightDetailSheet {
     }
 
     func setDecision(_ decision: MovieNightResponse.Decision, for user: User, event: MovieNightEvent) {
+        guard isOpeningContextCurrent, !actionsDisabled,
+              userStore.selectedUser?.id == user.id,
+              userStore.users.contains(where: { $0.id == user.id }) else { return }
         movieNightStore.setResponse(
             groupId: groupId,
             eventId: event.id,

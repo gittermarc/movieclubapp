@@ -2,6 +2,8 @@ internal import SwiftUI
 
 /// Embeddable content. The host retains the model across ordinary presentations.
 struct MovieSearchView: View {
+    let focusRequestID: UUID?
+    let title: String
     @StateObject var viewModel: MovieSearchViewModel
     @ObservedObject var collection: MovieSearchCollection
     @StateObject var keyboard = KeyboardMonitor()
@@ -16,6 +18,7 @@ struct MovieSearchView: View {
     @State var toastID = UUID()
     @State var skeletonPulse = false
     @State var isVisible = false
+    @State private var lastFocusedRequestID: UUID?
     @State var showScanner = false
     @State var scannerContext: MovieRatingWriteContext?
     @State var scannerError: String?
@@ -27,9 +30,12 @@ struct MovieSearchView: View {
     @State var lastTappedScanText: String?
     @FocusState var isSearchFieldFocused: Bool
 
-    init(viewModel: MovieSearchViewModel, collection: MovieSearchCollection) {
+    init(viewModel: MovieSearchViewModel, collection: MovieSearchCollection, focusRequestID: UUID? = nil,
+         title: String = "Film suchen") {
         _viewModel = StateObject(wrappedValue: viewModel)
         self.collection = collection
+        self.focusRequestID = focusRequestID
+        self.title = title
     }
 
     var query: String {
@@ -60,12 +66,22 @@ struct MovieSearchView: View {
 
     var body: some View {
         applyingPresentations(to: searchSurface)
-        .navigationTitle("Film suchen")
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear(perform: appear)
+        .task(id: focusRequestID) {
+            guard let request = focusRequestID, request != lastFocusedRequestID else { return }
+            synchronizeCollection()
+            let context = collection.currentContext
+            await Task.yield()
+            guard !Task.isCancelled, isVisible, focusRequestID == request,
+                  accepts(context) else { return }
+            isSearchFieldFocused = true
+            lastFocusedRequestID = request
+        }
         .onDisappear {
             isVisible = false
             viewModel.suspend()
@@ -144,7 +160,8 @@ struct MovieSearchView: View {
             resultsCount: viewModel.results.count, totalResults: viewModel.totalResults,
             keyboardAnimationDuration: keyboard.animationDuration,
             isSearchFieldFocused: isSearchFieldFocused, focusBinding: $isSearchFieldFocused,
-            onSubmit: { startSearch(reset: true) }, onClear: clearSearch, onScanTap: handleScanTap
+            onSubmit: { isSearchFieldFocused = false; startSearch(reset: true) },
+            onClear: clearSearch, onScanTap: handleScanTap
         )
     }
 }

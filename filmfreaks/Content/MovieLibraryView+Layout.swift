@@ -2,7 +2,8 @@ internal import SwiftUI
 
 extension MovieLibraryView {
     var libraryContent: some View {
-        VStack(spacing: 0) {
+        let context = movieStore.ratingWriteContext
+        return VStack(spacing: 0) {
             ContentHeaderView(
                 activeListTotalCount: selectedModeTotalCount,
                 selectedMode: $selectedMode,
@@ -46,7 +47,7 @@ extension MovieLibraryView {
                 onRateMovie: { movieId in
                     onAction(.rate(MovieRatingFlowRequest(
                         movieId: movieId,
-                        writeContext: movieStore.ratingWriteContext,
+                        writeContext: context,
                         entry: .ownRating
                     )))
                 },
@@ -54,6 +55,12 @@ extension MovieLibraryView {
                 onOpenSearch: { onAction(.search) },
                 onOpenUsers: { onAction(.members) },
                 onOpenGroupSettings: { onAction(.groups) },
+                onOpenMovie: onOpenMovie.map { open in
+                    { movieID in
+                        open(AppMovieSelection(movieID: movieID, context: context))
+                    }
+                },
+                scrollPositionID: activeScrollPositionID,
                 watchedEmptyState: watchedListEmptyState,
                 backlogEmptyState: backlogListEmptyState,
                 hasPersonFilter: currentPersonFilter != nil,

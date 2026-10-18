@@ -11,14 +11,22 @@ internal import SwiftUI
 extension MovieNightDetailSheet {
 
     func reloadGroupContextAndNightData() {
+        guard isOpeningContextCurrent else { return }
+        let context = movieStore.ratingWriteContext
+        let requestedGroupId = groupId
         Task {
             await groupStore.refresh()
-            await movieNightStore.refreshFromCloud(groupId: groupId, force: true)
+            guard movieStore.ratingWriteContext == context, isOpeningContextCurrent,
+                  !Task.isCancelled else { return }
+            await movieNightStore.refreshFromCloud(groupId: requestedGroupId, force: true)
+            guard movieStore.ratingWriteContext == context, isOpeningContextCurrent,
+                  !Task.isCancelled else { return }
             movieNightStore.flushPendingCloudChanges()
         }
     }
 
     func setEventStatus(_ status: MovieNightEvent.Status, event: MovieNightEvent) {
+        guard isOpeningContextCurrent, !actionsDisabled else { return }
         movieNightStore.updateEvent(
             groupId: groupId,
             eventId: event.id,
@@ -29,6 +37,7 @@ extension MovieNightDetailSheet {
     }
 
     func deleteEventAndDismiss(_ event: MovieNightEvent) {
+        guard isOpeningContextCurrent, !actionsDisabled else { return }
         movieNightStore.deleteEvent(
             groupId: groupId,
             eventId: event.id,

@@ -24,6 +24,15 @@ struct ProposeMovieNightSheet: View {
     @State private var note: String
     @State private var suggestedMovie: MovieNightMovieRef?
     @State private var showNoUserAlert: Bool = false
+    @State private var openingContext: MovieRatingWriteContext?
+
+    private var isOpeningContextCurrent: Bool {
+        guard let openingContext else { return false }
+        let selectedGroupId = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        return movieStore.ratingWriteContext == openingContext
+            && (openingContext.groupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines) == selectedGroupId
+            && (userStore.currentGroupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines) == selectedGroupId
+    }
 
     private var isGroupContextReady: Bool {
         let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -33,12 +42,18 @@ struct ProposeMovieNightSheet: View {
         return GroupContextStore.context(forGroupId: gid) != nil
     }
 
-    init(groupId: String, initialDate: Date, initialSuggestedMovie: MovieNightMovieRef? = nil) {
+    init(
+        groupId: String,
+        initialDate: Date,
+        initialSuggestedMovie: MovieNightMovieRef? = nil,
+        context: MovieRatingWriteContext? = nil
+    ) {
         self.groupId = groupId
         self.initialDate = initialDate
         _proposedStart = State(initialValue: initialDate)
         _note = State(initialValue: "")
         _suggestedMovie = State(initialValue: initialSuggestedMovie)
+        _openingContext = State(initialValue: context)
     }
 
     var body: some View {
@@ -137,7 +152,7 @@ struct ProposeMovieNightSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Vorschlagen") { propose() }
                         .font(.body.weight(.semibold))
-                        .disabled(userStore.selectedUser == nil || !isGroupContextReady)
+                        .disabled(userStore.selectedUser == nil || !isGroupContextReady || !isOpeningContextCurrent)
                 }
             }
             .alert(
@@ -152,6 +167,12 @@ struct ProposeMovieNightSheet: View {
             )
         }
         .tint(displaySettings.tintColor)
+        .onAppear {
+            if openingContext == nil { openingContext = movieStore.ratingWriteContext }
+        }
+        .onChange(of: movieStore.ratingWriteContext) { _, _ in
+            dismiss()
+        }
     }
 
     private var backlogMovies: [Movie] {
@@ -179,6 +200,7 @@ struct ProposeMovieNightSheet: View {
     }
 
     private func propose() {
+        guard isOpeningContextCurrent else { return }
         guard let user = userStore.selectedUser else {
             showNoUserAlert = true
             return

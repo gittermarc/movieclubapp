@@ -2,6 +2,9 @@ internal import SwiftUI
 
 struct MovieRatingFlowUnavailableView: View {
     @ObservedObject var session: MovieRatingFlowSession
+    var isNavigationTransitioning: Bool = false
+    var isNavigationHeld: Bool = false
+    var onClose: (() async -> Bool)? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var isClosing = false
 
@@ -24,17 +27,19 @@ struct MovieRatingFlowUnavailableView: View {
                     Button("Schließen") {
                         isClosing = true
                         Task {
-                            let saved = await session.close()
+                            let saved: Bool
+                            if let onClose { saved = await onClose() }
+                            else { saved = await session.close() }
                             isClosing = false
                             if saved { dismiss() }
                         }
                     }
-                    .disabled(isClosing)
+                    .disabled(isClosing || isNavigationTransitioning)
                     .accessibilityIdentifier("rating.editor.close")
                 }
             }
         }
         .presentationDetents([.medium, .large])
-        .interactiveDismissDisabled(isClosing)
+        .interactiveDismissDisabled(isClosing || isNavigationTransitioning || isNavigationHeld)
     }
 }

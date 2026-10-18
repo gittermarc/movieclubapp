@@ -22,10 +22,12 @@ enum PushDeepLinkRouter {
 
     static func route(userInfo: [AnyHashable: Any]) {
         guard let link = parse(userInfo: userInfo) else { return }
+        guard let request = AppPushInbox.shared.enqueue(groupID: link.groupId, kind: link.kind) else { return }
         NotificationCenter.default.post(
             name: .pushDeepLinkRequested,
             object: nil,
             userInfo: [
+                "requestID": request.id,
                 "groupId": link.groupId,
                 "kind": link.kind ?? "",
                 "openActivity": link.openActivity

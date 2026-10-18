@@ -15,6 +15,21 @@ struct GroupActivityListView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     @State private var selectedMovieNight: MovieNightSheetSelection? = nil
+    @State private var selectedMovieNightContext: MovieRatingWriteContext?
+
+    private var movieNightSelection: Binding<MovieNightSheetSelection?> {
+        let context = movieStore.ratingWriteContext
+        let selectedGroupId = groupId
+        return Binding(
+            get: { selectedMovieNight },
+            set: { selection in
+                guard movieStore.ratingWriteContext == context else { return }
+                guard selection == nil || selection?.groupId == selectedGroupId else { return }
+                selectedMovieNightContext = selection == nil ? nil : context
+                selectedMovieNight = selection
+            }
+        )
+    }
 
     private var groupId: String {
         (movieStore.currentGroupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -45,7 +60,7 @@ struct GroupActivityListView: View {
             } else {
                 List {
                     ForEach(unifiedEvents) { event in
-                        UnifiedGroupActivityRowView(event: event, movieNightSelection: $selectedMovieNight)
+                        UnifiedGroupActivityRowView(event: event, movieNightSelection: movieNightSelection)
                             .padding(.vertical, 4)
                     }
                 }
@@ -61,10 +76,23 @@ struct GroupActivityListView: View {
             )
         }
         .sheet(item: $selectedMovieNight) { selection in
-            MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id)
+          if let context = selectedMovieNightContext, movieStore.ratingWriteContext == context {
+            MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id, context: context)
                 .environmentObject(movieNightStore)
                 .environmentObject(userStore)
                 .environmentObject(displaySettings)
+          }
+        }
+        .onChange(of: movieStore.ratingWriteContext) { _, _ in
+            selectedMovieNight = nil
+            selectedMovieNightContext = nil
+        }
+        .onChange(of: userStore.selectedUser?.id) { _, _ in
+            GroupActivitySessionStateStore.markViewed(
+                groupId: groupId,
+                userId: userStore.selectedUser?.id,
+                userName: userStore.selectedUser?.name
+            )
         }
     }
 }

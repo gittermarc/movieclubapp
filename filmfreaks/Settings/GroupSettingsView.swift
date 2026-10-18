@@ -14,6 +14,7 @@ struct GroupSettingsView: View {
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var groupStore: CloudKitGroupStore
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.appContextTransition) private var contextTransition
 
     @State private var newCloudGroupName: String = ""
     @State private var migrateError: String?
@@ -282,45 +283,66 @@ struct GroupSettingsView: View {
     }
 
     private func createCloudGroup() {
+        let activation = movieStore.ratingWriteContext
+        let name = newCloudGroupName
         Task {
             do {
-                let group = try await groupStore.createGroup(name: newCloudGroupName)
+                let group = try await groupStore.createGroup(name: name)
+                guard movieStore.ratingWriteContext == activation else { return }
                 newCloudGroupName = ""
-                movieStore.activateCloudGroup(group)
-                userStore.loadUsers(forGroupId: group.id)
-                await movieStore.refreshFromCloud(force: true)
-                await movieNightStore.refreshFromCloud(groupId: group.id, force: true)
-                await groupStore.refresh()
+                switchToGroup(group)
             } catch {
+                guard movieStore.ratingWriteContext == activation else { return }
                 migrateError = error.localizedDescription
             }
         }
     }
 
     private func switchToGroup(_ group: GroupContext) {
-        movieStore.activateCloudGroup(group)
-        userStore.loadUsers(forGroupId: group.id)
+        performContextTransition {
+            movieStore.activateCloudGroup(group)
+            userStore.loadUsers(forGroupId: group.id)
+            let activation = movieStore.ratingWriteContext
 
-        Task {
-            await movieStore.refreshFromCloud(force: true)
-            await movieNightStore.refreshFromCloud(groupId: group.id, force: true)
-            await groupStore.refresh()
+            Task {
+                await movieStore.refreshFromCloud(force: true)
+                guard movieStore.ratingWriteContext == activation else { return }
+                await movieNightStore.refreshFromCloud(groupId: group.id, force: true)
+                guard movieStore.ratingWriteContext == activation else { return }
+                await groupStore.refresh()
+            }
         }
     }
 
     private func switchToLocalGroup() {
-        movieStore.activateLocalGroup()
-        userStore.loadUsers(forGroupId: nil)
+        performContextTransition {
+            movieStore.activateLocalGroup()
+            userStore.loadUsers(forGroupId: nil)
+            let activation = movieStore.ratingWriteContext
 
-        Task {
-            await movieNightStore.refreshFromCloud(groupId: nil, force: true)
-            await groupStore.refresh()
+            Task {
+                await movieNightStore.refreshFromCloud(groupId: nil, force: true)
+                guard movieStore.ratingWriteContext == activation else { return }
+                await groupStore.refresh()
+            }
         }
     }
 
+    private func performContextTransition(_ operation: @escaping @MainActor () -> Void) {
+        let activation = movieStore.ratingWriteContext
+        let guardedOperation: @MainActor () -> Void = {
+            guard movieStore.ratingWriteContext == activation else { return }
+            operation()
+        }
+        if let contextTransition { contextTransition(guardedOperation) }
+        else { guardedOperation() }
+    }
+
     private func refreshScreen(forceMovieNightRefresh: Bool) async {
+        let activation = movieStore.ratingWriteContext
         await groupStore.refresh()
-        await movieNightStore.refreshFromCloud(groupId: movieStore.currentGroupId, force: forceMovieNightRefresh)
+        guard movieStore.ratingWriteContext == activation else { return }
+        await movieNightStore.refreshFromCloud(groupId: activation.groupId, force: forceMovieNightRefresh)
     }
 
     private func shareActiveGroup() {

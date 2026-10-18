@@ -5,15 +5,21 @@ struct MovieLibraryView: View {
     let draftStore: RatingDraftStore?
     let onAction: (MovieLibraryAction) -> Void
     let onRefresh: () async -> Void
+    let onOpenMovie: ((AppMovieSelection) -> Void)?
+    let navigationRequest: MovieLibraryNavigationRequest?
 
     init(
         draftStore: RatingDraftStore? = nil,
         onAction: @escaping (MovieLibraryAction) -> Void,
-        onRefresh: @escaping () async -> Void
+        onRefresh: @escaping () async -> Void,
+        onOpenMovie: ((AppMovieSelection) -> Void)? = nil,
+        navigationRequest: MovieLibraryNavigationRequest? = nil
     ) {
         self.draftStore = draftStore
         self.onAction = onAction
         self.onRefresh = onRefresh
+        self.onOpenMovie = onOpenMovie
+        self.navigationRequest = navigationRequest
     }
 
     @EnvironmentObject var movieStore: MovieStore
@@ -33,7 +39,10 @@ struct MovieLibraryView: View {
     // MARK: - In-List Search (Watched/Backlog)
     @State var watchedSearchText: String = ""
     @State var backlogSearchText: String = ""
+    @State var watchedScrollPositionID: UUID?
+    @State var backlogScrollPositionID: UUID?
     @FocusState var listSearchIsFocused: Bool
+    @State var lastAppliedNavigationRequestID: UUID?
 
     // MARK: - View Style
     @AppStorage("ContentView_ViewStyle", store: DataSafetyRuntime.defaults) var viewStyleRaw: String = MovieViewStyle.cards.rawValue

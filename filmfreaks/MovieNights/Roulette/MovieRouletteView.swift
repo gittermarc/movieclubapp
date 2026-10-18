@@ -15,7 +15,7 @@ struct MovieRouletteView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     @StateObject private var viewModel = MovieRouletteViewModel()
-    @State private var isPresetManagerPresented: Bool = false
+    @State private var presetManagerContext: PresetManagerContext?
     @State private var proposalContext: ProposalContext?
 
     private var currentGroupId: String {
@@ -34,18 +34,19 @@ struct MovieRouletteView: View {
     }
 
     var body: some View {
+        let context = movieStore.ratingWriteContext
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 MovieRouletteHeaderCard(
                     viewModel: viewModel,
-                    onManagePresets: presentPresetManager
+                    onManagePresets: { presentPresetManager(context: context) }
                 )
 
                 MovieRouletteStageCard(viewModel: viewModel)
 
                 MovieRouletteCandidatesCard(
                     viewModel: viewModel,
-                    onManagePresets: presentPresetManager
+                    onManagePresets: { presentPresetManager(context: context) }
                 )
 
                 if let winningCandidate = viewModel.winningCandidate {
@@ -54,12 +55,18 @@ struct MovieRouletteView: View {
                         sourceTitle: viewModel.resultSourceTitle,
                         message: viewModel.resultMessage,
                         onSuggestMovieNight: {
-                            proposalContext = ProposalContext(movieRef: winningCandidate.movieRef)
+                            guard movieStore.ratingWriteContext == context else { return }
+                            proposalContext = ProposalContext(
+                                movieRef: winningCandidate.movieRef,
+                                groupId: currentGroupId,
+                                context: context
+                            )
                         },
                         onSpinAgain: {
+                            guard movieStore.ratingWriteContext == context else { return }
                             viewModel.spin()
                         },
-                        onRemoveWinnerAndSpinAgain: removeWinnerAndSpinAgainAction
+                        onRemoveWinnerAndSpinAgain: removeWinnerAndSpinAgainAction(context: context)
                     )
                     .transition(.asymmetric(insertion: .scale(scale: 0.96).combined(with: .opacity), removal: .opacity))
                 }
@@ -73,9 +80,10 @@ struct MovieRouletteView: View {
         .sensoryFeedback(.success, trigger: viewModel.winningCandidate?.id)
         .onAppear {
             syncFromStores()
-            Task {
-                await movieNightStore.refreshFromCloud(groupId: movieStore.currentGroupId, force: false)
-            }
+        }
+        .task(id: context) {
+            guard movieStore.ratingWriteContext == context else { return }
+            await movieNightStore.refreshFromCloud(groupId: context.groupId, force: false)
         }
         .onReceive(movieStore.$backlogMovies) { _ in
             syncFromStores()
@@ -83,45 +91,56 @@ struct MovieRouletteView: View {
         .onReceive(movieNightStore.$presetsByGroup) { _ in
             syncFromStores()
         }
-        .onChange(of: movieStore.currentGroupId) { _, _ in
+        .onChange(of: movieStore.ratingWriteContext) { _, _ in
+            presetManagerContext = nil
+            proposalContext = nil
+            viewModel.resetForGroupActivation()
             syncFromStores()
         }
         .onChange(of: movieStore.currentGroupName) { _, _ in
             syncFromStores()
         }
         .sheet(item: $proposalContext) { proposalContext in
+          if movieStore.ratingWriteContext == proposalContext.context {
             ProposeMovieNightSheet(
-                groupId: currentGroupId,
+                groupId: proposalContext.groupId,
                 initialDate: defaultProposedStart,
-                initialSuggestedMovie: proposalContext.movieRef
+                initialSuggestedMovie: proposalContext.movieRef,
+                context: proposalContext.context
             )
             .environmentObject(movieNightStore)
             .environmentObject(movieStore)
             .environmentObject(userStore)
             .environmentObject(displaySettings)
+          }
         }
-        .sheet(isPresented: $isPresetManagerPresented) {
+        .sheet(item: $presetManagerContext) { presentation in
+          if movieStore.ratingWriteContext == presentation.context {
             MovieRoulettePresetManagementView(
                 presets: currentGroupPresets,
                 backlogMovies: currentGroupBacklogMovies,
                 onCreatePreset: { name, movieRefs in
-                    _ = movieNightStore.saveRoulettePreset(groupId: currentGroupId, name: name, movieRefs: movieRefs)
+                    guard movieStore.ratingWriteContext == presentation.context else { return }
+                    _ = movieNightStore.saveRoulettePreset(groupId: presentation.groupId, name: name, movieRefs: movieRefs)
                     syncFromStores()
                 },
                 onUpdatePreset: { presetId, name, movieRefs in
-                    _ = movieNightStore.saveRoulettePreset(groupId: currentGroupId, presetId: presetId, name: name, movieRefs: movieRefs)
+                    guard movieStore.ratingWriteContext == presentation.context else { return }
+                    _ = movieNightStore.saveRoulettePreset(groupId: presentation.groupId, presetId: presetId, name: name, movieRefs: movieRefs)
                     viewModel.selectSource(.preset)
-                    if let updatedPreset = movieNightStore.roulettePreset(for: currentGroupId, presetId: presetId) {
+                    if let updatedPreset = movieNightStore.roulettePreset(for: presentation.groupId, presetId: presetId) {
                         viewModel.selectPreset(updatedPreset.id)
                     }
                     syncFromStores()
                 },
                 onDeletePreset: { presetId in
-                    movieNightStore.deleteRoulettePreset(groupId: currentGroupId, presetId: presetId)
+                    guard movieStore.ratingWriteContext == presentation.context else { return }
+                    movieNightStore.deleteRoulettePreset(groupId: presentation.groupId, presetId: presetId)
                     syncFromStores()
                 }
             )
             .environmentObject(displaySettings)
+          }
         }
     }
 
@@ -129,15 +148,17 @@ struct MovieRouletteView: View {
         Calendar.current.defaultMovieNightStart(for: .now)
     }
 
-    private var removeWinnerAndSpinAgainAction: (() -> Void)? {
+    private func removeWinnerAndSpinAgainAction(context: MovieRatingWriteContext) -> (() -> Void)? {
         guard viewModel.canRemoveWinnerAndSpinAgain else { return nil }
         return {
+            guard movieStore.ratingWriteContext == context else { return }
             viewModel.removeWinningCandidateAndSpinAgain()
         }
     }
 
-    private func presentPresetManager() {
-        isPresetManagerPresented = true
+    private func presentPresetManager(context: MovieRatingWriteContext) {
+        guard movieStore.ratingWriteContext == context else { return }
+        presetManagerContext = PresetManagerContext(groupId: currentGroupId, context: context)
     }
 
     private func syncFromStores() {
@@ -151,8 +172,16 @@ struct MovieRouletteView: View {
 
     private struct ProposalContext: Identifiable {
         let movieRef: MovieNightMovieRef
+        let groupId: String
+        let context: MovieRatingWriteContext
 
         var id: UUID { movieRef.movieId }
+    }
+
+    private struct PresetManagerContext: Identifiable {
+        let id = UUID()
+        let groupId: String
+        let context: MovieRatingWriteContext
     }
 }
 
