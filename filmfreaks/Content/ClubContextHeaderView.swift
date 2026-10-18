@@ -2,14 +2,15 @@ internal import SwiftUI
 
 /// Shared group/profile/activity row, independent of collection controls.
 struct ClubContextHeaderView: View {
-    @EnvironmentObject private var movieStore: MovieStore
+    @Environment(\.clubActivityModel) private var sharedActivityModel
+    @StateObject private var fallbackActivityModel = ContentActivityPreviewModel()
     let onAction: (ClubContextAction) -> Void
 
     var body: some View {
-        ClubContextHeaderContent(onAction: onAction)
-            // Each activation owns its preview, including A → B → A. Detached
-            // work from a removed row cannot populate the new row's model.
-            .id(movieStore.ratingWriteContext.activationID)
+        ClubContextHeaderContent(
+            activityPreviewModel: sharedActivityModel ?? fallbackActivityModel,
+            onAction: onAction
+        )
     }
 }
 
@@ -18,7 +19,8 @@ private struct ClubContextHeaderContent: View {
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var displaySettings: DisplaySettings
-    @StateObject private var activityPreviewModel = ContentActivityPreviewModel()
+    @ObservedObject var activityPreviewModel: ContentActivityPreviewModel
+    @State private var viewedRevision = 0
 
     let onAction: (ClubContextAction) -> Void
 
@@ -32,15 +34,19 @@ private struct ClubContextHeaderContent: View {
     }
 
     private var activeMember: User? {
-        let context = ContentPersonalRatingContext(
+        let context = personalContext
+        guard context.isAvailable, let id = userStore.selectedUser?.id else { return nil }
+        return userStore.users.first { $0.id == id }
+    }
+
+    private var personalContext: ContentPersonalRatingContext {
+        ContentPersonalRatingContext(
             groupId: movieStore.currentGroupId,
             userGroupId: userStore.currentGroupId,
             selectedUser: userStore.selectedUser,
             members: userStore.users,
             writeContext: movieStore.ratingWriteContext
         )
-        guard context.isAvailable, let id = userStore.selectedUser?.id else { return nil }
-        return userStore.users.first { $0.id == id }
     }
 
     private var memberName: String {
@@ -57,14 +63,15 @@ private struct ClubContextHeaderContent: View {
     }
 
     private var newEventsCount: Int {
-        ContentActivityPreviewSnapshotBuilder.newEventsCount(
-            in: activityPreviewModel.allItems,
-            currentUserId: userStore.selectedUser?.id,
-            currentUserName: userStore.selectedUser?.name,
+        _ = viewedRevision
+        return ContentActivityPreviewSnapshotBuilder.newEventsCount(
+            in: activityPreviewModel.snapshot(for: personalContext)?.allItems ?? [],
+            currentUserId: activeMember?.id,
+            currentUserName: activeMember?.name,
             unseenThreshold: GroupActivitySessionStateStore.unseenThreshold(
                 groupId: groupId,
-                userId: userStore.selectedUser?.id,
-                userName: userStore.selectedUser?.name
+                userId: activeMember?.id,
+                userName: activeMember?.name
             )
         )
     }
@@ -88,19 +95,13 @@ private struct ClubContextHeaderContent: View {
         .padding(.horizontal)
         .padding(.top, 4)
         .fixedSize(horizontal: false, vertical: true)
-        .onAppear { updateActivityPreview() }
-        .onChange(of: movieStore.movies) { _, _ in updateActivityPreview() }
-        .onChange(of: movieStore.backlogMovies) { _, _ in updateActivityPreview() }
-        .onChange(of: movieNightStore.activityByGroup) { _, _ in updateActivityPreview() }
-        .onChange(of: displaySettings.ratingDisplayMode) { _, _ in updateActivityPreview() }
+        .onAppear {
+            activityPreviewModel.bind(movieStore: movieStore, movieNightStore: movieNightStore,
+                                      userStore: userStore, displaySettings: displaySettings)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .groupActivitySessionDidMarkViewed)) { _ in
+            viewedRevision += 1
+        }
     }
 
-    private func updateActivityPreview() {
-        activityPreviewModel.update(
-            movieStore: movieStore,
-            movieNightStore: movieNightStore,
-            currentGroupId: groupId,
-            ratingDisplayMode: displaySettings.ratingDisplayMode
-        )
-    }
 }

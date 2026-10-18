@@ -16,6 +16,7 @@ struct ContentView: View {
     @State var route: ContentRoute?
     @AppStorage("Onboarding_HasSeenQuickStart", store: DataSafetyRuntime.defaults) var hasSeenQuickStart = false
     @State private var onboardingChecklistExpanded = true
+    @StateObject private var activityModel = ContentActivityPreviewModel()
 
     var onboarding: ContentOnboarding.State {
         ContentOnboarding.makeState(movieStore: movieStore, userStore: userStore)
@@ -48,6 +49,11 @@ struct ContentView: View {
                 )
             }
         )
+        .environment(\.clubActivityModel, activityModel)
+        .onAppear {
+            activityModel.bind(movieStore: movieStore, movieNightStore: movieNightStore,
+                               userStore: userStore, displaySettings: displaySettings)
+        }
     }
 
     @ViewBuilder

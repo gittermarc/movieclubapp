@@ -6,8 +6,8 @@ import Testing
 struct ContentActivityPreviewModelTests {
 
     @Test func latestUpdateWinsWhenInputsChangeQuickly() async throws {
-        let oldStarted = TestEventCounter()
-        let oldBuilt = TestEventCounter()
+        let oldBuild = SnapshotBuildTestGate()
+        defer { oldBuild.release() }
         let oldSnapshot = ContentActivityPreviewSnapshot(
             items: [UnifiedGroupActivityEvent(movieEvent: makeMovieEvent(title: "Old"))],
             allItems: [UnifiedGroupActivityEvent(movieEvent: makeMovieEvent(title: "Old"))]
@@ -20,11 +20,7 @@ struct ContentActivityPreviewModelTests {
         let model = ContentActivityPreviewModel(
             snapshotBuilder: { inputs in
                 if inputs.ratingDisplayMode.rawValue == RatingDisplayMode.ratingAverage.rawValue {
-                    oldStarted.increment()
-                    defer { oldBuilt.increment() }
-                    // The existing synchronous builder seam simulates a short
-                    // expensive calculation; this is not a completion observer.
-                    Thread.sleep(forTimeInterval: 0.15)
+                    await oldBuild.wait()
                     return oldSnapshot
                 }
 
@@ -39,7 +35,7 @@ struct ContentActivityPreviewModelTests {
             ratingDisplayMode: .ratingAverage
         )
 
-        try await oldStarted.wait()
+        try await dataSafetyEventually("The old activity build did not start.") { oldBuild.hasStarted }
 
         model.update(
             watchedMovies: [makeMovie(title: "New Source")],
@@ -48,10 +44,16 @@ struct ContentActivityPreviewModelTests {
             ratingDisplayMode: .fazitAverage
         )
 
-        try await dataSafetyEventually("The latest activity snapshot did not publish.") {
-            model.allItems.compactMap { $0.movieEvent?.movieTitle } == ["New"]
+        do {
+            try await dataSafetyEventually("The latest activity snapshot did not publish.") {
+                model.allItems.compactMap { $0.movieEvent?.movieTitle } == ["New"]
+            }
+        } catch {
+            oldBuild.release()
+            throw error
         }
-        try await oldBuilt.wait()
+        oldBuild.release()
+        try await dataSafetyEventually("The superseded activity build did not finish.") { oldBuild.hasFinished }
 
         #expect(model.items.compactMap { $0.movieEvent?.movieTitle } == ["New"])
         #expect(model.allItems.compactMap { $0.movieEvent?.movieTitle } == ["New"])

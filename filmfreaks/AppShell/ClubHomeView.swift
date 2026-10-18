@@ -1,11 +1,12 @@
 internal import SwiftUI
 
-/// PR 3 deliberately starts with working feature entrances and the existing checklist.
+/// Keeps the existing entrances; PR 5 can compose the same prepared snapshot into its dashboard.
 struct ClubHomeView: View {
     let onboarding: ContentOnboarding.State
     let onGroups: () -> Void
     let onMembers: () -> Void
     @Environment(\.appNavigation) private var navigate
+    @EnvironmentObject private var model: ClubHomeModel
     @State private var checklistExpanded = true
 
     var body: some View {
@@ -31,14 +32,14 @@ struct ClubHomeView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 
-                entrance("Filmabende & Kalender", subtitle: "Termine planen und Zusagen ansehen",
+                entrance("Filmabende & Kalender", subtitle: nextNightSummary,
                          image: "calendar", intent: .calendar, identifier: "shell.club.calendar")
                 entrance("Roulette", subtitle: "Gemeinsam einen Film aus dem Backlog finden",
                          image: "dice", intent: .roulette, identifier: "shell.club.roulette")
                 entrance("Aktivitäten", subtitle: "Alle Neuigkeiten aus eurer Gruppe",
                          image: "sparkles", intent: .activity, identifier: "shell.club.activity")
                 Button { navigate(.moviesMissingOwnRatings) } label: {
-                    Label("Meine fehlenden Bewertungen", systemImage: "star.bubble")
+                    Label(missingRatingsTitle, systemImage: "star.bubble")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.bordered)
@@ -49,6 +50,23 @@ struct ClubHomeView: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Club")
         .accessibilityIdentifier("shell.tab.club")
+    }
+
+    private var nextNightSummary: String {
+        guard let night = model.snapshot?.nextMovieNight else { return "Termine planen und Zusagen ansehen" }
+        let date = night.event.proposedStart.formatted(date: .abbreviated, time: .shortened)
+        switch night.event.status {
+        case .open: return "Vorschlag: \(date)"
+        case .scheduled: return "Geplant: \(date)"
+        case .cancelled: return "Termine planen und Zusagen ansehen"
+        }
+    }
+
+    private var missingRatingsTitle: String {
+        guard let snapshot = model.snapshot, snapshot.context.hasPersonalContext else {
+            return "Meine fehlenden Bewertungen"
+        }
+        return "Meine fehlenden Bewertungen (\(snapshot.missingRatingCount))"
     }
 
     private func entrance(_ title: String, subtitle: String, image: String,

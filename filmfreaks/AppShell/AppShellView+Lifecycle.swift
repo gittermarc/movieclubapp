@@ -8,6 +8,11 @@ extension AppShellView {
 
     func appear() {
         hasAppeared = true
+        activityModel.bind(movieStore: movieStore, movieNightStore: movieNightStore,
+                           userStore: userStore, displaySettings: displaySettings)
+        clubHomeModel.bind(movieStore: movieStore, movieNightStore: movieNightStore,
+                           userStore: userStore, goalsStore: goalsStore,
+                           displaySettings: displaySettings, activityModel: activityModel)
         pushInbox.handoffs.register(windowID: windowID, coordinator: ratingHandoff)
         navigation.activate(context: movieStore.ratingWriteContext)
         ContentOnboarding.updateCompletionFlagIfNeeded(for: onboarding)
@@ -16,6 +21,7 @@ extension AppShellView {
 
     func disappear() {
         hasAppeared = false
+        clubHomeModel.stop()
         pushInbox.handoffs.unregister(windowID: windowID)
         quickStartCoordinator.release(windowID: windowID)
         ratingHandoff.cancelPending()

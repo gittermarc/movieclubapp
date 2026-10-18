@@ -8,6 +8,16 @@
 internal import SwiftUI
 
 struct GroupActivityListView: View {
+    @Environment(\.clubActivityModel) private var sharedActivityModel
+    @StateObject private var fallbackActivityModel = ContentActivityPreviewModel()
+
+    var body: some View {
+        GroupActivityListContent(activityModel: sharedActivityModel ?? fallbackActivityModel)
+    }
+}
+
+private struct GroupActivityListContent: View {
+    @ObservedObject var activityModel: ContentActivityPreviewModel
 
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var movieNightStore: MovieNightStore
@@ -35,23 +45,23 @@ struct GroupActivityListView: View {
         (movieStore.currentGroupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var movieEvents: [GroupActivityEvent] {
-        movieStore.activityEvents(displayMode: displaySettings.ratingDisplayMode)
-    }
-
-    private var nightEvents: [MovieNightActivityEvent] {
-        movieNightStore.activityEvents(for: groupId)
+    private var personalContext: ContentPersonalRatingContext {
+        ContentPersonalRatingContext(
+            groupId: movieStore.currentGroupId, userGroupId: userStore.currentGroupId,
+            selectedUser: userStore.selectedUser, members: userStore.users,
+            writeContext: movieStore.ratingWriteContext
+        )
     }
 
     private var unifiedEvents: [UnifiedGroupActivityEvent] {
-        let movies = movieEvents.map { UnifiedGroupActivityEvent(movieEvent: $0) }
-        let nights = nightEvents.map { UnifiedGroupActivityEvent(movieNightActivity: $0) }
-        return (movies + nights).sorted(by: { $0.date > $1.date })
+        activityModel.snapshot(for: personalContext)?.allItems ?? []
     }
 
     var body: some View {
         Group {
-            if unifiedEvents.isEmpty {
+            if activityModel.snapshot(for: personalContext) == nil {
+                ProgressView("Aktivitäten werden geladen")
+            } else if unifiedEvents.isEmpty {
                 ContentUnavailableView(
                     "Keine Aktivität",
                     systemImage: "sparkles",
@@ -69,11 +79,9 @@ struct GroupActivityListView: View {
         }
         .navigationTitle("Aktivität")
         .onAppear {
-            GroupActivitySessionStateStore.markViewed(
-                groupId: groupId,
-                userId: userStore.selectedUser?.id,
-                userName: userStore.selectedUser?.name
-            )
+            activityModel.bind(movieStore: movieStore, movieNightStore: movieNightStore,
+                               userStore: userStore, displaySettings: displaySettings)
+            markViewed()
         }
         .sheet(item: $selectedMovieNight) { selection in
           if let context = selectedMovieNightContext, movieStore.ratingWriteContext == context {
@@ -88,11 +96,24 @@ struct GroupActivityListView: View {
             selectedMovieNightContext = nil
         }
         .onChange(of: userStore.selectedUser?.id) { _, _ in
-            GroupActivitySessionStateStore.markViewed(
-                groupId: groupId,
-                userId: userStore.selectedUser?.id,
-                userName: userStore.selectedUser?.name
-            )
+            markViewed()
         }
+        .onChange(of: personalContext.isAvailable) { _, available in
+            // A feed opened during the group/member handoff becomes readable
+            // only once the matching profile arrives. Never mark an orphaned
+            // profile viewed, but keep the feed's read contract when it resolves.
+            if available { markViewed() }
+        }
+    }
+
+    private func markViewed() {
+        let context = personalContext
+        guard context.groupId == context.userGroupId,
+              userStore.selectedUser == nil || context.isAvailable else { return }
+        GroupActivitySessionStateStore.markViewed(
+            groupId: groupId,
+            userId: userStore.selectedUser?.id,
+            userName: userStore.selectedUser?.name
+        )
     }
 }

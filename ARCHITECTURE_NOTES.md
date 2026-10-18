@@ -1,5 +1,30 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-PR 4/6 – Reine Home-Projektion und gemeinsame Aktivitätsquelle
+
+| Modul | Verantwortung |
+|---|---|
+| `ClubHomeSnapshotInput` / Filmabendadapter | Unveränderliche Sendable-Werte; MainActor liest vorhandene Stores, keine neue Domain oder Persistenz. |
+| `ClubHomeContext` | Vollständige Gruppenaktivierung und persönlicher Kontext einschließlich Mitglieder/Namen; Live-Lesegate vor Observercallbacks. |
+| `ClubHomeSnapshotBuilder` | Reine Filmabend-, Antwort-, Beitrags-, Jahresziel- und Zeitgrenzprojektion. |
+| `ClubHomeInsightBuilder` | Bestehende `computeTasteDynamics`-Regeln, stabile lokale Tagesrotation, originale Stichproben. |
+| `ClubHomeModel` / `+Stores` | Fensterbesitz, selektive Beobachtung, gebündelte Eingabeerfassung, detached Berechnung, Generation/Abbruch/Live-Kontext und nächste Einmalaktualisierung. |
+| `ContentActivityPreviewModel` / `ContentActivitySourceBinding` | Gemeinsamer kontextgesicherter Aktivitätsbestand für Vorschau, Indikator und vollständigen Feed. |
+| `clubActivityModel`-Umgebung | Eine Projektionsinstanz pro Shell bzw. eigenständigem Legacy-Host; keine weiteren Domain-Stores. |
+| `FilmfreaksLiveAppRoot.requestSharedRefresh` | Vorhandene gemeinsame Aktivierungs-/Resume-Refreshkoordination einschließlich Ziele; prüft Originalaktivierung nach jedem Await. |
+
+Der Builder erhält nur die aktuelle Gesehen-Projektion für eigene Beiträge und Jahresfortschritt. Er verwendet die bestehende Editor-Kontextvalidierung und Reviewer-Auflösung statt einer neuen Namensheuristik. `.ambiguous`/`.unavailable` sind niemals sicher fehlend; reine gespeicherte Textbeiträge zählen. Lokale Ratingannahme und -löschung werden ausschließlich über die vorhandenen eingebetteten Store-Beiträge sichtbar. Entwurfspfade und Journale werden nicht gelesen. Die maximal drei fehlenden Filme haben eine totale Ordnung aus Sehdatum (fehlend zuletzt), Titel und UUID.
+
+Filmabende bleiben unverändert gespeicherte Vorschläge/geplante/abgesagte Ereignisse. Die Projektion betrachtet nur passende Gruppen, nicht abgesagte Starts ab einschließlich `now`, geordnet nach Start/UUID. Eigene fehlende und explizit offene Antworten sind gleichrangig offen, unabhängig vom Vorschlagenden. Doppelte Antwortwerte werden deterministisch nach Änderungsdatum/Entscheidung aufgelöst; Zusagen zählen eindeutige derzeitige Mitglied-IDs. Vergangene Termine und historische Antworten werden weder entfernt noch umklassifiziert.
+
+Home und Aktivität haben je einen angewendeten Kontext sowie eine lesende Verbindung zum echten aktuellen Kontext. Damit sind sichtbare Werte und verspätete Build-Abschlüsse schon während des Store-Wechsels gesperrt. Store-Publisher werden nach dem synchronen Mutationsblock erfasst, damit `@Published`-willSet nicht halb aktualisierte Zustände abbildet. Ordinary Tabwechsel ändern keine Eingaben und starten keine Requests. Die Home-Berechnung läuft außerhalb des MainActor; SwiftUI liest nur den fertigen Snapshot und formatiert die kleinen sichtbaren Beschriftungen.
+
+Aktivität wird einmal über die bisherigen Unified-/Preview-Snapshot-Regeln berechnet. Das Vorschau-Limit begrenzt ausschließlich `items`, niemals `allItems`. Header und Feed lesen denselben fertigen kontextgeprüften Bestand. Das bisherige Gelesen-Speicherformat bleibt erhalten; nur der vollständige Feed ruft `markViewed` auf. Dessen zusätzliche lokale Benachrichtigung erneuert die Indikatoren ohne Domain-Schreiben oder Neubau der Sammlung. Home und Projektion besitzen keinen Gelesen-Aufruf.
+
+Das Jahresziel verwendet den gemeinsamen `GoalsStore` und die bestehende Kalenderjahrregel von `GoalsView+Derived`. Fehlender Jahreswert liefert einen ausdrücklich vorgeschlagenen Standard von 50, ohne einen Write auszulösen. Die Erkenntnis verwendet den reinen Stats-Builder, keine vollständige Statistikinstanz. Ein deterministischer Tagesindex rotiert die gültigen bestehenden Kandidaten mit denselben Mindestmengen und Stichproben. Einmalige Timer enden am früheren nächsten lokalen Tagesende bzw. 1 ms nach einem relevanten Start, damit die inklusive `>= now`-Regel korrekt ausläuft. App-Aktivierung, Tages-/Jahresgrenzen, Zeitzonen und signifikante Uhrzeitänderungen erneuern die Projektion; keine Sekunden-Ticks.
+
+Neue Regressionen verwenden kontrollierte asynchrone Gates und eine injizierte Uhr/Einmal-Wartefunktion. Sie prüfen verspätete Ergebnisse, A→B→A, Profil-/Mitgliederwechsel, Off-Main-Berechnung, Zeitgrenzen, echte Offline-Abgabe/Löschung und unveränderte Dateien/Defaults/Gelesen-Zustände beim Lesen. Swift/Xcode fehlen hier; statische Integritäts-/Paket-/Installerprüfungen sind keine Aussage über einen grünen iOS-Build. Lokale gezielte Tests, Gesamtlauf und Geräteabnahme bleiben erforderlich. Projektdatei, Deployment, Concurrency, Datenformate und Rating-/Entwurfsverträge wurden nicht geändert.
+
 ## TMC-CLUB-PR 3/6 – Zentrale App-Shell und endgültige Hauptbereiche
 
 - `FilmfreaksLiveAppRoot` zeigt `AppShellView`. Der native `TabView` verwendet die stabilen `AppTab`-Identitäten `club`, `movies`, `discover`, `stats` und vier dauerhaft identifizierte Inhalte. Es gibt keinen tababhängigen Inhaltstausch und keine Tab-`.id`. Domain-Stores bleiben ausschließlich in der vorhandenen `FilmfreaksLiveAppEnvironment`; jede Shell besitzt nur ihre Fenster-Navigation, Featuremodelle, Präsentationen und den Bewertungsübergabekoordinator.

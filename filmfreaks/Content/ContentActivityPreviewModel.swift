@@ -17,25 +17,45 @@ import Combine
 final class ContentActivityPreviewModel: ObservableObject {
 
     typealias Snapshot = ContentActivityPreviewSnapshot
-    typealias SnapshotBuilder = @Sendable (Inputs) -> Snapshot
+    typealias SnapshotBuilder = @Sendable (Inputs) async -> Snapshot
 
-    struct Inputs: Sendable {
+    nonisolated struct Inputs: Sendable {
         let watchedMovies: [Movie]
         let backlogMovies: [Movie]
         let movieNightEvents: [MovieNightActivityEvent]
         let ratingDisplayMode: RatingDisplayMode
+        let personalContext: ContentPersonalRatingContext?
+
+        init(watchedMovies: [Movie], backlogMovies: [Movie],
+             movieNightEvents: [MovieNightActivityEvent], ratingDisplayMode: RatingDisplayMode,
+             personalContext: ContentPersonalRatingContext? = nil) {
+            self.watchedMovies = watchedMovies
+            self.backlogMovies = backlogMovies
+            self.movieNightEvents = movieNightEvents
+            self.ratingDisplayMode = ratingDisplayMode
+            self.personalContext = personalContext
+        }
     }
 
     @Published private(set) var items: [UnifiedGroupActivityEvent] = []
     @Published private(set) var allItems: [UnifiedGroupActivityEvent] = []
+    @Published private(set) var isBuilding = false
+    /// Published after both arrays are installed, so dependent projections can
+    /// observe one settled source rather than the two @Published willSet events.
+    @Published private(set) var revision = 0
 
     private let snapshotBuilder: SnapshotBuilder
 
     private var updateTask: Task<Void, Never>?
     private var buildGeneration: Int = 0
     private var lastInputs: Inputs?
+    private var appliedContext: ContentPersonalRatingContext?
+    private var sourceBinding: ContentActivitySourceBinding?
+    private var currentContext: (@MainActor () -> ContentPersonalRatingContext)?
 
-    init(snapshotBuilder: SnapshotBuilder? = nil) {
+    init(snapshotBuilder: SnapshotBuilder? = nil,
+         currentContext: (@MainActor () -> ContentPersonalRatingContext)? = nil) {
+        self.currentContext = currentContext
         self.snapshotBuilder = snapshotBuilder ?? { inputs in
             ContentActivityPreviewSnapshotBuilder.build(
                 input: .init(
@@ -80,27 +100,57 @@ final class ContentActivityPreviewModel: ObservableObject {
         )
     }
 
-    func update(_ inputs: Inputs) {
-        guard shouldScheduleUpdate(for: inputs) else { return }
+    @discardableResult
+    func update(_ inputs: Inputs) -> Task<Void, Never>? {
+        guard shouldScheduleUpdate(for: inputs) else { return updateTask }
+
+        if appliedContext != inputs.personalContext {
+            items = []
+            allItems = []
+            appliedContext = nil
+            revision += 1
+        }
+        isBuilding = true
 
         buildGeneration += 1
         let generation = buildGeneration
         let snapshotBuilder = self.snapshotBuilder
 
         updateTask?.cancel()
-        updateTask = Task { [inputs, generation, snapshotBuilder] in
+        updateTask = Task { [weak self, inputs, generation, snapshotBuilder] in
             guard !Task.isCancelled else { return }
 
             let snapshot = await Task.detached(priority: .userInitiated) {
-                snapshotBuilder(inputs)
+                await snapshotBuilder(inputs)
             }.value
 
             guard !Task.isCancelled else { return }
 
-            await MainActor.run { [weak self] in
-                self?.apply(snapshot: snapshot, for: generation)
-            }
+            self?.apply(snapshot: snapshot, for: generation, inputs: inputs)
         }
+        return updateTask
+    }
+
+    /// Shared by the Club preview, indicator and complete feed. Reading this
+    /// never marks activity viewed, refreshes the network or changes domain data.
+    func snapshot(for context: ContentPersonalRatingContext) -> Snapshot? {
+        guard appliedContext == context,
+              currentContext.map({ $0() == context }) ?? true else { return nil }
+        return Snapshot(items: items, allItems: allItems)
+    }
+
+    func bind(movieStore: MovieStore, movieNightStore: MovieNightStore,
+              userStore: UserStore, displaySettings: DisplaySettings) {
+        guard sourceBinding?.matches(movieStore: movieStore, movieNightStore: movieNightStore,
+                                     userStore: userStore, displaySettings: displaySettings) != true else { return }
+        let binding = ContentActivitySourceBinding(
+            movieStore: movieStore, movieNightStore: movieNightStore,
+            userStore: userStore, displaySettings: displaySettings,
+            onChange: { [weak self] inputs in self?.update(inputs) }
+        )
+        sourceBinding = binding
+        currentContext = { [weak binding] in binding?.personalContext ?? .unavailable }
+        binding.refresh()
     }
 
     private func shouldScheduleUpdate(for inputs: Inputs) -> Bool {
@@ -112,10 +162,14 @@ final class ContentActivityPreviewModel: ObservableObject {
         return true
     }
 
-    private func apply(snapshot: Snapshot, for generation: Int) {
-        guard buildGeneration == generation else { return }
+    private func apply(snapshot: Snapshot, for generation: Int, inputs: Inputs) {
+        guard buildGeneration == generation,
+              currentContext.map({ $0() == inputs.personalContext }) ?? true else { return }
+        appliedContext = inputs.personalContext
         items = snapshot.items
         allItems = snapshot.allItems
+        isBuilding = false
+        revision += 1
     }
 }
 
@@ -125,5 +179,6 @@ private extension ContentActivityPreviewModel.Inputs {
             && backlogMovies == other.backlogMovies
             && movieNightEvents == other.movieNightEvents
             && ratingDisplayMode.rawValue == other.ratingDisplayMode.rawValue
+            && personalContext == other.personalContext
     }
 }

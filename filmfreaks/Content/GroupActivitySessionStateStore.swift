@@ -7,6 +7,10 @@
 
 import Foundation
 
+extension Notification.Name {
+    static let groupActivitySessionDidMarkViewed = Notification.Name("groupActivitySessionDidMarkViewed")
+}
+
 enum GroupActivitySessionStateStore {
 
     private struct AppLaunchState: Codable, Equatable {
@@ -68,6 +72,7 @@ enum GroupActivitySessionStateStore {
         var map = loadViewedMap(defaults: defaults)
         map[scopeKey] = ViewedEntry(lastViewedAt: viewedAt)
         saveViewedMap(map, defaults: defaults)
+        NotificationCenter.default.post(name: .groupActivitySessionDidMarkViewed, object: nil)
     }
 
     static func lastViewedAt(
