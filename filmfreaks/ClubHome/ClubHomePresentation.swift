@@ -1,3 +1,4 @@
+import Foundation
 internal import SwiftUI
 
 struct ClubHomeSectionTitle: View {
@@ -86,6 +87,11 @@ extension ClubHomeMovieNightSnapshot {
 
     var clubDateText: String {
         event.proposedStart.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute())
+    }
+
+    func clubDateText(calendar: Calendar, locale: Locale, timeZone: TimeZone) -> String {
+        event.proposedStart.formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: timeZone)
+            .weekday(.wide).day().month(.wide).year().hour().minute())
     }
 
     var clubAcceptanceText: String {

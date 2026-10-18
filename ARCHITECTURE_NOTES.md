@@ -1,5 +1,28 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-VISUAL-PR 1/3 – Lesende Poster-Karte und größenabhängige Bildpipeline
+
+| Modul | Verantwortung |
+|---|---|
+| `ClubHomeNextMovieNightView` und kleine Header-/Poster-/Datums-/Leerzustandsviews | Eine dominante natürliche Filmabend-Karte, bestehende Kontextnavigation und vollständig beschriftete Hauptaktion. |
+| `ClubHomePosterLayout` | Poster 2:3, unverdeckter vollständiger Titel, skalierte Mindestbreiten und Accessibility-Fallback ohne feste Kartenhöhe. |
+| `PosterImageRequest` / `ImagePixelSize` | Bestehende TMDb-Poster-URL-Helfer, explizite physische Zielgröße, 32-Pixel-Buckets und 2048-Pixel-Obergrenze. |
+| `ImageCacheStore` / `+PreparedImages` / `ImageDataSource` | Vorhandener Daten-/Dateicache, Zusammenfassung gemeinsamer Requests, explizite lokale Quellen und unverändert gesperrter Default-Livezugang. |
+| `ImagePreparationWorker` / `PreparedImageBitmap` | Serieller Actor, ImageIO-Thumbnail inklusive Orientierung und unveränderliches CGImage als begründet Sendable-verpacktes Ergebnis. |
+| `PreparedImageMemoryCache` | Actor-eigener LRU mit hartem Budget für dekodierte Bytes; maximal 32 MiB und 150 Varianten, keine neue Datei-/Domainstruktur. |
+| `CachedImageLoadModel` / `CachedImageClient` | Generation, explizite Quell-/Größen-/Aktivierungsidentität, synchrone Phasensperre und lokale Dependency-Injektion. |
+| `AppShellUITestArtwork` / lokale Quelle / Fixture-Kontrollen | Opt-in-Bildszenarien in der echten isolierten Shell, kontrollierte verzögerte Antworten und ausschließlich lokale PNG-Daten. |
+
+Der bestehende `CachedAsyncImage`-Initialisierer behält URL, scale und transaction semantisch bei. Nur explizite Zielpixel aktivieren die neue Vorbereitung. Die Bitmap-Cacheschlüssel enthalten URL und normierte Pixelmaße; die Consumeridentität enthält zusätzlich die ursprüngliche Gruppen-/persönliche Aktivierung und den Termin. Öffentliche TMDb-Bildbytes können weiter gemeinsam wiederverwendet werden, ohne alte persönliche Aktionen oder Bildphasen zu reaktivieren. Metadaten-, Anbieter- oder Statistikkoordinatoren sind an diesem Weg nicht beteiligt.
+
+ImageIO liest die Quellmaße ohne vollständige Dekodierung, berücksichtigt gedrehte Achsen und bereitet eine in beide Zielachsen passende Bitmap auf dem eigenen Actor vor. Der unveränderliche CGImage-Wrapper besitzt eine begründete `@unchecked Sendable`-Grenze; UIKit-Objekte oder veränderbare Pixelpuffer werden nicht übertragen. UIKit-Dekodierung bleibt ausschließlich im kompatiblen bisherigen Pfad ohne explizite Zielgröße. Der vorbereitete LRU berechnet tatsächliche Zeilenbytes mal Höhe; komprimierte Dateigrößen gelten nicht als Bitmap-Speicherlimit.
+
+Das vorhandene `ImageCacheStore.removeAll` entwertet vor dem Leeren sämtliche Daten-/Bitmapflights per Epoche. Alte Antworten können weder neue Flights entfernen noch Dateien oder vorbereitete Cachewerte zurückschreiben. Consumerabbruch beendet nur dessen Übernahme; ein gemeinsamer Flight bleibt für andere Consumer nutzbar. Das Viewmodell prüft Generation, Anfrageidentität und Cancellation vor Erfolg wie Fehler. Eine echte Quellenänderung zeigt schon vor dem nächsten Task keine frühere Phase. Das bestehende Settings-Cacheleeren verwendet weiterhin denselben Besitzer und dieselbe API.
+
+Alle fachlichen Filmabend-, Antwort- und Berechtigungswerte bleiben in der bisherigen Projektion. Der Kalenderblock und die kombinierte Aktionsbeschriftung verwenden dieselbe Locale-/Kalender-/Zeitzonenformatierung. Es entsteht kein zweiter Detailhost, keine Antwortaktion auf Home und keine Persistenzänderung. Die gemeinsame Shell mit fünf Tabs, Onboarding, app-eigene Domain-Stores und Refresh-/Bewertungshandoffs bleiben erhalten.
+
+Der neue Default-Livetransport prüft dieselbe unveränderte Runtimegrenze vor jedem Zugriff; auch vorbereitete Cachezugriffe beginnen mit der Default-Serviceprüfung. Tests injizieren explizit lokale Quellen und eigene Verzeichnisse. UI-Szenarien sind reine DEBUG-Fixtureerweiterungen; normale Appstarts erhalten weder Fixturequellen noch technische Statuskontrollen. Vorhandene Tests bleiben bytegleich. Build, Swift-/UI-Testlauf und Simulator-/Geräteabnahme sind hier ohne Swift/Xcode nicht ausgeführt; das Paket unterscheidet sie von tatsächlich ausgeführten Quell-/Paket-/Installerprüfungen.
+
 ## TMC-SETTINGS-TAB – Fensterbezogene Einstellungen und lokale Bereichssuche
 
 Dieser Abschnitt ersetzt für die aktuellen Einstiegspunkte die historischen Beschreibungen einer Shell mit vier Bereichen und modalem Einstellungszugang.

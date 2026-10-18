@@ -5,6 +5,7 @@ internal import SwiftUI
 @MainActor
 struct AppShellUITestFixtureRoot: View {
     @StateObject private var fixture = AppShellUITestFixture()
+    @StateObject private var artwork = AppShellUITestArtwork()
 
     var body: some View {
         AppShellView(shellState: fixture.shellState, draftStore: fixture.draftStore,
@@ -21,6 +22,7 @@ struct AppShellUITestFixtureRoot: View {
             .environmentObject(fixture.groupStore)
             .environmentObject(fixture.displaySettings)
             .environmentObject(NetworkMonitor.shared)
+            .environment(\.cachedImageClient, artwork.client)
             .environment(\.appRefreshAction, { reason, context in
                 await fixture.requestRefresh(reason, context: context)
             })
@@ -85,6 +87,9 @@ struct AppShellUITestFixtureRoot: View {
                 Text("\(fixture.coordinatedRefreshCount)")
                     .font(.system(size: 5))
                     .accessibilityIdentifier("shell.fixture.refreshCount")
+            }
+            if AppShellUITestConfiguration.clubArtworkScenario != nil {
+                AppShellUITestArtworkControls(artwork: artwork)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 5) {

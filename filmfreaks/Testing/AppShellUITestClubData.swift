@@ -58,24 +58,35 @@ enum AppShellUITestClubData {
 
     static func events(groupID: String) -> [MovieNightEvent] {
         let user = AppShellUITestFixture.members[1]
+        let hasPoster = AppShellUITestConfiguration.clubArtworkScenario.map { $0 != "missing" } ?? false
+        let poster = groupID == AppShellUITestFixture.groupA ? "/club-artwork-a.png" : "/club-artwork-b.png"
         let snapshot = MovieNightMovieRef(movieId: AppShellUITestFixture.backlogID,
             title: "Ein langer Filmvorschlag aus dem Backlog für unseren nächsten gemeinsamen Filmabend",
-            year: "2030", posterPath: nil, tmdbId: nil)
+            year: "2030", posterPath: hasPoster ? poster : nil, tmdbId: nil)
         return ([nextNightID] + pendingNightIDs).enumerated().map { index, id in
             MovieNightEvent(id: id, groupId: groupID,
                 proposedStart: now.addingTimeInterval(Double((index + 1) * 86_400)),
                 createdAt: now.addingTimeInterval(-Double(index + 1) * 600),
                 updatedAt: now.addingTimeInterval(-Double(index + 1) * 600),
-                proposerUserId: user.id, proposerName: user.name, suggestedMovie: snapshot,
-                note: "Isolierter Club-Termin \(index + 1)", status: index == 0 ? .scheduled : .open)
+                proposerUserId: user.id, proposerName: user.name,
+                suggestedMovie: AppShellUITestConfiguration.clubScenario == "no-film" ? nil : snapshot,
+                note: "Isolierter Club-Termin \(index + 1)",
+                status: index == 0 && AppShellUITestConfiguration.clubScenario != "proposed" ? .scheduled : .open)
         }
     }
 
     static func responses() -> [MovieNightResponse] {
         let members = AppShellUITestFixture.members
+        let ownDecision: MovieNightResponse.Decision
+        switch AppShellUITestConfiguration.clubScenario {
+        case "pending": ownDecision = .pending
+        case "declined": ownDecision = .declined
+        default: ownDecision = .accepted
+        }
         return members.map { user in
             MovieNightResponse(eventId: nextNightID, userId: user.id, userName: user.name,
-                decision: .accepted, respondedAt: now.addingTimeInterval(-600))
+                decision: user.id == members[0].id ? ownDecision : .accepted,
+                respondedAt: now.addingTimeInterval(-600))
         } + pendingNightIDs.map { id in
             MovieNightResponse(eventId: id, userId: members[1].id, userName: members[1].name,
                 decision: .accepted, respondedAt: now.addingTimeInterval(-300))
