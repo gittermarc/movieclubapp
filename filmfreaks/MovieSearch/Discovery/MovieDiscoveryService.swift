@@ -91,7 +91,9 @@ actor MovieDiscoveryService {
         var usedStaleCache = false
 
         for kind in kinds {
+            guard !Task.isCancelled else { break }
             let load = await loadShelf(kind: kind, request: request, forceRefresh: forceRefresh)
+            guard !Task.isCancelled else { break }
             if load.usedStaleCache { usedStaleCache = true }
             shelves.append(load.shelf)
         }
@@ -110,7 +112,9 @@ actor MovieDiscoveryService {
         }
 
         do {
+            try Task.checkCancellation()
             let response = try await fetchShelfResponse(kind: kind, request: request)
+            try Task.checkCancellation()
             await write(response, kind: kind, request: request)
             return (makeShelf(from: response, request: request, freshness: .fresh), false)
         } catch {
@@ -202,6 +206,7 @@ actor MovieDiscoveryService {
 
             var aggregated: [TMDbMovieResult] = []
             for seed in seeds {
+                try Task.checkCancellation()
                 guard let tmdbId = seed.tmdbId else { continue }
                 let response = try await dependencies.fetchMovieRecommendations(tmdbId, 1)
                 aggregated.append(contentsOf: response.results)

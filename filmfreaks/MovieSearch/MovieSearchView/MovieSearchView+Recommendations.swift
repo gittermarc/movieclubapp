@@ -15,8 +15,8 @@ extension MovieSearchView {
         await viewModel.loadDiscoveryIfNeeded(
             query: query,
             isSearchFieldFocused: isSearchFieldFocused,
-            localWatchedKeys: localWatchedKeys,
-            localBacklogKeys: localBacklogKeys,
+            localWatchedKeys: viewModel.watchedKeys,
+            localBacklogKeys: viewModel.backlogKeys,
             regionCode: effectiveDiscoveryRegionCode,
             preferredProviderIDs: preferredDiscoveryProviderIDs,
             force: force

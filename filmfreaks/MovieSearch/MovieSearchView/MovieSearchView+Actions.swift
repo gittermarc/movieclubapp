@@ -1,11 +1,9 @@
 internal import SwiftUI
 
 extension MovieSearchView {
-
     var viewState: MovieSearchViewState {
         MovieSearchViewState.resolve(
-            query: query,
-            recentQueries: viewModel.recentQueries,
+            query: query, recentQueries: viewModel.recentQueries,
             isLoading: viewModel.isLoading,
             hasResults: !resultsModel.sortedResults.isEmpty,
             isSearchFieldFocused: isSearchFieldFocused,
@@ -13,11 +11,14 @@ extension MovieSearchView {
         )
     }
 
+    func accepts(_ context: MovieRatingWriteContext) -> Bool {
+        viewModel.currentContext == context && collection.isCurrent(context)
+    }
+
     func membershipState(for result: TMDbMovieResult) -> MovieSearchMembershipState {
-        let key = MovieSearchMapper.key(for: result)
-        return MovieSearchMembershipState(
-            isInWatched: localWatchedKeys.contains(key),
-            isInBacklog: localBacklogKeys.contains(key)
+        MovieSearchMembershipState(
+            isInWatched: collection.watched.contains { MovieDiscoveryMembershipResolver.matches(result, movie: $0) },
+            isInBacklog: collection.backlog.contains { MovieDiscoveryMembershipResolver.matches(result, movie: $0) }
         )
     }
 
@@ -26,43 +27,28 @@ extension MovieSearchView {
         startSearch(reset: true)
     }
 
-    func handleClearHistory() {
-        viewModel.clearRecentQueries()
+    func handleClearHistory() { viewModel.clearRecentQueries() }
+    func handleDiscoveryRefresh() { requestDiscovery(force: true) }
+
+    func openDetail(_ result: TMDbMovieResult, context: MovieRatingWriteContext) {
+        guard accepts(context) else { return }
+        detailDestination = MovieSearchDetailDestination(result: result, context: context)
     }
 
-    func handleDiscoveryRefresh() {
-        Task {
-            await loadDiscoveryIfNeeded(force: true)
+    func handleAdd(_ result: TMDbMovieResult, to destination: MovieStoreAddDestination, context: MovieRatingWriteContext) {
+        guard accepts(context) else { return }
+        guard let accepted = collection.add(
+            MovieSearchMapper.convertToMovie(result), to: destination, context: context
+        ) else { return }
+        synchronizeCollection()
+        let text: String
+        switch accepted.destination {
+        case .watched:
+            text = accepted.didInsert ? "Zu „Gesehen“ hinzugefügt" : "Bereits in „Gesehen“"
+        case .backlog:
+            text = accepted.didInsert ? "Zum Backlog hinzugefügt" : "Bereits im Backlog"
         }
-    }
-
-    func handleAddToWatched(_ result: TMDbMovieResult) {
-        let key = MovieSearchMapper.key(for: result)
-        guard !localWatchedKeys.contains(key) else { return }
-
-        let movie = MovieSearchMapper.convertToMovie(result)
-        onAddToWatched(movie)
-        localWatchedKeys.insert(key)
-        showConfirmation("Zu „Gesehen“ hinzugefügt")
-    }
-
-    func handleAddToBacklog(_ result: TMDbMovieResult) {
-        let key = MovieSearchMapper.key(for: result)
-        guard !localBacklogKeys.contains(key) else { return }
-
-        let movie = MovieSearchMapper.convertToMovie(result)
-        onAddToBacklog(movie)
-        localBacklogKeys.insert(key)
-        showConfirmation("Zum Backlog hinzugefügt")
-    }
-
-    func handleDetailAddToWatched(_ movie: Movie, key: String) {
-        onAddToWatched(movie)
-        localWatchedKeys.insert(key)
-    }
-
-    func handleDetailAddToBacklog(_ movie: Movie, key: String) {
-        onAddToBacklog(movie)
-        localBacklogKeys.insert(key)
+        showConfirmation(text, context: context)
+        requestDiscovery()
     }
 }

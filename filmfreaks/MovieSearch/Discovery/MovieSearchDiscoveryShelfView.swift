@@ -10,6 +10,7 @@ struct MovieSearchDiscoveryShelfView<Card: View>: View {
     let isLoading: Bool
 
     @Binding var skeletonPulse: Bool
+    var scrollPositionID: Binding<Int?> = .constant(nil)
 
     let onRefresh: () -> Void
     @ViewBuilder let cardContent: (TMDbMovieResult) -> Card
@@ -35,9 +36,11 @@ struct MovieSearchDiscoveryShelfView<Card: View>: View {
                             cardContent(result)
                         }
                     }
+                    .scrollTargetLayout()
                     .padding(.horizontal)
                     .padding(.bottom, 2)
                 }
+                .scrollPosition(id: scrollPositionID, anchor: .leading)
             }
 
             if let lastUpdated = shelf.lastUpdated,

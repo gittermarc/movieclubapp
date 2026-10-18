@@ -38,7 +38,9 @@ final class MovieMetadataLoadCoordinator: ObservableObject {
     @Published private(set) var recommendations: [TMDbMovieResult] = []
     @Published private(set) var recommendationsSource: MovieMetadataRecommendationSource?
 
-    private let dependencies: Dependencies
+    let dependencies: Dependencies
+    private(set) var fullLoadRequestID = UUID()
+    private(set) var providersRequestID = UUID()
     private(set) var lastLoadedMovieID: Int?
     private(set) var lastLoadedWatchProvidersRegionCode: String?
 
@@ -46,21 +48,39 @@ final class MovieMetadataLoadCoordinator: ObservableObject {
         self.dependencies = dependencies ?? .live
     }
 
-    func loadDetails(for movie: Movie, effectiveRegionCode: String) async -> MovieMetadataLoadedMoviePatch? {
-        await loadDetails(movieID: movie.tmdbId, effectiveRegionCode: effectiveRegionCode)
+    func loadDetails(
+        for movie: Movie, effectiveRegionCode: String,
+        isCurrent: @escaping @MainActor () -> Bool = { true }
+    ) async -> MovieMetadataLoadedMoviePatch? {
+        await loadDetails(movieID: movie.tmdbId, effectiveRegionCode: effectiveRegionCode, isCurrent: isCurrent)
     }
 
-    func loadDetails(for result: TMDbMovieResult, effectiveRegionCode: String) async -> MovieMetadataLoadedMoviePatch? {
-        await loadDetails(movieID: result.id, effectiveRegionCode: effectiveRegionCode)
+    func loadDetails(
+        for result: TMDbMovieResult, effectiveRegionCode: String,
+        isCurrent: @escaping @MainActor () -> Bool = { true }
+    ) async -> MovieMetadataLoadedMoviePatch? {
+        await loadDetails(movieID: result.id, effectiveRegionCode: effectiveRegionCode, isCurrent: isCurrent)
     }
 
-    func loadDetails(movieID: Int?, effectiveRegionCode: String) async -> MovieMetadataLoadedMoviePatch? {
-        guard let movieID else { return nil }
+    func loadDetails(
+        movieID: Int?, effectiveRegionCode: String,
+        isCurrent: @escaping @MainActor () -> Bool = { true }
+    ) async -> MovieMetadataLoadedMoviePatch? {
+        guard let movieID, isCurrent(), !Task.isCancelled else { return nil }
 
+        let requestID = UUID()
+        fullLoadRequestID = requestID
+        let providersID = UUID()
+        providersRequestID = providersID
         beginFullLoad()
+        defer {
+            if fullLoadRequestID == requestID { isLoadingDetails = false }
+            if providersRequestID == providersID { isLoadingWatchProviders = false }
+        }
 
         let profile = MovieMetadataRequestProfile.detailPage(regionCode: effectiveRegionCode)
         if let cached = await dependencies.repository.cachedMetadata(for: movieID, profile: profile), cached.freshness.isUsable {
+            guard canPublishFullLoad(requestID, isCurrent: isCurrent) else { return nil }
             applyRepositoryResult(
                 cached,
                 movieId: movieID,
@@ -68,14 +88,19 @@ final class MovieMetadataLoadCoordinator: ObservableObject {
             )
 
             if cached.freshness.shouldRevalidate {
-                scheduleMetadataRefresh(movieID: movieID, effectiveRegionCode: effectiveRegionCode)
+                scheduleMetadataRefresh(
+                    movieID: movieID, effectiveRegionCode: effectiveRegionCode,
+                    requestID: requestID, providersID: providersID, isCurrent: isCurrent
+                )
             }
 
             return MovieMetadataLoadedMoviePatch(details: cached.response.details)
         }
 
+        guard canPublishFullLoad(requestID, isCurrent: isCurrent) else { return nil }
         do {
             let result = try await dependencies.repository.refreshMetadata(for: movieID, profile: profile)
+            guard canPublishFullLoad(requestID, isCurrent: isCurrent) else { return nil }
             applyRepositoryResult(
                 result,
                 movieId: movieID,
@@ -83,52 +108,91 @@ final class MovieMetadataLoadCoordinator: ObservableObject {
             )
             return MovieMetadataLoadedMoviePatch(details: result.response.details)
         } catch TMDbError.missingAPIKey {
+            guard canPublishFullLoad(requestID, isCurrent: isCurrent) else { return nil }
             applyFullLoadFailure(
                 errorMessage: "TMDb API-Key fehlt. Bitte TMDB_API_KEY in der Info.plist setzen."
             )
             return nil
         } catch {
+            guard canPublishFullLoad(requestID, isCurrent: isCurrent) else { return nil }
             applyFullLoadFailure(errorMessage: "Fehler beim Laden der Filmdetails.")
             return nil
         }
     }
 
-    func reloadWatchProvidersIfNeeded(for movieId: Int?, effectiveRegionCode: String) async {
-        guard shouldReloadWatchProviders(movieId: movieId, effectiveRegionCode: effectiveRegionCode),
+    func reloadWatchProvidersIfNeeded(
+        for movieId: Int?, effectiveRegionCode: String,
+        isCurrent: @escaping @MainActor () -> Bool = { true }
+    ) async {
+        guard isCurrent(), !Task.isCancelled,
+              shouldReloadWatchProviders(movieId: movieId, effectiveRegionCode: effectiveRegionCode),
               let movieId else {
             return
         }
 
+        let requestID = UUID()
+        providersRequestID = requestID
         beginWatchProvidersReload()
+        defer {
+            if providersRequestID == requestID { isLoadingWatchProviders = false }
+        }
 
         if let cached = await dependencies.repository.cachedWatchProviders(
             for: movieId,
             regionCode: effectiveRegionCode
         ), cached.freshness.isUsable {
+            guard canPublishProviders(requestID, isCurrent: isCurrent) else { return }
             applyWatchProvidersSuccess(
                 providersCountry: cached.value,
                 movieId: movieId,
                 effectiveRegionCode: effectiveRegionCode
             )
             if cached.freshness.shouldRevalidate {
-                scheduleWatchProvidersRefresh(movieID: movieId, effectiveRegionCode: effectiveRegionCode)
+                scheduleWatchProvidersRefresh(
+                    movieID: movieId, effectiveRegionCode: effectiveRegionCode,
+                    requestID: requestID, isCurrent: isCurrent
+                )
             }
             return
         }
 
+        guard canPublishProviders(requestID, isCurrent: isCurrent) else { return }
         do {
             let providers = try await dependencies.repository.refreshWatchProviders(
                 for: movieId,
                 regionCode: effectiveRegionCode
             )
+            guard canPublishProviders(requestID, isCurrent: isCurrent) else { return }
             applyWatchProvidersSuccess(
                 providersCountry: providers.value,
                 movieId: movieId,
                 effectiveRegionCode: effectiveRegionCode
             )
         } catch {
+            guard canPublishProviders(requestID, isCurrent: isCurrent) else { return }
             applyWatchProvidersFailure()
         }
+    }
+
+    /// Repository requests may be shared. Retire this consumer without stopping
+    /// another consumer's request, and allow its next appearance to resume.
+    func suspendInFlightLoads() {
+        if isLoadingDetails {
+            fullLoadRequestID = UUID()
+            isLoadingDetails = false
+        }
+        if isLoadingWatchProviders {
+            providersRequestID = UUID()
+            isLoadingWatchProviders = false
+        }
+    }
+
+    func canPublishFullLoad(_ requestID: UUID, isCurrent: @MainActor () -> Bool) -> Bool {
+        fullLoadRequestID == requestID && !Task.isCancelled && isCurrent()
+    }
+
+    func canPublishProviders(_ requestID: UUID, isCurrent: @MainActor () -> Bool) -> Bool {
+        providersRequestID == requestID && !Task.isCancelled && isCurrent()
     }
 
     func shouldReloadWatchProviders(movieId: Int?, effectiveRegionCode: String) -> Bool {
@@ -156,7 +220,7 @@ final class MovieMetadataLoadCoordinator: ObservableObject {
         watchProvidersLink = nil
     }
 
-    private func applyRepositoryResult(
+    func applyRepositoryResult(
         _ result: MovieMetadataRepositoryResult,
         movieId: Int,
         effectiveRegionCode: String
@@ -207,7 +271,7 @@ final class MovieMetadataLoadCoordinator: ObservableObject {
         applyWatchProvidersFailure()
     }
 
-    private func applyWatchProvidersSuccess(
+    func applyWatchProvidersSuccess(
         providersCountry: TMDbWatchProvidersCountry?,
         movieId: Int,
         effectiveRegionCode: String
@@ -229,61 +293,4 @@ final class MovieMetadataLoadCoordinator: ObservableObject {
         didLoadWatchProviders = true
     }
 
-    private func scheduleMetadataRefresh(movieID: Int, effectiveRegionCode: String) {
-        Task { [weak self] in
-            await self?.refreshMetadataIfStillCurrent(
-                movieID: movieID,
-                effectiveRegionCode: effectiveRegionCode
-            )
-        }
-    }
-
-    private func scheduleWatchProvidersRefresh(movieID: Int, effectiveRegionCode: String) {
-        Task { [weak self] in
-            await self?.refreshWatchProvidersIfStillCurrent(
-                movieID: movieID,
-                effectiveRegionCode: effectiveRegionCode
-            )
-        }
-    }
-
-    private func refreshMetadataIfStillCurrent(movieID: Int, effectiveRegionCode: String) async {
-        do {
-            let result = try await dependencies.repository.refreshMetadata(
-                for: movieID,
-                profile: .detailPage(regionCode: effectiveRegionCode)
-            )
-            guard lastLoadedMovieID == movieID,
-                  lastLoadedWatchProvidersRegionCode == effectiveRegionCode else {
-                return
-            }
-            applyRepositoryResult(
-                result,
-                movieId: movieID,
-                effectiveRegionCode: effectiveRegionCode
-            )
-        } catch {
-            return
-        }
-    }
-
-    private func refreshWatchProvidersIfStillCurrent(movieID: Int, effectiveRegionCode: String) async {
-        do {
-            let providers = try await dependencies.repository.refreshWatchProviders(
-                for: movieID,
-                regionCode: effectiveRegionCode
-            )
-            guard lastLoadedMovieID == movieID,
-                  lastLoadedWatchProvidersRegionCode == effectiveRegionCode else {
-                return
-            }
-            applyWatchProvidersSuccess(
-                providersCountry: providers.value,
-                movieId: movieID,
-                effectiveRegionCode: effectiveRegionCode
-            )
-        } catch {
-            return
-        }
-    }
 }

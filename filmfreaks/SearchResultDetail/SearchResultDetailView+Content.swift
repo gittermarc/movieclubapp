@@ -15,11 +15,12 @@ extension SearchResultDetailView {
         )
 
         SearchResultDetailAddToListSectionView(
-            isInWatched: $isInWatched,
-            isInBacklog: $isInBacklog,
+            isInWatched: isInWatched,
+            isInBacklog: isInBacklog,
+            isContextCurrent: isCurrentContext,
             makeMovie: createMovie,
-            onAddToWatched: onAddToWatched,
-            onAddToBacklog: onAddToBacklog,
+            onAddToWatched: addMetadataMovieToWatched,
+            onAddToBacklog: addMetadataMovieToBacklog,
             onDone: onDone
         )
 

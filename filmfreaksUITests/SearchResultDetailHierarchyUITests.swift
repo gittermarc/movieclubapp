@@ -17,7 +17,7 @@ final class SearchResultDetailHierarchyUITests: MovieDetailHierarchyUITestCase {
         detailReveal(membership, in: app)
         XCTAssertTrue(membership.label.contains("Gesehen"))
         XCTAssertFalse(app.buttons["search.detail.add.watched"].isEnabled)
-        XCTAssertTrue(app.buttons["search.detail.add.backlog"].isEnabled)
+        XCTAssertFalse(app.buttons["search.detail.add.backlog"].isEnabled)
     }
 
     @MainActor

@@ -5,6 +5,10 @@
 
 import Foundation
 
+extension Notification.Name {
+    static let watchProviderPreferencesDidChange = Notification.Name("WatchProviderPreferencesDidChange")
+}
+
 nonisolated struct WatchProviderPreferencesStore {
     private static let keyPrefix = "WatchProviderPreferences"
     private static let keySuffix = "v1"
@@ -24,6 +28,7 @@ nonisolated struct WatchProviderPreferencesStore {
     func setPreferredProviderIDs(_ providerIDs: Set<Int>, regionCode: String?) {
         let normalized = Array(providerIDs.filter { $0 > 0 }).sorted()
         defaults.set(normalized, forKey: Self.storageKey(for: regionCode))
+        NotificationCenter.default.post(name: .watchProviderPreferencesDidChange, object: nil)
     }
 
     @discardableResult
@@ -41,6 +46,7 @@ nonisolated struct WatchProviderPreferencesStore {
 
     func clear(regionCode: String?) {
         defaults.removeObject(forKey: Self.storageKey(for: regionCode))
+        NotificationCenter.default.post(name: .watchProviderPreferencesDidChange, object: nil)
     }
 
     static func storageKey(for regionCode: String?) -> String {

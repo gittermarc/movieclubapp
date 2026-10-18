@@ -70,6 +70,8 @@ private struct ContentRoutingModifier: ViewModifier {
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var displaySettings: DisplaySettings
 
+    @StateObject private var searchViewModel = MovieSearchViewModel(existingWatched: [])
+
     @State private var lastPresentedRoute: ContentRoute? = nil
 
     func body(content: Content) -> some View {
@@ -115,11 +117,10 @@ private struct ContentRoutingModifier: ViewModifier {
 
         case .movieSearch:
             themed(
-                MovieSearchView(
-                    existingWatched: movieStore.movies,
-                    existingBacklog: movieStore.backlogMovies,
-                    onAddToWatched: addMovieToWatched(_:),
-                    onAddToBacklog: addMovieToBacklog(_:)
+                MovieSearchSheetView(
+                    viewModel: searchViewModel,
+                    store: movieStore,
+                    userStore: userStore
                 )
             )
 
@@ -191,19 +192,4 @@ private struct ContentRoutingModifier: ViewModifier {
         }
     }
 
-    private func addMovieToWatched(_ newMovie: Movie) {
-        movieStore.addMovie(
-            newMovie,
-            to: .watched,
-            selectedUser: userStore.selectedUser
-        )
-    }
-
-    private func addMovieToBacklog(_ newMovie: Movie) {
-        movieStore.addMovie(
-            newMovie,
-            to: .backlog,
-            selectedUser: userStore.selectedUser
-        )
-    }
 }

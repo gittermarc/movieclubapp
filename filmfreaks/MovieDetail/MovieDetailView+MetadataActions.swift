@@ -7,6 +7,12 @@ internal import SwiftUI
 
 extension MovieDetailView {
     func openMetadataDetail(_ result: TMDbMovieResult) {
+        guard metadataSourceContext == movieStore.ratingWriteContext else { return }
+        metadataDetailCollection = MovieSearchCollection(
+            store: movieStore,
+            selectedUser: { userStore.selectedUser },
+            setsWatchedDateIfMissing: true
+        )
         metadataDetailResult = result
     }
 
@@ -15,6 +21,7 @@ extension MovieDetailView {
     }
 
     func addMetadataMovieToWatched(_ movie: Movie) {
+        guard metadataSourceContext == movieStore.ratingWriteContext else { return }
         movieStore.addMovie(
             movie,
             to: .watched,
@@ -24,6 +31,7 @@ extension MovieDetailView {
     }
 
     func addMetadataMovieToBacklog(_ movie: Movie) {
+        guard metadataSourceContext == movieStore.ratingWriteContext else { return }
         movieStore.addMovie(
             movie,
             to: .backlog,

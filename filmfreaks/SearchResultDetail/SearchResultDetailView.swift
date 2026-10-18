@@ -11,14 +11,8 @@ internal import SwiftUI
 struct SearchResultDetailView: View {
 
     let result: TMDbMovieResult
-    var onAddToWatched: (Movie) -> Void
-    var onAddToBacklog: (Movie) -> Void
-
-    // Neue Zustände: Ist der Film schon in einer Liste?
-    @State var isInWatched: Bool
-    @State var isInBacklog: Bool
-    @State var localWatchedMovies: [Movie]
-    @State var localBacklogMovies: [Movie]
+    @ObservedObject var collection: MovieSearchCollection
+    let context: MovieRatingWriteContext
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.movieDetailPresentationOverrides) private var presentationOverrides
@@ -41,24 +35,15 @@ struct SearchResultDetailView: View {
     // Detail-Recommendations / Filmreihen
     @State var metadataDetailResult: TMDbMovieResult?
 
-    // Custom init, damit wir den Status von außen übergeben können
     init(
         result: TMDbMovieResult,
-        existingWatched: [Movie] = [],
-        existingBacklog: [Movie] = [],
-        isInitiallyInWatched: Bool,
-        isInitiallyInBacklog: Bool,
-        onAddToWatched: @escaping (Movie) -> Void,
-        onAddToBacklog: @escaping (Movie) -> Void,
+        collection: MovieSearchCollection,
+        context: MovieRatingWriteContext,
         loadCoordinator: MovieMetadataLoadCoordinator? = nil
     ) {
         self.result = result
-        self.onAddToWatched = onAddToWatched
-        self.onAddToBacklog = onAddToBacklog
-        _isInWatched = State(initialValue: isInitiallyInWatched)
-        _isInBacklog = State(initialValue: isInitiallyInBacklog)
-        _localWatchedMovies = State(initialValue: existingWatched)
-        _localBacklogMovies = State(initialValue: existingBacklog)
+        self.collection = collection
+        self.context = context
         _loadCoordinator = StateObject(wrappedValue: loadCoordinator ?? MovieMetadataLoadCoordinator())
     }
 
@@ -76,20 +61,24 @@ struct SearchResultDetailView: View {
             )
             .ignoresSafeArea()
 
-            ScrollView {
-                MovieDetailReadableContent {
-                    detailContent(onDone: { dismiss() })
+            if isCurrentContext {
+                ScrollView {
+                    MovieDetailReadableContent {
+                        detailContent(onDone: { dismiss() })
+                    }
                 }
+                .accessibilityIdentifier("search.detail.scroll")
+                .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+            } else {
+                ContentUnavailableView("Gruppe gewechselt", systemImage: "person.2.slash")
             }
-            .accessibilityIdentifier("search.detail.scroll")
-            .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         }
         .navigationTitle(result.title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selectedPerson) { person in
-            if let presentationOverrides {
+            if isCurrentContext, let presentationOverrides {
                 presentationOverrides.person(person.id, person.name, person.subtitle)
-            } else {
+            } else if isCurrentContext {
                 SRTMDbPersonDetailSheet(
                     personId: person.id,
                     fallbackName: person.name,
@@ -98,7 +87,7 @@ struct SearchResultDetailView: View {
             }
         }
         .sheet(isPresented: $isTrailerSafariShown) {
-            if let url = trailerWatchURL {
+            if isCurrentContext, let url = trailerWatchURL {
                 if let presentationOverrides {
                     presentationOverrides.trailer(url)
                 } else {
@@ -117,50 +106,45 @@ struct SearchResultDetailView: View {
             }
         }
         .sheet(isPresented: $showWatchProvidersRegionPicker) {
-            NavigationStack {
-                WatchProvidersRegionPickerView()
+            if isCurrentContext {
+                NavigationStack {
+                    WatchProvidersRegionPickerView()
+                }
             }
         }
         .sheet(item: $metadataDetailResult) { result in
-            NavigationStack {
-                SearchResultDetailView(
-                    result: result,
-                    existingWatched: localWatchedMovies,
-                    existingBacklog: localBacklogMovies,
-                    isInitiallyInWatched: MovieMetadataMembershipResolver.containsMovie(
-                        tmdbId: result.id,
-                        title: result.title,
-                        year: MovieMetadataMembershipResolver.year(from: result.release_date),
-                        in: localWatchedMovies
-                    ),
-                    isInitiallyInBacklog: MovieMetadataMembershipResolver.containsMovie(
-                        tmdbId: result.id,
-                        title: result.title,
-                        year: MovieMetadataMembershipResolver.year(from: result.release_date),
-                        in: localBacklogMovies
-                    ),
-                    onAddToWatched: addMetadataMovieToWatched,
-                    onAddToBacklog: addMetadataMovieToBacklog
-                )
+            if isCurrentContext {
+                NavigationStack {
+                    SearchResultDetailView(
+                        result: result,
+                        collection: collection,
+                        context: context
+                    )
+                }
             }
         }
-        .onAppear {
-            if loadCoordinator.details == nil {
-                Task { await loadDetails() }
-            }
+        .task(id: loadIdentity) {
+            await loadIfNeeded()
         }
+        .onDisappear { loadCoordinator.suspendInFlightLoads() }
         .onChange(of: result.id) { _, _ in
             isOverviewExpanded = false
             metadataDetailResult = nil
-            Task { await loadDetails() }
         }
-        .onChange(of: watchProvidersRegionCode) { _, _ in
-            Task { await reloadWatchProvidersOnly() }
+        .onChange(of: collection.currentContext) { _, _ in
+            guard !isCurrentContext else { return }
+            loadCoordinator.suspendInFlightLoads()
+            metadataDetailResult = nil
+            selectedPerson = nil
+            isTrailerSafariShown = false
+            showWatchProvidersRegionPicker = false
+            dismiss()
         }
     }
 }
 
 #Preview {
+    let context = MovieRatingWriteContext(groupId: nil, activationID: UUID())
     SearchResultDetailView(
         result: TMDbMovieResult(
             id: 1,
@@ -169,10 +153,8 @@ struct SearchResultDetailView: View {
             vote_average: 7.5,
             poster_path: nil
         ),
-        isInitiallyInWatched: false,
-        isInitiallyInBacklog: false,
-        onAddToWatched: { _ in },
-        onAddToBacklog: { _ in }
+        collection: MovieSearchCollection(context: context),
+        context: context
     )
     .environmentObject(DisplaySettings())
 }

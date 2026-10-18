@@ -1,5 +1,32 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-PR 2/6 – Suchbesitz, aktuelle Eingaben und Lebenszyklus
+
+Dieser Abschnitt ersetzt die historische Annahme eines vollständig im modalen Sucheinstieg besessenen Zustands. Die Hauptnavigation bleibt unverändert.
+
+| Modul | Vertrag |
+|---|---|
+| `ContentRoutingModifier.searchViewModel` | Ein Suchmodell über gewöhnliche Sheet-Präsentationen hinweg, keine Neuerzeugung bei Listenänderungen. |
+| `MovieSearchSheetView` | Wurzel-NavigationStack und Abbrechen; injiziert dasselbe Modell und eine Store-Lesegrenze. |
+| `MovieSearchView` und Extensions | Einbettbarer Inhalt, bestehende Suche/Scanner/Regale/Sortierung/Pagination/Präsentationen; keine Hauptbereichsnavigation. |
+| `MovieSearchCollection` | Synchrone Live-Lesezugriffe und Add-Gate gegen ursprüngliche `groupId` plus `activationID`; optionales Ergebnis der bestehenden Store-API bleibt erhalten. |
+| `MovieSearchViewModel+Lifecycle` | Aktuelle Sammlungseingaben, explizites Suspend/Resume und Aktivierungsreset. |
+| `MovieSearchDiscoveryInput` | Nur bestehende Mitgliedschafts-/Seed-/Regions-/Providerabhängigkeiten für Invalidierung und Deduplizierung; keine Empfehlungsermittlung. |
+| `SearchResultDetailView` | Beobachtet aktuelle Sammlung, hält ursprüngliche Aktivierung für sämtliche verschachtelten Aktionen; keine Startkopien/optimistischen Zustände. |
+| `MovieMetadataLoadCoordinator` und `+Revalidation` | Anfragegeneration und optionales lesendes Admission-Gate vor Übernahme; globale Repository-Caches bleiben gemeinsam. |
+
+Der bisherige Suchpfad wird weiterhin modal geöffnet. Das Modell gehört zum stabilen Router-Host und wird vom Suchinhalt als StateObject verwendet. Der Inhalt besitzt keine eigene Stack-/Abbrechen-Logik. Das Modell hält Suchfeld, abgeschickte Suchidentität, Ergebnisse, Seitenstand, Sortierung und stabile Scrollziel-IDs. Treffer, vertikale Discovery und horizontale Regale binden diese IDs an die vorhandenen ScrollViews. Gruppenwechsel verwerfen auch die Scrollanker; normale Präsentationswechsel erhalten sie. Detail-/Scannerpräsentationen sind kurzlebig und erfassen den ursprünglichen Kontext ausdrücklich.
+
+Sammlungsänderungen kommen über die bestehende Store-Publikation, danach werden VM-Eingaben aktualisiert. Render-/Schreibgates lesen zusätzlich den echten Store; eine noch nicht verarbeitete SwiftUI-Aktualisierung eröffnet kein Schreibfenster. Nach einer angenommenen Quick-Add-Mutation werden die VM-Eingaben unmittelbar synchronisiert. Mitgliedschaften stammen ausschließlich aus aktuellen Arrays mit bestehenden Discovery-/Metadaten-Matchingregeln. `nil` aus `MovieStore.addMovie` bleibt eine verworfene Aktion: kein Toast, kein lokaler Insert und kein erfolgsbedingtes Schließen. `didInsert == false` ist weiterhin eine angenommene bestehende Mitgliedschaft; Quick-Add benennt diese entsprechend.
+
+Such-/Seiten- und Discoveryarbeit besitzt getrennte Anfragekennungen plus ursprünglichen Aktivierungskontext. Suspend entwertet diese Kennungen und setzt `isLoading`, `isLoadingMore` und `isLoadingDiscovery` synchron zurück. Alte Defers dürfen nur ihre eigene noch aktive Anfrage bereinigen. Wiederaufnahme erhält fertige Seiten und setzt nur unterbrochene Arbeit fort. Eine neuere ungesendete Eingabe bleibt dabei erhalten; Pagination darf keine Ergebnisse verschiedener Suchbegriffe mischen. Die globale Suchhistorie wird erst nach einer weiterhin gültigen Antwort aktualisiert.
+
+Discoveryinvalidierung vergleicht normalisiertes Land, Anbieter, aktuelle Matching-Schlüssel/IDs und die ersten drei von `MovieDiscoverySeedBuilder` tatsächlich verwendeten Seeds einschließlich Titel. Rating-/Datumsänderungen werden über diese bestehende Seedreihenfolge wirksam. Veränderte Eingaben entwerten auch verdeckte Regale; geladen wird erst wieder bei sichtbarer, ungefokussierter Discovery. Unveränderte frische Eingaben werden nicht bei jedem Erscheinen neu geladen. Die bestehenden positiven/negativen Empfehlungscachefristen sowie Stale-Cache-Revalidierung bleiben erhalten. Präferenzmutationen melden eine Aktualisierung; zusätzlich wird UserDefaults beobachtet und beim Erscheinen neu gelesen. Keine neue persistierte Einstellung, kein Cacheformatwechsel, keine neue Datenquelle.
+
+Metadatenabrufe und Provider-Neuladungen prüfen Anfragegeneration und optionalen Live-Kontext vor jeder Veröffentlichung und beim Revalidieren. Suspend retiert nur den Verbraucher; die vorhandene gemeinsame Repository-Deduplizierung wird nicht aufgehoben. Personen-, Trailer-, Filmreihen-, Empfehlungen- und Länderfunktionen bleiben an denselben Stellen erreichbar.
+
+Neue Tests verwenden kontrollierte asynchrone Gates und die vorhandenen isolierten Stores. Sie prüfen Unterbrechung einschließlich sofortigem Verlassen vor Workerstart, Wiederaufnahme ohne hängenbleibende Flags, fertige Zustände ohne erneuten Request, aktuelle Add/Delete/Move-Mitgliedschaft, Anbieter/Land, relevante Rating-Seeds, veraltete Aktionen und verspätete Antworten bis A→B→A. Xcode-Builds, Swift-/UI-Tests sowie Scrollposition und realer Scanner müssen lokal geprüft werden; diese Lieferung behauptet keinen ausgeführten Swift-Testlauf. Projekt-/Deployment-/Concurrency-, Persistenz-, Rating- und Entwurfsverträge bleiben unverändert.
+
 ## TMC-DATASAFETY-PR 1 – Testfix 3: Ereignisbeobachtung, Dateiarbeit und Testlebensdauer
 
 Die wiederholt gemeldeten Draft-/Profilwechsel-/Persistence-Fehler verwenden einen gemeinsamen Testmechanismus: Ein Fake hält eine synchrone Dateioperation an, der Test verändert währenddessen den fachlichen Kontext und gibt anschließend frei. Bisher hatten sowohl Startbeobachtung als auch Worker-Freigabe kurze unabhängige Zwei-Sekunden-Fristen. Die Beobachtung per blockierendem `Task.detached` konnte Worker des kooperativen Swift-Executors belegen; die MainActor-Testfortsetzung konnte erst nach Ablauf der Fake-Freigabefrist laufen. Ein dann bewusst vom Fake geworfener `CancellationError` erklärt die Folgeerwartungen `writes == 0`, nicht gewechseltes Mitglied und fehlende Entwurfsdatei. Das ist keine vom Profilwechsel zu umgehende Speichersperre: Der produktive Pfad muss einen fehlgeschlagenen Checkpoint weiterhin ablehnen.

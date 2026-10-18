@@ -73,6 +73,8 @@ struct MovieDetailView: View {
 
     // Detail-Recommendations / Filmreihen
     @State var metadataDetailResult: TMDbMovieResult?
+    @State var metadataDetailCollection: MovieSearchCollection?
+    @State var metadataSourceContext: MovieRatingWriteContext?
 
     // MARK: - Metadaten aus TMDb
     // (ausgelagert in MovieDetailView+Derived.swift)
@@ -136,32 +138,28 @@ struct MovieDetailView: View {
             }
         }
         .sheet(item: $metadataDetailResult) { result in
-            NavigationStack {
-                SearchResultDetailView(
-                    result: result,
-                    existingWatched: movieStore.movies,
-                    existingBacklog: movieStore.backlogMovies,
-                    isInitiallyInWatched: MovieMetadataMembershipResolver.containsMovie(
-                        tmdbId: result.id,
-                        title: result.title,
-                        year: MovieMetadataMembershipResolver.year(from: result.release_date),
-                        in: movieStore.movies
-                    ),
-                    isInitiallyInBacklog: MovieMetadataMembershipResolver.containsMovie(
-                        tmdbId: result.id,
-                        title: result.title,
-                        year: MovieMetadataMembershipResolver.year(from: result.release_date),
-                        in: movieStore.backlogMovies
-                    ),
-                    onAddToWatched: addMetadataMovieToWatched,
-                    onAddToBacklog: addMetadataMovieToBacklog
-                )
+            if let metadataDetailCollection, let metadataSourceContext,
+               metadataDetailCollection.isCurrent(metadataSourceContext) {
+                NavigationStack {
+                    SearchResultDetailView(
+                        result: result,
+                        collection: metadataDetailCollection,
+                        context: metadataSourceContext
+                    )
+                }
             }
         }
         .sheet(item: $ratingFlowRequest, onDismiss: { ratingStatusRevision += 1 }) { request in
             MovieRatingFlowHost(request: request, draftStore: ratingDraftStore, uiDefaults: ratingUIDefaults)
         }
-        .onAppear { handleOnAppear() }
+        .onAppear {
+            if metadataSourceContext == nil { metadataSourceContext = movieStore.ratingWriteContext }
+            handleOnAppear()
+        }
+        .onChange(of: movieStore.ratingWriteContext) { _, _ in
+            metadataDetailResult = nil
+            metadataDetailCollection = nil
+        }
         .task(id: ratingDraftContext) { await refreshRatingDraftStatus() }
         .task(id: ratingStatusRevision) { await refreshRatingDraftStatus() }
         .onChange(of: localWatchedDate) { _, newDate in

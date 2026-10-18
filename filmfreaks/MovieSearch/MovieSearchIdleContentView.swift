@@ -9,6 +9,8 @@ struct MovieSearchIdleContentView: View {
     let discoveryError: String?
 
     @Binding var skeletonPulse: Bool
+    @Binding var scrollPositionID: String?
+    @Binding var shelfScrollPositionIDs: [String: Int]
 
     let membershipState: (TMDbMovieResult) -> MovieSearchMembershipState
     let onRecentQueryTap: (String) -> Void
@@ -27,6 +29,7 @@ struct MovieSearchIdleContentView: View {
                         onTap: onRecentQueryTap,
                         onClearHistory: onClearHistory
                     )
+                    .id("search.history")
                 }
 
                 if viewState.showsDiscovery {
@@ -46,10 +49,12 @@ struct MovieSearchIdleContentView: View {
                     .padding(.top, 40)
                 }
             }
+            .scrollTargetLayout()
             .frame(maxWidth: .infinity, alignment: .top)
             .padding(.top, 8)
             .padding(.bottom, 28)
         }
+        .scrollPosition(id: $scrollPositionID, anchor: .top)
     }
 
     @ViewBuilder
@@ -65,6 +70,7 @@ struct MovieSearchIdleContentView: View {
                 ),
                 isLoading: true,
                 skeletonPulse: $skeletonPulse,
+                scrollPositionID: shelfScrollPosition(for: .personalizedRecommendations),
                 onRefresh: onRefreshDiscovery,
                 cardContent: discoveryCard
             )
@@ -93,18 +99,27 @@ struct MovieSearchIdleContentView: View {
             .padding(.horizontal)
             .padding(.top, 4)
         } else {
-            VStack(spacing: 18) {
+            LazyVStack(spacing: 18) {
                 ForEach(visibleShelves) { shelf in
                     MovieSearchDiscoveryShelfView(
                         shelf: shelf,
                         isLoading: false,
                         skeletonPulse: $skeletonPulse,
+                        scrollPositionID: shelfScrollPosition(for: shelf.kind),
                         onRefresh: onRefreshDiscovery,
                         cardContent: discoveryCard
                     )
                 }
             }
+            .scrollTargetLayout()
         }
+    }
+
+    private func shelfScrollPosition(for kind: MovieDiscoveryShelfKind) -> Binding<Int?> {
+        Binding(
+            get: { shelfScrollPositionIDs[kind.rawValue] },
+            set: { shelfScrollPositionIDs[kind.rawValue] = $0 }
+        )
     }
 
     private func discoveryCard(for result: TMDbMovieResult) -> some View {

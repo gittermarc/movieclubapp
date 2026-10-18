@@ -12,6 +12,7 @@ struct MovieSearchResultsContentView: View {
     let keyboardAnimationDuration: Double
 
     @Binding var skeletonPulse: Bool
+    @Binding var scrollPositionID: Int?
 
     let membershipState: (TMDbMovieResult) -> MovieSearchMembershipState
     let onLoadMore: () -> Void
@@ -53,6 +54,7 @@ struct MovieSearchResultsContentView: View {
                     totalResults: totalResults,
                     keyboardHeight: keyboardHeight,
                     keyboardAnimationDuration: keyboardAnimationDuration,
+                    scrollPositionID: $scrollPositionID,
                     onLoadMore: onLoadMore,
                     rowContent: resultCard
                 )

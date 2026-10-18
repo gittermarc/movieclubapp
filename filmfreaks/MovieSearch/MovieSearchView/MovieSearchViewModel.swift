@@ -50,13 +50,21 @@ final class MovieSearchViewModel: ObservableObject {
     @Published var isLoadingMore: Bool = false
 
     @Published var recentQueries: [String]
+    @Published var query: String = ""
+    @Published var selectedSort: MovieSearchSortOption = .relevance
+    @Published var scrollPositionID: Int?
+    @Published var discoveryScrollPositionID: String?
+    @Published var shelfScrollPositionIDs: [String: Int] = [:]
 
     @Published var discoveryShelves: [MovieDiscoveryShelf] = []
     @Published var isLoadingDiscovery: Bool = false
     @Published var discoveryError: String?
 
-    let existingWatched: [Movie]
-    let existingBacklog: [Movie]
+    @Published var existingWatched: [Movie]
+    @Published var existingBacklog: [Movie]
+    var currentContext: MovieRatingWriteContext?
+    /// Reads the real store activation before SwiftUI's next collection update.
+    var contextProvider: (() -> MovieRatingWriteContext)?
 
     var searchTask: Task<Void, Never>?
     var paginationTask: Task<Void, Never>?
@@ -65,6 +73,17 @@ final class MovieSearchViewModel: ObservableObject {
     var activeSearchToken: UUID = UUID()
     var activePaginationToken: UUID = UUID()
     var activeDiscoveryToken: UUID = UUID()
+    var isSuspended = false
+    var searchQueryInFlight: String?
+    var submittedSearchQuery: String?
+    var paginationQueryInFlight: String?
+    var interruptedSearchQuery: String?
+    var interruptedPaginationQuery: String?
+    var loadedDiscoveryInput: MovieSearchDiscoveryInput?
+    var loadedDiscoveryAt: Date?
+    var discoveryNeedsRevalidation = false
+    var discoveryInputInFlight: MovieSearchDiscoveryInput?
+    var currentDiscoveryInput: MovieSearchDiscoveryInput?
 
     let dependencies: Dependencies
 
@@ -91,21 +110,14 @@ final class MovieSearchViewModel: ObservableObject {
     }
 
     func cancelTasks() {
-        searchTask?.cancel()
-        searchTask = nil
-        paginationTask?.cancel()
-        paginationTask = nil
-        discoveryTask?.cancel()
-        discoveryTask = nil
-        discoveryRefreshTask?.cancel()
-        discoveryRefreshTask = nil
-        activeSearchToken = UUID()
-        activePaginationToken = UUID()
-        activeDiscoveryToken = UUID()
+        suspend()
     }
 
     func clearSearch() {
         cancelSearchWork()
+        query = ""
+        scrollPositionID = nil
+        submittedSearchQuery = nil
         results = []
         errorMessage = nil
         currentPage = 1
@@ -122,6 +134,12 @@ final class MovieSearchViewModel: ObservableObject {
         paginationTask = nil
         activeSearchToken = UUID()
         activePaginationToken = UUID()
+        searchQueryInFlight = nil
+        paginationQueryInFlight = nil
+        interruptedSearchQuery = nil
+        interruptedPaginationQuery = nil
+        isLoading = false
+        isLoadingMore = false
     }
 
     func clearRecentQueries() {
@@ -134,6 +152,7 @@ final class MovieSearchViewModel: ObservableObject {
             && !isLoading
             && !isLoadingMore
             && !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && query.trimmingCharacters(in: .whitespacesAndNewlines) == submittedSearchQuery
     }
 
     func shouldShowDiscovery(query: String, isSearchFieldFocused: Bool) -> Bool {

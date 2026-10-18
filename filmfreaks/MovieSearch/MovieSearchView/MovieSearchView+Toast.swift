@@ -1,23 +1,15 @@
-//
-//  MovieSearchView+Toast.swift
-//  filmfreaks
-//
-
 internal import SwiftUI
 
 extension MovieSearchView {
-
-    // MARK: - Toast
-
-    func showConfirmation(_ text: String) {
+    func showConfirmation(_ text: String, context: MovieRatingWriteContext) {
+        guard accepts(context) else { return }
+        let id = UUID()
+        toastID = id
         toastMessage = text
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-            showToast = true
-        }
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { showToast = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
-            withAnimation(.easeOut(duration: 0.25)) {
-                showToast = false
-            }
+            guard accepts(context), toastID == id else { return }
+            withAnimation(.easeOut(duration: 0.25)) { showToast = false }
         }
     }
 }

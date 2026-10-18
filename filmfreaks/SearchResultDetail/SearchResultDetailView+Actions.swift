@@ -8,6 +8,7 @@ internal import SwiftUI
 extension SearchResultDetailView {
 
     func selectPerson(personId: Int, name: String, role: String?) {
+        guard isCurrentContext else { return }
         selectedPerson = SRSelectedPerson(id: personId, name: name, subtitle: role)
     }
 

@@ -17,6 +17,8 @@ struct MovieSearchResultsListView<Row: View>: View {
     let keyboardHeight: CGFloat
     let keyboardAnimationDuration: Double
 
+    @Binding var scrollPositionID: Int?
+
     let onLoadMore: () -> Void
     @ViewBuilder let rowContent: (TMDbMovieResult) -> Row
 
@@ -35,11 +37,13 @@ struct MovieSearchResultsListView<Row: View>: View {
 
                 footer
             }
+            .scrollTargetLayout()
             .padding(.horizontal)
             .padding(.bottom, 8)
             .padding(.bottom, keyboardHeight)
             .animation(.easeOut(duration: keyboardAnimationDuration), value: keyboardHeight)
         }
+        .scrollPosition(id: $scrollPositionID, anchor: .top)
     }
 
     @ViewBuilder

@@ -9,6 +9,23 @@ internal import SwiftUI
 
 extension SearchResultDetailView {
 
+    var isCurrentContext: Bool { collection.isCurrent(context) }
+
+    var localWatchedMovies: [Movie] { isCurrentContext ? collection.watched : [] }
+    var localBacklogMovies: [Movie] { isCurrentContext ? collection.backlog : [] }
+
+    var isInWatched: Bool { containsCurrentResult(in: localWatchedMovies) }
+    var isInBacklog: Bool { containsCurrentResult(in: localBacklogMovies) }
+
+    private func containsCurrentResult(in movies: [Movie]) -> Bool {
+        MovieMetadataMembershipResolver.containsMovie(
+            tmdbId: result.id,
+            title: result.title,
+            year: MovieMetadataMembershipResolver.year(from: result.release_date),
+            in: movies
+        )
+    }
+
     // MARK: - Watch Providers Region
 
     /// Effektives Land für Watch Providers (leer == automatisch/Device)

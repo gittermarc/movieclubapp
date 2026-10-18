@@ -2,11 +2,12 @@ internal import SwiftUI
 
 struct SearchResultDetailAddToListSectionView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Binding var isInWatched: Bool
-    @Binding var isInBacklog: Bool
+    let isInWatched: Bool
+    let isInBacklog: Bool
+    let isContextCurrent: Bool
     let makeMovie: () -> Movie
-    let onAddToWatched: (Movie) -> Void
-    let onAddToBacklog: (Movie) -> Void
+    let onAddToWatched: (Movie) -> MovieStoreAddResult?
+    let onAddToBacklog: (Movie) -> MovieStoreAddResult?
     let onDone: () -> Void
 
     var body: some View {
@@ -43,9 +44,7 @@ struct SearchResultDetailAddToListSectionView: View {
 
     private var watchedButton: some View {
         Button {
-            onAddToWatched(makeMovie())
-            isInWatched = true
-            onDone()
+            if onAddToWatched(makeMovie()) != nil { onDone() }
         } label: {
             Label(isInWatched ? "Schon in Gesehen" : "Zu Gesehen hinzufügen", systemImage: "checkmark.circle")
                 .font(.subheadline.weight(.semibold))
@@ -53,15 +52,13 @@ struct SearchResultDetailAddToListSectionView: View {
                 .frame(minHeight: 44, alignment: .leading)
         }
         .buttonStyle(.bordered)
-        .disabled(isInWatched)
+        .disabled(isInWatched || !isContextCurrent)
         .accessibilityIdentifier("search.detail.add.watched")
     }
 
     private var backlogButton: some View {
         Button {
-            onAddToBacklog(makeMovie())
-            isInBacklog = true
-            onDone()
+            if onAddToBacklog(makeMovie()) != nil { onDone() }
         } label: {
             Label(isInBacklog ? "Schon im Backlog" : "Zum Backlog hinzufügen", systemImage: "text.badge.plus")
                 .font(.subheadline.weight(.semibold))
@@ -69,7 +66,7 @@ struct SearchResultDetailAddToListSectionView: View {
                 .frame(minHeight: 44, alignment: .leading)
         }
         .buttonStyle(.bordered)
-        .disabled(isInBacklog)
+        .disabled(isInWatched || isInBacklog || !isContextCurrent)
         .accessibilityIdentifier("search.detail.add.backlog")
     }
 

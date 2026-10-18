@@ -1,115 +1,127 @@
 import Foundation
 
 extension MovieSearchViewModel {
-
     func startSearch(query: String, reset: Bool) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-
-        cancelTasks()
+        guard !trimmed.isEmpty, isCurrent(context: currentContext) else { return }
+        self.query = query
+        cancelSearchWork()
+        cancelDiscoveryWork()
+        submittedSearchQuery = trimmed
+        if reset {
+            results = []
+            currentPage = 1
+            totalPages = 1
+            totalResults = 0
+            scrollPositionID = nil
+        }
+        errorMessage = nil
+        if isSuspended {
+            interruptedSearchQuery = trimmed
+            return
+        }
 
         let token = UUID()
+        let context = currentContext
         activeSearchToken = token
-        activePaginationToken = UUID()
-
+        searchQueryInFlight = trimmed
+        isLoading = true
         searchTask = Task { @MainActor [weak self] in
-            await self?.performSearch(query: trimmed, reset: reset, token: token)
+            await self?.performSearch(query: trimmed, token: token, context: context)
         }
     }
 
     func startLoadMore(query: String) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        guard currentPage < totalPages else { return }
-        guard !isLoading else { return }
-        guard !isLoadingMore else { return }
-
+        guard canLoadMore(query: trimmed), isCurrent(context: currentContext) else { return }
+        if isSuspended {
+            interruptedPaginationQuery = trimmed
+            return
+        }
         paginationTask?.cancel()
-
         let paginationToken = UUID()
         activePaginationToken = paginationToken
-
         let nextPage = currentPage + 1
         let searchToken = activeSearchToken
-
+        let context = currentContext
+        paginationQueryInFlight = trimmed
+        isLoadingMore = true
         paginationTask = Task { @MainActor [weak self] in
             await self?.loadMore(
                 query: trimmed,
                 page: nextPage,
                 searchToken: searchToken,
-                paginationToken: paginationToken
+                paginationToken: paginationToken,
+                context: context
             )
         }
     }
 
-    private func performSearch(query: String, reset: Bool, token: UUID) async {
-        if reset {
-            guard activeSearchToken == token else { return }
-            results = []
-            currentPage = 1
-            totalPages = 1
-            totalResults = 0
-            errorMessage = nil
-            isLoadingMore = false
+    private func performSearch(query: String, token: UUID, context: MovieRatingWriteContext?) async {
+        defer {
+            if activeSearchToken == token {
+                isLoading = false
+                searchQueryInFlight = nil
+                searchTask = nil
+            }
         }
-
-        guard activeSearchToken == token else { return }
-        isLoading = true
-        errorMessage = nil
-
+        guard activeSearchToken == token, isCurrent(context: context), !Task.isCancelled else { return }
         do {
             let response = try await dependencies.searchMoviesPaged(query, 1)
-            if Task.isCancelled { return }
+            guard activeSearchToken == token, isCurrent(context: context), !Task.isCancelled else { return }
 
             dependencies.addRecentQuery(query)
-            let updatedHistory = dependencies.loadRecentQueries()
-
-            guard activeSearchToken == token else { return }
+            recentQueries = dependencies.loadRecentQueries()
             results = response.results
             currentPage = response.page
             totalPages = response.total_pages
             totalResults = response.total_results
-            isLoading = false
-            recentQueries = updatedHistory
         } catch is CancellationError {
-            return
+            if activeSearchToken == token, isCurrent(context: context) {
+                interruptedSearchQuery = query
+            }
         } catch TMDbError.missingAPIKey {
-            guard activeSearchToken == token else { return }
+            guard activeSearchToken == token, isCurrent(context: context) else { return }
             errorMessage = "TMDb API-Key fehlt. Bitte TMDB_API_KEY in der Info.plist setzen."
-            isLoading = false
         } catch {
-            guard activeSearchToken == token else { return }
+            guard activeSearchToken == token, isCurrent(context: context), !Task.isCancelled else { return }
             errorMessage = "Fehler bei der Suche. Bitte später nochmal versuchen."
-            isLoading = false
         }
     }
 
-    private func loadMore(query: String, page: Int, searchToken: UUID, paginationToken: UUID) async {
-        guard activeSearchToken == searchToken else { return }
-        guard activePaginationToken == paginationToken else { return }
-        isLoadingMore = true
-
+    private func loadMore(
+        query: String,
+        page: Int,
+        searchToken: UUID,
+        paginationToken: UUID,
+        context: MovieRatingWriteContext?
+    ) async {
+        defer {
+            if activePaginationToken == paginationToken {
+                isLoadingMore = false
+                paginationQueryInFlight = nil
+                paginationTask = nil
+            }
+        }
+        guard activeSearchToken == searchToken, activePaginationToken == paginationToken,
+              isCurrent(context: context), !Task.isCancelled else { return }
         do {
             let response = try await dependencies.searchMoviesPaged(query, page)
-            if Task.isCancelled { return }
-
-            guard activeSearchToken == searchToken else { return }
-            guard activePaginationToken == paginationToken else { return }
+            guard activeSearchToken == searchToken, activePaginationToken == paginationToken,
+                  isCurrent(context: context), !Task.isCancelled else { return }
 
             let existingIds = Set(results.map(\.id))
-            let newOnes = response.results.filter { !existingIds.contains($0.id) }
-            results.append(contentsOf: newOnes)
-
+            results.append(contentsOf: response.results.filter { !existingIds.contains($0.id) })
             currentPage = response.page
             totalPages = response.total_pages
             totalResults = response.total_results
-            isLoadingMore = false
         } catch is CancellationError {
-            return
+            if activePaginationToken == paginationToken, isCurrent(context: context) {
+                interruptedPaginationQuery = query
+            }
         } catch {
-            guard activeSearchToken == searchToken else { return }
-            guard activePaginationToken == paginationToken else { return }
-            isLoadingMore = false
+            guard activeSearchToken == searchToken, activePaginationToken == paginationToken,
+                  isCurrent(context: context), !Task.isCancelled else { return }
             errorMessage = "Konnte nicht mehr laden. Bitte später nochmal versuchen."
         }
     }

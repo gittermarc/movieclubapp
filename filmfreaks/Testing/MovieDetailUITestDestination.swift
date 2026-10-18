@@ -7,12 +7,19 @@ struct MovieDetailUITestDestination: View {
     @ObservedObject var fixture: RatingDraftUITestFixture
     @ObservedObject var inspector: MovieDetailUITestInspector
     @StateObject private var coordinator: MovieMetadataLoadCoordinator
+    @StateObject private var searchCollection: MovieSearchCollection
+    private let searchContext: MovieRatingWriteContext
     private let gate: MovieDetailUITestLoadGate
 
     init(route: MovieDetailUITestRoute, fixture: RatingDraftUITestFixture, inspector: MovieDetailUITestInspector) {
         self.route = route
         self.fixture = fixture
         self.inspector = inspector
+        searchContext = fixture.movieStore.ratingWriteContext
+        _searchCollection = StateObject(wrappedValue: MovieSearchCollection(
+            store: fixture.movieStore,
+            selectedUser: { fixture.userStore.selectedUser }
+        ))
         let gate = MovieDetailUITestLoadGate()
         self.gate = gate
         _coordinator = StateObject(wrappedValue: MovieDetailUITestMetadata.coordinator(gate: gate))
@@ -52,12 +59,8 @@ struct MovieDetailUITestDestination: View {
                     vote_average: RatingDraftUITestConfiguration.usesMissingMetadata ? 0 : 7.8,
                     poster_path: nil
                 ),
-                existingWatched: fixture.movieStore.movies,
-                existingBacklog: fixture.movieStore.backlogMovies,
-                isInitiallyInWatched: searchIsMember(of: fixture.movieStore.movies),
-                isInitiallyInBacklog: searchIsMember(of: fixture.movieStore.backlogMovies),
-                onAddToWatched: { fixture.movieStore.movies.append($0) },
-                onAddToBacklog: { fixture.movieStore.backlogMovies.append($0) },
+                collection: searchCollection,
+                context: searchContext,
                 loadCoordinator: coordinator
             )
         } else {
@@ -69,15 +72,6 @@ struct MovieDetailUITestDestination: View {
                 loadCoordinator: coordinator
             )
         }
-    }
-
-    private func searchIsMember(of movies: [Movie]) -> Bool {
-        MovieMetadataMembershipResolver.containsMovie(
-            tmdbId: MovieDetailUITestMetadata.searchID,
-            title: MovieDetailUITestMetadata.title,
-            year: RatingDraftUITestConfiguration.usesMissingMetadata ? nil : "2027",
-            in: movies
-        )
     }
 
     private var movieBinding: Binding<Movie> {
