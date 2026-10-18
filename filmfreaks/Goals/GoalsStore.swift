@@ -27,8 +27,11 @@ final class GoalsStore: ObservableObject {
     var activationRevision = UUID()
     var yearlyRevision = UUID()
     var customRevision = UUID()
-    var refreshTask: Task<Void, Never>?
+    var refreshTask: Task<DomainRefreshResult, Never>?
     var refreshID: UUID?
+    var refreshKey: GoalsRefreshKey?
+    var refreshSessionID = UUID()
+    var performAppRefresh: (@MainActor (MovieRatingWriteContext, Bool) async -> Void)?
     var writeTails: [String: (id: UUID, task: Task<Void, Never>)] = [:]
 
     init(
@@ -60,8 +63,6 @@ final class GoalsStore: ObservableObject {
         guard contextProvider.map({ $0() == context }) ?? true else { return }
         guard activeContext != context else { return }
         refreshTask?.cancel()
-        refreshTask = nil
-        refreshID = nil
         activationRevision = UUID()
         yearlyRevision = UUID()
         customRevision = UUID()
@@ -69,6 +70,11 @@ final class GoalsStore: ObservableObject {
         activeContext = context
         goalsByYear = readYearlyGoals(groupId: context.groupId)
         customGoals = readCustomGoals(groupId: context.groupId)
+    }
+
+    func invalidateRefreshSession() {
+        refreshSessionID = UUID()
+        refreshTask?.cancel()
     }
 
     func isCurrent(_ context: MovieRatingWriteContext) -> Bool {

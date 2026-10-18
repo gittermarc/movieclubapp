@@ -1,11 +1,41 @@
 import Foundation
 
 internal extension MovieStore {
-    func loadFromCloud() async {
-        guard let loader = cloudLoader, !isRefreshingFromCloud, !isRepairingMovieCache else { return }
+    @discardableResult
+    func loadFromCloud(coordinated: Bool = false) async -> DomainRefreshResult {
+        guard let loader = cloudLoader, !isRefreshingFromCloud, !isRepairingMovieCache else { return .skipped }
+        let pass = MovieCloudRefreshPass(store: self, coordinated: coordinated)
+        currentCloudRefreshPass = pass
         let requestedGroupId = currentGroupId
         let activationID = ratingGroupActivationID
         restorePendingRatings(groupId: requestedGroupId)
+        isRefreshingFromCloud = true
+        beginSync()
+        defer {
+            endSync()
+            isRefreshingFromCloud = false
+            currentCloudRefreshPass = nil
+            lastCloudRefreshPass = pass
+            cloudRefreshCompletion.finish()
+            // An activation that occurred while this request was running needs its own request.
+            if ratingGroupActivationID != activationID, automaticallyStartCloudSync,
+               automaticallyLoadInitialCloudData, requestAppRefresh == nil, !isRepairingMovieCache {
+                Task { await self.loadFromCloud() }
+            }
+        }
+
+        let result = await performCloudRefresh(loader: loader, pass: pass)
+        pass.result = result
+        if movieRefreshPassIsCurrent(pass) {
+            lastRefreshAt = result == .succeeded ? Date() : nil
+        }
+        return result
+    }
+
+    private func performCloudRefresh(
+        loader: any MovieStoreCloudLoading, pass: MovieCloudRefreshPass
+    ) async -> DomainRefreshResult {
+        let requestedGroupId = pass.context.groupId
         let refreshRevision = ratingMergeState.revision
         let presenceRevision = moviePresenceMergeState.revision
         let localWatched = movies
@@ -14,17 +44,6 @@ internal extension MovieStore {
             groupId: requestedGroupId, suffix: "hasCloudBaseline"
         )
         let hadKnownBaseline = defaults.bool(forKey: baselineKey)
-        isRefreshingFromCloud = true
-        beginSync()
-        defer {
-            endSync()
-            isRefreshingFromCloud = false
-            cloudRefreshCompletion.finish()
-            // An activation that occurred while this request was running needs its own request.
-            if ratingGroupActivationID != activationID, automaticallyStartCloudSync, !isRepairingMovieCache {
-                Task { await self.loadFromCloud() }
-            }
-        }
 
         do {
             try requireReadableMovieCache(groupId: requestedGroupId)
@@ -44,9 +63,9 @@ internal extension MovieStore {
                 loader.invalidateBaseline(forGroupId: requestedGroupId)
             }
             let cloudMovies = try await loader.fetchMovies(forGroupId: requestedGroupId)
-            guard refreshIsCurrent(groupId: requestedGroupId, activationID: activationID) else {
+            guard movieRefreshPassIsCurrent(pass) else {
                 loader.discardBaseline(forGroupId: requestedGroupId)
-                return
+                return .superseded
             }
             var entries = mergedMovieEntries(cloudMovies, watched: localWatched, backlog: localBacklog)
             if cloudMovies.isFullSnapshot, cloudMovies.entries.isEmpty,
@@ -66,18 +85,18 @@ internal extension MovieStore {
                     return CloudMovieEntry(movie: movie, isBacklog: entry.isBacklog)
                 }
                 try await loader.uploadInitialMovies(movieUploads, forGroupId: requestedGroupId)
-                guard refreshIsCurrent(groupId: requestedGroupId, activationID: activationID) else {
+                guard movieRefreshPassIsCurrent(pass) else {
                     loader.discardBaseline(forGroupId: requestedGroupId)
-                    return
+                    return .superseded
                 }
             }
             entries = overlayMovieIntents(pendingAtStart, onto: entries)
             entries = try overlayPendingMovieEntries(entries, groupId: requestedGroupId)
             let ids = Array(Set(entries.map { $0.movie.id }))
             let cloudRatings = try await loader.fetchRatings(forGroupId: requestedGroupId, movieIds: ids)
-            guard refreshIsCurrent(groupId: requestedGroupId, activationID: activationID) else {
+            guard movieRefreshPassIsCurrent(pass) else {
                 loader.discardBaseline(forGroupId: requestedGroupId)
-                return
+                return .superseded
             }
             // Re-read the active movie journal only after checking the captured activation.
             entries = overlayMovieIntents(pendingAtStart, onto: entries)
@@ -105,12 +124,14 @@ internal extension MovieStore {
             discardRatingsForRemovedMovies(groupId: requestedGroupId, knownMovieIDs: Set(protected.map(\.id)))
             markCloudSyncSuccess(forGroupId: requestedGroupId)
             if automaticallyStartCloudSync { await migrateCastDataIfNeeded() }
+            guard movieRefreshPassIsCurrent(pass) else { return .superseded }
+            return .succeeded
         } catch {
             // A failed/partial read is never interpreted as an authoritative deletion.
             loader.discardBaseline(forGroupId: requestedGroupId)
-            if refreshIsCurrent(groupId: requestedGroupId, activationID: activationID) {
-                markCloudSyncFailure(error, forGroupId: requestedGroupId)
-            }
+            guard movieRefreshPassIsCurrent(pass) else { return .superseded }
+            markCloudSyncFailure(error, forGroupId: requestedGroupId)
+            return .failure(error)
         }
     }
 }
@@ -121,12 +142,6 @@ private extension MovieStore {
             let url = GroupScopedStorage.groupJSONFileURL(root: persistence.rootURL, groupId: groupId, fileName: fileName)
             return FileManager.default.fileExists(atPath: url.path)
         }
-    }
-
-    func refreshIsCurrent(groupId: String?, activationID: UUID) -> Bool {
-        GroupScopedStorage.syncGroupKey(for: groupId) == GroupScopedStorage.syncGroupKey(for: currentGroupId)
-            && ratingGroupActivationID == activationID
-            && !isRepairingMovieCache && !Task.isCancelled
     }
 
     func mergedMovieEntries(

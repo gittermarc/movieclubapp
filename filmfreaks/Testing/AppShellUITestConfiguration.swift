@@ -14,6 +14,7 @@ enum AppShellUITestConfiguration {
     static var holdsDraftCleanup: Bool { contains("-shell-ui-hold-draft-cleanup") }
     static var usesSettingsErrorData: Bool { contains("-shell-ui-settings-errors") }
     static var groupDiscoveryScenario: String? { argument(after: "-shell-ui-group-discovery") }
+    static var appRefreshScenario: String? { argument(after: "-shell-ui-app-refresh") }
     static var pushScenario: String { argument(after: "-shell-ui-push-scenario") ?? "activity" }
     static var pushGroup: String { argument(after: "-shell-ui-push-group") ?? "current" }
     static var clubScenario: String {

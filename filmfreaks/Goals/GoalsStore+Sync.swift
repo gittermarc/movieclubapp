@@ -1,47 +1,13 @@
 import Foundation
 
 extension GoalsStore {
-    /// Simultaneous requests await one fetch. Reopening may explicitly fetch again.
     func syncFromCloud(context: MovieRatingWriteContext) async {
-        guard isCurrent(context) else { return }
-        if let refreshTask {
-            await refreshTask.value
+        if let performAppRefresh {
+            guard isCurrent(context) else { return }
+            await performAppRefresh(context, false)
             return
         }
-        let id = UUID()
-        let revision = activationRevision
-        let yearlyAtStart = yearlyRevision
-        let customAtStart = customRevision
-        let yearlyWriteWasPending = hasPendingYearlyWrites(groupId: context.groupId)
-        let customWriteWasPending = hasPendingCustomWrites(groupId: context.groupId)
-        refreshID = id
-        let task = Task { [weak self] in
-            guard let self, self.beginSync(context: context, revision: revision) else { return }
-            defer { self.endSync(context: context, revision: revision) }
-            do {
-                let yearly = try await self.cloudStore.fetchGoals(forGroupId: context.groupId)
-                guard self.isCurrent(context), self.activationRevision == revision, !Task.isCancelled else { return }
-                let custom = try await self.cloudStore.fetchCustomGoals(forGroupId: context.groupId)
-                guard self.isCurrent(context), self.activationRevision == revision, !Task.isCancelled else { return }
-                // A fetch started before an edit cannot undo the locally accepted edit.
-                if self.yearlyRevision == yearlyAtStart, !yearlyWriteWasPending,
-                   !self.hasPendingYearlyWrites(groupId: context.groupId) {
-                    self.applyRemoteYearly(yearly, groupId: context.groupId)
-                }
-                if self.customRevision == customAtStart, !customWriteWasPending,
-                   !self.hasPendingCustomWrites(groupId: context.groupId) {
-                    self.applyRemoteCustom(custom, groupId: context.groupId)
-                }
-            } catch {
-                guard self.isCurrent(context), self.activationRevision == revision else { return }
-                print("CloudKit syncFromCloud error: \(error)")
-            }
-        }
-        refreshTask = task
-        await task.value
-        guard refreshID == id else { return }
-        refreshTask = nil
-        refreshID = nil
+        _ = await syncFromCloudResult(context: context)
     }
 
     func saveYearlyGoal(year: Int, target: Int, context: MovieRatingWriteContext, revision: UUID) async {

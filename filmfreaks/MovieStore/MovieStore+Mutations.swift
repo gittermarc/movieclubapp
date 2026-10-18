@@ -102,6 +102,7 @@ internal extension MovieStore {
 
         // Snapshot
         let context = ratingWriteContext
+        let runtimeID = cloudRefreshRuntimeID
         let watchedSnapshot = self.movies
         let backlogSnapshot = self.backlogMovies
 
@@ -203,11 +204,17 @@ internal extension MovieStore {
             }
 
             for await u in group {
+                guard context == ratingWriteContext, runtimeID == cloudRefreshRuntimeID,
+                      !Task.isCancelled else {
+                    group.cancelAll()
+                    return
+                }
                 if let u { updates.append(u) }
             }
         }
 
-        guard !updates.isEmpty, context == ratingWriteContext else { return }
+        guard !updates.isEmpty, context == ratingWriteContext,
+              runtimeID == cloudRefreshRuntimeID, !Task.isCancelled else { return }
 
         // ✅ Seed popularity aus Credits (ohne /person Calls)
         let allSeeds: [PersonPopularityStore.Seed] = updates.flatMap { $0.popularitySeeds }

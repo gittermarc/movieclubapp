@@ -42,6 +42,14 @@ final class MovieNightStore: ObservableObject {
 
     let useCloud: Bool
     let cloudStore: CloudKitMovieNightStore?
+    let injectedCloudReader: (any MovieNightCloudReading)?
+    let contextProvider: (() -> MovieRatingWriteContext)?
+    private(set) var activeContext: MovieRatingWriteContext?
+    var activationRevision = UUID()
+    var refreshSessionID = UUID()
+    var refreshReceipt: MovieNightRefreshReceipt?
+    var requestAppRefresh: (() -> Void)?
+    var performAppRefresh: (@MainActor (MovieRatingWriteContext, Bool) async -> Void)?
 
     var isRefreshingFromCloud: Bool = false
     let cloudRefreshCompletion = CloudRefreshCompletion()
@@ -76,7 +84,9 @@ final class MovieNightStore: ObservableObject {
 
     init(
         useCloud: Bool = true, cloudStore: CloudKitMovieNightStore? = nil,
-        persistence: MovieNightLocalPersistence? = nil, defaults: UserDefaults? = nil
+        persistence: MovieNightLocalPersistence? = nil, defaults: UserDefaults? = nil,
+        cloudReader: (any MovieNightCloudReading)? = nil,
+        contextProvider: (() -> MovieRatingWriteContext)? = nil
     ) {
         let needsFallback = persistence == nil || defaults == nil
         let resources = DataSafetyRuntime.requiresIsolation && needsFallback ? DataSafetyResources(component: "movie-nights") : nil
@@ -84,6 +94,8 @@ final class MovieNightStore: ObservableObject {
         self.persistence = persistence ?? MovieNightLocalPersistence(baseDirectory: resources?.rootURL)
         self.defaults = defaults ?? resources?.defaults ?? DataSafetyRuntime.defaults
         self.useCloud = useCloud && DataSafetyRuntime.allowsLiveServices
+        self.injectedCloudReader = cloudReader
+        self.contextProvider = contextProvider
 
         if self.useCloud {
             // Avoid constructing a MainActor-isolated CloudKit store as a default argument.
@@ -134,5 +146,18 @@ final class MovieNightStore: ObservableObject {
         return MovieNightStore(useCloud: false,
                               persistence: MovieNightLocalPersistence(baseDirectory: resources.rootURL),
                               defaults: resources.defaults)
+    }
+
+    func activate(context: MovieRatingWriteContext) {
+        guard contextProvider.map({ $0() == context }) ?? true else { return }
+        guard activeContext != context else { return }
+        activeContext = context
+        activationRevision = UUID()
+    }
+
+    func invalidateRefreshSession() {
+        refreshSessionID = UUID()
+        refreshReceipt = nil
+        lastRefreshAtByGroup.removeAll()
     }
 }

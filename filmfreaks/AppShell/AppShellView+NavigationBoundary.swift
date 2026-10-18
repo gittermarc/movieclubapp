@@ -37,12 +37,12 @@ extension AppShellView {
 
     var contextTransitionAction: AppContextTransitionAction {
         let context = movieStore.ratingWriteContext
-        return AppContextTransitionAction { operation in
-            guard hasAppeared, movieStore.ratingWriteContext == context else { return }
-            pushInbox.handoffs.request {
-                guard hasAppeared, movieStore.ratingWriteContext == context else { return }
+        return AppContextTransitionAction(cancellable: { operation, onCancel in
+            guard hasAppeared, movieStore.ratingWriteContext == context else { onCancel(); return }
+            pushInbox.handoffs.request({
+                guard hasAppeared, movieStore.ratingWriteContext == context else { onCancel(); return }
                 operation()
-            }
-        }
+            }, onCancel: onCancel)
+        })
     }
 }

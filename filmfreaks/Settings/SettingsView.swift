@@ -16,6 +16,7 @@ struct SettingsView: View {
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var networkMonitor: NetworkMonitor
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.appRefreshAction) private var appRefresh
 
     @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
     private var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
@@ -28,6 +29,7 @@ struct SettingsView: View {
 
     @State private var showToast = false
     @State private var toastMessage: String = ""
+    @State private var isRetryingSynchronization = false
 
     private var versionString: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -93,7 +95,7 @@ struct SettingsView: View {
                         groupName: syncSnapshot.groupName,
                         groupID: syncSnapshot.groupID,
                         onRetry: retrySynchronization,
-                        isRetryDisabled: !networkMonitor.isConnected || movieStore.isSyncing || userStore.isSyncing
+                        isRetryDisabled: !networkMonitor.isConnected || isRetryingSynchronization
                     )
                     SettingsGroupDiscoverySectionView(
                         groupName: syncSnapshot.groupName,
@@ -148,22 +150,20 @@ struct SettingsView: View {
         }
         .preferredColorScheme(displaySettings.preferredColorScheme)
         .tint(displaySettings.tintColor)
+        .appShellUITestRefreshControls()
     }
 
     private func retrySynchronization() {
+        guard !isRetryingSynchronization else { return }
+        isRetryingSynchronization = true
         let context = movieStore.ratingWriteContext
-        let memberGroupId = userStore.currentGroupId
-        movieStore.retryPendingRatings(groupId: context.groupId)
-        movieStore.flushPendingCloudChanges()
 
-        Task {
+        Task { @MainActor in
+            defer { isRetryingSynchronization = false }
             guard movieStore.ratingWriteContext == context else { return }
-            await movieStore.refreshFromCloud(force: true)
-            guard movieStore.ratingWriteContext == context,
-                  userStore.currentGroupId == memberGroupId,
-                  CloudKitRouting.normalizedGroupId(memberGroupId) == CloudKitRouting.normalizedGroupId(context.groupId)
-            else { return }
-            await userStore.refreshFromCloud(force: true)
+            // The app-owned settingsRetry reason restores rating retries and
+            // flushes all existing writers once before awaiting the real reads.
+            _ = await appRefresh?(.settingsRetry, context)
         }
     }
 

@@ -26,6 +26,7 @@ final class AppPushInbox: ObservableObject {
     let handoffs = AppWindowRatingHandoffs()
     private var pending: [Request] = []
     private var activeClaim: Claim?
+    private var isWaitingForRefresh = false
 
     var pendingCount: Int { pending.count + (activeClaim == nil ? 0 : 1) }
 
@@ -56,11 +57,14 @@ final class AppPushInbox: ObservableObject {
     }
 
     /// A disappearing window returns unprocessed work for another ready window.
-    func release(windowID: UUID, pauseDelivery: Bool = false) {
+    func release(windowID: UUID, pauseDelivery: Bool = false, waitingForRefresh: Bool = false) {
         guard let activeClaim, activeClaim.windowID == windowID else { return }
         pending.insert(activeClaim.request, at: 0)
         self.activeClaim = nil
-        if pauseDelivery { deliveryPaused = true }
+        if pauseDelivery {
+            deliveryPaused = true
+            isWaitingForRefresh = waitingForRefresh
+        }
         handoffs.cancel(id: activeClaim.request.id)
         revision &+= 1
     }
@@ -68,7 +72,15 @@ final class AppPushInbox: ObservableObject {
     func resumeDelivery() {
         guard deliveryPaused else { return }
         deliveryPaused = false
+        isWaitingForRefresh = false
         revision &+= 1
+    }
+
+    /// A successful app-owned retry resumes only refresh-blocked delivery. An
+    /// editor's failed checkpoint still requires its existing explicit retry.
+    func resumeDeliveryAfterRefresh() {
+        guard isWaitingForRefresh else { return }
+        resumeDelivery()
     }
 
     @discardableResult

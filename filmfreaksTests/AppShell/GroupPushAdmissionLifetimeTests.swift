@@ -4,7 +4,8 @@ import Testing
 
 @MainActor
 struct GroupPushAdmissionLifetimeTests {
-    @Test func successfulActivationCanAdvanceItsOwnRoutingRevisionBeforeTheFinalRefresh() async throws {
+    @Test(arguments: [false, true])
+    func successfulActivationCanAdvanceItsOwnRoutingRevisionBeforeTheFinalRefresh(delayedMetadataNotification: Bool) async throws {
         let suite = try TestUserDefaultsSuite(), center = NotificationCenter()
         let reader = GroupDiscoveryTestReader(), coordinator = AppPushNavigationCoordinator()
         let probe = GroupPushAdmissionProbe(), completed = TestEventCounter()
@@ -13,26 +14,48 @@ struct GroupPushAdmissionLifetimeTests {
         GroupDiscoveryTestFixtures.cache(previous, in: suite.defaults, center: center)
         reader.add(probe.target)
         let groups = CloudKitGroupStore(reader: reader, defaults: suite.defaults, notificationCenter: center)
-        var ticket = groups.discoveryTicket
+        let initialTicket = groups.discoveryTicket
+        let appRefresh = probe.refreshCoordinator(groups: groups)
+        appRefresh.contextDidChange(probe.context)
         var activationChangedRevision = false
-        let services = AppPushNavigationServices(resolveGroup: { id in
-            ticket = groups.discoveryTicket
-            return try await groups.resolveAccessiblePushGroup(id)
-        }, refresh: { _ in probe.refreshes += 1 }, isGroupResolutionCurrent: { groups.isCurrent(ticket) },
-            didActivateGroup: { ticket = groups.discoveryTicket })
+        var protections = 0
+        let services = AppPushNavigationServices.live(
+            groupStore: groups, currentContext: { probe.context },
+            refresh: { context in
+                probe.refreshes += 1
+                return await appRefresh.request(reason: .push, context: context)
+            }, onFailure: { _ in false }
+        )
         let request = try #require(AppPushInbox().enqueue(groupID: probe.target.id))
-        defer { coordinator.cancel() }
+        defer { coordinator.cancel(); appRefresh.cancelAll() }
         coordinator.start(request: request, initialContext: probe.context,
-            services: services, currentContext: { probe.context }, activate: { group in
+            services: services, currentContext: { probe.context },
+            protect: { operation in
+                protections += 1
+                operation()
+                if delayedMetadataNotification, protections == 1 {
+                    // Deliver after didActivateGroup, before its queued refresh starts.
+                    center.post(name: .groupContextDidUpsert, object: nil,
+                                userInfo: ["groupId": probe.target.id])
+                }
+            }, activate: { group in
                 GroupContextStore.upsert(group, defaults: suite.defaults, notificationCenter: center)
-                activationChangedRevision = !groups.isCurrent(ticket)
-                return probe.activate(group)
+                activationChangedRevision = !groups.isCurrent(initialTicket)
+                let context = probe.activate(group)
+                appRefresh.contextDidChange(context)
+                return context
             }, complete: { probe.finish($0, $1); completed.increment() })
         try await completed.wait()
         #expect(activationChangedRevision)
         #expect(probe.activations == 1 && probe.refreshes == 1 && probe.completions == 1)
         #expect(probe.completedContext == probe.context && probe.message == nil)
-        #expect(groups.isCurrent(ticket))
+        #expect(protections == 2)
+        #expect(!groups.isCurrent(initialTicket))
+        #expect(groups.discoveryTicket.runtimeID == initialTicket.runtimeID)
+        #expect(services.isGroupResolutionCurrent())
+        #expect(appRefresh.lastResult?.isSuccessful == true)
+        #expect(groups.canUseCloudActions(for: probe.target))
+        #expect(reader.requestedRoots.count == 3)
         #expect(GroupContextStore.context(forGroupId: probe.target.id, defaults: suite.defaults) == probe.target)
     }
 
@@ -108,6 +131,23 @@ private final class GroupPushAdmissionProbe {
     var completions = 0
     var completedContext: MovieRatingWriteContext?
     var message: String?
+
+    func refreshCoordinator(groups: CloudKitGroupStore) -> AppRefreshCoordinator {
+        AppRefreshCoordinator(services: AppRefreshServices(
+            currentContext: { self.context },
+            discover: { await groups.refresh() },
+            isDiscoveryCurrent: { groups.isCurrent($0) },
+            alignContext: { _ in },
+            flushPending: { _, _ in },
+            refreshMovies: { _, _ in .succeeded },
+            refreshMembers: { _, _ in .succeeded },
+            refreshMovieNights: { _, _ in .succeeded },
+            refreshGoals: { _ in .succeeded },
+            invalidateReads: {},
+            networkIsAvailable: { true },
+            invalidateDiscovery: { groups.invalidateDiscoveryMetadata() }
+        ), maxAutomaticRetries: 0)
+    }
 
     func services() -> AppPushNavigationServices {
         AppPushNavigationServices(resolveGroup: { [self] _ in target },

@@ -43,7 +43,9 @@ internal extension MovieStore {
         loadSyncMetaForCurrentGroup()
         restorePendingMovieCloudWritesForCurrentGroup()
 
-        Task { await self.loadFromCloud() }
+        if automaticallyLoadInitialCloudData {
+            Task { await self.loadFromCloud() }
+        }
     }
 
     func setupGroupContextRetryHandling() {
@@ -86,12 +88,18 @@ internal extension MovieStore {
     /// - Pull-to-Refresh
     /// - manuelles Sync
     func refreshFromCloud(force: Bool = false, waitForCurrentRefresh: Bool = false) async {
+        if let performAppRefresh {
+            await performAppRefresh(ratingWriteContext, force || waitForCurrentRefresh)
+            return
+        }
         guard cloudLoader != nil, !isRepairingMovieCache else { return }
         flushPendingCloudChanges()
         let requestedContext = ratingWriteContext
+        let requestedRuntimeID = cloudRefreshRuntimeID
         if isRefreshingFromCloud, !waitForCurrentRefresh { return }
         while isRefreshingFromCloud {
-            guard await cloudRefreshCompletion.wait(), ratingWriteContext == requestedContext else { return }
+            guard await cloudRefreshCompletion.wait(), ratingWriteContext == requestedContext,
+                  cloudRefreshRuntimeID == requestedRuntimeID else { return }
         }
         guard !Task.isCancelled else { return }
 
@@ -182,7 +190,9 @@ internal extension MovieStore {
 
         // If routing just became available, try to push pending writes and then fetch deltas.
         flushPendingCloudChanges()
-        if automaticallyStartCloudSync {
+        if let requestAppRefresh {
+            requestAppRefresh()
+        } else if automaticallyStartCloudSync, automaticallyLoadInitialCloudData {
             let context = ratingWriteContext
             Task {
                 guard self.ratingWriteContext == context else { return }

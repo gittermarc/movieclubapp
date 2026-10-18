@@ -15,6 +15,7 @@ struct GroupSettingsView: View {
     @EnvironmentObject private var groupStore: CloudKitGroupStore
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.appContextTransition) private var contextTransition
+    @Environment(\.appRefreshAction) private var appRefresh
 
     @State private var newCloudGroupName: String = ""
     @State private var migrateError: String?
@@ -88,7 +89,7 @@ struct GroupSettingsView: View {
         isRetryingDiscovery = true
         Task { @MainActor in
             defer { isRetryingDiscovery = false }
-            await groupStore.refresh()
+            _ = await appRefresh?(.groupsRetry, movieStore.ratingWriteContext)
         }
     }
 
@@ -293,6 +294,7 @@ struct GroupSettingsView: View {
         } message: {
             Text(migrateError ?? "")
         }
+        .appShellUITestRefreshControls()
     }
 
 
@@ -329,49 +331,42 @@ struct GroupSettingsView: View {
         guard requireCurrentAccess(to: group) else { return }
         performContextTransition {
             guard requireCurrentAccess(to: group) else { return }
-            movieStore.activateCloudGroup(group)
-            userStore.loadUsers(forGroupId: group.id)
+            movieStore.activateGroup(id: group.id, name: group.name, refresh: false)
+            userStore.loadUsers(forGroupId: group.id, refresh: false)
             let activation = movieStore.ratingWriteContext
 
             Task {
-                await movieStore.refreshFromCloud(force: true)
-                guard movieStore.ratingWriteContext == activation else { return }
-                await movieNightStore.refreshFromCloud(groupId: group.id, force: true)
-                guard movieStore.ratingWriteContext == activation else { return }
-                await groupStore.refresh()
+                _ = await appRefresh?(.groupActivation, activation)
             }
         }
     }
 
     private func switchToLocalGroup() {
         performContextTransition {
-            movieStore.activateLocalGroup()
-            userStore.loadUsers(forGroupId: nil)
+            movieStore.activateGroup(id: nil, name: nil, refresh: false)
+            userStore.loadUsers(forGroupId: nil, refresh: false)
             let activation = movieStore.ratingWriteContext
 
             Task {
-                await movieNightStore.refreshFromCloud(groupId: nil, force: true)
-                guard movieStore.ratingWriteContext == activation else { return }
-                await groupStore.refresh()
+                _ = await appRefresh?(.groupActivation, activation)
             }
         }
     }
 
-    private func performContextTransition(_ operation: @escaping @MainActor () -> Void) {
+    private func performContextTransition(onCancel: (@MainActor () -> Void)? = nil,
+                                          _ operation: @escaping @MainActor () -> Void) {
         let activation = movieStore.ratingWriteContext
         let guardedOperation: @MainActor () -> Void = {
-            guard movieStore.ratingWriteContext == activation else { return }
+            guard movieStore.ratingWriteContext == activation else { onCancel?(); return }
             operation()
         }
-        if let contextTransition { contextTransition(guardedOperation) }
+        if let contextTransition { contextTransition(guardedOperation, onCancel: { onCancel?() }) }
         else { guardedOperation() }
     }
 
     private func refreshScreen(forceMovieNightRefresh: Bool) async {
-        let activation = movieStore.ratingWriteContext
-        await groupStore.refresh()
-        guard movieStore.ratingWriteContext == activation else { return }
-        await movieNightStore.refreshFromCloud(groupId: activation.groupId, force: forceMovieNightRefresh)
+        _ = await appRefresh?(forceMovieNightRefresh ? .pullToRefresh : .groupsVisible,
+                          movieStore.ratingWriteContext)
     }
 
     private func shareActiveGroup() {
@@ -411,8 +406,8 @@ struct GroupSettingsView: View {
     private func executeGroupAction(_ action: GroupSettingsPendingAction) async {
         guard !isPerformingGroupAction, requireCurrentAccess(to: action.group) else { return }
         let activation = movieStore.ratingWriteContext
+        let accountRuntime = groupStore.discoveryTicket.runtimeID
         isPerformingGroupAction = true
-        defer { isPerformingGroupAction = false }
 
         do {
             switch action.kind {
@@ -422,17 +417,33 @@ struct GroupSettingsView: View {
                 try await groupStore.leaveSharedGroup(action.group)
             }
 
-            guard movieStore.ratingWriteContext == activation else { return }
-            PersistenceManager.shared.deleteGroupData(groupId: action.group.id)
-            SelectedUserSelectionStore.setSelectedUser(groupId: action.group.id, userId: nil, userName: nil)
-            movieStore.knownGroups.removeAll { $0.id == action.group.id }
+            guard movieStore.ratingWriteContext == activation,
+                  groupStore.discoveryTicket.runtimeID == accountRuntime,
+                  !Task.isCancelled else {
+                isPerformingGroupAction = false
+                return
+            }
+            // Another window may have opened an editor during the CloudKit
+            // mutation. Local removal and activation need a fresh real handoff.
+            performContextTransition(onCancel: { isPerformingGroupAction = false }) {
+                defer { isPerformingGroupAction = false }
+                guard movieStore.ratingWriteContext == activation,
+                      groupStore.discoveryTicket.runtimeID == accountRuntime else { return }
+                PersistenceManager.shared.deleteGroupData(groupId: action.group.id)
+                SelectedUserSelectionStore.setSelectedUser(groupId: action.group.id, userId: nil, userName: nil)
+                movieStore.knownGroups.removeAll { $0.id == action.group.id }
 
-            if movieStore.currentGroupId == action.group.id {
-                movieStore.activateLocalGroup()
-                userStore.loadUsers(forGroupId: nil)
+                if movieStore.currentGroupId == action.group.id {
+                    movieStore.activateGroup(id: nil, name: nil, refresh: false)
+                    userStore.loadUsers(forGroupId: nil, refresh: false)
+                    let localActivation = movieStore.ratingWriteContext
+                    Task { _ = await appRefresh?(.groupActivation, localActivation) }
+                }
             }
         } catch {
+            isPerformingGroupAction = false
             guard movieStore.ratingWriteContext == activation,
+                  groupStore.discoveryTicket.runtimeID == accountRuntime,
                   !isSupersededGroupAction(error) else { return }
             migrateError = error.localizedDescription
         }

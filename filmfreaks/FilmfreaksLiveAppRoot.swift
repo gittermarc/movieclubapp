@@ -45,46 +45,20 @@ struct FilmfreaksLiveAppRoot: View {
             }
         }
         .environmentObject(displaySettings)
-        .onChange(of: movieStore.ratingWriteContext, initial: true) { _, context in
-            state.goalsStore.activate(context: context)
-            if scenePhase == .active { requestSharedRefresh() }
+        .environment(\.appRefreshAction, { reason, context in
+            await state.appRefresh.request(reason: reason, context: context)
+        })
+        .onChange(of: scenePhase, initial: true) { _, newPhase in
+            guard newPhase == .active else { return }
+            state.requestRefresh(.appActivation)
         }
         .preferredColorScheme(displaySettings.preferredColorScheme)
         .tint(displaySettings.tintColor)
         .fontDesign(displaySettings.preferredFontDesign)
-        .onChange(of: scenePhase) { _, newPhase in
-            guard newPhase == .active else { return }
-            requestSharedRefresh()
-        }
-    }
-
-    /// Group activation and app resume share the existing refresh coordinator.
-    /// Reading Home or switching tabs never starts a separate fetch cascade.
-    private func requestSharedRefresh() {
-        let context = movieStore.ratingWriteContext
-        state.appRefresh.triggerRefresh {
-            await performSharedRefresh(context: context, force: false)
-        }
     }
 
     private func refreshFromUser() async {
         let context = movieStore.ratingWriteContext
-        await state.appRefresh.refreshNow {
-            await performSharedRefresh(context: context, force: true)
-        }
-    }
-
-    private func performSharedRefresh(context: MovieRatingWriteContext, force: Bool) async {
-        guard movieStore.ratingWriteContext == context else { return }
-        await groupStore.refresh()
-        guard movieStore.ratingWriteContext == context else { return }
-        movieNightStore.flushPendingCloudChanges()
-        await movieStore.refreshFromCloud(force: force)
-        guard movieStore.ratingWriteContext == context else { return }
-        await userStore.refreshFromCloud(force: force)
-        guard movieStore.ratingWriteContext == context else { return }
-        await movieNightStore.refreshFromCloud(groupId: context.groupId, force: force)
-        guard movieStore.ratingWriteContext == context else { return }
-        await state.goalsStore.syncFromCloud(context: context)
+        _ = await state.appRefresh.request(reason: .pullToRefresh, context: context)
     }
 }

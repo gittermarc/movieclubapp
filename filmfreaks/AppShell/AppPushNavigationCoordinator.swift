@@ -19,18 +19,21 @@ nonisolated enum AppPushNavigationError: LocalizedError, Sendable {
 @MainActor
 struct AppPushNavigationServices {
     let resolveGroup: @MainActor (String) async throws -> GroupContext
-    let refresh: @MainActor (MovieRatingWriteContext) async -> Void
+    let refresh: @MainActor (MovieRatingWriteContext) async throws -> Void
     let isGroupResolutionCurrent: @MainActor () -> Bool
     let didActivateGroup: @MainActor () -> Void
+    let onFailure: @MainActor (Error) -> Bool
 
     init(resolveGroup: @escaping @MainActor (String) async throws -> GroupContext,
-         refresh: @escaping @MainActor (MovieRatingWriteContext) async -> Void,
+         refresh: @escaping @MainActor (MovieRatingWriteContext) async throws -> Void,
          isGroupResolutionCurrent: @escaping @MainActor () -> Bool = { @MainActor in true },
-         didActivateGroup: @escaping @MainActor () -> Void = { @MainActor in }) {
+         didActivateGroup: @escaping @MainActor () -> Void = { @MainActor in },
+         onFailure: @escaping @MainActor (Error) -> Bool = { @MainActor _ in false }) {
         self.resolveGroup = resolveGroup
         self.refresh = refresh
         self.isGroupResolutionCurrent = isGroupResolutionCurrent
         self.didActivateGroup = didActivateGroup
+        self.onFailure = onFailure
     }
 }
 
@@ -60,7 +63,8 @@ final class AppPushNavigationCoordinator: ObservableObject {
                 guard self?.generation == token, !Task.isCancelled,
                       currentContext() == initialContext else { return }
                 guard services.isGroupResolutionCurrent() else {
-                    complete(nil, AppPushNavigationError.temporarilyUnavailable.localizedDescription)
+                    Self.finishFailure(AppPushNavigationError.temporarilyUnavailable,
+                                       services: services, complete: complete)
                     return
                 }
                 guard group.id == request.groupID, Self.isValid(group) else {
@@ -70,7 +74,8 @@ final class AppPushNavigationCoordinator: ObservableObject {
                 protect { [weak self] in
                     guard let self, self.generation == token, currentContext() == initialContext else { return }
                     guard services.isGroupResolutionCurrent() else {
-                        complete(nil, AppPushNavigationError.temporarilyUnavailable.localizedDescription)
+                        Self.finishFailure(AppPushNavigationError.temporarilyUnavailable,
+                                           services: services, complete: complete)
                         return
                     }
                     let activation = activate(group)
@@ -81,9 +86,7 @@ final class AppPushNavigationCoordinator: ObservableObject {
             } catch {
                 guard self?.generation == token, !Task.isCancelled,
                       currentContext() == initialContext else { return }
-                let message = (error as? AppPushNavigationError)?.localizedDescription
-                    ?? AppPushNavigationError.temporarilyUnavailable.localizedDescription
-                complete(nil, message)
+                Self.finishFailure(error, services: services, complete: complete)
             }
         }
     }
@@ -96,24 +99,42 @@ final class AppPushNavigationCoordinator: ObservableObject {
         task = Task { @MainActor [weak self] in
             guard self?.generation == token, !Task.isCancelled, currentContext() == activation else { return }
             guard services.isGroupResolutionCurrent() else {
-                complete(nil, AppPushNavigationError.temporarilyUnavailable.localizedDescription)
+                Self.finishFailure(AppPushNavigationError.temporarilyUnavailable,
+                                   services: services, complete: complete)
                 return
             }
-            await services.refresh(activation)
+            do {
+                try await services.refresh(activation)
+            } catch {
+                guard self?.generation == token, !Task.isCancelled,
+                      currentContext() == activation else { return }
+                Self.finishFailure(error, services: services, complete: complete)
+                return
+            }
             guard self?.generation == token, !Task.isCancelled, currentContext() == activation else { return }
             guard services.isGroupResolutionCurrent() else {
-                complete(nil, AppPushNavigationError.temporarilyUnavailable.localizedDescription)
+                Self.finishFailure(AppPushNavigationError.temporarilyUnavailable,
+                                   services: services, complete: complete)
                 return
             }
             protect { [weak self] in
                 guard self?.generation == token, currentContext() == activation else { return }
                 guard services.isGroupResolutionCurrent() else {
-                    complete(nil, AppPushNavigationError.temporarilyUnavailable.localizedDescription)
+                    Self.finishFailure(AppPushNavigationError.temporarilyUnavailable,
+                                       services: services, complete: complete)
                     return
                 }
                 complete(activation, nil)
             }
         }
+    }
+
+    private static func finishFailure(_ error: Error, services: AppPushNavigationServices,
+                                      complete: (MovieRatingWriteContext?, String?) -> Void) {
+        guard !services.onFailure(error) else { return }
+        let message = (error as? LocalizedError)?.errorDescription
+            ?? AppPushNavigationError.temporarilyUnavailable.localizedDescription
+        complete(nil, message)
     }
 
     static func isValid(_ group: GroupContext) -> Bool {

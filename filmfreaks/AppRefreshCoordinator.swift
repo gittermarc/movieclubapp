@@ -1,92 +1,122 @@
-//
-//  AppRefreshCoordinator.swift
-//  filmfreaks
-//
-//  Created by Marc Fechner on 19.02.26.
-//
-
 import Foundation
-internal import SwiftUI
 import Combine
 
-/// Coalesces app-resume refresh triggers into a single in-flight refresh.
-///
-/// Goals:
-/// - Debounce rapid `.active` toggles (app switching, share sheets, etc.)
-/// - Never run two refresh cascades in parallel
-/// - If a refresh is requested while one is running, run exactly one more afterwards
+/// One app-owned, serial read boundary. Windows supply intents; stores retain
+/// their writers, journals and local data independently of these read requests.
 @MainActor
 final class AppRefreshCoordinator: ObservableObject {
+    @Published private(set) var lastResult: AppRefreshResult?
+    @Published private(set) var isRefreshing = false
+    var didComplete: ((AppRefreshResult) -> Void)?
 
-    private var scheduledTask: Task<Void, Never>?
-    private var inFlightTask: Task<Void, Never>?
+    var services: AppRefreshServices?
+    let maxAutomaticRetries: Int
+    var runtimeID = UUID()
+    var contextGeneration = UUID()
+    var boundContext: MovieRatingWriteContext?
+    var workerTask: Task<Void, Never>?
+    var activeBatch: AppRefreshBatch?
+    var pendingBatch: AppRefreshBatch?
+    var scheduledTask: Task<Void, Never>?
+    var automaticRetryTask: Task<Void, Never>?
+    var retryAttempt = 0
+    var pendingRatingRetryContext: MovieRatingWriteContext?
+    var lastNetworkAvailability: Bool?
+    var pendingLegacyAction: (@MainActor @Sendable () async -> Void)?
+    var legacyWaiters: [CheckedContinuation<Void, Never>] = []
+    var isRunningLegacy = false
 
-    private var rerunRequested: Bool = false
-    private var latestAction: (@MainActor @Sendable () async -> Void)?
-
-    /// Triggers a refresh cascade, coalescing repeated calls.
-    func triggerRefresh(
-        debounceSeconds: TimeInterval = 0.35,
-        action: @escaping @MainActor @Sendable () async -> Void
-    ) {
-        latestAction = action
-
-        scheduledTask?.cancel()
-        scheduledTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-
-            if debounceSeconds > 0 {
-                let ns = UInt64(debounceSeconds * 1_000_000_000)
-                do {
-                    try await Task.sleep(nanoseconds: ns)
-                } catch {
-                    return
-                }
-            }
-
-            guard !Task.isCancelled else { return }
-            await self.runLatestOrQueue()
-        }
+    init(services: AppRefreshServices? = nil, maxAutomaticRetries: Int = 2) {
+        self.services = services
+        self.maxAutomaticRetries = max(0, maxAutomaticRetries)
+        lastNetworkAvailability = services?.networkIsAvailable()
     }
 
-    /// Cancels a pending debounced refresh trigger (does not cancel an in-flight refresh).
+    func configure(services: AppRefreshServices) {
+        cancelAll()
+        self.services = services
+        boundContext = nil
+        lastNetworkAvailability = services.networkIsAvailable()
+        contextDidChange(services.currentContext())
+    }
+
+    /// Alignment is synchronous with movie activation, before another reader
+    /// can run for the new activation or display another selected profile.
+    func contextDidChange(_ context: MovieRatingWriteContext) {
+        guard boundContext != context else { return }
+        boundContext = context
+        if pendingRatingRetryContext != context { pendingRatingRetryContext = nil }
+        contextGeneration = UUID()
+        cancelRetry()
+        retryAttempt = 0
+        services?.invalidateReads()
+        services?.alignContext(context)
+        discardPendingBatch()
+    }
+
+    /// Cancels debounce/retry work without abandoning a caller's active read.
     func cancelPending() {
         scheduledTask?.cancel()
         scheduledTask = nil
-        rerunRequested = false
+        cancelRetry()
+        pendingLegacyAction = nil
+        finishLegacyWaitersIfIdle()
     }
 
-    /// Pull-to-refresh joins the app-owned cascade and waits for its real
-    /// completion. Repeated requests share one task and at most one queued pass.
-    func refreshNow(action: @escaping @MainActor @Sendable () async -> Void) async {
-        scheduledTask?.cancel()
-        scheduledTask = nil
-        latestAction = action
-        let task = startOrQueue()
-        if let task { await task.value }
+    /// A non-cancellable service is drained before the next pass can start.
+    func cancelAll() {
+        cancelPending()
+        runtimeID = UUID()
+        contextGeneration = UUID()
+        services?.invalidateReads()
+        services?.invalidateDiscovery()
+        pendingRatingRetryContext = nil
+        discardPendingBatch()
     }
 
-    private func runLatestOrQueue() async {
-        _ = startOrQueue()
+    func publish(_ result: AppRefreshResult) {
+        lastResult = result
+        didComplete?(result)
     }
 
-    private func startOrQueue() -> Task<Void, Never>? {
-        guard latestAction != nil else { return nil }
-        if let inFlightTask {
-            rerunRequested = true
-            return inFlightTask
-        }
+    func setRefreshing(_ value: Bool) { isRefreshing = value }
 
-        let task = Task { @MainActor [weak self] in
-            guard let self else { return }
-            defer { self.inFlightTask = nil }
-            repeat {
-                self.rerunRequested = false
-                guard let action = self.latestAction else { break }
-                await action()
-            } while self.rerunRequested && !Task.isCancelled
-        }
-        inFlightTask = task
-        return task
+    func superseded(_ context: MovieRatingWriteContext) -> AppRefreshResult {
+        AppRefreshResult(context: context, status: .superseded)
     }
+}
+
+@MainActor
+final class AppRefreshBatch {
+    let context: MovieRatingWriteContext
+    let runtimeID: UUID
+    let contextGeneration: UUID
+    var requiresFreshRead: Bool
+    var retriesPendingRatings: Bool
+    var ratingsFlushed = false
+    var waiters: [AppRefreshWaiter] = []
+
+    init(context: MovieRatingWriteContext, reason: AppRefreshReason, runtimeID: UUID, contextGeneration: UUID) {
+        self.context = context
+        self.runtimeID = runtimeID
+        self.contextGeneration = contextGeneration
+        requiresFreshRead = reason.requiresFreshRead
+        retriesPendingRatings = reason == .settingsRetry
+    }
+
+    func includes(_ reason: AppRefreshReason) -> Bool {
+        reason != .routingChanged && (!reason.requiresFreshRead || requiresFreshRead) &&
+        (reason != .settingsRetry || (retriesPendingRatings && !ratingsFlushed))
+    }
+
+    func merge(_ reason: AppRefreshReason) {
+        requiresFreshRead = requiresFreshRead || reason.requiresFreshRead
+        retriesPendingRatings = retriesPendingRatings || reason == .settingsRetry
+    }
+}
+
+@MainActor
+struct AppRefreshWaiter {
+    let id: UUID
+    let continuation: CheckedContinuation<AppRefreshResult, Never>
 }

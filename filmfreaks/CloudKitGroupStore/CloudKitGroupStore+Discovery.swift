@@ -20,6 +20,11 @@ extension CloudKitGroupStore {
     /// Invalidates account-session authority without deleting any local metadata or drafts.
     func invalidateDiscoverySession() {
         discoveryRuntimeID = UUID()
+        invalidateDiscoveryMetadata()
+    }
+
+    /// Routing mutations revoke old requests, but are not an iCloud account change.
+    func invalidateDiscoveryMetadata() {
         discoveryRequestID = UUID()
         discovery = initialDiscovery(ticket: discoveryTicket)
         updateDisplayedGroups()

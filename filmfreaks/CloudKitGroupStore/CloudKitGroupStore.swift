@@ -28,6 +28,8 @@ final class CloudKitGroupStore: ObservableObject {
     var discoveryRequestID = UUID()
     var discoveryRuntimeID = UUID()
     var discoveryObservers: [NSObjectProtocol] = []
+    var requestAppRefresh: (@MainActor () -> Void)?
+    var refreshAfterMutation: (@MainActor () async -> GroupDiscoveryResult?)?
     var hasLiveDiscoveryReader: Bool { providedReader == nil && DataSafetyRuntime.allowsLiveServices }
     lazy var container: CKContainer = providedContainer ?? .default()
     lazy var discoveryReader: any GroupDiscoveryReading = providedReader ?? CloudKitGroupDiscoveryReader { [unowned self] in self.container }
@@ -62,7 +64,7 @@ final class CloudKitGroupStore: ObservableObject {
             discoveryObservers.append(notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self, self.discovery.ticket.contextRevision != GroupContextStore.revision(defaults: self.defaults) else { return }
-                    self.invalidateDiscoverySession()
+                    self.invalidateDiscoveryMetadata()
                 }
             })
         }
@@ -75,7 +77,11 @@ final class CloudKitGroupStore: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { _ = await self?.refresh() }
+            Task { @MainActor in
+                guard let self else { return }
+                if let requestAppRefresh = self.requestAppRefresh { requestAppRefresh() }
+                else { _ = await self.refresh() }
+            }
         })
     }
 
@@ -90,7 +96,7 @@ final class CloudKitGroupStore: ObservableObject {
         let ctx = try await createGroupRecord(name: trimmed, ticket: ticket)
         GroupContextStore.upsert(ctx, defaults: defaults, notificationCenter: notifications)
 
-        let result = await refresh()
+        let result = await refreshFollowingMutation()
         try requireCurrentGroupAccess(result.ticket)
         guard result.isCurrent, result.ticket.runtimeID == ticket.runtimeID else {
             throw GroupDiscoveryFailure(kind: .superseded, message: "Der iCloud-Kontext hat sich während des Erstellens geändert.")
@@ -130,7 +136,7 @@ final class CloudKitGroupStore: ObservableObject {
 
         try requireCurrentGroupAccess(admission.ticket)
         GroupContextStore.remove(groupId: group.id, defaults: defaults, notificationCenter: notifications)
-        let result = await refresh()
+        let result = await refreshFollowingMutation()
         try requireCurrentGroupAccess(result.ticket)
         guard result.isCurrent, result.ticket.runtimeID == admission.ticket.runtimeID else {
             throw GroupDiscoveryFailure(kind: .superseded, message: "Der iCloud-Kontext hat sich während des Löschens geändert.")
@@ -166,7 +172,7 @@ final class CloudKitGroupStore: ObservableObject {
 
         try requireCurrentGroupAccess(admission.ticket)
         GroupContextStore.remove(groupId: group.id, defaults: defaults, notificationCenter: notifications)
-        let result = await refresh()
+        let result = await refreshFollowingMutation()
         try requireCurrentGroupAccess(result.ticket)
         guard result.isCurrent, result.ticket.runtimeID == admission.ticket.runtimeID else {
             throw GroupDiscoveryFailure(kind: .superseded, message: "Der iCloud-Kontext hat sich während des Verlassens geändert.")

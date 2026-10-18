@@ -13,6 +13,9 @@ struct MovieStoreDependencies {
     let recoveryLoader: (any MovieCacheRecoveryLoading)?
     let networkIsAvailable: () -> Bool
     let automaticallyStartCloudSync: Bool
+    /// Only automatic reads are delegated to the app coordinator. Writers,
+    /// restored outboxes and reconnect flushes keep their existing ownership.
+    let automaticallyLoadInitialCloudData: Bool
     private let isolatedResources: DataSafetyResources?
 
     init(
@@ -24,7 +27,8 @@ struct MovieStoreDependencies {
         cloudLoader: (any MovieStoreCloudLoading)? = nil,
         recoveryLoader: (any MovieCacheRecoveryLoading)? = nil,
         networkIsAvailable: (() -> Bool)? = nil,
-        automaticallyStartCloudSync: Bool = true
+        automaticallyStartCloudSync: Bool = true,
+        automaticallyLoadInitialCloudData: Bool = true
     ) {
         let needsFallback = persistence == nil || defaults == nil
         let resources = DataSafetyRuntime.requiresIsolation && needsFallback ? DataSafetyResources(component: "movies") : nil
@@ -41,6 +45,7 @@ struct MovieStoreDependencies {
             DataSafetyRuntime.allowsLiveServices && NetworkMonitor.shared.isConnected
         }
         self.automaticallyStartCloudSync = automaticallyStartCloudSync && DataSafetyRuntime.allowsLiveServices
+        self.automaticallyLoadInitialCloudData = automaticallyLoadInitialCloudData
     }
 }
 

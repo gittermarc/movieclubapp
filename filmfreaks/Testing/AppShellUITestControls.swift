@@ -119,6 +119,7 @@ extension View {
     func appShellUITestRatingControls() -> some View {
         #if DEBUG
         modifier(AppShellUITestRatingControlsModifier())
+            .appShellUITestRefreshControls()
         #else
         self
         #endif

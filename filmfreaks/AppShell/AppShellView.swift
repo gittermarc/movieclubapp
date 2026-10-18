@@ -5,6 +5,7 @@ internal import UIKit
 @MainActor
 struct AppShellView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.appRefreshAction) var appRefresh
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var movieNightStore: MovieNightStore
     @EnvironmentObject var userStore: UserStore

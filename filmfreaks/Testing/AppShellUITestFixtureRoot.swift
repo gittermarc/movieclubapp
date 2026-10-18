@@ -21,6 +21,10 @@ struct AppShellUITestFixtureRoot: View {
             .environmentObject(fixture.groupStore)
             .environmentObject(fixture.displaySettings)
             .environmentObject(NetworkMonitor.shared)
+            .environment(\.appRefreshAction, { reason, context in
+                await fixture.requestRefresh(reason, context: context)
+            })
+            .environment(\.appShellUITestRefreshRelease, fixture.refreshGate.release)
             .defaultAppStorage(AppShellUITestConfiguration.defaults)
             .environment(\.appShellUITestControls, AppShellUITestControlsActions(
                 openActivity: fixture.openFixtureActivity,
@@ -36,7 +40,14 @@ struct AppShellUITestFixtureRoot: View {
                 reportMovieDetail: fixture.reportDetailInstance
             ))
             .safeAreaInset(edge: .top, spacing: 0) { fixtureControls }
-            .task { await fixture.prepareClubData() }
+            .task {
+                await fixture.prepareClubData()
+                await fixture.prepareRefreshTesting()
+            }
+            .onReceive(fixture.refreshCoordinator.$lastResult) { fixture.updateRefreshStatus($0) }
+            .onChange(of: fixture.movieStore.ratingWriteContext) { _, context in
+                fixture.refreshCoordinator.contextDidChange(context)
+            }
             .onReceive(fixture.movieStore.$currentGroupId) { groupID in
                 if fixture.userStore.currentGroupId != groupID {
                     fixture.userStore.currentGroupId = groupID
@@ -67,6 +78,9 @@ struct AppShellUITestFixtureRoot: View {
                 Text(fixture.forcedWidth == nil ? "window" : "540").accessibilityIdentifier("shell.fixture.width")
             }
             .font(.system(size: 5))
+            if AppShellUITestConfiguration.appRefreshScenario != nil {
+                refreshStatus
+            }
             if AppShellUITestConfiguration.usesClubHomeData {
                 Text("\(fixture.coordinatedRefreshCount)")
                     .font(.system(size: 5))
@@ -90,6 +104,7 @@ struct AppShellUITestFixtureRoot: View {
                     control("Ziele", id: "goals") { fixture.shellState.request(.statistics(.goals)) }
                     control("Geschmack", id: "taste") { fixture.shellState.request(.statistics(.tasteDynamics)) }
                     if AppShellUITestConfiguration.usesClubHomeData { clubControls }
+                    if AppShellUITestConfiguration.appRefreshScenario != nil { refreshControls }
                 }
             }
             .accessibilityIdentifier("shell.fixture.controls")
@@ -98,6 +113,33 @@ struct AppShellUITestFixtureRoot: View {
         .padding(4)
         .background(.bar)
         .accessibilityElement(children: .contain)
+    }
+
+    private var refreshStatus: some View {
+        HStack(spacing: 2) {
+            Text(fixture.refreshStatus).accessibilityIdentifier("shell.fixture.refresh.status")
+            Text("\(fixture.coordinatedRefreshCount)").accessibilityIdentifier("shell.fixture.refresh.discoveryCount")
+            Text("\(fixture.completedDomainRefreshCount)").accessibilityIdentifier("shell.fixture.refresh.completedCount")
+            Text("\(fixture.activeMovieReadCount)").accessibilityIdentifier("shell.fixture.refresh.activeReads")
+            Text("\(fixture.peakMovieReadCount)").accessibilityIdentifier("shell.fixture.refresh.peakReads")
+            Text("\(fixture.retryRatingsCount)").accessibilityIdentifier("shell.fixture.refresh.retryRatingsCount")
+            Text("\(fixture.completedPullRefreshCount)").accessibilityIdentifier("shell.fixture.refresh.completedPullCount")
+        }
+        .font(.system(size: 5))
+    }
+
+    @ViewBuilder
+    private var refreshControls: some View {
+        control("Verbindung wiederherstellen", id: "refresh.reconnect", action: fixture.reconnectForTesting)
+        control("Account verfügbar", id: "refresh.accountReady", action: fixture.accountReadyForTesting)
+        control("Aktualisierung anhalten", id: "refresh.hold", action: fixture.refreshGate.hold)
+        control("Aktualisierung freigeben", id: "refresh.release", action: fixture.refreshGate.release)
+        control("App aktivieren", id: "refresh.activate") {
+            Task { _ = await fixture.requestRefresh(.appActivation, context: fixture.movieStore.ratingWriteContext) }
+        }
+        control("Wiederholen", id: "refresh.retry") {
+            Task { _ = await fixture.requestRefresh(.settingsRetry, context: fixture.movieStore.ratingWriteContext) }
+        }
     }
 
     @ViewBuilder

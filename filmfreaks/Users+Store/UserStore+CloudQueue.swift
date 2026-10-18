@@ -107,7 +107,8 @@ extension UserStore {
                     self.flushPendingMemberCloudChanges()
 
                     if CloudKitRouting.normalizedGroupId(self.currentGroupId) == normalizedGroupId {
-                        await self.refreshFromCloud(force: true)
+                        if let requestAppRefresh = self.requestAppRefresh { requestAppRefresh() }
+                        else { await self.refreshFromCloud(force: true) }
                     }
                 }
             }

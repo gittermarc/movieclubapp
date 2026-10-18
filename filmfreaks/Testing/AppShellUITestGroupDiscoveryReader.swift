@@ -6,13 +6,19 @@ import Foundation
 final class AppShellUITestGroupDiscoveryReader: GroupDiscoveryReading {
     let scenario: String
     private var attempt = 0
+    private var hasRecovered = false
     private let heldAccount = AsyncStream<Void>.makeStream()
 
     init(scenario: String) { self.scenario = scenario }
 
     static func makeIfRequested() -> AppShellUITestGroupDiscoveryReader? {
-        AppShellUITestConfiguration.groupDiscoveryScenario.map { Self(scenario: $0) }
+        if let scenario = AppShellUITestConfiguration.groupDiscoveryScenario {
+            return Self(scenario: scenario)
+        }
+        return AppShellUITestConfiguration.appRefreshScenario.map { Self(scenario: "app-refresh-\($0)") }
     }
+
+    func recover() { hasRecovered = true }
 
     var cachedContexts: [GroupContext] {
         scenario == "empty" ? [] : [Self.ownedContext, Self.sharedContext]
@@ -22,6 +28,7 @@ final class AppShellUITestGroupDiscoveryReader: GroupDiscoveryReading {
 
     func accountStatus() async throws -> GroupDiscoveryAccount {
         attempt += 1
+        if scenario == "app-refresh-account-unresolved", !hasRecovered { return .couldNotDetermine }
         if scenario == "loading" {
             // The UI observes the genuine in-flight state without timing-based sleeps.
             for await _ in heldAccount.stream { }
@@ -31,6 +38,12 @@ final class AppShellUITestGroupDiscoveryReader: GroupDiscoveryReading {
     }
 
     func zones(in scope: GroupScope) async throws -> [GroupDiscoveryZone] {
+        if scenario == "shell-default" {
+            return scope == .private ? [AppShellUITestFixture.groupA, AppShellUITestFixture.groupB].map {
+                GroupDiscoveryZone(zoneName: "group.\($0)", ownerName: "shell-fixture-owner")
+            } : []
+        }
+        if scenario == "app-refresh-offline", !hasRecovered { throw Self.offlineFailure }
         if scenario == "empty" { return [] }
         if scenario == "offline" || (scenario == "retry" && attempt == 1) {
             throw Self.offlineFailure
@@ -44,6 +57,10 @@ final class AppShellUITestGroupDiscoveryReader: GroupDiscoveryReading {
     }
 
     func root(in zone: GroupDiscoveryZone, scope: GroupScope) async throws -> GroupContext {
+        if scenario == "shell-default", let groupID = GroupDiscoveryValidation.groupID(in: zone) {
+            return GroupContext(id: groupID, name: groupID == AppShellUITestFixture.groupA ? "Shell-Gruppe A" : "Shell-Gruppe B",
+                scope: scope, zoneName: zone.zoneName, ownerName: zone.ownerName)
+        }
         if scenario == "unavailable" {
             throw GroupDiscoveryFailure(kind: .permissionDenied,
                 message: "Isolierter Gruppentest: Zugriff auf diese Gruppe wurde entzogen.")

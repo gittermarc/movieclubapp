@@ -1,5 +1,25 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-NACHARBEIT-PR 3/3 – Eine appweite Lesezuständigkeit
+
+| Modul | Verantwortung |
+|---|---|
+| `FilmfreaksLiveAppEnvironment+Refresh` | Einmalige Liveverdrahtung, sofortige abhängige lokale Aktivierung, Netzwerk-/Accountbeobachtung und Writer-Flush. |
+| `AppRefreshCoordinator` / `+Requests` | Ein serieller Arbiter für typisierte Anfragen und erhaltene ältere Action-APIs; passende Joins, ein stärkerer Folgeauftrag, einzelne Verbraucherabbrüche. |
+| `AppRefreshCoordinator+Execution` | Discovery-/Routingprüfung und überprüfbare Ergebnisse der vier erforderlichen Domains. |
+| `AppRefreshCoordinator+Retry` | Begrenzte, abbrechbare Wiederholung mit tatsächlichem Retryhinweis und geschützten externen Ereignissen. |
+| `AppRefreshServices` / Environmentaktion | Injizierbare Dienste und dieselbe appweite Grenze für alle Fenster/Ansichten, keine zusätzlichen Domain-Stores. |
+| `DomainRefreshResult` / Store-Receipts | Tatsächliche Erfolg-/Fehlerabschlüsse, geeignete laufende Reads teilen, alte Antworten zurückweisen. |
+| `automaticallyLoadInitialCloudData` | Ausschließlich automatische Anfangs-/Aktivierungsreads delegieren; Writer-/Queuezuständigkeit bleibt erhalten. |
+| `AppPushNavigationServices.live` | Produktive, testbare Zugriffszulassung über gemeinsamen Refresh und abschließenden frischen Rootread. |
+| `AppContextTransitionAction` | Additive Abbruchrückmeldung für den bestehenden zweiten Checkpoint nach asynchroner Gruppenmutation. |
+
+`APP_REFRESH_CONTRACT.md` dokumentiert Start, tatsächlichen Abschluss, Joins, Folgeabruf, Generationen und Wiederholungsbudget. Der PR-2-Discoveryvertrag bleibt Grundlage; er wird nicht durch Arraylängen oder `lastCloudSyncSuccessAt` als Read-Erfolgsheuristik ersetzt. Ein Writererfolg ist kein Nachweis eines abgeschlossenen Leseabrufs. `.skipped` erfüllt keinen erforderlichen Cloudread; ein vorhandenes ausreichend aktuelles erfolgreiches Receipt dagegen schon.
+
+Die Accountgeneration der Gruppen-Discovery wird nur für Sitzungs-/Accountwechsel entwertet. Lokale Metadatenbenachrichtigungen entwerten Anfrage/Revision, ohne einen eigenen Gruppenwechsel als Accountwechsel zu behandeln. Ein ausgewählter Aktivierungswechsel entwertet Domainreads und Appaufträge; die accountweite Gruppeninventur darf unabhängig davon gültig bleiben. Cancel/Accountwechsel können ihre Veröffentlichung ausdrücklich entwerten.
+
+Automatische Wiederholung besitzt maximal zwei Folgeversuche pro externem Auslöser und keine View-eigene Schleife. Einstellungen, lokale Daten und Profilwahl bleiben während Fehlern nutzbar. Outboxes und Writer werden nicht mit einem abgeschalteten `useCloud` oder `automaticallyStartCloudSync` umgangen. Reale Homescreen-/Xcode-Abnahme bleibt erforderlich; eine konkrete CloudKit-/Signingursache ist weiterhin nicht nachgewiesen.
+
 ## TMC-NACHARBEIT-PR 2/3 – Gruppenbestand mit lesbarem Abschlussvertrag
 
 | Modul | Verantwortung |

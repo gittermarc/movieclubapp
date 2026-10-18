@@ -15,38 +15,37 @@ extension AppShellView {
     }
 
     var livePushServices: AppPushNavigationServices {
-        var resolutionTicket: GroupDiscoveryTicket?
-        return AppPushNavigationServices(
-            resolveGroup: { groupID in
-                let ticket = groupStore.discoveryTicket
-                let group = try await groupStore.resolveAccessiblePushGroup(groupID)
-                try groupStore.requireCurrentGroupAccess(ticket)
-                resolutionTicket = ticket
-                return group
-            },
+        AppPushNavigationServices.live(
+            groupStore: groupStore,
+            currentContext: { movieStore.ratingWriteContext },
             refresh: { context in
-                guard movieStore.ratingWriteContext == context, !Task.isCancelled else { return }
-                await movieStore.refreshFromCloud(force: true, waitForCurrentRefresh: true)
-                guard movieStore.ratingWriteContext == context, !Task.isCancelled else { return }
-                await userStore.refreshFromCloud(force: true, waitForCurrentRefresh: true)
-                guard movieStore.ratingWriteContext == context, !Task.isCancelled else { return }
-                await movieNightStore.refreshFromCloud(groupId: context.groupId, force: true, waitForCurrentRefresh: true)
+                guard let appRefresh else {
+                    return AppRefreshResult(context: context, status: .superseded)
+                }
+                return await appRefresh(.push, context)
             },
-            isGroupResolutionCurrent: {
-                guard let ticket = resolutionTicket else { return false }
-                return groupStore.isCurrent(ticket)
-            },
-            didActivateGroup: {
-                // The protected synchronous activation may persist its freshly verified routing.
-                // Adopt only that local revision; subsequent account/context changes invalidate it.
-                guard let resolved = resolutionTicket else { return }
-                let current = groupStore.discoveryTicket
-                guard current.requestID == resolved.requestID,
-                      current.runtimeID == resolved.runtimeID else { return }
-                resolutionTicket = GroupDiscoveryTicket(requestID: resolved.requestID,
-                    runtimeID: resolved.runtimeID, contextRevision: current.contextRevision)
+            onFailure: { error in
+                guard shouldRetryPush(after: error) else { return false }
+                if let request = activePush { returnPushClaim(request, waitingForRefresh: true) }
+                return true
             }
         )
+    }
+
+    private func shouldRetryPush(after error: Error) -> Bool {
+        if let error = error as? AppPushNavigationError {
+            switch error {
+            case .noPermission, .unknownGroup: return false
+            case .temporarilyUnavailable: return true
+            }
+        }
+        if let error = error as? GroupDiscoveryFailure {
+            switch error.kind {
+            case .permissionDenied, .missing, .account: return false
+            case .temporary, .other, .superseded: return true
+            }
+        }
+        return true
     }
 
     func finishPush(_ request: AppPushInbox.Request, context: MovieRatingWriteContext?, message: String?) {

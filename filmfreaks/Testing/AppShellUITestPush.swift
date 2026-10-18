@@ -53,19 +53,34 @@ extension AppShellUITestFixture {
     }
 
     var pushServices: AppPushNavigationServices {
-        AppPushNavigationServices(resolveGroup: { groupID in
+        AppPushNavigationServices(resolveGroup: { [weak self] groupID in
             if groupID == "A393C2F7-2508-4197-B8E8-CB82ABF8DB54" {
                 throw AppPushNavigationError.noPermission
             }
             guard let context = GroupContextStore.context(forGroupId: groupID) else {
                 throw AppPushNavigationError.unknownGroup
             }
+            if AppShellUITestConfiguration.appRefreshScenario != nil, let self {
+                return try await self.groupStore.readAccessibleGroup(context, ticket: self.groupStore.discoveryTicket)
+            }
             return context
-        }, refresh: { [weak self] _ in
+        }, refresh: { [weak self] context in
             guard let self else { return }
             self.pushRefreshCount += 1
             if self.holdsPushRefresh {
                 await withCheckedContinuation { self.pushRefreshWaiters.append($0) }
+            }
+            if AppShellUITestConfiguration.appRefreshScenario != nil {
+                let result = await self.requestRefresh(.push, context: context)
+                guard result.isSuccessful else {
+                    throw result.problem ?? GroupDiscoveryFailure(kind: .temporary,
+                        message: "Die isolierte Push-Aktualisierung ist noch nicht abgeschlossen.")
+                }
+                guard self.movieStore.ratingWriteContext == context, let groupID = context.groupId,
+                      let group = GroupContextStore.context(forGroupId: groupID, defaults: self.groupStore.defaults) else {
+                    throw CancellationError()
+                }
+                _ = try await self.groupStore.readAccessibleGroup(group, ticket: self.groupStore.discoveryTicket)
             }
         })
     }

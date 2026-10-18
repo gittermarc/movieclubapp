@@ -64,12 +64,12 @@ extension AppShellView {
         if !accepted { activePush = nil }
     }
 
-    func returnPushClaim(_ request: AppPushInbox.Request) {
+    func returnPushClaim(_ request: AppPushInbox.Request, waitingForRefresh: Bool = false) {
         guard activePush?.id == request.id else { return }
         // The claim stays recoverable across both checkpoint and sheet-dismissal waits.
         activePush = nil
         pushNavigation.cancel()
-        pushInbox.release(windowID: windowID, pauseDelivery: hasAppeared)
+        pushInbox.release(windowID: windowID, pauseDelivery: hasAppeared, waitingForRefresh: waitingForRefresh)
     }
 
     func commitPush(_ request: AppPushInbox.Request) {

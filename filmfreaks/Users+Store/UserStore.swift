@@ -89,6 +89,14 @@ class UserStore: ObservableObject {
         didSet { if oldValue != currentGroupId { groupActivationID = UUID() } }
     }
     var groupActivationID = UUID()
+    var activeRefreshContext: MovieRatingWriteContext?
+    let contextProvider: (() -> MovieRatingWriteContext)?
+    var refreshSessionID = UUID()
+    var memberRefreshReceipt: MemberRefreshReceipt?
+    let injectedMemberReader: (any MemberCloudReading)?
+    /// The app supplies its one refresh owner. Outbox observers still flush locally.
+    var requestAppRefresh: (() -> Void)?
+    var performAppRefresh: (@MainActor (MovieRatingWriteContext, Bool) async -> Void)?
 
     /// CloudKit-Backend (Members).
     lazy var cloudStore = CloudKitUserStore()
@@ -136,7 +144,12 @@ class UserStore: ObservableObject {
     }
     #endif
 
-    init(useCloud: Bool = true, persistence: PersistenceManager? = nil, defaults: UserDefaults? = nil) {
+    init(
+        useCloud: Bool = true, persistence: PersistenceManager? = nil, defaults: UserDefaults? = nil,
+        automaticallyLoadInitialCloudData: Bool = true,
+        memberReader: (any MemberCloudReading)? = nil,
+        contextProvider: (() -> MovieRatingWriteContext)? = nil
+    ) {
         let needsFallback = persistence == nil || defaults == nil
         let resources = DataSafetyRuntime.requiresIsolation && needsFallback ? DataSafetyResources(component: "members") : nil
         isolatedResources = resources
@@ -144,6 +157,8 @@ class UserStore: ObservableObject {
         self.defaults = defaults ?? resources?.defaults ?? DataSafetyRuntime.defaults
         self.avatarStorage = MemberAvatarStorage(rootURL: self.persistence.rootURL)
         self.useCloud = useCloud && DataSafetyRuntime.allowsLiveServices
+        self.injectedMemberReader = memberReader
+        self.contextProvider = contextProvider
         // Per-group sync status (so Settings show the right group)
         syncStatusByGroup = Self.loadSyncStatusByGroup(defaults: self.defaults)
 
@@ -165,7 +180,7 @@ class UserStore: ObservableObject {
         setupMemberCloudRetryHandling()
 
         // Falls wir direkt in einer Gruppe sind: Members aus iCloud nachladen.
-        if let gid = groupIdFromDefaults, !gid.isEmpty {
+        if automaticallyLoadInitialCloudData, let gid = groupIdFromDefaults, !gid.isEmpty {
             Task { await self.refreshFromCloud(force: true) }
         }
     }

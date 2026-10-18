@@ -24,6 +24,7 @@ internal extension MovieStore {
 
         // Load per-group sync meta (pending, last sync, last error)
         loadSyncMetaForCurrentGroup()
+        contextDidActivate?(ratingWriteContext)
     }
 
     func handleCurrentGroupNameDidSet() {
@@ -58,7 +59,9 @@ internal extension MovieStore {
     func activateGroup(id: String?, name: String?, refresh: Bool = true) {
         currentGroupId = id
         currentGroupName = name
-        if refresh, automaticallyStartCloudSync, !isRepairingMovieCache {
+        if refresh, !isRepairingMovieCache, let requestAppRefresh {
+            requestAppRefresh()
+        } else if refresh, automaticallyStartCloudSync, automaticallyLoadInitialCloudData, !isRepairingMovieCache {
             let context = ratingWriteContext
             Task {
                 guard self.ratingWriteContext == context else { return }

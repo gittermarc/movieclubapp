@@ -10,13 +10,15 @@ final class AppShellUITestFixture: ObservableObject {
     let movieNightStore: MovieNightStore
     let goalsStore: GoalsStore
     let groupStore: CloudKitGroupStore
+    let discoveryReader: AppShellUITestGroupDiscoveryReader
     let displaySettings: DisplaySettings
     let draftStore: RatingDraftStore
     let searchViewModel: MovieSearchViewModel
     let clubHomeModel: ClubHomeModel
     let shellState = AppShellState()
     let pushInbox = AppPushInbox()
-    let refreshCoordinator = AppRefreshCoordinator()
+    lazy var refreshCoordinator = makeRefreshCoordinator()
+    let refreshGate = AppShellUITestRefreshGate()
     let storeIdentity = UUID().uuidString
     let preparationError: String?
     private let draftAccess = RatingDraftUITestDraftFileAccess()
@@ -24,6 +26,14 @@ final class AppShellUITestFixture: ObservableObject {
     @Published private(set) var failsDraftWrites = false
     @Published var clubDataReady = !AppShellUITestConfiguration.usesClubHomeData
     @Published var coordinatedRefreshCount = 0
+    @Published var completedDomainRefreshCount = 0
+    @Published var activeMovieReadCount = 0
+    @Published var peakMovieReadCount = 0
+    @Published var flushPendingCount = 0
+    @Published var retryRatingsCount = 0
+    @Published var completedPullRefreshCount = 0
+    @Published var refreshStatus = "not-started"
+    @Published var fixtureNetworkAvailable = AppShellUITestConfiguration.appRefreshScenario != "offline"
     @Published var forcedWidth: CGFloat? = AppShellUITestConfiguration.startsNarrow ? 540 : nil
     @Published var detailInstances: Set<UUID> = []
     @Published var detailPeakCount = 0
@@ -37,6 +47,7 @@ final class AppShellUITestFixture: ObservableObject {
         let defaults = AppShellUITestConfiguration.defaults
         let root = AppShellUITestConfiguration.rootURL
         let discoveryReader = AppShellUITestGroupDiscoveryReader.makeIfRequested()
+        self.discoveryReader = discoveryReader ?? AppShellUITestGroupDiscoveryReader(scenario: "shell-default")
         if !defaults.bool(forKey: "AppShellUITest_PreparedDefaults") {
             defaults.set(!AppShellUITestConfiguration.startsWithQuickstart, forKey: "Onboarding_HasSeenQuickStart")
             if let discoveryReader {
@@ -60,11 +71,11 @@ final class AppShellUITestFixture: ObservableObject {
                 }
                 persistence.saveUsers(Self.members, groupId: groupID)
                 if let context = discoveryReader?.cachedContexts.first(where: { $0.id == groupID }) {
-                    GroupContextStore.upsert(context)
+                    GroupContextStore.upsert(context, defaults: defaults)
                 } else if discoveryReader == nil {
                     GroupContextStore.upsert(GroupContext(id: groupID,
                         name: groupID == Self.groupA ? "Shell-Gruppe A" : "Shell-Gruppe B",
-                        scope: .private, zoneName: "group.\(groupID)", ownerName: "shell-fixture-owner"))
+                        scope: .private, zoneName: "group.\(groupID)", ownerName: "shell-fixture-owner"), defaults: defaults)
                 }
             }
             persistence.flushPendingWritesForTesting()
@@ -81,13 +92,14 @@ final class AppShellUITestFixture: ObservableObject {
         goalsStore = GoalsStore.appShellUITest(defaults: defaults, movieStore: movieStore)
         goalsStore.activate(context: movieStore.ratingWriteContext)
         clubHomeModel = AppShellUITestClubData.makeModel()
-        groupStore = CloudKitGroupStore(reader: discoveryReader)
+        groupStore = CloudKitGroupStore(reader: self.discoveryReader, defaults: defaults)
         displaySettings = DisplaySettings(defaults: defaults)
         draftStore = RatingDraftStore(rootURL: root, fileAccess: draftAccess, debounce: 0.3)
         if AppShellUITestConfiguration.holdsDraftCleanup { draftAccess.holdCleanup() }
         searchViewModel = AppShellUITestSearch.makeModel(movies: movieStore.movies, backlog: movieStore.backlogMovies)
         prepareSettingsErrorData()
         if AppShellUITestConfiguration.usesClubHomeData { isReady = false }
+        if AppShellUITestConfiguration.appRefreshScenario == "held-domain" { refreshGate.hold() }
         if AppShellUITestConfiguration.queuesEarlyPush { enqueuePush() }
     }
 

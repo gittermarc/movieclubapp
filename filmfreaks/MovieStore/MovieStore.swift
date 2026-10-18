@@ -81,6 +81,7 @@ class MovieStore: ObservableObject {
     let ratingTiming: any RatingSyncTiming
     let networkIsAvailable: () -> Bool
     let automaticallyStartCloudSync: Bool
+    let automaticallyLoadInitialCloudData: Bool
     let cloudLoader: (any MovieStoreCloudLoading)?
     let cacheRecoveryLoader: (any MovieCacheRecoveryLoading)?
     var cacheRecoverySession: MovieCacheRecoverySession?
@@ -114,6 +115,14 @@ class MovieStore: ObservableObject {
     var syncCount: Int = 0
     var isRefreshingFromCloud: Bool = false
     let cloudRefreshCompletion = CloudRefreshCompletion()
+    var cloudRefreshRuntimeID = UUID()
+    var currentCloudRefreshPass: MovieCloudRefreshPass?
+    var lastCloudRefreshPass: MovieCloudRefreshPass?
+    /// Automatic read triggers use the app-owned boundary when installed.
+    /// Upload/restoration observers remain owned by this store.
+    var requestAppRefresh: (@MainActor () -> Void)?
+    var performAppRefresh: (@MainActor (MovieRatingWriteContext, Bool) async -> Void)?
+    var contextDidActivate: (@MainActor (MovieRatingWriteContext) -> Void)?
 
     // Throttle gegen zu viele Cloud-Fetches
     var lastRefreshAt: Date?
@@ -148,6 +157,7 @@ class MovieStore: ObservableObject {
         self.ratingTiming = dependencies.ratingTiming
         self.networkIsAvailable = dependencies.networkIsAvailable
         self.automaticallyStartCloudSync = dependencies.automaticallyStartCloudSync && DataSafetyRuntime.allowsLiveServices
+        self.automaticallyLoadInitialCloudData = dependencies.automaticallyLoadInitialCloudData
 
         // 1) Initialize all stored properties WITHOUT capturing `self`
         let mayCreateLiveServices = useCloud && DataSafetyRuntime.allowsLiveServices

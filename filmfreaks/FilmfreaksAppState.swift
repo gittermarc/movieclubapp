@@ -1,3 +1,4 @@
+import Foundation
 import Combine
 
 /// Process-wide ownership remains at App level, including when more than one window
@@ -17,13 +18,32 @@ final class FilmfreaksAppState: ObservableObject {
 
 @MainActor
 final class FilmfreaksLiveAppEnvironment: ObservableObject {
-    let movieStore = MovieStore(useCloud: true)
-    lazy var goalsStore = GoalsStore(contextProvider: { [movieStore] in movieStore.ratingWriteContext })
-    let movieNightStore = MovieNightStore()
-    let userStore = UserStore()
-    let groupStore = CloudKitGroupStore()
-    let networkMonitor = NetworkMonitor.shared
-    let displaySettings = DisplaySettings()
-    let appRefresh = AppRefreshCoordinator()
+    let movieStore: MovieStore
+    let goalsStore: GoalsStore
+    let movieNightStore: MovieNightStore
+    let userStore: UserStore
+    let groupStore: CloudKitGroupStore
+    let networkMonitor: NetworkMonitor
+    let displaySettings: DisplaySettings
+    let appRefresh: AppRefreshCoordinator
     @Published var showSplash = true
+
+    var refreshObservers: [NSObjectProtocol] = []
+    var networkObservation: AnyCancellable?
+
+    init() {
+        let movies = MovieStore(useCloud: true, dependencies: MovieStoreDependencies(
+            automaticallyLoadInitialCloudData: false
+        ))
+        movieStore = movies
+        userStore = UserStore(automaticallyLoadInitialCloudData: false,
+                              contextProvider: { movies.ratingWriteContext })
+        movieNightStore = MovieNightStore(contextProvider: { movies.ratingWriteContext })
+        goalsStore = GoalsStore(contextProvider: { movies.ratingWriteContext })
+        groupStore = CloudKitGroupStore()
+        networkMonitor = NetworkMonitor.shared
+        displaySettings = DisplaySettings()
+        appRefresh = AppRefreshCoordinator()
+        installRefreshOwnership()
+    }
 }

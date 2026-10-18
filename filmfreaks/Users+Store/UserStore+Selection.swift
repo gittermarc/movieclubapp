@@ -13,6 +13,15 @@ extension UserStore {
 
     /// Wird aufgerufen, wenn die Gruppe wechselt (neue Gruppe / join / wechseln)
     func loadUsers(forGroupId groupId: String?, refresh: Bool = true) {
+        if CloudKitRouting.normalizedGroupId(currentGroupId) == CloudKitRouting.normalizedGroupId(groupId) {
+            // Ordinary refreshes must preserve the live profile and in-memory local state.
+            if refresh, useCloud, CloudKitRouting.normalizedGroupId(groupId) != nil {
+                if let requestAppRefresh { requestAppRefresh() }
+                else { Task { await self.refreshFromCloud(force: true) } }
+            }
+            return
+        }
+        activeRefreshContext = nil
         currentGroupId = groupId
 
         // Switch the displayed sync status immediately when the group changes.
@@ -31,8 +40,26 @@ extension UserStore {
 
         // Für Gruppen: direkt Cloud-Fetch.
         if refresh, useCloud, let gid = groupId, !gid.isEmpty {
-            Task { await self.refreshFromCloud(force: true) }
+            if let requestAppRefresh { requestAppRefresh() }
+            else { Task { await self.refreshFromCloud(force: true) } }
         }
+    }
+
+    /// Called by the app owner after the MovieStore activation has actually completed.
+    func activate(context: MovieRatingWriteContext) {
+        guard contextProvider.map({ $0() == context }) ?? true else { return }
+        if CloudKitRouting.normalizedGroupId(currentGroupId) != CloudKitRouting.normalizedGroupId(context.groupId) {
+            loadUsers(forGroupId: context.groupId, refresh: false)
+        }
+        guard activeRefreshContext != context else { return }
+        activeRefreshContext = context
+        groupActivationID = UUID()
+    }
+
+    func invalidateRefreshSession() {
+        refreshSessionID = UUID()
+        memberRefreshReceipt = nil
+        lastRefreshAt = nil
     }
 
     // MARK: - Cloud apply

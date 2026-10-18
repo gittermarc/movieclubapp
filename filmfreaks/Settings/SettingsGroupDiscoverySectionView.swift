@@ -3,6 +3,8 @@ internal import SwiftUI
 /// Group discovery is intentionally separate from movie/member sync and outbox counts.
 struct SettingsGroupDiscoverySectionView: View {
     @EnvironmentObject private var groupStore: CloudKitGroupStore
+    @EnvironmentObject private var movieStore: MovieStore
+    @Environment(\.appRefreshAction) private var appRefresh
     @State private var isRetrying = false
 
     let groupName: String
@@ -44,7 +46,7 @@ struct SettingsGroupDiscoverySectionView: View {
         isRetrying = true
         Task { @MainActor in
             defer { isRetrying = false }
-            await groupStore.refresh()
+            _ = await appRefresh?(.groupsRetry, movieStore.ratingWriteContext)
         }
     }
 }

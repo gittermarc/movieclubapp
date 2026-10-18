@@ -60,6 +60,7 @@ struct SettingsSyncSectionView: View {
                     Label("Jetzt synchronisieren", systemImage: "arrow.triangle.2.circlepath")
                 }
                 .disabled(isRetryDisabled)
+                .accessibilityIdentifier("settings.sync.retry")
             }
         }
     }

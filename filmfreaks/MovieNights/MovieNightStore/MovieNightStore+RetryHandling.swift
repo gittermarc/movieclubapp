@@ -69,7 +69,8 @@ extension MovieNightStore {
         lastGroupContextRetryAtByGroup[normalized] = now
 
         flushPendingCloudChanges()
-        Task { await self.refreshFromCloud(groupId: normalized, force: true) }
+        if let requestAppRefresh { requestAppRefresh() }
+        else { Task { await self.refreshFromCloud(groupId: normalized, force: true) } }
     }
 
     nonisolated static func shouldFlushPendingChangesOnNetworkTransition(from wasConnected: Bool, to isConnected: Bool) -> Bool {

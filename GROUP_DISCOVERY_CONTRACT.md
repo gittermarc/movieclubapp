@@ -1,5 +1,7 @@
 # Gruppenerkennung: Anschlussvertrag für TMC-NACHARBEIT-PR 3
 
+PR 3 verwendet diesen Vertrag jetzt im appweiten `AppRefreshCoordinator`. Der ergänzende Start-/Abschluss-/Wiederholungsvertrag steht in `APP_REFRESH_CONTRACT.md`. Die nachstehenden Discoverywerte behalten ihre Bedeutung; die unten beschriebene frühere Abgrenzung von PR 2 ist historisch zu lesen. Gruppenviews und Live-Share-Acceptance starten keine eigene Kaskade mehr. Account- und Routinginvalidierung sind getrennt: `invalidateDiscoverySession()` entwertet den Accountlauf, `invalidateDiscoveryMetadata()` nur die Anfrage und ihre Metadatenautorität.
+
 ## Abwartbarer Aufruf
 
 `let result = await groupStore.refresh()` wartet die Accountprüfung und die unabhängige Auswertung der privaten/geteilten Zonen einschließlich ihrer Gruppen-Roots ab. Das Ergebnis ist ein `GroupDiscoveryResult`; die Rückkehr einer alten Void-Funktion oder die Länge von `ownedGroups`/`sharedGroups` ist kein Abschlussnachweis.

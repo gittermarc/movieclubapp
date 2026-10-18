@@ -3,10 +3,8 @@ import Foundation
 
 extension AppShellUITestFixture {
     func refreshForTesting() async {
-        await refreshCoordinator.refreshNow { [weak self] in
-            guard let self else { return }
-            self.coordinatedRefreshCount += 1
-        }
+        _ = await requestRefresh(.pullToRefresh, context: movieStore.ratingWriteContext)
+        completedPullRefreshCount += 1
     }
 
     func openFixtureActivity() {
