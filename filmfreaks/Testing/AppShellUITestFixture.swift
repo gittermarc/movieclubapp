@@ -35,6 +35,7 @@ final class AppShellUITestFixture: ObservableObject {
     @Published var refreshStatus = "not-started"
     @Published var fixtureNetworkAvailable = AppShellUITestConfiguration.appRefreshScenario != "offline"
     @Published var forcedWidth: CGFloat? = AppShellUITestConfiguration.startsNarrow ? 540 : nil
+    @Published var clubUsesLargeText = AppShellUITestConfiguration.clubStartsWithLargeText
     @Published var detailInstances: Set<UUID> = []
     @Published var detailPeakCount = 0
     @Published var pushEnqueueCount = 0

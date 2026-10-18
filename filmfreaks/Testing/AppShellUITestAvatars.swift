@@ -9,6 +9,7 @@ final class AppShellUITestAvatars: ObservableObject {
     @Published private(set) var url = "none"
     @Published private(set) var publications = 0
     @Published private(set) var reads = 0
+    @Published private(set) var target = "none"
 
     lazy var source = AppShellUITestAvatarSource(
         scenario: AppShellUITestConfiguration.clubAvatarScenario ?? "missing",
@@ -26,6 +27,7 @@ final class AppShellUITestAvatars: ObservableObject {
         self.state = phase.rawValue
         self.identity = identity
         self.url = request.url?.absoluteString ?? "none"
+        self.target = request.target.map { "\($0.width)x\($0.height)" } ?? "none"
         if phase == .success || phase == .failure { self.publications += 1 }
     })
 }

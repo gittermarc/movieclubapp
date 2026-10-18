@@ -10,7 +10,14 @@ final class ClubHomeNavigationUITests: ClubHomeUITestCase {
         XCTAssertTrue(next.label.contains("Du hast zugesagt"))
         let personal = app.staticTexts["Für dich"]
         reveal(personal, in: app)
-        XCTAssertLessThan(next.frame.minY, personal.frame.minY)
+        let nightHeading = app.staticTexts["Nächster Filmabend"]
+        if abs(nightHeading.frame.minY - personal.frame.minY) < 2 {
+            // Wide composition: the complete Filmabend card is the first column.
+            XCTAssertLessThan(nightHeading.frame.minX, personal.frame.minX)
+        } else {
+            // Narrow composition: every primary Filmabend action precedes tasks.
+            XCTAssertLessThan(next.frame.minY, personal.frame.minY)
+        }
         tapClub("next-night", in: app)
         XCTAssertTrue(app.navigationBars["Filmabend"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Dabei"].exists)

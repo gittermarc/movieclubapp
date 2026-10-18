@@ -7,6 +7,7 @@ final class AppShellUITestArtwork: ObservableObject {
     @Published private(set) var state = "not-requested"
     @Published private(set) var publicationIdentity = "none"
     @Published private(set) var publicationURL = "none"
+    @Published private(set) var publicationTarget = "none"
     let source: AppShellUITestArtworkSource
     private let store: ImageCacheStore
 
@@ -27,6 +28,7 @@ final class AppShellUITestArtwork: ObservableObject {
             self.state = state.rawValue
             self.publicationIdentity = identity
             self.publicationURL = request.url?.absoluteString ?? "none"
+            self.publicationTarget = request.target.map { "\($0.width)x\($0.height)" } ?? "none"
         }
         return client
     }()

@@ -27,6 +27,7 @@ extension AppShellUITestFixture {
         }
         goalsStore.activate(context: movieStore.ratingWriteContext)
         goalsStore.applyRemoteYearly(AppShellUITestClubVisualData.goals, groupId: movieStore.currentGroupId)
+        prepareClubPresentation()
         switch AppShellUITestConfiguration.clubScenario {
         case "no-profile": userStore.selectedUser = nil
         case "hide-years": displaySettings.showMovieYearInLists = false
@@ -46,6 +47,11 @@ extension AppShellUITestFixture {
         case "loading":
             movieNightStore.isLoaded = false
             movieStore.movies = []
+        case "refreshing": movieNightStore.isLoaded = false
+        case "unavailable":
+            movieStore.cacheLoadErrors[movieStore.groupKey(movieStore.currentGroupId)] = "Isolierter Lesefehler."
+            movieStore.movieCacheRecoveryState = .failed("Die lokale Testsammlung ist nicht verfügbar.")
+        case "members-unavailable": userStore.currentGroupId = "shell-ui-other-members"
         default: break
         }
         clubDataReady = true

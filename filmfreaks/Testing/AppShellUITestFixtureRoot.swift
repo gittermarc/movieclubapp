@@ -14,7 +14,7 @@ struct AppShellUITestFixtureRoot: View {
                      searchViewModel: fixture.searchViewModel, clubHomeModel: fixture.clubHomeModel,
                      pushServices: fixture.pushServices,
                      onRefresh: fixture.refreshForTesting)
-            .frame(width: fixture.forcedWidth)
+            .frame(maxWidth: fixture.forcedWidth)
             .frame(maxWidth: .infinity)
             .environmentObject(fixture.movieStore)
             .environmentObject(fixture.userStore)
@@ -22,6 +22,7 @@ struct AppShellUITestFixtureRoot: View {
             .environmentObject(fixture.goalsStore)
             .environmentObject(fixture.groupStore)
             .environmentObject(fixture.displaySettings)
+            .modifier(AppShellUITestClubPresentation(fixture: fixture))
             .environmentObject(NetworkMonitor.shared)
             .environment(\.cachedImageClient, artwork.client)
             .environment(\.memberAvatarImageClient, avatars.client)
@@ -97,6 +98,9 @@ struct AppShellUITestFixtureRoot: View {
             }
             if AppShellUITestConfiguration.clubAvatarScenario != nil {
                 AppShellUITestAvatarControls(avatars: avatars, onChange: fixture.changeClubAvatar)
+            }
+            if AppShellUITestConfiguration.probesClubLayout {
+                AppShellUITestClubLayoutControls(fixture: fixture)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 5) {

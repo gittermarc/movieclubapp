@@ -4,6 +4,7 @@ internal import SwiftUI
 struct ContentContextBar: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @MovieDetailAccessibility private var accessibility
 
     let groupName: String
     let totalMoviesInGroup: Int
@@ -41,7 +42,21 @@ struct ContentContextBar: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, m.contextBarHorizontalPadding)
         .padding(.vertical, 2)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background {
+            let shape = RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
+            if accessibility.reduceTransparency || accessibility.increasedContrast {
+                shape.fill(Color(.secondarySystemGroupedBackground))
+            } else {
+                shape.fill(.thinMaterial)
+            }
+        }
+        .overlay {
+            if accessibility.increasedContrast {
+                RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
+                    .strokeBorder(Color.primary, lineWidth: 1.5)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
     }
 
     private var stackedContext: some View {

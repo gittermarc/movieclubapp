@@ -30,7 +30,7 @@ enum AppShellUITestClubVisualData {
                 movies.append(movie)
             }
         }
-        if ["ratings-current", "ratings-incomplete", "ratings-current-error"].contains(scenario) {
+        if ["ratings-current", "ratings-incomplete", "ratings-current-error", "no-open-tasks"].contains(scenario) {
             let user = AppShellUITestFixture.members[0]
             movies = movies.map { movie in
                 var movie = movie

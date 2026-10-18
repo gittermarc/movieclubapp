@@ -87,9 +87,12 @@ enum AppShellUITestClubData {
             MovieNightResponse(eventId: nextNightID, userId: user.id, userName: user.name,
                 decision: user.id == members[0].id ? ownDecision : .accepted,
                 respondedAt: now.addingTimeInterval(-600))
-        } + pendingNightIDs.map { id in
-            MovieNightResponse(eventId: id, userId: members[1].id, userName: members[1].name,
-                decision: .accepted, respondedAt: now.addingTimeInterval(-300))
+        } + pendingNightIDs.flatMap { id in
+            let respondents = AppShellUITestConfiguration.clubScenario == "no-open-tasks" ? members : [members[1]]
+            return respondents.map { user in
+                MovieNightResponse(eventId: id, userId: user.id, userName: user.name,
+                    decision: .accepted, respondedAt: now.addingTimeInterval(-300))
+            }
         }
     }
 

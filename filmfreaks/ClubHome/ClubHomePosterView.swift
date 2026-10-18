@@ -6,6 +6,7 @@ struct ClubHomePosterView: View {
     let requestIdentity: String
     @Environment(\.displayScale) private var displayScale
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @MovieDetailAccessibility private var accessibility
 
     var body: some View {
         let request = PosterImageRequest(path: path,
@@ -19,7 +20,11 @@ struct ClubHomePosterView: View {
                     case .success(let image): image.resizable().scaledToFit()
                     case .empty:
                         if request.url != nil {
-                            ProgressView().controlSize(.small)
+                            if accessibility.reduceMotion {
+                                Image(systemName: "photo").foregroundStyle(.secondary)
+                            } else {
+                                ProgressView().controlSize(.small)
+                            }
                         } else {
                             fallback
                         }

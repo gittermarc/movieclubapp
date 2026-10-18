@@ -11,6 +11,12 @@ enum AppShellUITestConfiguration {
     static var usesClubHomeData: Bool { contains("-club-home-ui-test") }
     static var clubArtworkScenario: String? { argument(after: "-club-home-artwork") }
     static var clubAvatarScenario: String? { argument(after: "-club-home-avatars") }
+    static var probesClubLayout: Bool { usesClubHomeData && contains("-club-home-layout-probes") }
+    static var clubStartsWithLargeText: Bool { contains("-club-home-large-text") }
+    static var clubDisplayStyle: String? { argument(after: "-club-home-display") }
+    static var clubReducesMotion: Bool { contains("-club-home-reduce-motion") }
+    static var clubReducesTransparency: Bool { contains("-club-home-reduce-transparency") }
+    static var clubIncreasesContrast: Bool { contains("-club-home-increase-contrast") }
     static var startsNarrow: Bool { contains("-shell-ui-start-narrow") }
     static var holdsPushRefresh: Bool { contains("-shell-ui-hold-push-refresh") }
     static var holdsDraftCleanup: Bool { contains("-shell-ui-hold-draft-cleanup") }

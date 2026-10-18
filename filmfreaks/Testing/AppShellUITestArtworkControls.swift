@@ -14,6 +14,9 @@ struct AppShellUITestArtworkControls: View {
             }
             Text(artwork.publicationIdentity).accessibilityIdentifier("shell.fixture.artwork.identity")
             Text(artwork.publicationURL).accessibilityIdentifier("shell.fixture.artwork.url")
+            if AppShellUITestConfiguration.probesClubLayout {
+                Text(artwork.publicationTarget).accessibilityIdentifier("shell.fixture.artwork.target")
+            }
         }
         .font(.system(size: 6))
     }

@@ -47,7 +47,37 @@ actor ImageArtworkTestSource {
     }
 }
 
-actor ImageArtworkTestPreparer: ImagePreparing {
+// Keep the nonisolated protocol conformance separate from actor-isolated state.
+// Both the injected value and the test's copy forward to the same actor.
+nonisolated struct ImageArtworkTestPreparer: ImagePreparing {
+    private let state: ImageArtworkTestPreparationState
+
+    init(held: Bool = false, suppliedBitmap: PreparedImageBitmap? = nil) {
+        state = ImageArtworkTestPreparationState(held: held, suppliedBitmap: suppliedBitmap)
+    }
+
+    var count: Int {
+        get async { await state.count }
+    }
+
+    var preparedOnMainThread: Bool {
+        get async { await state.preparedOnMainThread }
+    }
+
+    func prepare(_ data: Data, target: ImagePixelSize) async throws -> PreparedImageBitmap {
+        try await state.prepare(data, target: target)
+    }
+
+    func waitUntilStarted() async {
+        await state.waitUntilStarted()
+    }
+
+    func release() async {
+        await state.release()
+    }
+}
+
+private actor ImageArtworkTestPreparationState {
     private(set) var count = 0
     private(set) var preparedOnMainThread = false
     private var held: Bool

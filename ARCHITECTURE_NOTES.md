@@ -1,5 +1,33 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-VISUAL-PR 3/3 – Stabile adaptive Gesamtkomposition
+
+Die visuelle Serie ist im Implementierungsstand abgeschlossen; die lokale Apple-Abnahme bleibt offen. Frühere PR-Abschnitte sind historische Stände. Die appweite Datenzuständigkeit und die fensterbezogene Projektion werden durch diesen Abschluss nicht verändert.
+
+| Modul | Verantwortung |
+|---|---|
+| `ClubHomeView` | Vorhandener Scroll-/Refreshhost, bedarfsabhängiges Onboarding, unveränderter Live-Lesegate und lesbare Inhaltsbreite bis 1040 Punkte. |
+| `ClubHomeDashboardView` | Vier feste Präsentationsplätze in zwei unabhängigen Paaren; skalierte Mindestbreiten, Abstände aus DisplaySettings, ursprüngliche Snapshotwerte und Callbacks. |
+| `ClubHomeAdaptivePair` | Ein SwiftUI-Layout mit denselben beiden Kindplätzen, Messung mit unbeschränkter natürlicher Höhe, Oberkanten-Ausrichtung und Rückfall ohne Leerplatz. |
+| `ClubHomeLayoutPolicy` | Reine endliche Breitenprüfung und Zuteilung zusätzlicher Breite; Accessibility erzwingt vertikale Anordnung. |
+| `ClubHomeSurface` / `ClubHomeRefreshNotice` | Abgestufte visuelle Gewichtung, semantische Flächen, kompakte laufende Aktualisierung und vollständige Fehlertexte ohne neue Fachregel. |
+| `MovieDetailAccessibilitySettings` / vorhandener Wrapper | Kompatible gemeinsame Override-Grenze für reduzierte Bewegung/Transparenz und erhöhten Kontrast, ausschließlich lesende Systemabfrage im Livebetrieb. |
+| `ClubHomeLayoutTestProbe` / Shell-Fixture-Erweiterungen | Ausschließlich explizite DEBUG-Fixturediagnostik für tatsächliche Geometrie, Kindidentität, Schrift und akzeptierte Bildzielgröße; keine produktive Benutzeroberfläche. |
+
+Die obere Paarentscheidung verwendet normal 380 + 320 Punkte zuzüglich dichteabhängig 16/20/24 Punkten Abstand, die untere 360 + 280 zuzüglich desselben Abstands. Alle vier Mindestbreiten wachsen mit der Body-Schrift. Es wird die tatsächlich vorgeschlagene Inhaltsbreite verwendet, nicht der Bildschirm oder der Gerätename. Eine schmale iPad-Szene folgt derselben Regel wie jedes schmale Fenster. Bei Accessibility greift unabhängig von der Breite eine Spalte, ergänzt um die bisherige lesbare 760-Punkte-Grenze des gemeinsamen Breitenmodifiers.
+
+Messung und Platzierung verwenden dieselbe Anordnung mit natürlichen Höhen. Im Spaltenmodus bestimmt die höhere Karte nur den Beginn der folgenden Zeile; der kürzere Kartenhintergrund wird nicht aufgezogen. Ein leerer optionaler Kindplatz belegt weder eine Spalte noch eine zusätzliche Lücke. Es werden keine Inhalte in alternative H-/V-Viewbäume verschoben; der gleiche Layouttyp, die beiden gleichen Wrapper und die vier fachlichen Views bleiben bestehen. Layoutänderungen erzeugen keine Modelle, Stores, NavigationStacks oder Aktivierungstoken. Die vorhandenen nativen Tabs einschließlich Einstellungen bleiben bytegleich.
+
+Der Posterfokus aus PR 1 und die visuellen Zeilen aus PR 2 bleiben zuständig. Spaltenbreite ist kein neuer Bildvariantenschlüssel; bei gleichbleibender Schrift bleiben die skalierten Poster-/Avatarmaße gleich. Wenn sich die Schriftgröße ändert, gelten weiterhin die normierten physischen Zielgrößen. Download-/Dateicache, 32-MiB-Poster-/8-MiB-Avatar-LRU und die Grenze von jeweils 150 vorbereiteten Varianten sind unverändert. Diese Budgets betreffen vorbereitete Cachebitmaps, nicht den gesamten Prozessspeicher. Cacheleeren, gemeinsam benötigte Flights, Epochen, Generationen, Quell-/Ziel-/Kontextidentität und Cancellation behalten ihre bestehenden Verträge. Neue lokale Regressionen prüfen die Wiederverwendung früherer Größen, gemeinsames Laden während eines Größenwechsels, die aktuelle Veröffentlichung und anschließendes Leeren beider Caches.
+
+`ClubHomeModel`, dessen Live-Kontextprovider, `ClubHomeSnapshotBuilder`, gemeinsamer Aktivitätsbestand, Erkenntnisauswahl, Jahreszuordnung und sämtliche ActionResolver bleiben bytegleich. Die sichtbare Projektion darf nur innerhalb ihres vollständigen ursprünglichen Kontexts verwendet werden. Bei einem Wechsel wird der bestehende Gate nicht zugunsten alter hübscher Inhalte umgangen. Gleichkontextige Aktualisierung darf dagegen vorhandene gültige Inhalte behalten. Der neue kleine Ladehinweis unterscheidet sich vom initialen Laden; der unveränderte vollständige Fehlertext bleibt separat sichtbar. Es entstehen weder zusätzliche Abrufschleifen noch neue Domain-, Bewertungs-, Entwurfs-, Antwort-, Ziel- oder Gelesen-Aktionen.
+
+Die gemeinsame Kontextzeile bleibt an derselben Stelle mit denselben Aktionen und mindestens 44-Punkte-Kontrollen. Nur ihre Darstellung verwendet jetzt ebenfalls den bestehenden Override-Wrapper für deckende Flächen/klare Konturen sowie die eingestellte Rundung. Der zusätzliche Kontrastparameter hat einen Standardwert und verändert keine bisherige Aufrufsignatur oder Persistenz. Schreibgeschützte Accessibility-Systemwerte werden nicht über Environment-Setter gesetzt. Auf Club sind dekorative Lade-/Bildinhalte verborgen; reduzierte Bewegung verwendet statische Symbole, keine zusätzlichen Timer oder dauerhaften Layoutanimationen.
+
+Die isolierte Shell begrenzt angeforderte Testbreite über `maxWidth`, sodass ein kleineres reales Fenster nicht künstlich auf 540 Punkte verbreitert wird. Nur die expliziten Layoutproben machen Instanzkennungen und tatsächliche Geometrie sichtbar. Die vorhandenen lokalen Bildquellen bleiben die einzige Testquelle; zusätzliche akzeptierte Zielgrößen helfen bei Schriftwechseln. Gruppen-/Profilrundläufe verwenden weiterhin echte Storeaktivierung und den bisherigen persönlichen Epochentoken. Die Fixture-Verfügbarkeitsfälle ändern ausschließlich isolierte injizierte Stores; `DataSafetyRuntime` wird nicht gelockert.
+
+Neue Testmethoden ergänzen die bisherigen Fach-, Offline-, Kontext-, Sheet-/Checkpoint-, Refresh- und Testisolationsregressionen. Der vorhandene UI-Prioritätstest prüft schmal weiterhin die vollständige Filmabendkarte vor persönlichen Aufgaben, breit die erste Spalte bei gleicher Oberkante. Build, Swift-/UI-Testlauf, visuelle VoiceOver-/Kontrastabnahme und Instruments-Messungen sind hier ohne Apple-Werkzeuge nicht ausgeführt. Die Paketdokumentation enthält die tatsächlich ausgeführten Quellen-/Syntax-/Installerprüfungen und eine separate lokale Abnahmecheckliste. Keine Änderungen an Projektdateien, Paketen, Deployment, Signing, Entitlements, Concurrency, Domainformaten oder Rating-/CloudKit-Verträgen.
+
 ## TMC-CLUB-VISUAL-PR 2/3 – Kleine Präsentationsmodule und lokale Avatarvarianten
 
 | Modul | Verantwortung |

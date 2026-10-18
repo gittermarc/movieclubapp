@@ -38,7 +38,7 @@ struct ClubHomeView: View {
                     .accessibilityIdentifier("shell.club.loading")
                 }
             }
-            .appSectionReadableWidth(maximum: 760)
+            .appSectionReadableWidth(maximum: ClubHomeLayoutPolicy.maximumReadableWidth)
             .padding(displaySettings.metrics.rowPadding + 6)
         }
         .refreshable { await onRefresh() }
@@ -69,19 +69,12 @@ struct ClubHomeView: View {
     @ViewBuilder
     private func dashboard(_ snapshot: ClubHomeSnapshot) -> some View {
         if snapshot.sourceState.isLoading {
-            ClubHomeStatusView(
-                title: "Club wird aktualisiert", message: "Verfügbare Inhalte bleiben darunter erreichbar.",
-                isLoading: true
-            )
-            .accessibilityIdentifier("shell.club.loading")
+            ClubHomeRefreshNotice()
         }
         if let message = snapshot.sourceState.refreshMessage {
             ClubHomeStatusView(title: "Aktualisierung nicht vollständig", message: message)
                 .accessibilityIdentifier("shell.club.refresh-message")
         }
-        ClubHomeNextMovieNightView(snapshot: snapshot)
-        ClubHomePersonalTasksView(snapshot: snapshot, onMembers: onMembers)
-        ClubHomeActivityPreviewView(snapshot: snapshot)
-        ClubHomeProgressView(snapshot: snapshot)
+        ClubHomeDashboardView(snapshot: snapshot, onMembers: onMembers)
     }
 }

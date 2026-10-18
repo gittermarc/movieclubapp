@@ -12,8 +12,8 @@ struct ClubHomeNextMovieNightView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing + 8) {
             Text("Nächster Filmabend")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .font(.title2.bold())
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if let night = snapshot.nextMovieNight {
                 nextNight(night)
@@ -31,7 +31,7 @@ struct ClubHomeNextMovieNightView: View {
             Divider()
             planningActions
         }
-        .modifier(ClubHomeSurface())
+        .modifier(ClubHomeSurface(emphasized: true))
     }
 
     private func nextNight(_ night: ClubHomeMovieNightSnapshot) -> some View {

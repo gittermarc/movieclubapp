@@ -18,6 +18,9 @@ struct AppShellUITestAvatarControls: View {
             }
             Text(avatars.identity).accessibilityIdentifier("shell.fixture.avatar.identity")
             Text(avatars.url).accessibilityIdentifier("shell.fixture.avatar.url")
+            if AppShellUITestConfiguration.probesClubLayout {
+                Text(avatars.target).accessibilityIdentifier("shell.fixture.avatar.target")
+            }
         }
         .font(.system(size: 5))
     }
