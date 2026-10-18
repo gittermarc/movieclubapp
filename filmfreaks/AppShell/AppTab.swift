@@ -6,6 +6,7 @@ nonisolated enum AppTab: String, CaseIterable, Identifiable, Sendable {
     case movies
     case discover
     case stats
+    case settings
 
     var id: String { rawValue }
 }

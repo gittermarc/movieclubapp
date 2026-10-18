@@ -97,7 +97,7 @@ private struct ContentRoutingModifier: ViewModifier {
     private func routedSheet(for route: ContentRoute) -> some View {
         switch route {
         case .settings:
-            themed(SettingsView())
+            themed(SettingsSheetView())
 
         case .quickStart:
             themed(

@@ -17,6 +17,7 @@ extension AppShellView {
             Tab("Filme", systemImage: "film", value: AppTab.movies) { moviesStack }
             Tab("Entdecken", systemImage: "sparkle.magnifyingglass", value: AppTab.discover) { discoverStack }
             Tab("Statistik", systemImage: "chart.bar.fill", value: AppTab.stats) { statsStack }
+            Tab("Einstellungen", systemImage: "gearshape", value: AppTab.settings) { settingsStack }
         }
         .tabViewStyle(.sidebarAdaptable)
     }
@@ -53,6 +54,18 @@ extension AppShellView {
                       onNavigate: { navigation.request(.statistics($0)) })
                 .accessibilityIdentifier("shell.tab.stats")
                 .navigationDestination(for: AppStatisticsDestination.self, destination: statsDestination)
+                .toolbar { shellToolbar }
+        }
+    }
+
+    var settingsStack: some View {
+        NavigationStack(path: $navigation.settingsPath) {
+            SettingsView()
+                .accessibilityIdentifier("shell.tab.settings")
+                .navigationDestination(for: SettingsDestination.self) { destination in
+                    SettingsDestinationView(destination: destination)
+                        .toolbar { shellToolbar }
+                }
                 .toolbar { shellToolbar }
         }
     }

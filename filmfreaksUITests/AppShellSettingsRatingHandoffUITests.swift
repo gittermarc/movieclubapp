@@ -1,7 +1,7 @@
 import XCTest
 import CoreGraphics
 
-/// The editor-only fixture button calls the shell's real presentationAction(.settings).
+/// The editor-only fixture button calls the shell's real navigationAction(.settings).
 final class AppShellSettingsRatingHandoffUITests: AppShellSettingsUITestCase {
     @MainActor
     func testSettingsCheckpointsTheSingleEditorAndRestoresUnsubmittedDraft() {
@@ -13,7 +13,7 @@ final class AppShellSettingsRatingHandoffUITests: AppShellSettingsUITestCase {
         enterDraft("Dieser Entwurf bleibt beim Öffnen der Einstellungen erhalten.", in: app)
         app.buttons["shell.fixture.rating.settings"].tap()
         assertSingleSettings(in: app)
-        closeSettings(in: app)
+        leaveSettings(in: app, returningTo: "movies")
         waitLabel("shell.fixture.selectedTab", equals: "movies", in: app)
         waitLabel("shell.fixture.selectedMovieID", equals: "A29D3723-EF99-4F96-BD93-A221C603A400", in: app)
         waitLabel("shell.fixture.submittedRatingCount", equals: "0", in: app)
@@ -37,7 +37,7 @@ final class AppShellSettingsRatingHandoffUITests: AppShellSettingsUITestCase {
         app.buttons["shell.fixture.rating.draftFailure"].tap()
         retry.tap()
         assertSingleSettings(in: app)
-        closeSettings(in: app)
+        leaveSettings(in: app)
         waitLabel("shell.fixture.submittedRatingCount", equals: "0", in: app)
         fixtureAction("rating", in: app)
         assertDraft("Auch mit Schreibfehler bleibt mein Bewertungstext erhalten.", in: app)
@@ -63,7 +63,7 @@ final class AppShellSettingsRatingHandoffUITests: AppShellSettingsUITestCase {
         XCTAssertFalse(app.navigationBars["Einstellungen"].exists)
         app.buttons["shell.fixture.rating.releaseDraft"].tap()
         assertSingleSettings(in: app)
-        closeSettings(in: app)
+        leaveSettings(in: app)
         waitLabel("shell.fixture.submittedRatingCount", equals: "1", in: app)
         fixtureAction("rating", in: app)
         assertDraft("Bewusst gespeicherter Text. Neue Eingabe während des Speicherns.", in: app)

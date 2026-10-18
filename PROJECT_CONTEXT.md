@@ -1,5 +1,15 @@
 # PROJECT_CONTEXT.md
 
+## TMC-SETTINGS-TAB – Einstellungen als fünfter Hauptbereich
+
+- Die Hauptnavigation besitzt in dieser Reihenfolge `club`, `movies`, `discover`, `stats`, `settings`. „Einstellungen“ steht mit Zahnrad als fünfter Tab ganz rechts; die vorhandene native `.sidebarAdaptable`-Darstellung bleibt für iPad erhalten. Dieser aktuelle Vertrag ersetzt die älteren Aussagen zu vier Tabs und zum Einstellungsbutton in der Kopfzeile.
+- `AppShellHeaderView` zeigt nur noch den gemeinsamen Gruppen-/Profil-/Aktivitätskontext. Zahnrad und doppelter Settings-Menüeintrag entfallen. Die übrigen globalen Aktionen bleiben auch im neuen Tab und seinen Unteransichten verfügbar.
+- `SettingsView` ist einbettbarer Inhalt. Der Fensterzustand besitzt den eigenen typisierten `settingsPath`; normale Tabwechsel erhalten Suche und Unteransichten. Eine echte Gruppenaktivierung leert den Pfad, damit insbesondere die Sammlungswiederherstellung nicht als altes Navigationsziel weiterlebt. Domain-Stores werden weiterhin ausschließlich appweit besessen.
+- `AppNavigationIntent.settings` führt durch den bestehenden Bewertungscheckpoint und das tatsächliche Sheet-Ende zum Tab. Einstellungen sind kein `AppShellPresentation`-Fall mehr. Der unabhängige ältere ContentView verwendet ausschließlich den kleinen `SettingsSheetView`-Wrapper mit Schließen-Aktion; die Shell erzeugt keinen Einstellungs-Sheet-Host.
+- Die native Suche filtert die acht vorhandenen Einstellungsbereiche lokal nach mehreren Begriffen und hinterlegten Stichworten, etwa Schrift, Speicherplatz, Anbieter und Hilfe. Groß-/Kleinschreibung, Akzente, Leerraum und Bindestriche werden berücksichtigt. Ein leerer Suchtext zeigt alle bisherigen Bereiche; unbekannte Begriffe zeigen einen erklärenden Leerzustand. Die Suche startet keine Anbieterabfragen, Synchronisierung oder Speicheraktion.
+- Syncprojektion, Gruppenprüfung, Retry, Cachelöschen, Wiederherstellung und sämtliche bestehenden Unteransichten bleiben erhalten. Neue reine Such-/Navigationsregressionen und ergänzte Shell-UI-Tests prüfen fünf Tabs, Zustandserhalt, Gruppenwechsel und geschützte Bewertungsübergaben. Bisherige Einstellungs-/Discovery-/Refresh-UI-Tests erwarten jetzt einen Tabwechsel statt eines Schließen-Buttons.
+- `.xcodeproj`, Deployment, Concurrency, Signing, Datenformate, Bewertung und Clouddienste bleiben unverändert. Swift und Xcode sind hier nicht verfügbar; tatsächlich ausgeführte statische und Paket-/Installerprüfungen sind im Änderungspaket von noch ausstehenden Apple-Builds und UI-/Gerätetests getrennt dokumentiert.
+
 ## TMC-RUNTIME-FIX 1/1 – Stabiler Betriebsmodus und sichere Testisolation
 
 - `DataSafetyRuntime` besitzt eine typisierte, früh erfasste Startentscheidung mit festen Grundcodes und eine gemeinsame, synchronisierte Policy für Appaufbau, Servicefreigabe und Persistenzzuordnung. `runtimeAtLaunch` steht vor den SwiftUI-Wrappern; Delegate, AppState und direkt erzeugte Liveumgebung sichern ihre eigenen Einstiege zusätzlich ab. Isolierte Prozesse erzeugen keine Liveumgebung.

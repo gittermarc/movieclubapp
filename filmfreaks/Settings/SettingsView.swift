@@ -10,8 +10,6 @@ internal import UIKit
 
 struct SettingsView: View {
 
-    @Environment(\.dismiss) private var dismiss
-
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var networkMonitor: NetworkMonitor
@@ -30,6 +28,11 @@ struct SettingsView: View {
     @State private var showToast = false
     @State private var toastMessage: String = ""
     @State private var isRetryingSynchronization = false
+    @State private var searchText = ""
+
+    private var visibleSections: Set<SettingsSearchSection> {
+        Set(SettingsSearchSection.matching(searchText))
+    }
 
     private var versionString: String {
         let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -87,9 +90,9 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                List {
+        ZStack {
+            List {
+                if visibleSections.contains(.sync) {
                     SettingsSyncSectionView(
                         presentation: syncPresentation,
                         groupName: syncSnapshot.groupName,
@@ -97,56 +100,71 @@ struct SettingsView: View {
                         onRetry: retrySynchronization,
                         isRetryDisabled: !networkMonitor.isConnected || isRetryingSynchronization
                     )
+                }
+                if visibleSections.contains(.groups) {
                     SettingsGroupDiscoverySectionView(
                         groupName: syncSnapshot.groupName,
                         groupID: syncSnapshot.groupID
                     )
+                }
+                if visibleSections.contains(.recovery) {
                     Section {
-                        NavigationLink {
-                            MovieCacheRecoveryView()
-                        } label: {
+                        NavigationLink(value: SettingsDestination.collectionRecovery) {
                             Label("Sammlung wiederherstellen", systemImage: "arrow.clockwise.icloud")
                         }
+                        .accessibilityIdentifier("settings.recovery")
                     }
+                }
+                if visibleSections.contains(.display) {
                     SettingsDisplaySectionView()
+                }
+                if visibleSections.contains(.streaming) {
                     SettingsStreamingSectionView(watchProvidersRegionLabel: watchProvidersRegionLabel)
+                }
+                if visibleSections.contains(.cache) {
                     SettingsCacheSectionView(
                         isLoadingCacheSize: isLoadingCacheSize,
                         cacheSizeText: cacheSizeText,
                         isClearingCache: isClearingCache,
                         onClearCache: { showClearCacheConfirm = true }
                     )
+                }
+                if visibleSections.contains(.info) {
                     SettingsInfoSectionView(versionString: versionString)
+                }
+                if visibleSections.contains(.about) {
                     SettingsAboutSectionView()
                 }
-                .navigationTitle("Einstellungen")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Schließen") {
-                            dismiss()
-                        }
-                    }
+            }
+            .listStyle(.insetGrouped)
+            .overlay {
+                if visibleSections.isEmpty {
+                    ContentUnavailableView(
+                        "Keine Einstellung gefunden",
+                        systemImage: "magnifyingglass",
+                        description: Text("Versuche zum Beispiel Darstellung, Streaming, Sync oder Cache.")
+                    )
+                    .accessibilityIdentifier("settings.search.empty")
                 }
+            }
 
-                if showToast {
-                    SettingsToastView(message: toastMessage)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                        .zIndex(10)
-                }
+            if showToast {
+                SettingsToastView(message: toastMessage)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(10)
             }
-            .animation(.spring(response: 0.35, dampingFraction: 0.9), value: showToast)
-            .task {
-                await refreshCacheSize()
-            }
-            .alert("Cache löschen?", isPresented: $showClearCacheConfirm) {
-                Button("Abbrechen", role: .cancel) {}
-                Button("Löschen", role: .destructive) {
-                    clearCache()
-                }
-            } message: {
-                Text("Löscht lokal gespeicherte Bilder und TMDb-Metadaten. Das kann nicht rückgängig gemacht werden.")
-            }
+        }
+        .navigationTitle("Einstellungen")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: "Einstellungen durchsuchen")
+        .animation(.spring(response: 0.35, dampingFraction: 0.9), value: showToast)
+        .task { await refreshCacheSize() }
+        .alert("Cache löschen?", isPresented: $showClearCacheConfirm) {
+            Button("Abbrechen", role: .cancel) {}
+            Button("Löschen", role: .destructive) { clearCache() }
+        } message: {
+            Text("Löscht lokal gespeicherte Bilder und TMDb-Metadaten. Das kann nicht rückgängig gemacht werden.")
         }
         .preferredColorScheme(displaySettings.preferredColorScheme)
         .tint(displaySettings.tintColor)

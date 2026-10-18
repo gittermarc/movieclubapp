@@ -125,7 +125,7 @@ struct AppShellStateTests {
         first.activate(context: context)
         second.activate(context: context)
         first.apply(.movie(UUID()), context: context)
-        first.presentation = .settings
+        first.presentation = .users
         #expect(second.selectedTab == .club)
         #expect(second.movieSelection == nil)
         #expect(second.presentation == nil)

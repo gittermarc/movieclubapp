@@ -7,7 +7,7 @@ final class AppShellGroupDiscoveryUITests: AppShellGroupDiscoveryUITestCase {
         openDirectSettings(in: app)
         assertDiscoveryStatus("Gruppen noch nicht geprüft", prefix: "settings.discovery", in: app)
         XCTAssertFalse(app.staticTexts["Noch keine Cloud-Gruppen"].exists)
-        closeSettings(in: app)
+        leaveSettings(in: app)
         waitLabel("shell.fixture.groupID", equals: ownedGroupID, in: app)
     }
 

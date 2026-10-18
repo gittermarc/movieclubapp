@@ -69,11 +69,10 @@ struct SettingsSyncSectionView: View {
 struct SettingsDisplaySectionView: View {
     var body: some View {
         Section("Darstellung") {
-            NavigationLink {
-                AppearanceSettingsView()
-            } label: {
+            NavigationLink(value: SettingsDestination.appearance) {
                 Label("Darstellung", systemImage: "paintbrush")
             }
+            .accessibilityIdentifier("settings.display")
 
             Text("Passe Farbschema, Akzentfarbe und die Sichtbarkeit einzelner Elemente in den Listen an.")
                 .font(.footnote)
@@ -87,9 +86,7 @@ struct SettingsStreamingSectionView: View {
 
     var body: some View {
         Section("Streaming") {
-            NavigationLink {
-                WatchProvidersRegionPickerView()
-            } label: {
+            NavigationLink(value: SettingsDestination.streamingRegion) {
                 HStack {
                     Label("Streaming-Land", systemImage: "globe")
                     Spacer()
@@ -99,14 +96,14 @@ struct SettingsStreamingSectionView: View {
                         .lineLimit(2)
                 }
             }
+            .accessibilityIdentifier("settings.streaming.region")
 
-            NavigationLink {
-                WatchProviderPreferencesView()
-            } label: {
+            NavigationLink(value: SettingsDestination.preferredProviders) {
                 Label("Bevorzugte Anbieter", systemImage: "play.tv")
             }
+            .accessibilityIdentifier("settings.streaming.providers")
 
-            Text("Dieses Land wird für die Streaming-Anbieter (TMDb Watch Providers) verwendet. Bevorzugte Anbieter werden lokal pro Land gespeichert und in Details sowie Discovery hervorgehoben.")
+            Text("Wähle dein Streaming-Land und deine bevorzugten Anbieter. Deine Auswahl wird auf diesem Gerät pro Land gespeichert und in Filmdetails sowie beim Entdecken hervorgehoben.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -166,11 +163,10 @@ struct SettingsInfoSectionView: View {
                     .foregroundStyle(.secondary)
             }
 
-            NavigationLink {
-                TMDbAttributionPrivacyView()
-            } label: {
+            NavigationLink(value: SettingsDestination.attribution) {
                 Label("TMDB: Attribution & Datenschutz", systemImage: "info.circle")
             }
+            .accessibilityIdentifier("settings.info.attribution")
         }
     }
 }

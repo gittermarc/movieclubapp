@@ -2,7 +2,7 @@ import XCTest
 
 final class AppShellNavigationUITests: AppShellUITestCase {
     @MainActor
-    func testFourRealAreasRetainDiscoveryAndMovieDetailAcrossRepeatedTabChanges() {
+    func testFiveRealAreasRetainDiscoveryAndMovieDetailAcrossRepeatedTabChanges() {
         let app = launchShell()
         waitLabel("shell.fixture.selectedTab", equals: "club", in: app)
         let identity = app.staticTexts["shell.fixture.storeIdentity"].label
@@ -23,6 +23,8 @@ final class AppShellNavigationUITests: AppShellUITestCase {
         XCTAssertTrue(app.staticTexts["Lokaler Suchtreffer"].waitForExistence(timeout: 5))
 
         for _ in 0..<3 {
+            selectTab("Einstellungen", rawValue: "settings", in: app)
+            XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 5))
             selectTab("Statistik", rawValue: "stats", in: app)
             XCTAssertTrue(app.navigationBars["Statistiken"].waitForExistence(timeout: 5))
             selectTab("Club", rawValue: "club", in: app)
@@ -54,13 +56,10 @@ final class AppShellNavigationUITests: AppShellUITestCase {
             XCTAssertTrue(app.buttons["content.context.group"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.buttons["content.context.member"].exists)
             XCTAssertTrue(app.buttons["content.context.activity"].exists)
-            openGlobalMenu(in: app)
-            XCTAssertTrue(app.buttons["shell.global.groups"].waitForExistence(timeout: 5))
-            XCTAssertTrue(app.buttons["shell.global.members"].exists)
-            app.buttons["shell.global.settings.menu"].tap()
+            selectTab("Einstellungen", rawValue: "settings", in: app)
             XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 5))
-            app.buttons["Schließen"].firstMatch.tap()
-            XCTAssertTrue(app.navigationBars["Einstellungen"].waitForNonExistence(timeout: 5))
+            XCTAssertFalse(app.navigationBars["Einstellungen"].buttons["Schließen"].exists)
+            selectTab(title, rawValue: identity, in: app)
         }
     }
 

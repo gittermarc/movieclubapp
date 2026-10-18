@@ -38,7 +38,6 @@ extension AppShellView {
     @ViewBuilder
     func presentedView(_ presentation: AppShellPresentation) -> some View {
         switch presentation {
-        case .settings: SettingsView()
         case .users: UsersView()
         case .groups:
             NavigationStack {

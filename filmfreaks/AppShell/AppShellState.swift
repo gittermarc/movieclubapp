@@ -10,6 +10,7 @@ final class AppShellState: ObservableObject {
     @Published var moviesPath: [AppMovieSelection] = []
     // Timeline contributes its own typed film destinations to this same stack.
     @Published var statsPath = NavigationPath()
+    @Published var settingsPath: [SettingsDestination] = []
     @Published var presentation: AppShellPresentation?
     @Published private(set) var context: MovieRatingWriteContext?
     @Published private(set) var discoverFocusRequestID: UUID?
@@ -28,6 +29,7 @@ final class AppShellState: ObservableObject {
         clubPath.removeAll()
         moviesPath.removeAll()
         statsPath = NavigationPath()
+        settingsPath.removeAll()
         presentation = nil
         discoverFocusRequestID = nil
         libraryNavigationRequest = nil
@@ -52,6 +54,8 @@ final class AppShellState: ObservableObject {
     func apply(_ intent: AppNavigationIntent, context capturedContext: MovieRatingWriteContext) -> Bool {
         guard context == capturedContext else { return false }
         switch intent {
+        case .settings:
+            selectedTab = .settings
         case .club:
             // Home commands must first pass the live projection admission gate.
             return false

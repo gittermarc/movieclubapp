@@ -34,8 +34,6 @@ struct AppShellToolbar: ToolbarContent {
                 Button { navigate(.statistics(.goals)) } label: { Label("Ziele", systemImage: "target") }
                     .accessibilityIdentifier("shell.global.goals")
                 Divider()
-                Button { onPresentation(.settings) } label: { Label("Einstellungen", systemImage: "gearshape") }
-                    .accessibilityIdentifier("shell.global.settings.menu")
                 Button { onPresentation(.quickStart) } label: { Label("Quickstart", systemImage: "hand.wave") }
             } label: { Image(systemName: "ellipsis.circle") }
             .accessibilityLabel("Mehr")

@@ -2,7 +2,7 @@ import XCTest
 
 final class AppShellSettingsAccessUITests: AppShellSettingsUITestCase {
     @MainActor
-    func testDirectSettingsFromAllFourTabsAfterRepeatedChangesKeepsTheSameStoresAndTab() {
+    func testSettingsTabFromEveryOtherTabKeepsTheSameStoresAndReturnState() {
         let app = launchShell()
         let identity = app.staticTexts["shell.fixture.storeIdentity"].label
         for _ in 0..<2 {
@@ -10,7 +10,7 @@ final class AppShellSettingsAccessUITests: AppShellSettingsUITestCase {
                                       ("Entdecken", "discover"), ("Statistik", "stats")] {
                 selectTab(title, rawValue: rawValue, in: app)
                 openDirectSettings(in: app)
-                closeSettings(in: app)
+                leaveSettings(in: app, returningTo: rawValue)
                 waitLabel("shell.fixture.selectedTab", equals: rawValue, in: app)
                 XCTAssertEqual(app.staticTexts["shell.fixture.storeIdentity"].label, identity)
             }
@@ -27,13 +27,13 @@ final class AppShellSettingsAccessUITests: AppShellSettingsUITestCase {
         collectionSearch.typeText("Lokaler")
         if app.buttons["Abbrechen"].exists { app.buttons["Abbrechen"].tap() }
         openDirectSettings(in: app)
-        closeSettings(in: app)
+        leaveSettings(in: app, returningTo: "movies")
         XCTAssertEqual(collectionSearch.value as? String, "Lokaler")
 
         fixtureAction("movie", in: app)
         waitLabel("shell.fixture.moviePathCount", equals: "1", in: app)
         openDirectSettings(in: app)
-        closeSettings(in: app)
+        leaveSettings(in: app, returningTo: "movies")
         waitLabel("shell.fixture.selectedMovieID", equals: "A29D3723-EF99-4F96-BD93-A221C603A400", in: app)
         waitLabel("shell.fixture.detailInstanceCount", equals: "1", in: app)
         waitLabel("shell.fixture.detailPeakCount", equals: "1", in: app)
@@ -45,7 +45,7 @@ final class AppShellSettingsAccessUITests: AppShellSettingsUITestCase {
         discoverySearch.typeText("Shell Einstellungen\n")
         XCTAssertTrue(app.staticTexts["Lokaler Suchtreffer"].waitForExistence(timeout: 5))
         openDirectSettings(in: app)
-        closeSettings(in: app)
+        leaveSettings(in: app, returningTo: "discover")
         XCTAssertEqual(discoverySearch.value as? String, "Shell Einstellungen")
         XCTAssertTrue(app.staticTexts["Lokaler Suchtreffer"].exists)
         selectTab("Filme", rawValue: "movies", in: app)
@@ -63,7 +63,7 @@ final class AppShellSettingsAccessUITests: AppShellSettingsUITestCase {
             let clubDepth = app.staticTexts["shell.fixture.clubPathCount"].label
             let statsDepth = app.staticTexts["shell.fixture.statsPathCount"].label
             openDirectSettings(in: app)
-            closeSettings(in: app)
+            leaveSettings(in: app, returningTo: tab)
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
             waitLabel("shell.fixture.selectedTab", equals: tab, in: app)
             waitLabel("shell.fixture.clubPathCount", equals: clubDepth, in: app)
@@ -92,6 +92,6 @@ final class AppShellSettingsAccessUITests: AppShellSettingsUITestCase {
         XCTAssertEqual(error.label, expected)
         // Six explicit source lines must be laid out, not truncated to the former three-line row.
         XCTAssertGreaterThan(error.frame.height, 70)
-        closeSettings(in: app)
+        leaveSettings(in: app)
     }
 }

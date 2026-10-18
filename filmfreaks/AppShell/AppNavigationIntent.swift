@@ -13,6 +13,7 @@ nonisolated enum AppNavigationIntent: Equatable, Sendable {
     case movie(UUID)
     case rating(MovieRatingFlowRequest)
     case statistics(AppStatisticsDestination)
+    case settings
 }
 
 nonisolated enum AppClubDestination: Hashable, Sendable {
@@ -72,7 +73,6 @@ nonisolated struct AppMovieSelection: Hashable, Sendable {
 }
 
 nonisolated enum AppShellPresentation: Identifiable, Equatable, Sendable {
-    case settings
     case users
     case groups
     case quickStart
@@ -80,7 +80,6 @@ nonisolated enum AppShellPresentation: Identifiable, Equatable, Sendable {
 
     var id: String {
         switch self {
-        case .settings: return "settings"
         case .users: return "users"
         case .groups: return "groups"
         case .quickStart: return "quickStart"

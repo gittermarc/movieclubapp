@@ -1,5 +1,24 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-SETTINGS-TAB – Fensterbezogene Einstellungen und lokale Bereichssuche
+
+Dieser Abschnitt ersetzt für die aktuellen Einstiegspunkte die historischen Beschreibungen einer Shell mit vier Bereichen und modalem Einstellungszugang.
+
+| Modul | Verantwortung |
+|---|---|
+| `AppTab` / `AppShellView+Tabs` | Fünf dauerhaft identifizierte native Tabs; Einstellungen zuletzt, derselbe adaptive iPad-Stil. |
+| `AppShellState.settingsPath` | Typisierter Fensterpfad; erhalten bei Tabwechsel und redundanter Aktivierung, geleert bei tatsächlicher Gruppenaktivierung. |
+| `AppNavigationIntent.settings` | Derselbe aktivierungsgeprüfte Navigationsauftrag und vorhandene Editor-/Sheet-Handoff; kein zusätzlicher Router. |
+| `SettingsView` | Einbettbare bestehende Einstellungen mit lokaler Suchtexteingabe und unveränderten fachlichen Aktionen. |
+| `SettingsSearchSection` | Reine Auswahl der acht bestehenden Bereiche durch normalisierte Suchwörter und fachnahe Stichworte; keine Dienste oder Persistenz. |
+| `SettingsDestination` / `SettingsDestinationView` | Fünf typisierte bestehende Unteransichten für Darstellung, Land, Anbieter, Wiederherstellung und Attribution. |
+| `SettingsSheetView` | Ausschließlich der kompatible modale Rahmen des unabhängigen ContentView. |
+| `AppShellHeaderView` / `AppShellToolbar` | Ein gemeinsamer Kontext ohne Zahnrad; globale Aktionen ohne zweiten Settings-Einstieg. |
+
+Der Tab besitzt seinen NavigationStack in der Shell. Die Settings-Inhalte und Unteransichten erzeugen weder einen zusätzlichen Wurzelstack noch neue Domain-Stores. SettingsNavigation ist flüchtig und fensterlokal; keine neue Defaults-/Dateistruktur. Die neutrale Bereichssuche bleibt bei einem Gruppenwechsel erhalten, gruppenbezogene Navigationsziele werden dagegen verworfen. Ergebnisse zeigen vorhandene Sektionen und öffnen die bisherigen Unteransichten; sie ändern keine Einstellungen automatisch.
+
+Der DEBUG-Editorhook verwendet jetzt dieselbe typisierte `.settings`-Absicht, deren Verarbeitung weiterhin erfolgreiches Entwurfssichern und tatsächliches Verschwinden des Editors abwartet. Die native Tab-Bindung behält ihren vorhandenen Bewertungscheckpoint. Der bestehende `retrySynchronization`-Code und die Cloud-/Refreshverträge sind unverändert. Neue Tests verwenden weiterhin die isolierte echte Shell. Apple-Build, Swift-Tests und native iPhone-/iPad-Abnahme sind mangels Swift/Xcode lokal ausstehend.
+
 ## TMC-RUNTIME-FIX 1/1 – Gemeinsame Betriebsmodusgrenze
 
 `DataSafetyRuntimeEvidence` und der reine Klassifikator trennen Startnachweise von passiv verfügbaren Testframeworks. `DataSafetyRuntimeDecision` beschreibt Modus und festen Grundcode. `DataSafetyRuntimePolicy` hält die Startentscheidung und eine durch `NSLock` geschützte, ausschließlich in Richtung Isolation schließende Sicherheitsentscheidung. Neue Ressourcenauflösung und Livezulassung lesen denselben Snapshot; die Policy enthält keine rohe Prozessumgebung und keinen globalen Freischalter.
