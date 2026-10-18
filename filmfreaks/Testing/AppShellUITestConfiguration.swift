@@ -10,6 +10,7 @@ enum AppShellUITestConfiguration {
     static var queuesEarlyPush: Bool { contains("-shell-ui-early-push") }
     static var usesClubHomeData: Bool { contains("-club-home-ui-test") }
     static var clubArtworkScenario: String? { argument(after: "-club-home-artwork") }
+    static var clubAvatarScenario: String? { argument(after: "-club-home-avatars") }
     static var startsNarrow: Bool { contains("-shell-ui-start-narrow") }
     static var holdsPushRefresh: Bool { contains("-shell-ui-hold-push-refresh") }
     static var holdsDraftCleanup: Bool { contains("-shell-ui-hold-draft-cleanup") }

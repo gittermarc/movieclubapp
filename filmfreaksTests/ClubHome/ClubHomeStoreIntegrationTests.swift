@@ -28,6 +28,7 @@ struct ClubHomeStoreIntegrationTests {
             sources.home.snapshot?.missingRatingCount == 1 && !sources.home.isBuilding
         }
         #expect(sources.home.snapshot?.missingRatingPreview.map(\.id) == [fixture.movie.id])
+        #expect(sources.home.snapshot?.personalRatingsState == .missing)
         #expect(movies.pendingRatingChangesCount == 0)
 
         let result = await session.save(movieStore: movies, userStore: users)
@@ -43,6 +44,7 @@ struct ClubHomeStoreIntegrationTests {
         #expect(accepted.fazitScore == nil)
         #expect(accepted.comment == "Ein lokal gesicherter, noch nicht abgegebener Entwurf.")
         #expect(movies.pendingRatingChangesCount == 1)
+        #expect(sources.home.snapshot?.personalRatingsState == .current)
         #expect(fixture.cloud.sent.isEmpty)
 
         let deleted = await movies.deleteRating(for: fixture.movie.id, reviewerId: fixture.reviewerID)
@@ -51,6 +53,7 @@ struct ClubHomeStoreIntegrationTests {
             sources.home.snapshot?.missingRatingCount == 1 && !sources.home.isBuilding
         }
         #expect(sources.home.snapshot?.missingRatingPreview.map(\.id) == [fixture.movie.id])
+        #expect(sources.home.snapshot?.personalRatingsState == .missing)
         #expect(fixture.cloud.sent.isEmpty)
         #expect(fixture.loader.requestedGroups.isEmpty)
         #expect(sources.goalsCloud.operationCount == 0)

@@ -35,10 +35,21 @@ nonisolated struct ClubHomeYearlyGoal: Equatable, Sendable {
     let target: Int
     /// A suggested target is presentation only; reading this value never persists it.
     let isSuggestedDefault: Bool
+    let isAvailable: Bool
+
+    init(year: Int, watchedCount: Int, target: Int, isSuggestedDefault: Bool, isAvailable: Bool = true) {
+        self.year = year
+        self.watchedCount = watchedCount
+        self.target = target
+        self.isSuggestedDefault = isSuggestedDefault
+        self.isAvailable = isAvailable
+    }
+
+    var hasExplicitTarget: Bool { isAvailable && !isSuggestedDefault && target > 0 }
 
     var progress: Double {
-        guard target > 0 else { return 0 }
-        return min(1, Double(watchedCount) / Double(target))
+        guard isAvailable, target > 0 else { return 0 }
+        return min(1, max(0, Double(watchedCount) / Double(target)))
     }
 }
 
@@ -81,6 +92,7 @@ nonisolated struct ClubHomeSnapshot: Sendable {
     let missingRatingCount: Int
     let missingRatingMovieIDs: [UUID]
     let missingRatingPreview: [Movie]
+    let personalRatingsState: ClubHomePersonalRatingsState
     let watchedMovieCount: Int
     let undatedMovieCount: Int
     let sourceState: ClubHomeSourceState

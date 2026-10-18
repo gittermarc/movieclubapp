@@ -16,8 +16,10 @@ struct ClubHomeActivityPreviewView: View {
                 } else {
                     ForEach(Array(activity.items.prefix(3))) { event in
                         ClubHomeActionRow(action: openFeed) {
-                            ClubHomeActivityLabel(event: event)
+                            ClubHomeActivityLabel(event: event, context: snapshot.context)
                         }
+                        .padding(.vertical, displaySettings.metrics.compactRowVerticalPadding)
+                        .accessibilityElement(children: .combine)
                         .accessibilityHint("Öffnet den vollständigen Aktivitäten-Feed.")
                         .accessibilityIdentifier("shell.club.activity-preview.\(event.id)")
                     }
@@ -25,60 +27,14 @@ struct ClubHomeActivityPreviewView: View {
             } else {
                 Text("Aktivitäten werden vorbereitet.").font(.subheadline).foregroundStyle(.secondary)
             }
-            Button("Alle Aktivitäten", systemImage: "bubble.left.and.bubble.right") { openFeed() }
-                .buttonStyle(.bordered)
+            ClubHomeSecondaryButton(title: "Alle Aktivitäten", systemImage: "bubble.left.and.bubble.right", action: openFeed)
                 .accessibilityIdentifier("shell.club.activity")
         }
         .fixedSize(horizontal: false, vertical: true)
+        .modifier(ClubHomeSurface())
     }
 
     private func openFeed() {
         navigate(.club(.init(context: snapshot.context, action: .activity)))
-    }
-}
-
-private struct ClubHomeActivityLabel: View {
-    let event: UnifiedGroupActivityEvent
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(description).font(.subheadline)
-            Text(event.date, format: .dateTime.day().month(.abbreviated).hour().minute())
-                .font(.caption).foregroundStyle(.secondary)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var description: String {
-        switch event.payload {
-        case .movie(let movie):
-            let actor = displayName(movie.actorName)
-            switch movie.kind {
-            case .movieAdded: return "\(actor) hat \(movie.movieTitle) hinzugefügt."
-            case .movieRated: return "\(actor) hat \(movie.movieTitle) bewertet."
-            }
-        case .movieNight(let night):
-            let actor = displayName(night.actorName)
-            let date = night.eventStart.formatted(date: .abbreviated, time: .shortened)
-            switch night.kind {
-            case .proposed: return "\(actor) hat einen Filmabend für \(date) vorgeschlagen."
-            case .responded:
-                switch night.decision {
-                case .accepted: return "\(actor) hat für den Filmabend am \(date) zugesagt."
-                case .declined: return "\(actor) hat für den Filmabend am \(date) abgesagt."
-                case .pending, .none: return "\(actor) hat die Antwort für den Filmabend am \(date) aktualisiert."
-                }
-            case .statusChanged:
-                return "\(actor) hat den Status des Filmabends am \(date) geändert."
-            case .deleted:
-                return "\(actor) hat den Filmabend am \(date) gelöscht."
-            }
-        }
-    }
-
-    private func displayName(_ value: String?) -> String {
-        let name = (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? "Jemand" : name
     }
 }

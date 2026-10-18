@@ -6,6 +6,18 @@ class ClubHomeUITestCase: AppShellUITestCase {
     let firstPendingNightID = "77777777-7777-4777-8777-777777777702"
 
     @MainActor
+    override func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        // Full titles/dates at accessibility sizes make the dashboard naturally
+        // taller. Preserve the same existence/hit assertions over that distance.
+        for _ in 0..<40 {
+            if element.exists && element.isHittable { return }
+            app.swipeUp()
+        }
+        XCTAssertTrue(element.exists)
+        XCTAssertTrue(element.isHittable)
+    }
+
+    @MainActor
     func launchClub(scenario: String = "full", arguments: [String] = []) -> XCUIApplication {
         launchShell(arguments: ["-club-home-ui-test", "-club-home-scenario", scenario] + arguments)
     }

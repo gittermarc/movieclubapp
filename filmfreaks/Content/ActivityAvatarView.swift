@@ -47,7 +47,7 @@ struct ActivityAvatarView: View {
     }
 
     private var resolvedMember: User? {
-        MemberAvatarResolver.member(memberId: memberId, name: name, in: userStore.users)
+        MemberAvatarResolver.activityMember(memberId: memberId, name: name, in: userStore.users)
     }
 
     private func badge(systemImage: String) -> some View {

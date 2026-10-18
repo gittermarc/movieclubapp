@@ -49,12 +49,13 @@ nonisolated enum ClubHomeSnapshotBuilder {
             pendingResponseNights: nights.filter { $0.ownResponse == .pending },
             missingRatingCount: missing.count, missingRatingMovieIDs: missing.map(\.id),
             missingRatingPreview: Array(missing.prefix(3)),
+            personalRatingsState: ClubHomePersonalRatingsState.project(input, missingCount: missing.count),
             watchedMovieCount: input.movies.count,
             undatedMovieCount: input.movies.filter { $0.watchedDate == nil }.count,
             sourceState: input.sourceState,
             yearlyGoal: ClubHomeYearlyGoal(
                 year: year, watchedCount: watchedCount, target: input.goalsByYear[year] ?? 50,
-                isSuggestedDefault: input.goalsByYear[year] == nil
+                isSuggestedDefault: input.goalsByYear[year] == nil, isAvailable: input.areGoalsAvailable
             ),
             activity: activity,
             insight: ClubHomeInsightBuilder.build(

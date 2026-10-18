@@ -1,5 +1,34 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-VISUAL-PR 2/3 – Kleine Präsentationsmodule und lokale Avatarvarianten
+
+| Modul | Verantwortung |
+|---|---|
+| `ClubHomePersonalRatingsState` / `ClubHomeSnapshotBuilder` | Positive Erledigt-Evidenz über den bestehenden Beitragsresolver; vollständige Mengen und bestehende Vorschauordnung bleiben gleich. |
+| `ClubHomeRatingsView` / `ClubHomeRatingRow` | Drei kompakte, natürlich hohe Posterzeilen und der bisherige eigene Bewertungs-/Gesehen-Zugang. |
+| `ClubHomeResponsesView` / `ClubHomePendingNightLabel` / `ClubHomeCalendarBadge` | Begrenzte Home-Vorschau, vollständige Antwort-Unterseite, dekoratives Datum und vorhandene Detailnavigation. |
+| `ClubHomeActivityPresentation` / `ClubHomeActivityLabel` / `ClubHomeActivityAvatarView` | Darstellung des gemeinsamen Ereignisses mit genau den Mitgliedern des gültigen Snapshot-Kontexts, Symbol und optionalem Ereignisposter. |
+| `MemberAvatarResolver.activityMember` | Explizite IDs nur eindeutig aktuell zuordnen; bei ID-losen Legacy-Ereignissen ausschließlich die vorhandene Namensauflösung verwenden. Die Rating-Schnittstellen bleiben erhalten. |
+| `MemberAvatarImageRequest` / `MemberAvatarFileReader` | Versionierte lokale Variantenidentität, unveränderter Dateipfad und Dateilesen auf einem eigenen Actor. |
+| `MemberAvatarImageCache` / `MemberAvatarImageClient` | Speicherbegrenzte Varianten, zusammengefasste Aufbereitung, Consumer-Trennung und explizit injizierbare lokale Testquellen. |
+| `ClubHomeImageIdentity` / vorhandenes `CachedImageLoadModel` | Vollständige Gruppen-/persönliche Aktivierung vor jeder Bildübernahme einschließlich A→B→A und Avatarversionwechsel. |
+| `ClubHomeYearlySummaryView` / `ClubHomeYearlyGoal` | Tatsächliche Jahreszahl/Filmzahl, explizites gegenüber vorgeschlagenem/nicht verfügbarem Ziel und sichere begrenzte Ringgeometrie. |
+| `ClubHomeInsightView` / `ClubHomeSecondaryButton` | Redaktionelle Erkenntnisnotiz und native beschriftete Aktionslabels mit mindestens 44 Punkten Trefferfläche. |
+
+`ClubHomeModel` bleibt fensterbezogen; seine gemeinsame Storebindung, Detached-Projektion, Live-Kontextprüfung und Refreshzuständigkeit bleiben bestehen. Die neue Bewertungszustandsentscheidung ist Teil der reinen Projektion: Eine leere Missing-Liste reicht bei ambigen Beiträgen oder unvollständigen Daten nicht aus. Keine View liest Entwurfsdateien, berechnet Beitrags-/Antwortregeln neu oder erzeugt einen Editor. `ClubHomeActionRequest`, Resolver und `appNavigation` übernehmen weiterhin ursprünglichen Schreibkontext, aktuelle Zulassung und den bestehenden Checkpoint-/Sheet-Handoff.
+
+Die Avatarpipeline hat keinen Netzwerkweg und keinen neuen Dateicache. Ihr Default-Leser öffnet nur lokale Dateien auf einem seriellen Actor; die Livepfadfunktion verwendet dieselben `GroupScopedStorage`-Pfade wie `MemberAvatarStorage`, jeweils für die aktuelle Runtime. `MemberAvatarStorage`, seine öffentlichen Operationen und sämtliche Domain-Dateiformate bleiben bytegleich. Der Dateipfad mit Querywerten für Gruppe/Mitglied/Version ist ausschließlich eine Speicheridentität; vor dem tatsächlichen Lesen werden Query und Fragment entfernt. Die vorbereitete Variante enthält zusätzlich die vorhandenen auf 32 Pixel normierten Zielmaße.
+
+Ein eigener Actor hält den wiederverwendeten `PreparedImageMemoryCache` mit 8 MiB hartem Budget nach `bytesPerRow * height` und maximal 150 Varianten. Der vorhandene `ImagePreparationWorker` übernimmt ImageIO-Verkleinerung und Orientierung außerhalb des MainActor. Es werden ausschließlich die bereits begründet Sendable-verpackten unveränderlichen CGImages übertragen. Identische Consumer teilen einen Flight; ihr Abbruch betrifft nur ihre Übernahme. Cacheleeren erhöht eine Epoche, entwertet Flights und verhindert, dass alte Antworten Cachewerte zurückschreiben oder neuere gleichartige Flights entfernen. Profilbilder bleiben gespeichert. Der bisherige Download-/Dateicache aus PR 1 wird unverändert weiterverwendet.
+
+`MemberAvatarView` erhält dieselben bisherigen Initialisierungsparameter mit dem zusätzlichen optionalen `requestIdentity`. Es verwendet intern den bestehenden `CachedAsyncImage`/`CachedImageLoadModel`-Weg, explizite Zielpixel und einen separaten lokalen Klienten. Quellen-, Größen-, Versions- und Aktivierungswechsel verbergen alte Phasen schon vor dem neuen Task. Home liefert hierfür den vollständigen `ClubHomeContext`; die Bitmap selbst darf innerhalb derselben Quelle/Version weiter geteilt werden. Auf Home bleiben unbekannte/historische Personen neutral, aktuelle Mitglieder ohne lesbares Bild erhalten Initialen. Zusätzliche URLSession-/TMDb-Zugänge existieren nicht.
+
+Die Jahreszuordnung bleibt dieselbe Kalender-/Zeitzonenprojektion. `areGoalsAvailable` ist nur die vorhandene Gleichheit zwischen GoalsStore- und MovieStore-Aktivierung; sie löst keinen Read aus. `ClubHomeYearlyGoal.isAvailable` und `hasExplicitTarget` verhindern einen Ring für einen fremden, vorgeschlagenen oder ungültigen Zielstand. Die vorhandene Fortschrittszahl wird zusätzlich nach unten begrenzt; reale Film-/Zielzahlen bleiben ungekürzt. Erkenntnis-Builder, Mindestmengen, Stichproben und Tagesrotation sind bytegleich; nur die Darstellung ist ausgelagert.
+
+Die echte isolierte Shell-Fixture injiziert unabhängig lokale Poster- und Avatarquellen. Opt-in-Szenarien ergänzen volle Gesamtzahlen trotz drei Vorschauen, aktuelle/ambige/fehlerhafte Bewertungsstände, fehlende Jahreszuordnung, verschiedene Zielzustände, historische Personen, defekte Bilder, Gruppen-/Profilwechsel und nicht abbrechbare alte Antworten. Ein ausdrücklicher Testkontrollpunkt vergleicht Filme, Domain-/Entwurfsdateien, gespeicherte Ziele und Gelesen-Zeitpunkt vor/nach dem Scrollen; ausschließlich Bildcachedateien sind aus diesem Domainvergleich ausgenommen. Das Seeding setzt Ziele als Fixturewerte ohne eine Zielabgabe zu simulieren. Normale Appstarts erhalten keine dieser Kontrollen.
+
+Neue kleine Dateien liegen ausschließlich in den bestehenden synchronisierten Quell-/Testordnern. Keine Projekt-, Paket-, Deployment-, Signing-, Entitlement-, Concurrency-, Runtime-, Refresh-, Rating- oder CloudKit-Konfiguration wurde verändert. Die Prüfung mit einem Swift-Syntaxparser und die ausgeführten Quell-/Paket-/Installerchecks sind kein SDK-Typcheck: Xcode-Build, Swift-/UI-Testlauf sowie iPhone-/iPad-/VoiceOver-Abnahme bleiben hier mangels Apple-Werkzeugen ausstehend.
+
 ## TMC-CLUB-VISUAL-PR 1/3 – Lesende Poster-Karte und größenabhängige Bildpipeline
 
 | Modul | Verantwortung |

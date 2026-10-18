@@ -22,7 +22,8 @@ final class AppShellUITestArtwork: ObservableObject {
     lazy var client: CachedImageClient = {
         var client = CachedImageClient(store: store)
         client.observe = { [weak self] request, state in
-            guard let self, let identity = request.identity else { return }
+            guard let self, let identity = request.identity,
+                  identity.hasSuffix(AppShellUITestClubData.nextNightID.uuidString) else { return }
             self.state = state.rawValue
             self.publicationIdentity = identity
             self.publicationURL = request.url?.absoluteString ?? "none"

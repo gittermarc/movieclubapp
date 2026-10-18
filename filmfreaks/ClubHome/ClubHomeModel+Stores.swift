@@ -28,6 +28,7 @@ extension ClubHomeModel {
                 events: (movieNightStore?.eventsByGroup[groupID] ?? []).map { .init(event: $0) },
                 responses: (movieNightStore?.responsesByGroup[groupID] ?? []).map { .init(response: $0) },
                 goalsByYear: goalsStore?.activeContext == context.writeContext ? (goalsStore?.goalsByYear ?? [:]) : [:],
+                areGoalsAvailable: goalsStore?.activeContext == context.writeContext,
                 activity: activityModel?.snapshot(for: context.personalRatingContext),
                 ratingDisplayMode: displaySettings?.ratingDisplayMode ?? .ratingAverage,
                 sourceState: Self.sourceState(movieStore: movieStore, movieNightStore: movieNightStore, userStore: userStore),

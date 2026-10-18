@@ -5,9 +5,9 @@ import Foundation
 @MainActor
 enum AppShellUITestClubData {
     static let nextNightID = UUID(uuidString: "77777777-7777-4777-8777-777777777701")!
-    static let pendingNightIDs = (2...4).map {
+    static var pendingNightIDs: [UUID] { (2...(AppShellUITestConfiguration.clubScenario == "many-tasks" ? 7 : 4)).map {
         UUID(uuidString: String(format: "77777777-7777-4777-8777-77777777770%d", $0))!
-    }
+    } }
     static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -53,7 +53,7 @@ enum AppShellUITestClubData {
             movie.groupId = groupID
             result.append(movie)
         }
-        return result
+        return AppShellUITestClubVisualData.movies(result, groupID: groupID)
     }
 
     static func events(groupID: String) -> [MovieNightEvent] {
@@ -94,13 +94,14 @@ enum AppShellUITestClubData {
     }
 
     static func activities(groupID: String) -> [MovieNightActivityEvent] {
-        events(groupID: groupID).enumerated().map { index, event in
+        let result = events(groupID: groupID).enumerated().map { index, event in
             MovieNightActivityEvent(id: UUID(uuidString: String(format: "99999999-9999-4999-8999-%012d", index + 1))!,
                 groupId: groupID, kind: index == 0 ? .statusChanged : .proposed,
                 createdAt: now.addingTimeInterval(-Double(index + 1) * 30), eventId: event.id,
                 eventStart: event.proposedStart, actorUserId: event.proposerUserId,
                 actorName: event.proposerName, decision: nil, newStatus: event.status, note: nil)
         }
+        return AppShellUITestClubVisualData.activities(result)
     }
 }
 #endif

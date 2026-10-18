@@ -6,6 +6,7 @@ internal import SwiftUI
 struct AppShellUITestFixtureRoot: View {
     @StateObject private var fixture = AppShellUITestFixture()
     @StateObject private var artwork = AppShellUITestArtwork()
+    @StateObject private var avatars = AppShellUITestAvatars()
 
     var body: some View {
         AppShellView(shellState: fixture.shellState, draftStore: fixture.draftStore,
@@ -23,6 +24,7 @@ struct AppShellUITestFixtureRoot: View {
             .environmentObject(fixture.displaySettings)
             .environmentObject(NetworkMonitor.shared)
             .environment(\.cachedImageClient, artwork.client)
+            .environment(\.memberAvatarImageClient, avatars.client)
             .environment(\.appRefreshAction, { reason, context in
                 await fixture.requestRefresh(reason, context: context)
             })
@@ -87,9 +89,14 @@ struct AppShellUITestFixtureRoot: View {
                 Text("\(fixture.coordinatedRefreshCount)")
                     .font(.system(size: 5))
                     .accessibilityIdentifier("shell.fixture.refreshCount")
+                Text(fixture.clubReadState).font(.system(size: 5))
+                    .accessibilityIdentifier("shell.fixture.club.read-state")
             }
             if AppShellUITestConfiguration.clubArtworkScenario != nil {
                 AppShellUITestArtworkControls(artwork: artwork)
+            }
+            if AppShellUITestConfiguration.clubAvatarScenario != nil {
+                AppShellUITestAvatarControls(avatars: avatars, onChange: fixture.changeClubAvatar)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 5) {
@@ -156,6 +163,8 @@ struct AppShellUITestFixtureRoot: View {
         control("Termin entfernen", id: "club.remove-night", action: fixture.removeClubNight)
         control("Gemerkten Auftrag öffnen", id: "club.execute", action: fixture.executeCapturedClubAction)
         control("Termine leeren", id: "club.no-night", action: fixture.clearClubNights)
+        control("Lesestand merken", id: "club.read-baseline", action: fixture.captureClubReadBaseline)
+        control("Lesestand vergleichen", id: "club.read-compare", action: fixture.compareClubReadEvidence)
     }
 
     private func control(_ title: String, id: String, action: @escaping () -> Void) -> some View {

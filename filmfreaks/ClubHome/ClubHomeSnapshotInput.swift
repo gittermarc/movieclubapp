@@ -64,6 +64,7 @@ nonisolated struct ClubHomeSnapshotInput: Sendable {
     let events: [ClubHomeMovieNightInput]
     let responses: [ClubHomeMovieNightResponseInput]
     let goalsByYear: [Int: Int]
+    let areGoalsAvailable: Bool
     let activity: ContentActivityPreviewSnapshot?
     let ratingDisplayMode: RatingDisplayMode
     let sourceState: ClubHomeSourceState
@@ -74,6 +75,7 @@ nonisolated struct ClubHomeSnapshotInput: Sendable {
     init(
         context: ClubHomeContext, movies: [Movie], events: [ClubHomeMovieNightInput],
         responses: [ClubHomeMovieNightResponseInput], goalsByYear: [Int: Int],
+        areGoalsAvailable: Bool = true,
         activity: ContentActivityPreviewSnapshot? = nil,
         ratingDisplayMode: RatingDisplayMode = .ratingAverage,
         sourceState: ClubHomeSourceState = .ready,
@@ -84,6 +86,7 @@ nonisolated struct ClubHomeSnapshotInput: Sendable {
         self.events = events
         self.responses = responses
         self.goalsByYear = goalsByYear
+        self.areGoalsAvailable = areGoalsAvailable
         self.activity = activity
         self.ratingDisplayMode = ratingDisplayMode
         self.sourceState = sourceState

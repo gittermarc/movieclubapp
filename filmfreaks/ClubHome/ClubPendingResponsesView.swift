@@ -39,6 +39,9 @@ struct ClubPendingResponsesView: View {
             ClubHomeStatusView(
                 title: "Antworten werden geladen", message: "Die kommenden Filmabende werden geprüft.", isLoading: true
             )
+        } else if snapshot.pendingResponseNights.isEmpty, snapshot.sourceState.refreshMessage != nil {
+            ClubHomeStatusView(title: "Antworten nicht vollständig verfügbar",
+                message: "Aktualisiere den Club erneut, um deine offenen Filmabend-Antworten zu prüfen.")
         } else if snapshot.pendingResponseNights.isEmpty {
             ContentUnavailableView(
                 "Keine offenen Antworten", systemImage: "calendar.badge.checkmark",
@@ -55,6 +58,7 @@ struct ClubPendingResponsesView: View {
                 }) {
                     ClubHomePendingNightLabel(night: night)
                 }
+                .accessibilityElement(children: .combine)
                 .accessibilityHint("Öffnet den Filmabend mit den vorhandenen Antwortmöglichkeiten.")
                 .accessibilityIdentifier("shell.club.pending.\(night.event.id.uuidString)")
                 Divider()

@@ -190,6 +190,7 @@ struct SettingsView: View {
 
         Task {
             await ImageCacheStore.shared.removeAll()
+            await MemberAvatarImageCache.shared.removeAll()
             await TMDbMetadataCacheFileStore().removeAll()
             URLCache.shared.removeAllCachedResponses()
 
