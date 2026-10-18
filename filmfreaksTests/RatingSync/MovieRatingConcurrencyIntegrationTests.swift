@@ -133,6 +133,7 @@ struct MovieRatingConcurrencyIntegrationTests {
 
         #expect(fixture.comment(in: store) == "Neue Aktivierung")
         #expect(store.pendingRatingChangesCount == 1)
-        #expect(fixture.loader.invalidatedGroups.count == 1)
+        #expect(fixture.loader.invalidatedGroups.isEmpty)
+        #expect(fixture.loader.discardedGroups.count == 1)
     }
 }

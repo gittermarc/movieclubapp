@@ -163,6 +163,6 @@ struct UsersView: View {
 
 #Preview {
     UsersView()
-        .environmentObject(UserStore())
+        .environmentObject(UserStore.preview())
         .environmentObject(MovieStore.preview())
 }

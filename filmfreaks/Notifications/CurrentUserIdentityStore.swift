@@ -13,27 +13,27 @@ enum CurrentUserIdentityStore {
     private static let idKey = "ff.currentUser.id.v1"
     private static let nameKey = "ff.currentUser.name.v1"
 
-    static func setCurrentUser(id: UUID?, name: String?) {
+    static func setCurrentUser(id: UUID?, name: String?, defaults: UserDefaults = DataSafetyRuntime.defaults) {
         if let id {
-            UserDefaults.standard.set(id.uuidString.lowercased(), forKey: idKey)
+            defaults.set(id.uuidString.lowercased(), forKey: idKey)
         } else {
-            UserDefaults.standard.removeObject(forKey: idKey)
+            defaults.removeObject(forKey: idKey)
         }
 
         let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
-            UserDefaults.standard.removeObject(forKey: nameKey)
+            defaults.removeObject(forKey: nameKey)
         } else {
-            UserDefaults.standard.set(trimmed, forKey: nameKey)
+            defaults.set(trimmed, forKey: nameKey)
         }
     }
 
-    static func currentUserId() -> UUID? {
-        guard let raw = UserDefaults.standard.string(forKey: idKey) else { return nil }
+    static func currentUserId(defaults: UserDefaults = DataSafetyRuntime.defaults) -> UUID? {
+        guard let raw = defaults.string(forKey: idKey) else { return nil }
         return UUID(uuidString: raw)
     }
 
-    static func currentUserName() -> String? {
-        UserDefaults.standard.string(forKey: nameKey)
+    static func currentUserName(defaults: UserDefaults = DataSafetyRuntime.defaults) -> String? {
+        defaults.string(forKey: nameKey)
     }
 }

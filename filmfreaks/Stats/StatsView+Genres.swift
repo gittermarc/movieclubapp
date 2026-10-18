@@ -9,31 +9,12 @@ internal import SwiftUI
 
 extension StatsView {
 
-    // MARK: - Genre UI Stabilisierung
-
-    func setGenreDisplayOrderNow() {
-        let gen = UUID()
-        genreSortGeneration = gen
-        genreDisplayOrder = moviesByGenreRaw
-    }
-
-    func triggerGenreDisplayRecomputeDebounced() {
-        let gen = UUID()
-        genreSortGeneration = gen
-
-        Task {
-            try? await Task.sleep(nanoseconds: 350_000_000)
-            await MainActor.run {
-                guard genreSortGeneration == gen else { return }
-                genreDisplayOrder = moviesByGenreRaw
-            }
-        }
-    }
-
     // MARK: - Genre Interaction
 
-    func genreChipTapped(_ genre: String) {
-        selectedGenreDrilldown = GenreDrilldown(genre: genre)
+    func genreChipTapped(_ genre: String, context: MovieRatingWriteContext) {
+        guard movieStore.ratingWriteContext == context,
+              moviesByGenreRaw.contains(where: { $0.genre == genre }) else { return }
+        selectedGenreDrilldown = StatsScopedSelection(value: genre, context: context)
     }
 
     @ViewBuilder

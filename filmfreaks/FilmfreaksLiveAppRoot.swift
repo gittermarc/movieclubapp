@@ -4,16 +4,17 @@ internal import SwiftUI
 @MainActor
 struct FilmfreaksLiveAppRoot: View {
     @ObservedObject var state: FilmfreaksLiveAppEnvironment
+    @ObservedObject private var movieStore: MovieStore
     @ObservedObject private var displaySettings: DisplaySettings
     let scenePhase: ScenePhase
 
     init(state: FilmfreaksLiveAppEnvironment, scenePhase: ScenePhase) {
         self.state = state
+        self.movieStore = state.movieStore
         self.displaySettings = state.displaySettings
         self.scenePhase = scenePhase
     }
 
-    private var movieStore: MovieStore { state.movieStore }
     private var movieNightStore: MovieNightStore { state.movieNightStore }
     private var userStore: UserStore { state.userStore }
     private var groupStore: CloudKitGroupStore { state.groupStore }
@@ -23,6 +24,7 @@ struct FilmfreaksLiveAppRoot: View {
         ZStack {
             ContentView()
                 .environmentObject(movieStore)
+                .environmentObject(state.goalsStore)
                 .environmentObject(movieNightStore)
                 .environmentObject(userStore)
                 .environmentObject(groupStore)
@@ -43,6 +45,9 @@ struct FilmfreaksLiveAppRoot: View {
             }
         }
         .environmentObject(displaySettings)
+        .onChange(of: movieStore.ratingWriteContext, initial: true) { _, context in
+            state.goalsStore.activate(context: context)
+        }
         .preferredColorScheme(displaySettings.preferredColorScheme)
         .tint(displaySettings.tintColor)
         .fontDesign(displaySettings.preferredFontDesign)

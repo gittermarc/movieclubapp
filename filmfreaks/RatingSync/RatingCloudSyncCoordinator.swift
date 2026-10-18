@@ -10,8 +10,10 @@ final class RatingCloudSyncCoordinator {
     let maximumConcurrentSends: Int
     let debounce: TimeInterval
     let networkIsAvailable: () -> Bool
+    let groupIsWritable: (String?) -> Bool
     let onEvent: (RatingSyncEvent) -> Void
     let beforeAcknowledgement: ((RatingCloudMutation, RatingCloudOutcome) throws -> Void)?
+    let beforeSend: ((RatingCloudMutation) -> Void)?
     let onActivity: ((Bool) -> Void)?
 
     var queue = RatingMutationQueue()
@@ -19,6 +21,8 @@ final class RatingCloudSyncCoordinator {
     var isFlushing = false
     var scheduledFlush: Task<Void, Never>?
     var scheduledDate: Date?
+    private(set) var isPaused = false
+    var drainWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(
         journal: any RatingMutationJournaling,
@@ -28,8 +32,10 @@ final class RatingCloudSyncCoordinator {
         maximumConcurrentSends: Int = 3,
         debounce: TimeInterval = 0.6,
         networkIsAvailable: @escaping () -> Bool = { true },
+        groupIsWritable: @escaping (String?) -> Bool = { _ in true },
         onEvent: @escaping (RatingSyncEvent) -> Void = { _ in },
         beforeAcknowledgement: ((RatingCloudMutation, RatingCloudOutcome) throws -> Void)? = nil,
+        beforeSend: ((RatingCloudMutation) -> Void)? = nil,
         onActivity: ((Bool) -> Void)? = nil
     ) {
         self.journal = journal
@@ -47,8 +53,10 @@ final class RatingCloudSyncCoordinator {
         self.maximumConcurrentSends = max(1, min(10, maximumConcurrentSends))
         self.debounce = debounce.isFinite ? max(0, debounce) : 0.6
         self.networkIsAvailable = networkIsAvailable
+        self.groupIsWritable = groupIsWritable
         self.onEvent = onEvent
         self.beforeAcknowledgement = beforeAcknowledgement
+        self.beforeSend = beforeSend
         self.onActivity = onActivity
     }
 
@@ -151,8 +159,8 @@ final class RatingCloudSyncCoordinator {
 
     /// Coalesces triggers without postponing an earlier scheduled flush indefinitely.
     func requestFlush() {
-        guard !isFlushing, networkIsAvailable() else { return }
-        let next = queue.entriesByKey.values.filter { $0.block == nil }.map {
+        guard !isPaused, !isFlushing, networkIsAvailable() else { return }
+        let next = queue.entriesByKey.values.filter { $0.block == nil && groupIsWritable($0.mutation.key.groupId) }.map {
             max($0.nextAttemptAt ?? timing.now.addingTimeInterval(debounce), timing.now)
         }.min()
         guard let next else { cancelScheduledFlush(); return }
@@ -171,5 +179,23 @@ final class RatingCloudSyncCoordinator {
 
     func publishPending(groupId: String?) {
         onEvent(.pendingChanged(groupId: groupId, count: queue.entries(groupId: groupId).count))
+    }
+
+    /// Stop new sends synchronously, then let an already accepted cloud request
+    /// finish its durable acknowledgement before a recovery snapshot is read.
+    func pause() {
+        isPaused = true
+        cancelScheduledFlush()
+    }
+
+    func pauseAndDrain() async {
+        pause()
+        guard isFlushing else { return }
+        await withCheckedContinuation { drainWaiters.append($0) }
+    }
+
+    func resume() {
+        isPaused = false
+        requestFlush()
     }
 }

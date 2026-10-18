@@ -21,13 +21,17 @@ nonisolated final class PersistenceWriteCoordinator: @unchecked Sendable {
     }
 
     func readDataIfPresent(at url: URL) throws -> Data? {
-        try queue.sync { try fileAccess.readDataIfPresent(at: url) }
+        try queue.sync {
+            try recoverMovieCachesBeforeAccess(to: url)
+            return try fileAccess.readDataIfPresent(at: url)
+        }
     }
 
     /// A strict read is the baseline for a subsequent durable read-modify-write.
     /// Drain a newer deferred snapshot first so that checkpoint cannot overwrite it.
     func readLatestDataIfPresent(at url: URL) throws -> Data? {
         try queue.sync {
+            try recoverMovieCachesBeforeAccess(to: url)
             if let snapshot = pending[url] {
                 try fileAccess.writeDataAtomically(snapshot.encode(), to: url)
                 pending.removeValue(forKey: url)
@@ -39,6 +43,7 @@ nonisolated final class PersistenceWriteCoordinator: @unchecked Sendable {
 
     func writeImmediately(_ data: Data, to url: URL) throws {
         try queue.sync {
+            try recoverMovieCachesBeforeAccess(to: url)
             try fileAccess.writeDataAtomically(data, to: url)
             pending.removeValue(forKey: url)?.work.cancel()
         }
@@ -49,7 +54,8 @@ nonisolated final class PersistenceWriteCoordinator: @unchecked Sendable {
             try writeImmediately(encode(), to: url)
             return
         }
-        queue.sync {
+        try queue.sync {
+            try recoverMovieCachesBeforeAccess(to: url)
             pending.removeValue(forKey: url)?.work.cancel()
             let id = UUID()
             let work = DispatchWorkItem { [weak self] in
@@ -80,12 +86,70 @@ nonisolated final class PersistenceWriteCoordinator: @unchecked Sendable {
         }
     }
 
+    func cancelPendingWrites() {
+        queue.sync {
+            for snapshot in pending.values { snapshot.work.cancel() }
+            pending.removeAll()
+        }
+    }
+
+    /// Serializes the complete replacement with every existing deferred writer.
+    /// Accepted group snapshots are drained before their original bytes are backed up.
+    func replaceMovieCachesForRecovery(
+        watched: Data,
+        backlog: Data,
+        groupDirectory: URL,
+        backupRoot: URL,
+        metadata: Data?
+    ) throws -> URL {
+        try queue.sync {
+            try MovieCacheRecoveryTransaction.recoverIfNeeded(
+                groupDirectory: groupDirectory, fileAccess: fileAccess
+            )
+            let prefix = groupDirectory.path + "/"
+            for url in pending.keys.filter({ $0.path.hasPrefix(prefix) }) {
+                guard let snapshot = pending[url] else { continue }
+                try fileAccess.writeDataAtomically(snapshot.encode(), to: url)
+                pending.removeValue(forKey: url)
+                snapshot.work.cancel()
+            }
+            return try MovieCacheRecoveryTransaction.replace(
+                watched: watched, backlog: backlog,
+                groupDirectory: groupDirectory, backupRoot: backupRoot,
+                metadata: metadata, fileAccess: fileAccess
+            )
+        }
+    }
+
+    private func recoverMovieCachesBeforeAccess(to url: URL) throws {
+        guard MovieCacheRecoveryTransaction.cacheFileNames.contains(url.lastPathComponent) else { return }
+        try MovieCacheRecoveryTransaction.recoverIfNeeded(
+            groupDirectory: url.deletingLastPathComponent(), fileAccess: fileAccess
+        )
+    }
+
+    func rollbackMovieCacheRecovery(backupDirectory: URL, groupDirectory: URL) throws {
+        try queue.sync {
+            let cacheURLs = MovieCacheRecoveryTransaction.cacheFileNames.map {
+                groupDirectory.appendingPathComponent($0)
+            }
+            guard cacheURLs.allSatisfy({ pending[$0] == nil }) else {
+                throw MovieCacheRecoveryPersistenceError.newerPendingWrites
+            }
+            try MovieCacheRecoveryTransaction.rollback(
+                backupDirectory: backupDirectory, groupDirectory: groupDirectory,
+                fileAccess: fileAccess
+            )
+        }
+    }
+
     /// Runs exclusively on the serial queue, including the test-only drain.
     private func performPending(at url: URL, matching id: UUID) {
         guard let snapshot = pending[url], snapshot.id == id else { return }
-        pending.removeValue(forKey: url)
         do {
+            try recoverMovieCachesBeforeAccess(to: url)
             try fileAccess.writeDataAtomically(snapshot.encode(), to: url)
+            pending.removeValue(forKey: url)
         } catch {
             log.error("Debounced write failed: \(url.lastPathComponent, privacy: .public) – \(error.localizedDescription, privacy: .public)")
         }

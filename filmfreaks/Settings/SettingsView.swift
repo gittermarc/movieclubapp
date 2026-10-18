@@ -17,7 +17,7 @@ struct SettingsView: View {
     @EnvironmentObject private var networkMonitor: NetworkMonitor
     @EnvironmentObject private var displaySettings: DisplaySettings
 
-    @AppStorage(WatchProvidersRegionSettings.storageKey)
+    @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
     private var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
     @State private var showClearCacheConfirm = false
@@ -86,6 +86,13 @@ struct SettingsView: View {
                         onRetry: retrySynchronization,
                         isRetryDisabled: !networkMonitor.isConnected || movieStore.isSyncing || userStore.isSyncing
                     )
+                    Section {
+                        NavigationLink {
+                            MovieCacheRecoveryView()
+                        } label: {
+                            Label("Sammlung wiederherstellen", systemImage: "arrow.clockwise.icloud")
+                        }
+                    }
                     SettingsDisplaySectionView()
                     SettingsStreamingSectionView(watchProvidersRegionLabel: watchProvidersRegionLabel)
                     SettingsCacheSectionView(

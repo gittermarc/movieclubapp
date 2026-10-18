@@ -16,8 +16,28 @@ internal extension MovieStore {
 
         // Cheaper than JSON encoding (and avoids doing work twice).
         if oldValue == movies { return }
+        guard canMutateMovieCache() else {
+            let previous = isApplyingCloudUpdate
+            isApplyingCloudUpdate = true
+            movies = oldValue
+            isApplyingCloudUpdate = previous
+            refreshRatingStatus(groupId: currentGroupId)
+            return
+        }
 
         if !isApplyingRatingUpdate {
+            do {
+                // The whole list diff must be durable before it can affect
+                // presence protection, the deferred cache, or a cloud batch.
+                try enqueueCloudSync(newList: movies, oldList: oldValue, isBacklog: false)
+            } catch {
+                let previous = isApplyingCloudUpdate
+                isApplyingCloudUpdate = true
+                movies = oldValue
+                isApplyingCloudUpdate = previous
+                markCloudSyncFailure(error, forGroupId: currentGroupId)
+                return
+            }
             moviePresenceMergeState.record(
                 oldList: oldValue, newList: movies, watched: movies,
                 backlog: backlogMovies, groupId: currentGroupId
@@ -25,12 +45,6 @@ internal extension MovieStore {
         }
 
         persistence.saveMovies(movies, groupId: currentGroupId)
-
-        // Ratings live in separate CloudKit records (MovieRating). Rating-only edits must not
-        // trigger movie diff work (O(n) dictionaries + filters) on the MainActor.
-        if cloudStore != nil, !isApplyingRatingUpdate {
-            enqueueCloudSync(newList: movies, oldList: oldValue, isBacklog: false)
-        }
     }
 
     /// Loading a damaged cache must not turn it into a successful empty baseline.
@@ -39,7 +53,7 @@ internal extension MovieStore {
         do {
             let watched = try persistence.loadMoviesStrict(groupId: groupId)
             let backlog = try persistence.loadBacklogMoviesStrict(groupId: groupId)
-            let restored = restoreMovieJournalBaseline(watched: watched, backlog: backlog, groupId: groupId)
+            let restored = try restoreMovieJournalBaseline(watched: watched, backlog: backlog, groupId: groupId)
             movies = restored.watched
             backlogMovies = restored.backlog
             cacheLoadErrors.removeValue(forKey: groupKey(groupId))
@@ -48,14 +62,33 @@ internal extension MovieStore {
             movies = []
             backlogMovies = []
         }
+        refreshRatingStatus(groupId: groupId)
     }
 
     func handleBacklogMoviesDidSet(oldValue: [Movie]) {
         if isApplyingCloudUpdate { return }
 
         if oldValue == backlogMovies { return }
+        guard canMutateMovieCache() else {
+            let previous = isApplyingCloudUpdate
+            isApplyingCloudUpdate = true
+            backlogMovies = oldValue
+            isApplyingCloudUpdate = previous
+            refreshRatingStatus(groupId: currentGroupId)
+            return
+        }
 
         if !isApplyingRatingUpdate {
+            do {
+                try enqueueCloudSync(newList: backlogMovies, oldList: oldValue, isBacklog: true)
+            } catch {
+                let previous = isApplyingCloudUpdate
+                isApplyingCloudUpdate = true
+                backlogMovies = oldValue
+                isApplyingCloudUpdate = previous
+                markCloudSyncFailure(error, forGroupId: currentGroupId)
+                return
+            }
             moviePresenceMergeState.record(
                 oldList: oldValue, newList: backlogMovies, watched: movies,
                 backlog: backlogMovies, groupId: currentGroupId
@@ -63,13 +96,20 @@ internal extension MovieStore {
         }
 
         persistence.saveBacklogMovies(backlogMovies, groupId: currentGroupId)
-
-        if cloudStore != nil, !isApplyingRatingUpdate {
-            enqueueCloudSync(newList: backlogMovies, oldList: oldValue, isBacklog: true)
-        }
     }
 
     // MARK: - Sync meta persistence (per group)
+
+    private func canMutateMovieCache() -> Bool {
+        guard cacheLoadErrors[groupKey(currentGroupId)] == nil else { return false }
+        do {
+            _ = try movieDirtyJournal.entriesStrict(groupId: currentGroupId)
+            return true
+        } catch {
+            markCloudSyncFailure(error, forGroupId: currentGroupId)
+            return false
+        }
+    }
 
     /// nil always means the default context, including callbacks after a group switch.
     func groupKey(_ groupId: String?) -> String {
@@ -111,7 +151,7 @@ internal extension MovieStore {
         let entries = ratingSyncCoordinator?.pendingEntries(groupId: groupId) ?? []
         pendingRatingChangesCount = entries.count
         pendingCloudChangesCount = defaults.integer(forKey: syncKey("pendingCount", groupId: groupId)) + entries.count
-        var errors: [String] = [ratingDiscoveryError, cacheLoadErrors[groupKey(groupId)],
+        var errors: [String] = [ratingDiscoveryError, cacheLoadErrors[groupKey(groupId)], movieDirtyJournal.lastError(groupId: groupId),
                                ratingRestoreErrors[groupKey(groupId)], ratingOperationErrors[groupKey(groupId)]]
             .compactMap { $0 }
         for entry in entries {

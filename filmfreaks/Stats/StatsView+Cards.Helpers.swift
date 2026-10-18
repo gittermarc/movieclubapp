@@ -14,7 +14,7 @@ extension StatsView {
     /// Display names of all members in the current group.
     /// (Names are UI only; identity is handled via UUIDs elsewhere.)
     var memberNames: [String] {
-        userStore.users
+        currentUsers
             .map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
             .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
@@ -31,7 +31,7 @@ extension StatsView {
         for key in activeReviewerKeysSet {
             if key.hasPrefix("id:") {
                 let idStr = String(key.dropFirst(3))
-                if let uuid = UUID(uuidString: idStr), let u = userStore.users.first(where: { $0.id == uuid }) {
+                if let uuid = UUID(uuidString: idStr), let u = currentUsers.first(where: { $0.id == uuid }) {
                     let name = u.name.trimmingCharacters(in: .whitespacesAndNewlines)
                     if !name.isEmpty { result.insert(name) }
                 }
@@ -39,7 +39,7 @@ extension StatsView {
             }
             if key.hasPrefix("name:") {
                 let nameKey = String(key.dropFirst(5))
-                if let u = userStore.users.first(where: { canon($0.name) == nameKey }) {
+                if let u = currentUsers.first(where: { canon($0.name) == nameKey }) {
                     let name = u.name.trimmingCharacters(in: .whitespacesAndNewlines)
                     if !name.isEmpty { result.insert(name) }
                 } else if !nameKey.isEmpty {

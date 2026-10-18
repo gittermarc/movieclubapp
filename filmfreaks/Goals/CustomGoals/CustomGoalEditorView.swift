@@ -20,8 +20,6 @@ struct CustomGoalEditorView: View {
     let onCancel: () -> Void
     let onSave: (ViewingCustomGoal) -> Void
 
-    @Environment(\.dismiss) private var dismiss
-
     @State private var target: Int = 10
 
     // validity
@@ -177,13 +175,11 @@ struct CustomGoalEditorView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen") {
                         onCancel()
-                        dismiss()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Speichern") {
                         onSave(buildUpdatedGoal())
-                        dismiss()
                     }
                     .disabled(!canSave)
                 }

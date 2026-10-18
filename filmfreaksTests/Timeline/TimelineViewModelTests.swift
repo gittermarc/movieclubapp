@@ -4,6 +4,7 @@ import Testing
 
 @MainActor
 struct TimelineViewModelTests {
+    private let context = MovieRatingWriteContext(groupId: "timeline-test", activationID: UUID())
 
     @Test func updateMoviesBuildsSnapshotWithCurrentInputs() async {
         let calendar = makeCalendar()
@@ -35,7 +36,7 @@ struct TimelineViewModelTests {
             }
         )
 
-        viewModel.updateMovies(movies)
+        viewModel.updateMovies(movies, context: context)
         await waitForUpdates()
 
         let recorded = recorder.snapshot()
@@ -65,9 +66,9 @@ struct TimelineViewModelTests {
             }
         )
 
-        viewModel.updateMovies(movies)
+        viewModel.updateMovies(movies, context: context)
         await waitForUpdates()
-        viewModel.updateMovies(movies)
+        viewModel.updateMovies(movies, context: context)
         await waitForUpdates()
 
         #expect(buildCounter.value == 1)
@@ -92,7 +93,7 @@ struct TimelineViewModelTests {
             }
         )
 
-        viewModel.updateMovies(movies)
+        viewModel.updateMovies(movies, context: context)
         await waitForUpdates()
         viewModel.setSelectedRange(.last30)
         await waitForUpdates()
@@ -128,7 +129,7 @@ struct TimelineViewModelTests {
             }
         )
 
-        viewModel.updateMovies(movies)
+        viewModel.updateMovies(movies, context: context)
         await waitForUpdates(count: 5)
 
         #expect(requestedYears.values == [2024, 2026])
@@ -166,10 +167,10 @@ struct TimelineViewModelTests {
 
         viewModel.updateMovies([
             makeMovie(title: "Old Source", watchedDate: makeDate(year: 2026, month: 4, day: 1, calendar: calendar))
-        ])
+        ], context: context)
         viewModel.updateMovies([
             makeMovie(title: "New Source", watchedDate: makeDate(year: 2026, month: 4, day: 2, calendar: calendar))
-        ])
+        ], context: context)
 
         await waitForUpdates(count: 6)
 

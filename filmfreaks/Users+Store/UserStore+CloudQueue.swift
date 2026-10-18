@@ -13,6 +13,7 @@ extension UserStore {
     // MARK: - Outbox setup
 
     func configureMemberCloudSync() {
+        guard useCloud else { return }
         memberCloudSyncCoordinator = UserCloudSyncCoordinator(
             cloudStore: cloudStore,
             avatarDataProvider: { [weak self] memberId, groupId in
@@ -40,6 +41,7 @@ extension UserStore {
     }
 
     func restorePendingMemberCloudWrites(forGroupId groupId: String?) {
+        guard useCloud else { return }
         memberCloudSyncCoordinator.restorePendingChanges(users: users, groupId: groupId)
         updatePendingCloudChangesCount(
             memberCloudSyncCoordinator.pendingChangesCount(for: groupId)
@@ -47,17 +49,20 @@ extension UserStore {
     }
 
     func flushPendingMemberCloudChanges() {
+        guard useCloud else { return }
         memberCloudSyncCoordinator.flushImmediately()
     }
 
     // MARK: - Local-first mutations
 
     func queueMemberUpsertForCloud(_ member: User) {
+        guard useCloud else { return }
         guard let groupId = CloudKitRouting.normalizedGroupId(currentGroupId) else { return }
         memberCloudSyncCoordinator.queueUpsert(member: member, groupId: groupId)
     }
 
     func queueMemberDeleteForCloud(memberId: UUID) {
+        guard useCloud else { return }
         guard let groupId = CloudKitRouting.normalizedGroupId(currentGroupId) else { return }
         memberCloudSyncCoordinator.queueDelete(memberId: memberId, groupId: groupId)
     }
@@ -66,7 +71,8 @@ extension UserStore {
         _ cloudMembers: [CloudKitUserStore.CloudMember],
         groupId: String
     ) -> [CloudKitUserStore.CloudMember] {
-        memberCloudSyncCoordinator.applyingPendingChanges(to: cloudMembers, groupId: groupId)
+        guard useCloud else { return cloudMembers }
+        return memberCloudSyncCoordinator.applyingPendingChanges(to: cloudMembers, groupId: groupId)
     }
 
     // MARK: - Retry and routing readiness

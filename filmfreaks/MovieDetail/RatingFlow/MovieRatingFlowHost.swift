@@ -11,7 +11,7 @@ struct MovieRatingFlowHost: View {
     @StateObject private var session: MovieRatingFlowSession
     private let uiDefaults: UserDefaults
 
-    init(request: MovieRatingFlowRequest, draftStore: RatingDraftStore? = nil, uiDefaults: UserDefaults = .standard) {
+    init(request: MovieRatingFlowRequest, draftStore: RatingDraftStore? = nil, uiDefaults: UserDefaults = DataSafetyRuntime.defaults) {
         _session = StateObject(wrappedValue: MovieRatingFlowSession(request: request, draftStore: draftStore))
         self.uiDefaults = uiDefaults
     }

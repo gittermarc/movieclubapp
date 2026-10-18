@@ -7,7 +7,7 @@
 
 internal import SwiftUI
 
-extension ContentView {
+extension MovieLibraryView {
 
     // MARK: - List/Grid Items (gefiltert + sortiert)
 

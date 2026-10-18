@@ -24,9 +24,12 @@ protocol MovieStoreCloudLoading {
     func uploadInitialMovies(_ entries: [CloudMovieEntry], forGroupId groupId: String?) async throws
     func invalidateBaseline(forGroupId groupId: String?)
     func commitBaseline(forGroupId groupId: String?)
+    /// Abandon a stale request without invalidating the persisted group checkpoint.
+    func discardBaseline(forGroupId groupId: String?)
 }
 
 extension MovieStoreCloudLoading {
     func invalidateBaseline(forGroupId groupId: String?) {}
     func commitBaseline(forGroupId groupId: String?) {}
+    func discardBaseline(forGroupId groupId: String?) {}
 }

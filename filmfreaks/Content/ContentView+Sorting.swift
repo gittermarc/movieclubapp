@@ -1,6 +1,6 @@
 internal import SwiftUI
 
-extension ContentView {
+extension MovieLibraryView {
     /// Each list owns its last choice; changing mode only changes this binding.
     var activeSort: Binding<MovieSortOption> {
         Binding(

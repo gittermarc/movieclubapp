@@ -10,7 +10,8 @@ internal import SwiftUI
 extension StatsView {
 
     var filterCard: some View {
-        StatsDashboardCard(title: "Filter", systemImage: "line.3.horizontal.decrease.circle") {
+        let context = movieStore.ratingWriteContext
+        return StatsDashboardCard(title: "Filter", systemImage: "line.3.horizontal.decrease.circle") {
             VStack(alignment: .leading, spacing: 12) {
 
                 if let groupName = movieStore.currentGroupName {
@@ -60,23 +61,26 @@ extension StatsView {
 
                     Menu {
                         Button {
+                            guard movieStore.ratingWriteContext == context else { return }
                             selectedLocationFilter = nil
                         } label: {
-                            Label("Alle Orte", systemImage: selectedLocationFilter == nil ? "checkmark" : "")
+                            Label("Alle Orte", systemImage: currentLocationFilter == nil ? "checkmark" : "")
                         }
 
                         Divider()
 
                         ForEach(availableLocations, id: \.self) { loc in
                             Button {
+                                guard movieStore.ratingWriteContext == context,
+                                      availableLocations.contains(loc) else { return }
                                 selectedLocationFilter = loc
                             } label: {
-                                Label(loc, systemImage: selectedLocationFilter == loc ? "checkmark" : "")
+                                Label(loc, systemImage: currentLocationFilter == loc ? "checkmark" : "")
                             }
                         }
                     } label: {
                         HStack(spacing: 6) {
-                            Text(selectedLocationFilter ?? "Alle Orte")
+                            Text(currentLocationFilter ?? "Alle Orte")
                                 .font(.caption)
                             Image(systemName: "chevron.up.chevron.down")
                                 .font(.caption2)

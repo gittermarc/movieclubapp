@@ -7,46 +7,11 @@
 
 internal import SwiftUI
 
-/// Top-Sektion der ContentView (Gruppe/Onboarding/Controls/Sync-Zeile).
-///
-/// Ziel: ContentView als "Komposition" behalten und den Header als UI-Modul auslagern.
+/// Film-specific list mode, counts, filters, sorting, view choice and sync status.
+/// Group/member/activity context and onboarding are owned above the library.
 struct ContentHeaderView: View {
 
-    // MARK: - Context Bar
-
-    let groupName: String?
-    let totalMoviesInGroup: Int
     let activeListTotalCount: Int
-    let tintColor: Color
-
-    let activeMemberDisplayName: String
-    let activeMemberInitials: String
-    let hasActiveMemberSelected: Bool
-    let activeMember: User?
-    let activeMemberGroupId: String?
-
-    let showsActivityButton: Bool
-    let activityNewEventsCount: Int
-
-    let onTapGroup: () -> Void
-    let onTapActiveMember: () -> Void
-    let onTapActivity: () -> Void
-
-    // MARK: - Onboarding
-
-    let shouldShowOnboardingChecklist: Bool
-    @Binding var onboardingChecklistExpanded: Bool
-
-    let onboardingStepsCompletedCount: Int
-    let isGroupStepComplete: Bool
-    let isMembersStepComplete: Bool
-    let isFirstMovieStepComplete: Bool
-    let isFirstRatingStepComplete: Bool
-    let hasAnyMoviesInCurrentGroup: Bool
-
-    let onTapOnboardingGroups: () -> Void
-    let onTapOnboardingMembers: () -> Void
-    let onTapOnboardingSearch: () -> Void
 
     // MARK: - Mode (Watched / Backlog)
 
@@ -75,11 +40,6 @@ struct ContentHeaderView: View {
     var activeListResultCount: Int? = nil
     var isResultCountCurrent: Bool = true
 
-    private var contextGroupName: String {
-        let name = groupName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return name.isEmpty ? "Lokale Sammlung" : name
-    }
-
     private var countPresentation: ContentListCountPresentation {
         ContentListCountPresentation.make(
             totalCount: activeListTotalCount,
@@ -93,42 +53,6 @@ struct ContentHeaderView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ContentContextBar(
-                groupName: contextGroupName,
-                totalMoviesInGroup: totalMoviesInGroup,
-                tintColor: tintColor,
-                activeMemberDisplayName: activeMemberDisplayName,
-                activeMemberInitials: activeMemberInitials,
-                hasActiveMemberSelected: hasActiveMemberSelected,
-                activeMember: activeMember,
-                activeMemberGroupId: activeMemberGroupId,
-                showsActivityButton: showsActivityButton,
-                activityNewEventsCount: activityNewEventsCount,
-                onTapGroup: onTapGroup,
-                onTapActiveMember: onTapActiveMember,
-                onTapActivity: onTapActivity
-            )
-            .padding(.horizontal)
-            .padding(.top, 4)
-            .fixedSize(horizontal: false, vertical: true)
-
-            if shouldShowOnboardingChecklist {
-                ContentOnboardingChecklistView(
-                    isExpanded: $onboardingChecklistExpanded,
-                    stepsCompletedCount: onboardingStepsCompletedCount,
-                    isGroupStepComplete: isGroupStepComplete,
-                    isMembersStepComplete: isMembersStepComplete,
-                    isFirstMovieStepComplete: isFirstMovieStepComplete,
-                    isFirstRatingStepComplete: isFirstRatingStepComplete,
-                    hasAnyMoviesInCurrentGroup: hasAnyMoviesInCurrentGroup,
-                    onTapGroups: onTapOnboardingGroups,
-                    onTapMembers: onTapOnboardingMembers,
-                    onTapSearch: onTapOnboardingSearch
-                )
-                .padding(.horizontal)
-                .padding(.top, 8)
-            }
-
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
                     modePicker

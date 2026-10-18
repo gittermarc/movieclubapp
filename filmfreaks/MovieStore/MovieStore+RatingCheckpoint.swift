@@ -6,7 +6,7 @@ internal extension MovieStore {
     func checkpointRatingAcknowledgement(_ mutation: RatingCloudMutation, outcome: RatingCloudOutcome) throws {
         let groupId = mutation.key.groupId
         try requireReadableMovieCache(groupId: groupId)
-        let isActive = groupKey(groupId) == groupKey(currentGroupId)
+        let isActive = ratingDeliveryIsCurrent(mutation)
         let watched: [Movie]
         let backlog: [Movie]
         if isActive {
@@ -15,7 +15,7 @@ internal extension MovieStore {
         } else {
             let cachedWatched = try persistence.loadMoviesStrict(groupId: groupId)
             let cachedBacklog = try persistence.loadBacklogMoviesStrict(groupId: groupId)
-            let restored = restoreMovieJournalBaseline(watched: cachedWatched, backlog: cachedBacklog, groupId: groupId)
+            let restored = try restoreMovieJournalBaseline(watched: cachedWatched, backlog: cachedBacklog, groupId: groupId)
             watched = restored.watched
             backlog = restored.backlog
         }

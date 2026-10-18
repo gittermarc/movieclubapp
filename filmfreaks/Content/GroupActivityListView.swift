@@ -13,7 +13,6 @@ struct GroupActivityListView: View {
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var displaySettings: DisplaySettings
-    @Environment(\.dismiss) private var dismiss
 
     @State private var selectedMovieNight: MovieNightSheetSelection? = nil
 
@@ -36,45 +35,36 @@ struct GroupActivityListView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if unifiedEvents.isEmpty {
-                    ContentUnavailableView(
-                        "Keine Aktivität",
-                        systemImage: "sparkles",
-                        description: Text("Wenn in der Gruppe was passiert, siehst du es hier.")
-                    )
-                } else {
-                    List {
-                        ForEach(unifiedEvents) { e in
-                            UnifiedGroupActivityRowView(event: e, movieNightSelection: $selectedMovieNight)
-                                .padding(.vertical, 4)
-                        }
-                    }
-                    .listStyle(.insetGrouped)
-                }
-            }
-            .navigationTitle("Aktivität")
-            .onAppear {
-                GroupActivitySessionStateStore.markViewed(
-                    groupId: groupId,
-                    userId: userStore.selectedUser?.id,
-                    userName: userStore.selectedUser?.name
+        Group {
+            if unifiedEvents.isEmpty {
+                ContentUnavailableView(
+                    "Keine Aktivität",
+                    systemImage: "sparkles",
+                    description: Text("Wenn in der Gruppe was passiert, siehst du es hier.")
                 )
-            }
-            .sheet(item: $selectedMovieNight) { selection in
-                MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id)
-                    .environmentObject(movieNightStore)
-                    .environmentObject(userStore)
-                    .environmentObject(displaySettings)
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fertig") {
-                        dismiss()
+            } else {
+                List {
+                    ForEach(unifiedEvents) { event in
+                        UnifiedGroupActivityRowView(event: event, movieNightSelection: $selectedMovieNight)
+                            .padding(.vertical, 4)
                     }
                 }
+                .listStyle(.insetGrouped)
             }
+        }
+        .navigationTitle("Aktivität")
+        .onAppear {
+            GroupActivitySessionStateStore.markViewed(
+                groupId: groupId,
+                userId: userStore.selectedUser?.id,
+                userName: userStore.selectedUser?.name
+            )
+        }
+        .sheet(item: $selectedMovieNight) { selection in
+            MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id)
+                .environmentObject(movieNightStore)
+                .environmentObject(userStore)
+                .environmentObject(displaySettings)
         }
     }
 }

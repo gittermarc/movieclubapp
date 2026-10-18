@@ -7,12 +7,10 @@ final class FilmfreaksAppState: ObservableObject {
     let live: FilmfreaksLiveAppEnvironment?
 
     init() {
-        #if DEBUG
-        if RatingDraftUITestConfiguration.isEnabled {
+        if !DataSafetyRuntime.allowsLiveServices {
             live = nil
             return
         }
-        #endif
         live = FilmfreaksLiveAppEnvironment()
     }
 }
@@ -20,6 +18,7 @@ final class FilmfreaksAppState: ObservableObject {
 @MainActor
 final class FilmfreaksLiveAppEnvironment: ObservableObject {
     let movieStore = MovieStore(useCloud: true)
+    lazy var goalsStore = GoalsStore(contextProvider: { [movieStore] in movieStore.ratingWriteContext })
     let movieNightStore = MovieNightStore()
     let userStore = UserStore()
     let groupStore = CloudKitGroupStore()

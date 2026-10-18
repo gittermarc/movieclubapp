@@ -128,8 +128,8 @@ struct MovieNightDetailSheet: View {
 
 #Preview {
     MovieNightDetailSheet(groupId: "", eventId: UUID())
-        .environmentObject(MovieNightStore())
-        .environmentObject(UserStore())
+        .environmentObject(MovieNightStore.preview())
+        .environmentObject(UserStore.preview())
         .environmentObject(CloudKitGroupStore())
         .environmentObject(DisplaySettings())
 }

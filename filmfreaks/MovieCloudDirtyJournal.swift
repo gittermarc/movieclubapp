@@ -32,6 +32,7 @@ final class MovieCloudDirtyJournal {
     private let fileManager: FileManager
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
+    private var errorsByGroup: [String: String] = [:]
 
     init(rootURL: URL, fileManager: FileManager = .default) {
         self.rootURL = rootURL
@@ -47,15 +48,57 @@ final class MovieCloudDirtyJournal {
     }
 
     func entries(groupId: String?) -> [MovieCloudDirtyJournalEntry] {
-        let url = journalURL(groupId: groupId)
-        guard fileManager.fileExists(atPath: url.path) else { return [] }
+        do { return try entriesStrict(groupId: groupId) }
+        catch { remember(error, groupId: groupId); return [] }
+    }
 
+    /// A damaged journal is an error, never an empty retry queue. Callers which
+    /// read before changing a cache or sending a batch must use this operation.
+    func entriesStrict(groupId: String?) throws -> [MovieCloudDirtyJournalEntry] {
+        let url = journalURL(groupId: groupId)
+        guard fileManager.fileExists(atPath: url.path) else {
+            errorsByGroup.removeValue(forKey: GroupScopedStorage.syncGroupKey(for: groupId))
+            return []
+        }
         do {
             let data = try Data(contentsOf: url)
             let decoded = try decoder.decode([MovieCloudDirtyJournalEntry].self, from: data)
+            try validate(decoded, groupId: groupId)
+            errorsByGroup.removeValue(forKey: GroupScopedStorage.syncGroupKey(for: groupId))
             return decoded.sorted { $0.updatedAt < $1.updatedAt }
         } catch {
-            return []
+            remember(error, groupId: groupId)
+            throw error
+        }
+    }
+
+    func lastError(groupId: String?) -> String? {
+        errorsByGroup[GroupScopedStorage.syncGroupKey(for: groupId)]
+    }
+
+    /// One array mutation is one journal transaction. Encoding and the atomic
+    /// replacement must succeed before any part of the diff is accepted.
+    func recordChanges(
+        saves: [(Movie, Bool)], deleteIDs: [UUID], groupId: String?
+    ) throws -> [MovieCloudDirtyJournalEntry] {
+        do {
+            var current = try entriesStrict(groupId: groupId)
+            let now = Date()
+            let changes = deleteIDs.map {
+                MovieCloudDirtyJournalEntry(movieId: $0, operation: .delete, token: UUID(), updatedAt: now, isBacklog: nil, movie: nil)
+            } + saves.map {
+                MovieCloudDirtyJournalEntry(movieId: $0.0.id, operation: .save, token: UUID(), updatedAt: now, isBacklog: $0.1, movie: $0.0)
+            }
+            try validate(changes, groupId: groupId)
+            guard !changes.isEmpty else { return [] }
+            let changedIDs = Set(changes.map(\.movieId))
+            current.removeAll { changedIDs.contains($0.movieId) }
+            current.append(contentsOf: changes)
+            try write(current.sorted { $0.updatedAt < $1.updatedAt }, groupId: groupId)
+            return changes
+        } catch {
+            remember(error, groupId: groupId)
+            throw error
         }
     }
 
@@ -76,7 +119,18 @@ final class MovieCloudDirtyJournal {
             movie: movie
         )
 
-        upsert(entry, groupId: groupId)
+        do { try upsert(entry, groupId: groupId) }
+        catch { remember(error, groupId: groupId) }
+        return entry
+    }
+
+    @discardableResult
+    func recordSaveStrict(movie: Movie, isBacklog: Bool, groupId: String?, token: UUID = UUID()) throws -> MovieCloudDirtyJournalEntry {
+        let entry = MovieCloudDirtyJournalEntry(
+            movieId: movie.id, operation: .save, token: token, updatedAt: Date(),
+            isBacklog: isBacklog, movie: movie
+        )
+        try upsert(entry, groupId: groupId)
         return entry
     }
 
@@ -96,34 +150,71 @@ final class MovieCloudDirtyJournal {
             movie: nil
         )
 
-        upsert(entry, groupId: groupId)
+        do { try upsert(entry, groupId: groupId) }
+        catch { remember(error, groupId: groupId) }
+        return entry
+    }
+
+    @discardableResult
+    func recordDeleteStrict(movieID: UUID, groupId: String?, token: UUID = UUID()) throws -> MovieCloudDirtyJournalEntry {
+        let entry = MovieCloudDirtyJournalEntry(
+            movieId: movieID, operation: .delete, token: token, updatedAt: Date(),
+            isBacklog: nil, movie: nil
+        )
+        try upsert(entry, groupId: groupId)
         return entry
     }
 
     func remove(movieID: UUID, matchingToken token: UUID, groupId: String?) {
-        let filtered = entries(groupId: groupId).filter { entry in
+        do { try removeStrict(movieID: movieID, matchingToken: token, groupId: groupId) }
+        catch { remember(error, groupId: groupId) }
+    }
+
+    func removeStrict(movieID: UUID, matchingToken token: UUID, groupId: String?) throws {
+        let filtered = try entriesStrict(groupId: groupId).filter { entry in
             !(entry.movieId == movieID && entry.token == token)
         }
-        write(filtered, groupId: groupId)
+        try write(filtered, groupId: groupId)
     }
 
     func removeAll(groupId: String?) {
-        write([], groupId: groupId)
+        do {
+            _ = try entriesStrict(groupId: groupId)
+            try write([], groupId: groupId)
+        } catch { remember(error, groupId: groupId) }
     }
 }
 
 private extension MovieCloudDirtyJournal {
+    func validate(_ entries: [MovieCloudDirtyJournalEntry], groupId: String?) throws {
+        guard Set(entries.map(\.movieId)).count == entries.count,
+              entries.allSatisfy({ entry in
+                  entry.updatedAt.timeIntervalSinceReferenceDate.isFinite
+                      && (entry.movie == nil || entry.movie?.id == entry.movieId)
+                      && (entry.movie?.groupId == nil || GroupScopedStorage.syncGroupKey(for: entry.movie?.groupId) == GroupScopedStorage.syncGroupKey(for: groupId))
+              }) else {
+            throw NSError(domain: "MovieCloudDirtyJournal", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "Das Filmjournal enthält widersprüchliche oder ungültige Einträge. Die ursprüngliche Datei bleibt erhalten."
+            ])
+        }
+    }
+
     func journalURL(groupId: String?) -> URL {
         GroupScopedStorage.movieCloudDirtyJournalURL(root: rootURL, groupId: groupId)
     }
 
-    func upsert(_ entry: MovieCloudDirtyJournalEntry, groupId: String?) {
-        var current = entries(groupId: groupId).filter { $0.movieId != entry.movieId }
-        current.append(entry)
-        write(current.sorted { $0.updatedAt < $1.updatedAt }, groupId: groupId)
+    func remember(_ error: Error, groupId: String?) {
+        errorsByGroup[GroupScopedStorage.syncGroupKey(for: groupId)] = error.localizedDescription
     }
 
-    func write(_ entries: [MovieCloudDirtyJournalEntry], groupId: String?) {
+    func upsert(_ entry: MovieCloudDirtyJournalEntry, groupId: String?) throws {
+        try validate([entry], groupId: groupId)
+        var current = try entriesStrict(groupId: groupId).filter { $0.movieId != entry.movieId }
+        current.append(entry)
+        try write(current.sorted { $0.updatedAt < $1.updatedAt }, groupId: groupId)
+    }
+
+    func write(_ entries: [MovieCloudDirtyJournalEntry], groupId: String?) throws {
         let url = journalURL(groupId: groupId)
 
         do {
@@ -142,7 +233,8 @@ private extension MovieCloudDirtyJournal {
             let data = try encoder.encode(entries)
             try data.write(to: url, options: [.atomic])
         } catch {
-            assertionFailure("MovieCloudDirtyJournal write failed: \(error)")
+            remember(error, groupId: groupId)
+            throw error
         }
     }
 }

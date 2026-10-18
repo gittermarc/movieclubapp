@@ -19,6 +19,7 @@ final class GroupActivityLocalNotifier {
     private init() {}
 
     func maybeNotify(_ summary: GroupActivityNotificationSummary) async {
+        guard DataSafetyRuntime.allowsLiveServices else { return }
         // 1) Dedupe
         guard state.shouldNotify(groupId: summary.groupId, recordID: summary.recordID) else {
             #if DEBUG

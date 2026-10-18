@@ -22,6 +22,7 @@ final class NotificationsPermissionManager {
     private init() {}
 
     func bootstrapIfNeeded(application: UIApplication, delegate: UNUserNotificationCenterDelegate) {
+        guard DataSafetyRuntime.allowsLiveServices else { return }
         guard !didBootstrapThisLaunch else { return }
         didBootstrapThisLaunch = true
 
@@ -30,13 +31,13 @@ final class NotificationsPermissionManager {
 
         // CloudKit can deliver content-available pushes regardless of alert permission,
         // but we also want to be ready for local notifications once the activity pipeline is wired.
-        let didRequest = UserDefaults.standard.bool(forKey: didRequestKey)
+        let didRequest = DataSafetyRuntime.defaults.bool(forKey: didRequestKey)
         if didRequest {
             application.registerForRemoteNotifications()
             return
         }
 
-        UserDefaults.standard.set(true, forKey: didRequestKey)
+        DataSafetyRuntime.defaults.set(true, forKey: didRequestKey)
         Task {
             do {
                 _ = try await center.requestAuthorization(options: [.alert, .badge, .sound])

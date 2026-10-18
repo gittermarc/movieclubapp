@@ -9,6 +9,22 @@ internal import SwiftUI
 
 extension StatsView {
 
+    var selectedActor: ActorEntry? {
+        personDetails.context == movieStore.ratingWriteContext ? personDetails.actor : nil
+    }
+
+    var selectedActorDetails: TMDbPersonDetails? {
+        personDetails.context == movieStore.ratingWriteContext ? personDetails.details : nil
+    }
+
+    var isLoadingActor: Bool {
+        personDetails.context == movieStore.ratingWriteContext && personDetails.isLoading
+    }
+
+    var actorError: String? {
+        personDetails.context == movieStore.ratingWriteContext ? personDetails.error : nil
+    }
+
     // MARK: - Actor Filme
 
     var moviesForSelectedActor: [Movie] {
@@ -21,28 +37,13 @@ extension StatsView {
 
     // MARK: - Actor Interaction
 
-    func actorChipTapped(_ actor: ActorEntry) {
-        selectedActor = actor
-        selectedActorDetails = nil
-        actorError = nil
-        isLoadingActor = true
+    func actorChipTapped(_ actor: ActorEntry, context: MovieRatingWriteContext) {
+        guard movieStore.ratingWriteContext == context,
+              actorsByCountRaw.contains(where: { $0.personId == actor.personId }) else { return }
+        personDetails.select(actor, context: context, contextIsCurrent: {
+            movieStore.ratingWriteContext == context
+        })
         showingActorSheet = true
-
-        // ✅ Actor-Sheet lädt Details per ID (keine Suche)
-        Task {
-            do {
-                let details = try await TMDbAPI.shared.fetchPersonDetails(id: actor.personId)
-                await MainActor.run {
-                    self.selectedActorDetails = details
-                    self.isLoadingActor = false
-                }
-            } catch {
-                await MainActor.run {
-                    self.actorError = "Fehler beim Laden der Personendaten."
-                    self.isLoadingActor = false
-                }
-            }
-        }
     }
 
     @ViewBuilder

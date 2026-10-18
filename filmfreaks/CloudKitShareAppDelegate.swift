@@ -20,9 +20,7 @@ final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate, UNUserNot
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        #if DEBUG
-        if RatingDraftUITestConfiguration.isEnabled { return true }
-        #endif
+        guard DataSafetyRuntime.allowsLiveServices else { return true }
         NotificationsPermissionManager.shared.bootstrapIfNeeded(application: application, delegate: self)
         return true
     }
@@ -34,6 +32,10 @@ final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate, UNUserNot
         didReceiveRemoteNotification userInfo: [AnyHashable: Any],
         fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
     ) {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            completionHandler(.noData)
+            return
+        }
         CloudKitRemoteNotificationDebugger.log(userInfo: userInfo)
 
         // P2 (light/full): Best-effort fetch + handling. Method name must match coordinator.
@@ -64,6 +66,7 @@ final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate, UNUserNot
         _ application: UIApplication,
         userDidAcceptCloudKitShareWith cloudKitShareMetadata: CKShare.Metadata
     ) {
+        guard DataSafetyRuntime.allowsLiveServices else { return }
         // Some OS versions still call the app delegate path.
         Task { await CloudKitShareCoordinator.shared.accept(cloudKitShareMetadata) }
     }
@@ -74,6 +77,7 @@ final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate, UNUserNot
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
+        guard DataSafetyRuntime.allowsLiveServices else { return [] }
         // Allow banners while app is in foreground (esp. for local notifications later).
         return [.banner, .sound]
     }
@@ -82,6 +86,7 @@ final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate, UNUserNot
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
+        guard DataSafetyRuntime.allowsLiveServices else { return }
         // Deep link when the user taps on a push.
         PushDeepLinkRouter.route(userInfo: response.notification.request.content.userInfo)
     }

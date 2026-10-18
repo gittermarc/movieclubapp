@@ -13,11 +13,15 @@ extension MovieDetailView {
 
     @MainActor
     func loadDetails() async {
+        let context = movieStore.ratingWriteContext
+        let requestedMovie = movie
         let moviePatch = await loadCoordinator.loadDetails(
-            for: movie,
+            for: requestedMovie,
             effectiveRegionCode: effectiveWatchProvidersRegionCode
         )
-        guard let moviePatch else { return }
+        guard let moviePatch, movieStore.ratingWriteContext == context,
+              movie.id == requestedMovie.id, movie.tmdbId == requestedMovie.tmdbId,
+              movie.groupId == requestedMovie.groupId else { return }
 
         let appliedInStore = movieStore.applyLoadedMoviePatch(
             moviePatch,

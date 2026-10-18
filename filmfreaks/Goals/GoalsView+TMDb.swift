@@ -31,7 +31,7 @@ extension GoalsView {
 
         // Cache aus UserDefaults
         let cacheKey = "TMDb.GenreList.de-DE.v1"
-        if let data = UserDefaults.standard.data(forKey: cacheKey),
+        if let data = DataSafetyRuntime.defaults.data(forKey: cacheKey),
            let decoded = try? JSONDecoder().decode([TMDbGenre].self, from: data),
            !decoded.isEmpty {
             tmdbGenres = decoded
@@ -43,7 +43,7 @@ extension GoalsView {
             await MainActor.run {
                 tmdbGenres = fetched.sorted(by: { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending })
                 if let data = try? JSONEncoder().encode(tmdbGenres) {
-                    UserDefaults.standard.set(data, forKey: cacheKey)
+                    DataSafetyRuntime.defaults.set(data, forKey: cacheKey)
                 }
             }
         } catch {

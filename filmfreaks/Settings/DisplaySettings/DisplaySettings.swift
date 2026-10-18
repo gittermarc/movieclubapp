@@ -132,7 +132,7 @@ final class DisplaySettings: ObservableObject {
 
     // MARK: - Init
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = DataSafetyRuntime.defaults) {
         self.defaults = defaults
 
         // Setup: Erst stabile Defaults setzen, dann aus UserDefaults überschreiben.

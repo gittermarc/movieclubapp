@@ -12,7 +12,7 @@ extension StatsView {
     var ratingsPerPersonCard: some View {
         StatsDashboardCard(title: "Bewertungen pro Person", systemImage: "person.3.sequence.fill") {
             VStack(alignment: .leading, spacing: 10) {
-                if userStore.users.isEmpty {
+                if currentUsers.isEmpty {
                     Text("Noch keine Mitglieder in der Filmgruppe.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -46,7 +46,7 @@ extension StatsView {
                         }
 
                         VStack(spacing: 10) {
-                            ForEach(userStore.users) { user in
+                            ForEach(currentUsers) { user in
                                 let stats = statsForUser(user)
                                 let progress = Double(stats.movieCount) / Double(denom)
                                 let missing = max(0, totalMovies - stats.movieCount)

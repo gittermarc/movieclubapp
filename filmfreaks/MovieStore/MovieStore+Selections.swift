@@ -12,8 +12,14 @@ internal extension MovieStore {
     // MARK: - Published didSet handlers
 
     func handleCurrentGroupIdDidSet() {
+        cancelMovieCacheRecovery()
         ratingGroupActivationID = UUID()
+        lastRefreshAt = nil
         defaults.set(currentGroupId, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+        // A direct assignment is an activation too. Never keep the previous
+        // group's arrays under a newly persisted group identifier.
+        currentGroupName = knownGroups.first { $0.id == currentGroupId }?.name
+        loadLocalCache(for: currentGroupId)
         addOrUpdateCurrentGroupInKnownGroups()
 
         // Load per-group sync meta (pending, last sync, last error)
@@ -33,37 +39,32 @@ internal extension MovieStore {
         currentGroupId = newId
         currentGroupName = name
 
-        // Neue Gruppe startet leer – wir laden trotzdem den lokalen Cache,
-        // damit die Persistenz group-scoped sauber greift.
-        loadLocalCache(for: newId)
-
         print("MovieStore: created NEW EMPTY group '\(name)' with id \(newId)")
 
         addOrUpdateCurrentGroupInKnownGroups()
     }
 
     func joinGroup(withInviteCode code: String) {
-        currentGroupId = code
-        currentGroupName = currentGroupName
-
-        // Erst lokal (schnell), danach Cloud (Autorität)
-        loadLocalCache(for: code)
-
-        addOrUpdateCurrentGroupInKnownGroups()
-
-        if automaticallyStartCloudSync { Task { await self.loadFromCloud() } }
+        activateGroup(id: code, name: knownGroups.first { $0.id == code }?.name)
     }
 
     /// Aktiviert eine CloudKit-Sharing Gruppe (private/shared DB) als aktuelle Gruppe.
     func activateCloudGroup(_ group: GroupContext) {
-        currentGroupId = group.id
-        currentGroupName = group.name
+        activateGroup(id: group.id, name: group.name)
+    }
 
-        // Erst lokal (schnell), danach Cloud (Autorität)
-        loadLocalCache(for: group.id)
-        addOrUpdateCurrentGroupInKnownGroups()
-
-        if automaticallyStartCloudSync { Task { await self.loadFromCloud() } }
+    /// Shared activation entry for persisted contexts and legacy/deep-link IDs.
+    /// The ID observer synchronously adopts cache, queue and activation together.
+    func activateGroup(id: String?, name: String?, refresh: Bool = true) {
+        currentGroupId = id
+        currentGroupName = name
+        if refresh, automaticallyStartCloudSync, !isRepairingMovieCache {
+            let context = ratingWriteContext
+            Task {
+                guard self.ratingWriteContext == context else { return }
+                await self.loadFromCloud()
+            }
+        }
     }
 
     func leaveCurrentGroup() {
@@ -76,13 +77,7 @@ internal extension MovieStore {
     }
 
     func activateLocalGroup() {
-        currentGroupId = nil
-        currentGroupName = nil
-
-        // Fallback auf die lokale Standardgruppe – danach (best effort) Cloud-Reload.
-        loadLocalCache(for: nil)
-
-        if automaticallyStartCloudSync { Task { await self.loadFromCloud() } }
+        activateGroup(id: nil, name: nil)
     }
 
     func addOrUpdateCurrentGroupInKnownGroups() {
@@ -106,7 +101,7 @@ internal extension MovieStore {
         }
     }
 
-    static func loadKnownGroups(defaults: UserDefaults = .standard) -> [GroupInfo] {
+    static func loadKnownGroups(defaults: UserDefaults = DataSafetyRuntime.defaults) -> [GroupInfo] {
         guard let data = defaults.data(forKey: GroupScopedStorage.UserDefaultsKey.knownGroups),
               let decoded = try? JSONDecoder().decode([GroupInfo].self, from: data) else {
             return []
@@ -117,11 +112,14 @@ internal extension MovieStore {
 
 private extension MovieStore {
     func loadLocalCache(for groupId: String?) {
+        let previous = isApplyingCloudUpdate
         isApplyingCloudUpdate = true
         loadMovieCaches(groupId: groupId)
-        isApplyingCloudUpdate = false
+        isApplyingCloudUpdate = previous
         restorePendingRatings(groupId: groupId)
-        restorePendingMovieCloudWritesForCurrentGroup()
+        if cacheLoadErrors[groupKey(groupId)] == nil {
+            restorePendingMovieCloudWritesForCurrentGroup()
+        }
     }
 
 }

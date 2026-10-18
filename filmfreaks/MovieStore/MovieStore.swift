@@ -51,6 +51,9 @@ class MovieStore: ObservableObject {
     /// Combined movie/rating error; each subsystem clears only its own failures.
     @Published var lastCloudSyncError: String?
 
+    @Published var isRepairingMovieCache = false
+    @Published var movieCacheRecoveryState = MovieCacheRecoveryState.idle
+
     @Published var currentGroupId: String? {
         didSet {
             handleCurrentGroupIdDidSet()
@@ -79,12 +82,17 @@ class MovieStore: ObservableObject {
     let networkIsAvailable: () -> Bool
     let automaticallyStartCloudSync: Bool
     let cloudLoader: (any MovieStoreCloudLoading)?
+    let cacheRecoveryLoader: (any MovieCacheRecoveryLoading)?
+    var cacheRecoverySession: MovieCacheRecoverySession?
+    var cacheRecoveryRequestID: UUID?
+    var cacheRecoveryContext: MovieRatingWriteContext?
     var ratingSyncCoordinator: RatingCloudSyncCoordinator?
     var restoredRatingGroups = Set<String>()
     var ratingRestoreErrors: [String: String] = [:]
     var ratingDiscoveryError: String?
     var cacheLoadErrors: [String: String] = [:]
     var ratingOperationErrors: [String: String] = [:]
+    var ratingDeliveryContexts: [UUID: MovieRatingWriteContext] = [:]
     var ratingGroupActivationID = UUID()
     var ratingMergeState = MovieRatingRefreshState()
     var moviePresenceMergeState = MoviePresenceRefreshState()
@@ -138,20 +146,22 @@ class MovieStore: ObservableObject {
         self.movieDirtyJournal = MovieCloudDirtyJournal(rootURL: dependencies.persistence.rootURL)
         self.ratingTiming = dependencies.ratingTiming
         self.networkIsAvailable = dependencies.networkIsAvailable
-        self.automaticallyStartCloudSync = dependencies.automaticallyStartCloudSync
+        self.automaticallyStartCloudSync = dependencies.automaticallyStartCloudSync && DataSafetyRuntime.allowsLiveServices
 
         // 1) Initialize all stored properties WITHOUT capturing `self`
-        let movieCloud = useCloud ? CloudKitMovieStore() : nil
-        let ratingCloud = useCloud ? CloudKitRatingStore() : nil
+        let mayCreateLiveServices = useCloud && DataSafetyRuntime.allowsLiveServices
+        let movieCloud = mayCreateLiveServices ? CloudKitMovieStore() : nil
+        let ratingCloud = mayCreateLiveServices ? CloudKitRatingStore() : nil
         self.cloudStore = movieCloud
         self.cloudRatingStore = ratingCloud
-        if let movieCloud {
-            self.cloudLoader = dependencies.cloudLoader ?? LiveMovieStoreCloudLoader(
-                movieStore: movieCloud, ratingStore: ratingCloud
-            )
-        } else {
-            self.cloudLoader = nil
-        }
+        let loader: (any MovieStoreCloudLoading)?
+        if let injected = dependencies.cloudLoader {
+            loader = injected
+        } else if let movieCloud {
+            loader = LiveMovieStoreCloudLoader(movieStore: movieCloud, ratingStore: ratingCloud, defaults: dependencies.defaults)
+        } else { loader = nil }
+        self.cloudLoader = loader
+        self.cacheRecoveryLoader = dependencies.recoveryLoader ?? (loader as? any MovieCacheRecoveryLoading)
         self.cloudSyncCoordinator = nil
 
         // 2) Load persisted state
@@ -170,7 +180,7 @@ class MovieStore: ObservableObject {
         loadMovieCaches(groupId: currentGroupId)
         isApplyingCloudUpdate = false
 
-        if useCloud {
+        if useCloud && (mayCreateLiveServices || dependencies.ratingTransport != nil) {
             configureRatingSync(transport: dependencies.ratingTransport)
             restoreAllPendingRatings()
         }
@@ -191,7 +201,11 @@ class MovieStore: ObservableObject {
     // MARK: - Preview
 
     static func preview() -> MovieStore {
-        let store = MovieStore(useCloud: false)
+        let resources = DataSafetyResources(component: "movie-preview")
+        let store = MovieStore(useCloud: false, dependencies: MovieStoreDependencies(
+            persistence: resources.persistence, defaults: resources.defaults,
+            networkIsAvailable: { false }, automaticallyStartCloudSync: false
+        ))
         if store.movies.isEmpty {
             store.movies = sampleMovies
         }

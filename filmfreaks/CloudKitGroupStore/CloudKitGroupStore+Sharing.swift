@@ -12,6 +12,9 @@ extension CloudKitGroupStore {
 
     /// Creates (or updates) a CKShare for the group's root record.
     func fetchOrCreateShare(for group: GroupContext) async throws -> CKShare {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         guard group.scope == .private else {
             throw NSError(
                 domain: "CloudKitGroupStore",
@@ -50,16 +53,17 @@ extension CloudKitGroupStore {
     // MARK: - Share hierarchy repair (record sharing)
 
     func repairShareHierarchyIfNeeded(for group: GroupContext) async {
+        guard DataSafetyRuntime.allowsLiveServices else { return }
         guard group.scope == .private else { return }
 
         let key = shareHierarchyRepairKeyPrefix + group.id
-        if UserDefaults.standard.bool(forKey: key) {
+        if DataSafetyRuntime.defaults.bool(forKey: key) {
             return
         }
 
         do {
             try await repairShareHierarchy(for: group)
-            UserDefaults.standard.set(true, forKey: key)
+            DataSafetyRuntime.defaults.set(true, forKey: key)
         } catch {
             // Don't mark as done; we'll retry next refresh.
             print("CloudKitGroupStore: share hierarchy repair failed for \(group.id): \(error)")
@@ -69,6 +73,9 @@ extension CloudKitGroupStore {
     /// Ensures that all group-related records are descendants of the group's root record.
     /// This is required for CloudKit *record sharing* so participants can see/write these records.
     func repairShareHierarchy(for group: GroupContext) async throws {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         let zoneID = CKRecordZone.ID(zoneName: group.zoneName, ownerName: group.ownerName)
         let rootID = CKRecord.ID(recordName: group.id, zoneID: zoneID)
         let rootRef = CKRecord.Reference(recordID: rootID, action: .none)

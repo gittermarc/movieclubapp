@@ -14,25 +14,27 @@ internal import SwiftUI
 struct GoalsView: View {
 
     @EnvironmentObject var movieStore: MovieStore
+    @EnvironmentObject var goalsStore: GoalsStore
 
     @State var selectedYear: Int = Calendar.current.component(.year, from: Date())
-    @StateObject var goalsStore = GoalsStore()
 
     // ✅ Custom Goals (v3+)
-    @State var goalBeingEdited: ViewingCustomGoal? = nil
-    @State var selectedGoalForDetail: ViewingCustomGoal? = nil
+    @State var goalBeingEdited: GoalsPresentation? = nil
+    @State var selectedGoalForDetail: GoalsPresentation? = nil
 
     // TMDb Genres (für Genre-Goals)
     @State var tmdbGenres: [TMDbGenre] = []
     @State var isLoadingGenres = false
 
     // Matching-Metadaten-Enrichment (optional, nur wenn Goals es brauchen)
-    @State var isEnrichingMetadata = false
+    @State var enrichmentContext: MovieRatingWriteContext?
 
     // MARK: - Body
 
     var body: some View {
-        NavigationStack {
+        let context = movieStore.ratingWriteContext
+        Group {
+          if goalsStore.isCurrent(movieStore.ratingWriteContext) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
 
@@ -41,7 +43,9 @@ struct GoalsView: View {
                         yearOptions: yearOptions(),
                         moviesInSelectedYear: moviesInSelectedYear,
                         yearlyTarget: yearlyTarget,
-                        onSetYearlyTarget: setYearlyTarget,
+                        onSetYearlyTarget: { [context, year = selectedYear] target in
+                            goalsStore.setYearlyTarget(target, selectedYear: year, context: context)
+                        },
                         yearlyProgress: yearlyProgress
                     )
 
@@ -53,13 +57,14 @@ struct GoalsView: View {
                             matchingMovies(for: goal)
                         },
                         onEdit: { goal in
-                            goalBeingEdited = goal
+                            editGoal(goal, context: context)
                         },
                         onDelete: { goal in
-                            deleteCustomGoal(goal)
+                            goalsStore.deleteCustomGoal(goal, context: context)
                         },
                         onShowDetail: { goal in
-                            selectedGoalForDetail = goal
+                            guard goalsStore.isCurrent(context) else { return }
+                            selectedGoalForDetail = GoalsPresentation(goal: goal, context: context)
                         }
                     )
 
@@ -73,53 +78,53 @@ struct GoalsView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button {
-                            goalBeingEdited = ViewingCustomGoal(
+                            editGoal(ViewingCustomGoal(
                                 type: .decade,
                                 rule: .releaseDecade(availableDecades.last ?? 2000),
                                 target: 10,
                                 startYear: selectedYear,
                                 durationYears: 1
-                            )
+                            ), context: context)
                         } label: {
                             Label("Decade-Ziel", systemImage: ViewingCustomGoalType.decade.systemImage)
                         }
 
                         Button {
-                            goalBeingEdited = ViewingCustomGoal(
+                            editGoal(ViewingCustomGoal(
                                 type: .person,
                                 rule: .person(id: 0, name: "", profilePath: nil),
                                 target: 10
-                            )
+                            ), context: context)
                         } label: {
                             Label("Darsteller-Ziel", systemImage: ViewingCustomGoalType.person.systemImage)
                         }
 
                         Button {
-                            goalBeingEdited = ViewingCustomGoal(
+                            editGoal(ViewingCustomGoal(
                                 type: .director,
                                 rule: .director(id: 0, name: "", profilePath: nil),
                                 target: 10
-                            )
+                            ), context: context)
                         } label: {
                             Label("Regie-Ziel", systemImage: ViewingCustomGoalType.director.systemImage)
                         }
 
                         Button {
-                            goalBeingEdited = ViewingCustomGoal(
+                            editGoal(ViewingCustomGoal(
                                 type: .genre,
                                 rule: .genre(id: tmdbGenres.first?.id ?? 0, name: tmdbGenres.first?.name ?? ""),
                                 target: 10
-                            )
+                            ), context: context)
                         } label: {
                             Label("Genre-Ziel", systemImage: ViewingCustomGoalType.genre.systemImage)
                         }
 
                         Button {
-                            goalBeingEdited = ViewingCustomGoal(
+                            editGoal(ViewingCustomGoal(
                                 type: .keyword,
                                 rule: .keyword(id: 0, name: ""),
                                 target: 10
-                            )
+                            ), context: context)
                         } label: {
                             Label("Keyword-Ziel", systemImage: ViewingCustomGoalType.keyword.systemImage)
                         }
@@ -144,45 +149,63 @@ struct GoalsView: View {
                     .padding()
                 }
             }
-            .sheet(item: $goalBeingEdited) { goal in
+            .sheet(item: $goalBeingEdited) { presentation in
+              if movieStore.ratingWriteContext == presentation.context, goalsStore.isCurrent(presentation.context) {
                 CustomGoalEditorView(
-                    initialGoal: goal,
+                    initialGoal: presentation.goal,
                     contextYear: selectedYear,
-                    availableYears: Array(Set(yearOptions() + [goal.startYear])).sorted(by: >),
+                    availableYears: Array(Set(yearOptions() + [presentation.goal.startYear])).sorted(by: >),
                     availableDecades: availableDecades,
                     actorSuggestions: actorSuggestions,
                     directorSuggestions: directorSuggestions,
                     availableGenres: computedGenresForEditor(),
-                    onCancel: { goalBeingEdited = nil },
+                    onCancel: {
+                        guard goalBeingEdited?.id == presentation.id else { return }
+                        goalBeingEdited = nil
+                    },
                     onSave: { updated in
-                        upsertCustomGoal(updated)
+                        guard goalBeingEdited?.id == presentation.id,
+                              movieStore.ratingWriteContext == presentation.context,
+                              goalsStore.isCurrent(presentation.context) else { return }
+                        goalsStore.upsertCustomGoal(updated, context: presentation.context)
                         goalBeingEdited = nil
                         Task { await triggerMetadataEnrichmentIfNeeded() }
                     }
                 )
+              } else {
+                ContentUnavailableView("Ziel nicht mehr verfügbar", systemImage: "target")
+              }
             }
-            .sheet(item: $selectedGoalForDetail) { goal in
+            .sheet(item: $selectedGoalForDetail) { presentation in
+              if movieStore.ratingWriteContext == presentation.context, goalsStore.isCurrent(presentation.context) {
                 GoalDetailView(
-                    goal: goal,
-                    movies: matchingMovies(for: goal),
+                    goal: presentation.goal,
+                    movies: matchingMovies(for: presentation.goal),
                     selectedYear: selectedYear
                 )
+              } else {
+                ContentUnavailableView("Ziel nicht mehr verfügbar", systemImage: "target")
+              }
             }
-            .onAppear {
-                loadYearlyGoals()
-                loadCustomGoals()
-                Task { await loadGenresIfNeeded() }
-                Task { await triggerMetadataEnrichmentIfNeeded() }
-                Task { await syncFromCloud() }
-            }
-            .onChange(of: selectedYear) { _, _ in
-                Task { await triggerMetadataEnrichmentIfNeeded() }
-            }
-            .onChange(of: movieStore.currentGroupId) { _, _ in
-                loadYearlyGoals()
-                loadCustomGoals()
-                Task { await syncFromCloud() }
-            }
+          } else {
+            ProgressView("Ziele werden geladen …")
+          }
+        }
+        .task(id: movieStore.ratingWriteContext.activationID) {
+            let context = movieStore.ratingWriteContext
+            goalsStore.activate(context: context)
+            await syncFromCloud(context: context)
+            guard movieStore.ratingWriteContext == context else { return }
+            await loadGenresIfNeeded()
+            await triggerMetadataEnrichmentIfNeeded()
+        }
+        .onChange(of: selectedYear) { _, _ in
+            Task { await triggerMetadataEnrichmentIfNeeded() }
+        }
+        .onChange(of: movieStore.ratingWriteContext) { _, _ in
+            goalBeingEdited = nil
+            selectedGoalForDetail = nil
+            enrichmentContext = nil
         }
     }
 }
@@ -190,7 +213,8 @@ struct GoalsView: View {
 // MARK: - Preview
 
 #Preview {
-    GoalsView()
+    GoalsSheetView()
         .environmentObject(MovieStore.preview())
+        .environmentObject(GoalsStore.preview())
         .environmentObject(DisplaySettings())
 }

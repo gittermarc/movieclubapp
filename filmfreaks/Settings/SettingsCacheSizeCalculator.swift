@@ -11,7 +11,9 @@ nonisolated struct SettingsCacheSizeCalculator {
 
     init(
         fileManager: FileManager = .default,
-        cachesDirectory: URL? = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        cachesDirectory: URL? = DataSafetyRuntime.requiresIsolation
+            ? DataSafetyRuntime.processRoot
+            : FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
     ) {
         self.fileManager = fileManager
         self.cachesDirectory = cachesDirectory

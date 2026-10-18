@@ -18,6 +18,7 @@ enum CloudKitActivityPushFetchCoordinator {
     ///
     /// Returns true if we fetched a record (even if we decide to skip notifying).
     static func fetchAndHandle(userInfo: [AnyHashable: Any]) async -> Bool {
+        guard DataSafetyRuntime.allowsLiveServices else { return false }
         #if DEBUG
         guard let ck = CKNotification(fromRemoteNotificationDictionary: userInfo) else {
             return false

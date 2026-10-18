@@ -67,13 +67,24 @@ final class MovieNightStore: ObservableObject {
     let minGroupContextRetryInterval: TimeInterval = 2
 
     var initialLoadTask: Task<Void, Never>?
+    var persistenceTask: Task<Void, Never>?
 
-    let persistence = MovieNightLocalPersistence()
+    let persistence: MovieNightLocalPersistence
+    let defaults: UserDefaults
+    private let isolatedResources: DataSafetyResources?
 
-    init(useCloud: Bool = true, cloudStore: CloudKitMovieNightStore? = nil) {
-        self.useCloud = useCloud
+    init(
+        useCloud: Bool = true, cloudStore: CloudKitMovieNightStore? = nil,
+        persistence: MovieNightLocalPersistence? = nil, defaults: UserDefaults? = nil
+    ) {
+        let needsFallback = persistence == nil || defaults == nil
+        let resources = DataSafetyRuntime.requiresIsolation && needsFallback ? DataSafetyResources(component: "movie-nights") : nil
+        isolatedResources = resources
+        self.persistence = persistence ?? MovieNightLocalPersistence(baseDirectory: resources?.rootURL)
+        self.defaults = defaults ?? resources?.defaults ?? DataSafetyRuntime.defaults
+        self.useCloud = useCloud && DataSafetyRuntime.allowsLiveServices
 
-        if useCloud {
+        if self.useCloud {
             // Avoid constructing a MainActor-isolated CloudKit store as a default argument.
             // Default arguments are evaluated in the caller's context, which can be nonisolated.
             let resolved = cloudStore ?? CloudKitMovieNightStore()
@@ -83,7 +94,8 @@ final class MovieNightStore: ObservableObject {
         }
 
         self.initialLoadTask = Task { @MainActor in
-            let snapshot = await persistence.load()
+            let snapshot = await self.persistence.load()
+            guard !Task.isCancelled else { return }
             self.eventsByGroup = snapshot.eventsByGroup
             self.responsesByGroup = snapshot.responsesByGroup
             self.activityByGroup = snapshot.activityByGroup
@@ -91,7 +103,7 @@ final class MovieNightStore: ObservableObject {
             self.isLoaded = true
         }
 
-        if useCloud, let cloudStore = self.cloudStore {
+        if self.useCloud, let cloudStore = self.cloudStore {
             self.cloudSyncCoordinator = MovieNightCloudSyncCoordinator(
                 cloudStore: cloudStore,
                 beginSync: { [weak self] in self?.beginSync() },
@@ -110,7 +122,16 @@ final class MovieNightStore: ObservableObject {
             self.cloudSyncCoordinator?.restorePendingChangesFromJournal()
         }
 
-        setupNetworkReconnectHandling()
-        setupGroupContextRetryHandling()
+        if self.useCloud {
+            setupNetworkReconnectHandling()
+            setupGroupContextRetryHandling()
+        }
+    }
+
+    static func preview() -> MovieNightStore {
+        let resources = DataSafetyResources(component: "movie-night-preview")
+        return MovieNightStore(useCloud: false,
+                              persistence: MovieNightLocalPersistence(baseDirectory: resources.rootURL),
+                              defaults: resources.defaults)
     }
 }

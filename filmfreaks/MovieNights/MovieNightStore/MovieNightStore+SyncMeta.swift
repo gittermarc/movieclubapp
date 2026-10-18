@@ -27,21 +27,21 @@ extension MovieNightStore {
 
     func applyPendingCount(_ count: Int, forGroupId groupId: String) {
         pendingCloudChangesByGroup[groupId] = count
-        UserDefaults.standard.set(count, forKey: syncMetaKey(groupId, "pending"))
+        defaults.set(count, forKey: syncMetaKey(groupId, "pending"))
     }
 
     func markCloudSyncSuccess(forGroupId groupId: String) {
         lastCloudSyncAtByGroup[groupId] = .now
         lastCloudSyncErrorByGroup.removeValue(forKey: groupId)
 
-        UserDefaults.standard.set(Date(), forKey: syncMetaKey(groupId, "lastAt"))
-        UserDefaults.standard.removeObject(forKey: syncMetaKey(groupId, "lastError"))
+        defaults.set(Date(), forKey: syncMetaKey(groupId, "lastAt"))
+        defaults.removeObject(forKey: syncMetaKey(groupId, "lastError"))
     }
 
     func markCloudSyncFailure(_ error: Error, forGroupId groupId: String) {
         let msg = String(describing: error)
         lastCloudSyncErrorByGroup[groupId] = msg
-        UserDefaults.standard.set(msg, forKey: syncMetaKey(groupId, "lastError"))
+        defaults.set(msg, forKey: syncMetaKey(groupId, "lastError"))
     }
 
     func ensureSyncMetaLoaded(forGroupId groupId: String) {
@@ -50,14 +50,14 @@ extension MovieNightStore {
             return
         }
 
-        let pending = UserDefaults.standard.integer(forKey: syncMetaKey(groupId, "pending"))
+        let pending = defaults.integer(forKey: syncMetaKey(groupId, "pending"))
         pendingCloudChangesByGroup[groupId] = pending
 
-        if let lastAt = UserDefaults.standard.object(forKey: syncMetaKey(groupId, "lastAt")) as? Date {
+        if let lastAt = defaults.object(forKey: syncMetaKey(groupId, "lastAt")) as? Date {
             lastCloudSyncAtByGroup[groupId] = lastAt
         }
 
-        if let err = UserDefaults.standard.string(forKey: syncMetaKey(groupId, "lastError")), !err.isEmpty {
+        if let err = defaults.string(forKey: syncMetaKey(groupId, "lastError")), !err.isEmpty {
             lastCloudSyncErrorByGroup[groupId] = err
         }
     }

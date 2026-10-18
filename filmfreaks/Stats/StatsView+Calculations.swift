@@ -9,6 +9,15 @@ import Foundation
 
 extension StatsView {
 
+    /// Rendering is gated synchronously, including before the next refresh task runs.
+    var currentSnapshot: StatsSnapshot {
+        viewModel.snapshot(for: movieStore.ratingWriteContext)
+    }
+
+    var currentLocationFilter: String? {
+        selectionContext == movieStore.ratingWriteContext ? selectedLocationFilter : nil
+    }
+
     // MARK: - Hero Copy
 
     var heroTitle: String {
@@ -20,22 +29,22 @@ extension StatsView {
 
     var heroSubtitle: String {
         let rangeText = selectedRange.rawValue
-        let locText = selectedLocationFilter ?? "Alle Orte"
+        let locText = currentLocationFilter ?? "Alle Orte"
         return "\(rangeText) • \(locText)"
     }
 
     // MARK: - Basis & Filter (cached)
 
     var moviesForCurrentTimeRange: [Movie] {
-        viewModel.snapshot.moviesForCurrentTimeRange
+        currentSnapshot.moviesForCurrentTimeRange
     }
 
     var filteredMovies: [Movie] {
-        viewModel.snapshot.filteredMovies
+        currentSnapshot.filteredMovies
     }
 
     var availableLocations: [String] {
-        viewModel.snapshot.availableLocations
+        currentSnapshot.availableLocations
     }
 
     func normalizedLocation(for movie: Movie) -> String {
@@ -46,99 +55,99 @@ extension StatsView {
     // MARK: - KPIs (cached)
 
     var totalRatingsCount: Int {
-        viewModel.snapshot.totalRatingsCount
+        currentSnapshot.totalRatingsCount
     }
 
     var numericRatingsCount: Int {
-        viewModel.snapshot.numericRatingsCount
+        currentSnapshot.numericRatingsCount
     }
 
     var activeReviewersCount: Int {
-        viewModel.snapshot.activeReviewersCount
+        currentSnapshot.activeReviewersCount
     }
 
     var ratedMoviesCount: Int {
-        viewModel.snapshot.ratedMoviesCount
+        currentSnapshot.ratedMoviesCount
     }
 
     var ratingCoveragePercentText: String {
-        viewModel.snapshot.ratingCoveragePercentText
+        currentSnapshot.ratingCoveragePercentText
     }
 
     // MARK: - Group Health (cached)
 
     var memberKeysSet: Set<String> {
-        viewModel.snapshot.memberKeysSet
+        currentSnapshot.memberKeysSet
     }
 
     var activeReviewerKeysSet: Set<String> {
-        viewModel.snapshot.activeReviewerKeysSet
+        currentSnapshot.activeReviewerKeysSet
     }
 
     var unratedMoviesCount: Int {
-        viewModel.snapshot.unratedMoviesCount
+        currentSnapshot.unratedMoviesCount
     }
 
     var moviesRatedByAllActiveMembersCount: Int {
-        viewModel.snapshot.moviesRatedByAllActiveMembersCount
+        currentSnapshot.moviesRatedByAllActiveMembersCount
     }
 
     var moviesRatedByAllMembersCount: Int {
-        viewModel.snapshot.moviesRatedByAllMembersCount
+        currentSnapshot.moviesRatedByAllMembersCount
     }
 
     // MARK: - Aggregationen (cached)
 
     var overallAverageRating: Double? {
-        viewModel.snapshot.overallAverageRating
+        currentSnapshot.overallAverageRating
     }
 
     var mostRecentWatchedDate: Date? {
-        viewModel.snapshot.mostRecentWatchedDate
+        currentSnapshot.mostRecentWatchedDate
     }
 
     var monthTrends: [StatsMonthTrend] {
-        viewModel.snapshot.monthTrends
+        currentSnapshot.monthTrends
     }
 
     var moviesPerMonth: [(date: Date, count: Int)] {
-        viewModel.snapshot.moviesPerMonth
+        currentSnapshot.moviesPerMonth
     }
 
     var topRatedHighlights: [MovieHighlight] {
-        viewModel.snapshot.topRatedHighlights
+        currentSnapshot.topRatedHighlights
     }
 
     var controversialHighlights: [MovieHighlight] {
-        viewModel.snapshot.controversialHighlights
+        currentSnapshot.controversialHighlights
     }
 
     // MARK: - Kritik vs TMDB (cached)
 
     var criticGapEntries: [CriticGapEntry] {
-        viewModel.snapshot.criticGapEntries
+        currentSnapshot.criticGapEntries
     }
 
     var criticGapGroupHigher: [CriticGapEntry] {
-        viewModel.snapshot.criticGapGroupHigher
+        currentSnapshot.criticGapGroupHigher
     }
 
     var criticGapGroupLower: [CriticGapEntry] {
-        viewModel.snapshot.criticGapGroupLower
+        currentSnapshot.criticGapGroupLower
     }
 
     // MARK: - Genres / Cast / Orte / Vorschläge (cached)
 
     var moviesByGenreRaw: [(genre: String, count: Int)] {
-        viewModel.snapshot.moviesByGenreRaw
+        currentSnapshot.moviesByGenreRaw
     }
 
     var genresDisplaySource: [(genre: String, count: Int)] {
-        genreDisplayOrder.isEmpty ? moviesByGenreRaw : genreDisplayOrder
+        moviesByGenreRaw
     }
 
     var actorsByCountRaw: [ActorEntry] {
-        viewModel.snapshot.actorsByCountRaw
+        currentSnapshot.actorsByCountRaw
     }
 
     var actorsDisplaySource: [ActorEntry] {
@@ -146,79 +155,79 @@ extension StatsView {
     }
 
     var moviesByLocation: [(location: String, count: Int)] {
-        viewModel.snapshot.moviesByLocation
+        currentSnapshot.moviesByLocation
     }
 
     var suggestionsByUser: [(name: String, count: Int)] {
-        viewModel.snapshot.suggestionsByUser
+        currentSnapshot.suggestionsByUser
     }
 
     var strongestCriterion: StatsCriterionAverageInsight? {
-        viewModel.snapshot.strongestCriterion
+        currentSnapshot.strongestCriterion
     }
 
     var weakestCriterion: StatsCriterionAverageInsight? {
-        viewModel.snapshot.weakestCriterion
+        currentSnapshot.weakestCriterion
     }
 
     var mostControversialCriterion: StatsCriterionControversyInsight? {
-        viewModel.snapshot.mostControversialCriterion
+        currentSnapshot.mostControversialCriterion
     }
 
     var criterionReviewerHighlight: StatsCriterionReviewerHighlight? {
-        viewModel.snapshot.criterionReviewerHighlight
+        currentSnapshot.criterionReviewerHighlight
     }
 
     var tasteTwins: StatsTastePairInsight? {
-        viewModel.snapshot.tasteTwins
+        currentSnapshot.tasteTwins
     }
 
     var frictionPair: StatsTastePairInsight? {
-        viewModel.snapshot.frictionPair
+        currentSnapshot.frictionPair
     }
 
     var strictestReviewer: StatsReviewerBiasInsight? {
-        viewModel.snapshot.strictestReviewer
+        currentSnapshot.strictestReviewer
     }
 
     var mostGenerousReviewer: StatsReviewerBiasInsight? {
-        viewModel.snapshot.mostGenerousReviewer
+        currentSnapshot.mostGenerousReviewer
     }
 
     var hotTakeReviewer: StatsHotTakeInsight? {
-        viewModel.snapshot.hotTakeReviewer
+        currentSnapshot.hotTakeReviewer
     }
 
     var safePick: StatsPickInsight? {
-        viewModel.snapshot.safePick
+        currentSnapshot.safePick
     }
 
     var daringPick: StatsPickInsight? {
-        viewModel.snapshot.daringPick
+        currentSnapshot.daringPick
     }
 
     var crowdPleaser: StatsPickInsight? {
-        viewModel.snapshot.crowdPleaser
+        currentSnapshot.crowdPleaser
     }
 
     var bestAverageRatingSuggester: StatsSuggestionQualityInsight? {
-        viewModel.snapshot.bestAverageRatingSuggester
+        currentSnapshot.bestAverageRatingSuggester
     }
 
     var bestHitRateSuggester: StatsSuggestionQualityInsight? {
-        viewModel.snapshot.bestHitRateSuggester
+        currentSnapshot.bestHitRateSuggester
     }
 
     var mostControversialSuggester: StatsSuggestionQualityInsight? {
-        viewModel.snapshot.mostControversialSuggester
+        currentSnapshot.mostControversialSuggester
     }
 
     var fastestToWatchSuggester: StatsSuggestionWatchTimingInsight? {
-        viewModel.snapshot.fastestToWatchSuggester
+        currentSnapshot.fastestToWatchSuggester
     }
 
     func statsForUser(_ user: User) -> StatsUserStats {
-        guard let s = viewModel.snapshot.userStatsByUserId[user.id] else {
+        guard let s = currentSnapshot.userStatsByUserId[user.id] else {
             return StatsUserStats(movieCount: 0, ratingsCount: 0, averageRating: nil)
         }
         return s

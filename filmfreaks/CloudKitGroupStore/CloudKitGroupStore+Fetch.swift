@@ -18,6 +18,9 @@ extension CloudKitGroupStore {
     ///
     /// So we list zones and directly fetch the root record by ID.
     func fetchGroupContexts(in db: CKDatabase, scope: GroupScope) async throws -> [GroupContext] {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         let zones = try await fetchAllZones(in: db)
         let groupZones = zones.filter { $0.zoneID.zoneName.hasPrefix("group.") }
 
@@ -56,6 +59,9 @@ extension CloudKitGroupStore {
     }
 
     func createZoneIfNeeded(zoneID: CKRecordZone.ID) async throws -> CKRecordZone {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         do {
             let zone = CKRecordZone(zoneID: zoneID)
             return try await privateDB.save(zone)
@@ -66,6 +72,9 @@ extension CloudKitGroupStore {
     }
 
     func deleteRecordZone(in db: CKDatabase, zoneID: CKRecordZone.ID) async throws {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
             db.delete(withRecordZoneID: zoneID) { _, error in
                 if let error {

@@ -33,7 +33,7 @@ enum CloudKitZoneChangeTokenStore {
         return "CKZoneToken.\(namespace).\(scope.rawValue).\(zoneID.zoneName).\(zoneID.ownerName)"
     }
 
-    static func token(namespace: String, scope: Scope, zoneID: CKRecordZone.ID, defaults: UserDefaults = .standard) -> CKServerChangeToken? {
+    static func token(namespace: String, scope: Scope, zoneID: CKRecordZone.ID, defaults: UserDefaults = DataSafetyRuntime.defaults) -> CKServerChangeToken? {
         let key = tokenKey(namespace: namespace, scope: scope, zoneID: zoneID)
         guard let data = defaults.data(forKey: key) else { return nil }
         do {
@@ -45,7 +45,7 @@ enum CloudKitZoneChangeTokenStore {
         }
     }
 
-    static func setToken(_ token: CKServerChangeToken?, namespace: String, scope: Scope, zoneID: CKRecordZone.ID, defaults: UserDefaults = .standard) {
+    static func setToken(_ token: CKServerChangeToken?, namespace: String, scope: Scope, zoneID: CKRecordZone.ID, defaults: UserDefaults = DataSafetyRuntime.defaults) {
         let key = tokenKey(namespace: namespace, scope: scope, zoneID: zoneID)
         guard let token else {
             defaults.removeObject(forKey: key)
@@ -60,7 +60,7 @@ enum CloudKitZoneChangeTokenStore {
         }
     }
 
-    static func clear(namespace: String, scope: Scope, zoneID: CKRecordZone.ID, defaults: UserDefaults = .standard) {
+    static func clear(namespace: String, scope: Scope, zoneID: CKRecordZone.ID, defaults: UserDefaults = DataSafetyRuntime.defaults) {
         let key = tokenKey(namespace: namespace, scope: scope, zoneID: zoneID)
         defaults.removeObject(forKey: key)
     }

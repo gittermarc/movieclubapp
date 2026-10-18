@@ -15,9 +15,7 @@ struct filmfreaksApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        #if DEBUG
-        if RatingDraftUITestConfiguration.isEnabled { return }
-        #endif
+        guard DataSafetyRuntime.allowsLiveServices else { return }
         GroupActivitySessionStateStore.registerAppLaunch()
 
         // Make HTTP caching for images much more effective across app launches.
@@ -39,10 +37,14 @@ struct filmfreaksApp: App {
             RatingDraftUITestFixtureRoot()
         } else if let live = appState.live {
             FilmfreaksLiveAppRoot(state: live, scenePhase: scenePhase)
+        } else {
+            Color.clear.accessibilityIdentifier("isolated-test-host")
         }
         #else
         if let live = appState.live {
             FilmfreaksLiveAppRoot(state: live, scenePhase: scenePhase)
+        } else {
+            Color.clear.accessibilityIdentifier("isolated-test-host")
         }
         #endif
     }

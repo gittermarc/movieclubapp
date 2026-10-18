@@ -26,7 +26,7 @@ enum GroupActivitySessionStateStore {
 
     static func registerAppLaunch(
         now: Date = Date(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = DataSafetyRuntime.defaults
     ) {
         let previousState = loadAppLaunchState(defaults: defaults)
         let nextState = AppLaunchState(
@@ -40,7 +40,7 @@ enum GroupActivitySessionStateStore {
         groupId: String?,
         userId: UUID?,
         userName: String?,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = DataSafetyRuntime.defaults
     ) -> Date {
         let launchState = loadAppLaunchState(defaults: defaults)
         let sessionBaseline = launchState?.previousLaunchAt ?? launchState?.currentLaunchAt ?? Date()
@@ -62,7 +62,7 @@ enum GroupActivitySessionStateStore {
         userId: UUID?,
         userName: String?,
         viewedAt: Date = Date(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = DataSafetyRuntime.defaults
     ) {
         let scopeKey = makeScopeKey(groupId: groupId, userId: userId, userName: userName)
         var map = loadViewedMap(defaults: defaults)
@@ -74,7 +74,7 @@ enum GroupActivitySessionStateStore {
         groupId: String?,
         userId: UUID?,
         userName: String?,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = DataSafetyRuntime.defaults
     ) -> Date? {
         let scopeKey = makeScopeKey(groupId: groupId, userId: userId, userName: userName)
         return loadViewedMap(defaults: defaults)[scopeKey]?.lastViewedAt

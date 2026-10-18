@@ -10,7 +10,8 @@ internal import SwiftUI
 extension StatsView {
 
     var genresCard: some View {
-        StatsDashboardCard(title: "Genres", systemImage: "square.stack.3d.up") {
+        let context = movieStore.ratingWriteContext
+        return StatsDashboardCard(title: "Genres", systemImage: "square.stack.3d.up") {
             VStack(alignment: .leading, spacing: 10) {
                 if genresDisplaySource.isEmpty {
                     Text("Keine Genres im ausgewählten Zeitraum/Ort.")
@@ -29,7 +30,7 @@ extension StatsView {
                     VStack(spacing: 8) {
                         ForEach(Array(top.enumerated()), id: \.element.genre) { index, entry in
                             Button {
-                                genreChipTapped(entry.genre)
+                                genreChipTapped(entry.genre, context: context)
                             } label: {
                                 genreLeaderboardRow(
                                     rank: index + 1,
@@ -53,7 +54,7 @@ extension StatsView {
                             ) {
                                 ForEach(rest.prefix(24), id: \.genre) { entry in
                                     Button {
-                                        genreChipTapped(entry.genre)
+                                        genreChipTapped(entry.genre, context: context)
                                     } label: {
                                         HStack(spacing: 6) {
                                             Text(entry.genre)
@@ -89,7 +90,8 @@ extension StatsView {
     }
 
     var actorsCard: some View {
-        StatsDashboardCard(title: "Darsteller", systemImage: "person.2.fill") {
+        let context = movieStore.ratingWriteContext
+        return StatsDashboardCard(title: "Darsteller", systemImage: "person.2.fill") {
             VStack(alignment: .leading, spacing: 10) {
                 if actorsByCountRaw.isEmpty {
                     Text("Keine Cast-Daten im ausgewählten Zeitraum/Ort.")
@@ -113,7 +115,7 @@ extension StatsView {
                     VStack(spacing: 8) {
                         ForEach(Array(top.enumerated()), id: \.element.id) { index, entry in
                             Button {
-                                actorChipTapped(entry)
+                                actorChipTapped(entry, context: context)
                             } label: {
                                 actorLeaderboardRow(
                                     rank: index + 1,
@@ -136,7 +138,7 @@ extension StatsView {
                             ) {
                                 ForEach(displayedRest) { entry in
                                     Button {
-                                        actorChipTapped(entry)
+                                        actorChipTapped(entry, context: context)
                                     } label: {
                                         HStack(spacing: 6) {
                                             Text(entry.name)
@@ -192,7 +194,8 @@ extension StatsView {
     }
 
     var locationsCard: some View {
-        StatsDashboardCard(title: "Orte", systemImage: "mappin.and.ellipse") {
+        let context = movieStore.ratingWriteContext
+        return StatsDashboardCard(title: "Orte", systemImage: "mappin.and.ellipse") {
             VStack(alignment: .leading, spacing: 10) {
                 if moviesByLocation.isEmpty {
                     Text("Keine Filme im ausgewählten Zeitraum.")
@@ -211,7 +214,7 @@ extension StatsView {
                     VStack(spacing: 8) {
                         ForEach(Array(top.enumerated()), id: \.element.location) { index, entry in
                             Button {
-                                selectedDrilldown = .location(entry.location)
+                                presentDrilldown(.location(entry.location), context: context)
                             } label: {
                                 // Re-use the same leaderboard design as Genres.
                                 genreLeaderboardRow(
@@ -236,7 +239,7 @@ extension StatsView {
                             ) {
                                 ForEach(rest.prefix(24), id: \.location) { entry in
                                     Button {
-                                        selectedDrilldown = .location(entry.location)
+                                        presentDrilldown(.location(entry.location), context: context)
                                     } label: {
                                         HStack(spacing: 6) {
                                             Text(entry.location)
@@ -273,7 +276,8 @@ extension StatsView {
     }
 
     var suggestionsCard: some View {
-        StatsDashboardCard(title: "Vorgeschlagen von", systemImage: "person.fill.questionmark") {
+        let context = movieStore.ratingWriteContext
+        return StatsDashboardCard(title: "Vorgeschlagen von", systemImage: "person.fill.questionmark") {
             VStack(alignment: .leading, spacing: 10) {
                 if suggestionsByUser.isEmpty {
                     Text("Keine Vorschläge im ausgewählten Zeitraum/Ort.")
@@ -292,7 +296,7 @@ extension StatsView {
                     VStack(spacing: 8) {
                         ForEach(Array(top.enumerated()), id: \.element.name) { index, entry in
                             Button {
-                                selectedDrilldown = .suggestedBy(entry.name)
+                                presentDrilldown(.suggestedBy(entry.name), context: context)
                             } label: {
                                 // Same leaderboard look as Genres.
                                 genreLeaderboardRow(
@@ -317,7 +321,7 @@ extension StatsView {
                             ) {
                                 ForEach(rest.prefix(24), id: \.name) { entry in
                                     Button {
-                                        selectedDrilldown = .suggestedBy(entry.name)
+                                        presentDrilldown(.suggestedBy(entry.name), context: context)
                                     } label: {
                                         HStack(spacing: 6) {
                                             Text(entry.name)

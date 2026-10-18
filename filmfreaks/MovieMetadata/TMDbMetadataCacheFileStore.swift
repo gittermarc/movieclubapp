@@ -13,7 +13,9 @@ actor TMDbMetadataCacheFileStore: TMDbMetadataCacheStore {
 
     init(baseDirectory: URL? = nil, fileManager: FileManager = .default) {
         self.fileManager = fileManager
-        let cacheRoot = baseDirectory ?? fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first!
+        let cacheRoot = baseDirectory ?? (DataSafetyRuntime.requiresIsolation
+            ? DataSafetyRuntime.makeIsolatedRoot(component: "metadata-cache")
+            : fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first!)
         self.directory = cacheRoot.appendingPathComponent("TMDbMetadata", isDirectory: true)
 
         let encoder = JSONEncoder()

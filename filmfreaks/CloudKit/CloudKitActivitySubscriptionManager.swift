@@ -13,20 +13,23 @@ import CloudKit
 
 struct CloudKitActivitySubscriptionManager {
 
-    private let container: CKContainer
+    private let providedContainer: CKContainer?
+    private var container: CKContainer { providedContainer ?? .default() }
 
-    init(container: CKContainer = .default()) {
-        self.container = container
+    init(container: CKContainer? = nil) {
+        self.providedContainer = container
     }
 
     // MARK: - Public API
 
     func ensureSubscriptions(forOwnedGroups groups: [GroupContext]) async {
+        guard DataSafetyRuntime.allowsLiveServices else { return }
         guard !groups.isEmpty else { return }
         await ensureSubscriptions(groups: groups, database: container.privateCloudDatabase)
     }
 
     func ensureSubscriptions(forSharedGroups groups: [GroupContext]) async {
+        guard DataSafetyRuntime.allowsLiveServices else { return }
         guard !groups.isEmpty else { return }
         await ensureSubscriptions(groups: groups, database: container.sharedCloudDatabase)
     }

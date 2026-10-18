@@ -12,8 +12,6 @@ struct TimelineView: View {
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var userStore: UserStore
     @EnvironmentObject var displaySettings: DisplaySettings
-    @Environment(\.dismiss) private var dismiss
-
     @StateObject var viewModel = TimelineViewModel()
 
     // MARK: - Tuning (hier kannst du später easy nachjustieren)
@@ -22,71 +20,76 @@ struct TimelineView: View {
     private let parallaxClamp: CGFloat = 26                // max +/- px
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Color(.systemGroupedBackground)
-                    .ignoresSafeArea()
+        let context = movieStore.ratingWriteContext
+        let snapshot = viewModel.snapshot(for: context)
 
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 14, pinnedViews: [.sectionHeaders]) {
+        ZStack {
+            Color(.systemGroupedBackground)
+                .ignoresSafeArea()
 
-                        TimelineHeaderView(
-                            groupName: movieStore.currentGroupName,
-                            filterMode: filterModeBinding,
-                            selectedRange: selectedRangeBinding,
-                            selectedYear: selectedYearBinding,
-                            availableYears: viewModel.snapshot.availableYears,
-                            movieCount: viewModel.snapshot.filteredMovies.count
-                        )
-                        .padding(.horizontal)
-                        .padding(.top)
-                        .padding(.bottom, 6)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 14, pinnedViews: [.sectionHeaders]) {
+                    TimelineHeaderView(
+                        groupName: movieStore.currentGroupName,
+                        filterMode: filterModeBinding,
+                        selectedRange: selectedRangeBinding,
+                        selectedYear: selectedYearBinding,
+                        availableYears: snapshot?.availableYears ?? [viewModel.selectedYear],
+                        movieCount: snapshot?.filteredMovies.count ?? 0
+                    )
+                    .padding(.horizontal)
+                    .padding(.top)
+                    .padding(.bottom, 6)
 
-                        if viewModel.snapshot.filteredMovies.isEmpty {
-                            TimelineEmptyStateView()
-                                .padding(.horizontal)
-                                .padding(.top, 12)
-                        } else {
-                            ForEach(viewModel.snapshot.monthGroups, id: \.monthStart) { group in
-                                Section {
-                                    LazyVStack(alignment: .leading, spacing: 18) {
-                                        ForEach(group.movies) { movie in
-                                            TimelineRowView(
-                                                movie: movie,
-                                                movieBinding: binding(for: movie),
-                                                cardAspectRatio: cardAspectRatio,
-                                                parallaxStrength: parallaxStrength,
-                                                parallaxClamp: parallaxClamp
-                                            )
-                                            .padding(.horizontal)
-                                        }
+                    if let snapshot, snapshot.filteredMovies.isEmpty {
+                        TimelineEmptyStateView()
+                            .padding(.horizontal)
+                            .padding(.top, 12)
+                    } else if let snapshot {
+                        ForEach(snapshot.monthGroups, id: \.monthStart) { group in
+                            Section {
+                                LazyVStack(alignment: .leading, spacing: 18) {
+                                    ForEach(group.movies) { movie in
+                                        TimelineRowView(
+                                            movie: movie,
+                                            destination: TimelineMovieDestination(movieID: movie.id, context: context),
+                                            cardAspectRatio: cardAspectRatio,
+                                            parallaxStrength: parallaxStrength,
+                                            parallaxClamp: parallaxClamp
+                                        )
+                                        .padding(.horizontal)
                                     }
-                                    .padding(.top, 10)
-                                    .padding(.bottom, 2)
-                                } header: {
-                                    monthHeader(date: group.monthStart)
                                 }
+                                .padding(.top, 10)
+                                .padding(.bottom, 2)
+                            } header: {
+                                monthHeader(date: group.monthStart)
                             }
                         }
-
-                        Spacer(minLength: 16)
+                    } else {
+                        ProgressView("Timeline wird aktualisiert")
+                            .frame(maxWidth: .infinity)
+                            .padding()
                     }
-                }
-                .coordinateSpace(name: TimelinePosterCardView.coordinateSpaceName) // 👈 wichtig für Parallax
-            }
-            .navigationTitle("Timeline")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Fertig") { dismiss() }
+
+                    Spacer(minLength: 16)
                 }
             }
-            .onAppear {
-                viewModel.updateMovies(movieStore.movies)
-            }
-            .onChange(of: movieStore.movies) { _, newMovies in
-                viewModel.updateMovies(newMovies)
-            }
+            .coordinateSpace(name: TimelinePosterCardView.coordinateSpaceName)
+        }
+        .navigationTitle("Timeline")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: TimelineMovieDestination.self) { destination in
+            TimelineMovieDetailDestinationView(destination: destination)
+        }
+        .onAppear {
+            refreshTimelineSnapshot()
+        }
+        .onChange(of: movieStore.movies) { _, _ in
+            refreshTimelineSnapshot()
+        }
+        .onChange(of: movieStore.ratingWriteContext) { _, _ in
+            refreshTimelineSnapshot()
         }
     }
 
@@ -113,6 +116,6 @@ struct TimelineView: View {
 #Preview {
     TimelineView()
         .environmentObject(MovieStore.preview())
-        .environmentObject(UserStore())
+        .environmentObject(UserStore.preview())
         .environmentObject(DisplaySettings())
 }

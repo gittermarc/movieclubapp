@@ -31,7 +31,7 @@ class UserStore: ObservableObject {
             if isIsolatedRatingTestStore { return }
             #endif
             if isApplyingCloudUpdate { return }
-            PersistenceManager.shared.saveUsers(users, groupId: currentGroupId)
+            persistence.saveUsers(users, groupId: currentGroupId)
         }
     }
 
@@ -45,12 +45,13 @@ class UserStore: ObservableObject {
             SelectedUserSelectionStore.setSelectedUser(
                 groupId: currentGroupId,
                 userId: selectedUser?.id,
-                userName: selectedUser?.name
+                userName: selectedUser?.name,
+                defaults: defaults
             )
 
             // P2 full: Persist current identity so we can suppress notifications for own actions.
             // (Global "best effort" identity — used by the notification layer.)
-            CurrentUserIdentityStore.setCurrentUser(id: selectedUser?.id, name: selectedUser?.name)
+            CurrentUserIdentityStore.setCurrentUser(id: selectedUser?.id, name: selectedUser?.name, defaults: defaults)
         }
     }
 
@@ -87,10 +88,14 @@ class UserStore: ObservableObject {
     var currentGroupId: String?
 
     /// CloudKit-Backend (Members).
-    let cloudStore = CloudKitUserStore()
+    lazy var cloudStore = CloudKitUserStore()
+    let useCloud: Bool
+    let persistence: PersistenceManager
+    let defaults: UserDefaults
+    private let isolatedResources: DataSafetyResources?
 
     /// Lokale, gruppenspezifische Ablage der komprimierten Profilbilder.
-    let avatarStorage = MemberAvatarStorage.shared
+    let avatarStorage: MemberAvatarStorage
 
     /// Persistente Outbox für Member- und Avatar-Änderungen.
     var memberCloudSyncCoordinator: UserCloudSyncCoordinator!
@@ -117,7 +122,9 @@ class UserStore: ObservableObject {
 
     /// Used exclusively by the offline rating-draft UI fixture. No cloud coordinator,
     /// retry observer, member fetch or persisted profile selection is started here.
-    init(testUsers: [User], selectedUser: User?) {
+    convenience init(testUsers: [User], selectedUser: User?) {
+        let resources = DataSafetyResources(component: "rating-users")
+        self.init(useCloud: false, persistence: resources.persistence, defaults: resources.defaults)
         isIsolatedRatingTestStore = true
         currentGroupId = nil
         users = testUsers
@@ -125,22 +132,30 @@ class UserStore: ObservableObject {
     }
     #endif
 
-    init() {
+    init(useCloud: Bool = true, persistence: PersistenceManager? = nil, defaults: UserDefaults? = nil) {
+        let needsFallback = persistence == nil || defaults == nil
+        let resources = DataSafetyRuntime.requiresIsolation && needsFallback ? DataSafetyResources(component: "members") : nil
+        isolatedResources = resources
+        self.persistence = persistence ?? resources?.persistence ?? .shared
+        self.defaults = defaults ?? resources?.defaults ?? DataSafetyRuntime.defaults
+        self.avatarStorage = MemberAvatarStorage(rootURL: self.persistence.rootURL)
+        self.useCloud = useCloud && DataSafetyRuntime.allowsLiveServices
         // Per-group sync status (so Settings show the right group)
-        syncStatusByGroup = Self.loadSyncStatusByGroup()
+        syncStatusByGroup = Self.loadSyncStatusByGroup(defaults: self.defaults)
 
         // gleiche Group-ID wie MovieStore verwenden
-        let groupIdFromDefaults = UserDefaults.standard.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+        let groupIdFromDefaults = self.defaults.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
         currentGroupId = groupIdFromDefaults
 
         // Ensure published status matches the current group immediately.
         applySyncStatusForCurrentGroup()
 
-        users = PersistenceManager.shared.loadUsers(groupId: groupIdFromDefaults)
+        users = self.persistence.loadUsers(groupId: groupIdFromDefaults)
 
         // Restore the previously selected user for this group (fallback: first user).
         restoreSelection(forGroupId: groupIdFromDefaults)
 
+        guard self.useCloud else { return }
         configureMemberCloudSync()
         restorePendingMemberCloudWrites(forGroupId: groupIdFromDefaults)
         setupMemberCloudRetryHandling()
@@ -149,5 +164,10 @@ class UserStore: ObservableObject {
         if let gid = groupIdFromDefaults, !gid.isEmpty {
             Task { await self.refreshFromCloud(force: true) }
         }
+    }
+
+    static func preview() -> UserStore {
+        let resources = DataSafetyResources(component: "member-preview")
+        return UserStore(useCloud: false, persistence: resources.persistence, defaults: resources.defaults)
     }
 }

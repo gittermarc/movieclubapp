@@ -9,10 +9,18 @@ internal extension MovieStore {
         ratingSyncCoordinator = RatingCloudSyncCoordinator(
             journal: ratingJournal, transport: transport, timing: ratingTiming,
             networkIsAvailable: networkIsAvailable,
+            groupIsWritable: { [weak self] groupId in
+                guard let self else { return false }
+                return self.cacheLoadErrors[self.groupKey(groupId)] == nil
+            },
             onEvent: { [weak self] event in self?.handleRatingSyncEvent(event) },
             beforeAcknowledgement: { [weak self] mutation, outcome in
                 guard let self else { throw CancellationError() }
                 try self.checkpointRatingAcknowledgement(mutation, outcome: outcome)
+            },
+            beforeSend: { [weak self] mutation in
+                guard let self else { return }
+                self.ratingDeliveryContexts[mutation.id] = self.ratingWriteContext
             },
             onActivity: { [weak self] active in
                 if active { self?.beginSync() } else { self?.endSync() }
@@ -125,6 +133,8 @@ internal extension MovieStore {
         case .pendingChanged(let groupId, _):
             refreshRatingStatus(groupId: groupId)
         case .completed(let mutation, let outcome, let isCurrent):
+            let activationIsCurrent = ratingDeliveryIsCurrent(mutation)
+            defer { ratingDeliveryContexts.removeValue(forKey: mutation.id) }
             guard isCurrent else { return }
             if case .conflict(let serverRating) = outcome {
                 // Strictly newer timestamps have an unambiguous winner. Equal or
@@ -137,7 +147,7 @@ internal extension MovieStore {
             } else {
                 ratingOperationErrors.removeValue(forKey: groupKey(mutation.key.groupId))
                 defaults.set(ratingTiming.now, forKey: syncKey("lastSyncAt", groupId: mutation.key.groupId))
-                if groupKey(mutation.key.groupId) == groupKey(currentGroupId) { lastCloudSyncAt = ratingTiming.now }
+                if activationIsCurrent { lastCloudSyncAt = ratingTiming.now }
             }
             refreshRatingStatus(groupId: mutation.key.groupId)
         case .failed(let mutation, _, _, let isCurrent):
@@ -150,5 +160,10 @@ internal extension MovieStore {
                 refreshRatingStatus(groupId: mutation.key.groupId)
             }
         }
+    }
+
+    func ratingDeliveryIsCurrent(_ mutation: RatingCloudMutation) -> Bool {
+        guard groupKey(mutation.key.groupId) == groupKey(currentGroupId) else { return false }
+        return ratingDeliveryContexts[mutation.id].map { $0 == ratingWriteContext } ?? true
     }
 }

@@ -11,7 +11,7 @@ struct WatchProvidersRegionPickerView: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    @AppStorage(WatchProvidersRegionSettings.storageKey)
+    @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
     private var storedRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
     @State private var searchText: String = ""

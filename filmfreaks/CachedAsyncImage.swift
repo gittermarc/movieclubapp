@@ -24,7 +24,9 @@ actor ImageCacheStore {
     init(maxDiskBytes: Int = 250 * 1024 * 1024) { // 250 MB
         self.maxDiskBytes = maxDiskBytes
 
-        let base = fm.urls(for: .cachesDirectory, in: .userDomainMask).first!
+        let base = DataSafetyRuntime.requiresIsolation
+            ? DataSafetyRuntime.makeIsolatedRoot(component: "images")
+            : fm.urls(for: .cachesDirectory, in: .userDomainMask).first!
         self.directory = base.appendingPathComponent("ImageCacheStore", isDirectory: true)
 
         if !fm.fileExists(atPath: directory.path) {
@@ -37,6 +39,9 @@ actor ImageCacheStore {
     }
 
     func data(for url: URL) async throws -> Data {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         // 1) Memory
         let key = cacheKey(for: url) as NSString
         if let cached = memory.object(forKey: key) {

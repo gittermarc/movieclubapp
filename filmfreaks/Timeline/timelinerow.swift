@@ -8,7 +8,7 @@ internal import SwiftUI
 struct TimelineRowView: View {
 
     let movie: Movie
-    let movieBinding: Binding<Movie>?
+    let destination: TimelineMovieDestination
 
     let cardAspectRatio: CGFloat
     let parallaxStrength: CGFloat
@@ -18,19 +18,7 @@ struct TimelineRowView: View {
         HStack(alignment: .top, spacing: 12) {
             timelineMarker
 
-            if let movieBinding {
-                NavigationLink {
-                    MovieDetailView(movie: movieBinding, isBacklog: false)
-                } label: {
-                    TimelinePosterCardView(
-                        movie: movie,
-                        cardAspectRatio: cardAspectRatio,
-                        parallaxStrength: parallaxStrength,
-                        parallaxClamp: parallaxClamp
-                    )
-                }
-                .buttonStyle(.plain)
-            } else {
+            NavigationLink(value: destination) {
                 TimelinePosterCardView(
                     movie: movie,
                     cardAspectRatio: cardAspectRatio,
@@ -38,6 +26,7 @@ struct TimelineRowView: View {
                     parallaxClamp: parallaxClamp
                 )
             }
+            .buttonStyle(.plain)
         }
     }
 

@@ -8,7 +8,7 @@ struct MovieDetailRatingInputSection: View {
     @Binding var localScores: [RatingCriterion: Int]
     @Binding var localComment: String
     @Binding var localFazitScore: Int?
-    var uiDefaults: UserDefaults = .standard
+    var uiDefaults: UserDefaults = DataSafetyRuntime.defaults
 
     var body: some View {
         if hasSelectedUser {

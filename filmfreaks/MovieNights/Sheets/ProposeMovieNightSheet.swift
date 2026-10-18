@@ -206,8 +206,8 @@ struct ProposeMovieNightSheet: View {
 
 #Preview {
     ProposeMovieNightSheet(groupId: "", initialDate: .now)
-        .environmentObject(MovieStore(useCloud: false))
-        .environmentObject(MovieNightStore())
-        .environmentObject(UserStore())
+        .environmentObject(MovieStore.preview())
+        .environmentObject(MovieNightStore.preview())
+        .environmentObject(UserStore.preview())
         .environmentObject(DisplaySettings())
 }

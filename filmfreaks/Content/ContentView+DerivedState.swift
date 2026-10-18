@@ -7,7 +7,7 @@
 
 internal import SwiftUI
 
-extension ContentView {
+extension MovieLibraryView {
 
     // MARK: - Derived-State Refresh
 
@@ -32,13 +32,4 @@ extension ContentView {
         movieItemsModel.update(movieItemsInputs)
     }
 
-    @MainActor
-    func updateActivityPreviewModel() {
-        activityPreviewModel.update(
-            movieStore: movieStore,
-            movieNightStore: movieNightStore,
-            currentGroupId: currentGroupId,
-            ratingDisplayMode: displaySettings.ratingDisplayMode
-        )
-    }
 }

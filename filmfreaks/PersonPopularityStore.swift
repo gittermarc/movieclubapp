@@ -186,7 +186,7 @@ final class PersonPopularityStore: ObservableObject {
     }
 
     private func loadFromDisk() {
-        guard let data = UserDefaults.standard.data(forKey: storageKey) else { return }
+        guard let data = DataSafetyRuntime.defaults.data(forKey: storageKey) else { return }
         do {
             let entries = try JSONDecoder().decode([PersistedEntry].self, from: data)
             var dict: [Int: PopularityRecord] = [:]
@@ -206,7 +206,7 @@ final class PersonPopularityStore: ObservableObject {
         }
         do {
             let data = try JSONEncoder().encode(entries)
-            UserDefaults.standard.set(data, forKey: storageKey)
+            DataSafetyRuntime.defaults.set(data, forKey: storageKey)
         } catch {
             // ignore
         }

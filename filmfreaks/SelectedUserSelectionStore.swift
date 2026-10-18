@@ -24,9 +24,9 @@ enum SelectedUserSelectionStore {
 
     // MARK: - Public API
 
-    static func setSelectedUser(groupId: String?, userId: UUID?, userName: String?) {
+    static func setSelectedUser(groupId: String?, userId: UUID?, userName: String?, defaults: UserDefaults = DataSafetyRuntime.defaults) {
         let gk = groupKey(for: groupId)
-        var map = loadMap()
+        var map = loadMap(defaults: defaults)
 
         let trimmedName = (userName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let entry = Entry(
@@ -41,18 +41,18 @@ enum SelectedUserSelectionStore {
             map[gk] = entry
         }
 
-        saveMap(map)
+        saveMap(map, defaults: defaults)
     }
 
-    static func selectedUserId(groupId: String?) -> UUID? {
+    static func selectedUserId(groupId: String?, defaults: UserDefaults = DataSafetyRuntime.defaults) -> UUID? {
         let gk = groupKey(for: groupId)
-        guard let raw = loadMap()[gk]?.userIdLowercased else { return nil }
+        guard let raw = loadMap(defaults: defaults)[gk]?.userIdLowercased else { return nil }
         return UUID(uuidString: raw)
     }
 
-    static func selectedUserName(groupId: String?) -> String? {
+    static func selectedUserName(groupId: String?, defaults: UserDefaults = DataSafetyRuntime.defaults) -> String? {
         let gk = groupKey(for: groupId)
-        return loadMap()[gk]?.userName
+        return loadMap(defaults: defaults)[gk]?.userName
     }
 
     // MARK: - Internals
@@ -61,13 +61,13 @@ enum SelectedUserSelectionStore {
         GroupScopedStorage.selectedUserGroupKey(for: groupId)
     }
 
-    private static func loadMap() -> [String: Entry] {
-        guard let data = UserDefaults.standard.data(forKey: storageKey) else { return [:] }
+    private static func loadMap(defaults: UserDefaults) -> [String: Entry] {
+        guard let data = defaults.data(forKey: storageKey) else { return [:] }
         return (try? JSONDecoder().decode([String: Entry].self, from: data)) ?? [:]
     }
 
-    private static func saveMap(_ map: [String: Entry]) {
+    private static func saveMap(_ map: [String: Entry], defaults: UserDefaults) {
         guard let data = try? JSONEncoder().encode(map) else { return }
-        UserDefaults.standard.set(data, forKey: storageKey)
+        defaults.set(data, forKey: storageKey)
     }
 }

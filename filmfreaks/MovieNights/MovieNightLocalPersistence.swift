@@ -82,7 +82,8 @@ actor MovieNightLocalPersistence {
         self.fileManager = fileManager
         self.fileURL = GroupScopedStorage.movieNightSnapshotURL(
             fileName: fileName,
-            baseDirectory: baseDirectory,
+            baseDirectory: baseDirectory ?? (DataSafetyRuntime.requiresIsolation
+                ? DataSafetyRuntime.makeIsolatedRoot(component: "movie-night-persistence") : nil),
             fileManager: fileManager
         )
 

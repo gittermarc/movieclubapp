@@ -17,6 +17,7 @@ final class CloudKitShareSceneDelegate: NSObject, UIWindowSceneDelegate {
         willConnectTo session: UISceneSession,
         options connectionOptions: UIScene.ConnectionOptions
     ) {
+        guard DataSafetyRuntime.allowsLiveServices else { return }
         if let metadata = connectionOptions.cloudKitShareMetadata {
             Task { await CloudKitShareCoordinator.shared.accept(metadata) }
         }
@@ -32,6 +33,7 @@ final class CloudKitShareSceneDelegate: NSObject, UIWindowSceneDelegate {
         _ windowScene: UIWindowScene,
         userDidAcceptCloudKitShareWith cloudKitShareMetadata: CKShare.Metadata
     ) {
+        guard DataSafetyRuntime.allowsLiveServices else { return }
         Task { await CloudKitShareCoordinator.shared.accept(cloudKitShareMetadata) }
     }
 }

@@ -11,6 +11,7 @@ final class MovieRatingIntegrationCloudLoader: MovieStoreCloudLoading {
     private(set) var requestedGroups: [String?] = []
     private(set) var uploadedMovies: [[CloudMovieEntry]] = []
     private(set) var invalidatedGroups: [String?] = []
+    private(set) var discardedGroups: [String?] = []
     private var movieContinuation: CheckedContinuation<MovieStoreCloudMovieSnapshot, any Error>?
 
     func mode(forGroupId groupId: String?) throws -> MovieStoreCloudMode { .legacy }
@@ -36,6 +37,7 @@ final class MovieRatingIntegrationCloudLoader: MovieStoreCloudLoading {
     }
 
     func invalidateBaseline(forGroupId groupId: String?) { invalidatedGroups.append(groupId) }
+    func discardBaseline(forGroupId groupId: String?) { discardedGroups.append(groupId) }
 
     func finishMovies(_ snapshot: MovieStoreCloudMovieSnapshot) {
         let continuation = movieContinuation
@@ -138,6 +140,8 @@ final class MovieRatingIntegrationFixture {
         cloud.handler = nil
         cloud.releaseAll()
         loader.cancelPendingRead()
+        persistence.flushPendingWritesForTesting()
+        persistence.cancelPendingWritesForTesting()
         defaults.removePersistentDomain(forName: defaultsName)
         try? FileManager.default.removeItem(at: rootURL)
     }

@@ -20,11 +20,12 @@ final class CloudKitGroupStore: ObservableObject {
 
     // MARK: - Dependencies
 
-    let container: CKContainer
+    private let providedContainer: CKContainer?
+    lazy var container: CKContainer = providedContainer ?? .default()
     var privateDB: CKDatabase { container.privateCloudDatabase }
     var sharedDB: CKDatabase { container.sharedCloudDatabase }
 
-    let subscriptionManager: CloudKitActivitySubscriptionManager
+    lazy var subscriptionManager = CloudKitActivitySubscriptionManager(container: container)
 
     // MARK: - CloudKit schema
 
@@ -34,9 +35,10 @@ final class CloudKitGroupStore: ObservableObject {
 
     private var lastICloudProblemToastAt: Date?
 
-    init(container: CKContainer = .default()) {
-        self.container = container
-        self.subscriptionManager = CloudKitActivitySubscriptionManager(container: container)
+    init(container: CKContainer? = nil) {
+        self.providedContainer = container
+
+        guard DataSafetyRuntime.allowsLiveServices else { return }
 
         // When a share is accepted, refresh the list.
         NotificationCenter.default.addObserver(
@@ -51,6 +53,7 @@ final class CloudKitGroupStore: ObservableObject {
     // MARK: - Public API
 
     func refresh() async {
+        guard DataSafetyRuntime.allowsLiveServices else { return }
         do {
             // If the user is not signed into iCloud, shared/owned zones are unavailable.
             // Surface a clear message instead of silently showing an empty list.
@@ -93,6 +96,9 @@ final class CloudKitGroupStore: ObservableObject {
     }
 
     func createGroup(name: String) async throws -> GroupContext {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let groupId = UUID().uuidString
         let zoneName = "group.\(groupId)"
@@ -125,6 +131,9 @@ final class CloudKitGroupStore: ObservableObject {
     /// Deletes an Owned group (the current user is the owner).
     /// This removes the entire record zone in the private database (including all movies/ratings/goals/members).
     func deleteOwnedGroup(_ group: GroupContext) async throws {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         guard group.scope == .private else {
             throw NSError(
                 domain: "CloudKitGroupStore",
@@ -151,6 +160,9 @@ final class CloudKitGroupStore: ObservableObject {
 
     /// Leaves a Shared group (removes it from the user's shared database).
     func leaveSharedGroup(_ group: GroupContext) async throws {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         guard group.scope == .shared else {
             throw NSError(
                 domain: "CloudKitGroupStore",
@@ -178,7 +190,10 @@ final class CloudKitGroupStore: ObservableObject {
     // MARK: - Account / UX
 
     func fetchAccountStatus() async throws -> CKAccountStatus {
-        try await withCheckedThrowingContinuation { cont in
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
+        return try await withCheckedThrowingContinuation { cont in
             container.accountStatus { status, error in
                 if let error {
                     cont.resume(throwing: error)

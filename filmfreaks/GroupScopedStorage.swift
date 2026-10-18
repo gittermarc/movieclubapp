@@ -62,6 +62,9 @@ nonisolated enum GroupScopedStorage {
     }
 
     static func applicationSupportRootURL(fileManager: FileManager = .default) -> URL {
+        if DataSafetyRuntime.requiresIsolation {
+            return DataSafetyRuntime.processRoot.appendingPathComponent(appSupportFolderName, isDirectory: true)
+        }
         if let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
             return appSupport.appendingPathComponent(appSupportFolderName, isDirectory: true)
         }
@@ -119,6 +122,9 @@ nonisolated enum GroupScopedStorage {
         baseDirectory: URL? = nil,
         fileManager: FileManager = .default
     ) -> URL {
+        if baseDirectory == nil, DataSafetyRuntime.requiresIsolation {
+            return DataSafetyRuntime.processRoot.appendingPathComponent(legacyMovieNightFolderName, isDirectory: true)
+        }
         let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         let base = baseDirectory ?? appSupport ?? fileManager.temporaryDirectory
         return base.appendingPathComponent(legacyMovieNightFolderName, isDirectory: true)

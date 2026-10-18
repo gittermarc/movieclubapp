@@ -17,7 +17,7 @@ struct RecommendationsCacheManager {
     }
 
     static func load(maxAge: TimeInterval) -> CachePayload? {
-        guard let data = UserDefaults.standard.data(forKey: key),
+        guard let data = DataSafetyRuntime.defaults.data(forKey: key),
               let payload = try? JSONDecoder().decode(CachePayload.self, from: data)
         else { return nil }
 
@@ -30,11 +30,11 @@ struct RecommendationsCacheManager {
     static func save(seedTitle: String?, results: [TMDbMovieResult]) {
         let payload = CachePayload(timestamp: Date(), seedTitle: seedTitle, results: results)
         if let data = try? JSONEncoder().encode(payload) {
-            UserDefaults.standard.set(data, forKey: key)
+            DataSafetyRuntime.defaults.set(data, forKey: key)
         }
     }
 
     static func clear() {
-        UserDefaults.standard.removeObject(forKey: key)
+        DataSafetyRuntime.defaults.removeObject(forKey: key)
     }
 }

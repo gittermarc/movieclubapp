@@ -5,6 +5,8 @@ import Testing
 @MainActor
 struct StatsViewModelTests {
 
+    private let context = MovieRatingWriteContext(groupId: "stats-fixture", activationID: UUID())
+
     @Test func updateDeduplicatesUnchangedInputs() async {
         var buildCount = 0
 
@@ -167,7 +169,8 @@ struct StatsViewModelTests {
             users: [User(name: "Marc")],
             ratingDisplayMode: ratingDisplayMode,
             selectedRange: selectedRange,
-            selectedLocationFilter: selectedLocationFilter
+            selectedLocationFilter: selectedLocationFilter,
+            context: context
         )
     }
 

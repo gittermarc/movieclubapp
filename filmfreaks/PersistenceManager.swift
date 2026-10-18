@@ -41,7 +41,7 @@ final class PersistenceManager {
 
     private init() {
         self.baseDir = Self.makeBaseDir()
-        self.userDefaults = .standard
+        self.userDefaults = DataSafetyRuntime.defaults
         self.debounceSeconds = 0.55
         self.writes = PersistenceWriteCoordinator(fileAccess: AtomicPersistenceFileAccess())
         ensureDirectoryExists(baseDir)
@@ -66,6 +66,37 @@ final class PersistenceManager {
 
     /// The rating journal must share the cache's application-support root.
     var rootURL: URL { baseDir }
+
+    /// Replaces the two caches as one recoverable checkpoint. The retained backup
+    /// contains the exact group directory and optional sync metadata. Journals and
+    /// drafts are backed up but are never rewritten by this operation.
+    @discardableResult
+    func replaceMovieCachesForRecovery(
+        watched: [Movie],
+        backlog: [Movie],
+        groupId: String?,
+        metadata: Data? = nil
+    ) throws -> URL {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .deferredToDate
+        let directory = GroupScopedStorage.groupDirectoryURL(root: baseDir, groupId: groupId)
+        return try writes.replaceMovieCachesForRecovery(
+            watched: encoder.encode(watched),
+            backlog: encoder.encode(backlog),
+            groupDirectory: directory,
+            backupRoot: baseDir.appendingPathComponent("recovery-backups", isDirectory: true),
+            metadata: metadata
+        )
+    }
+
+    /// Used only if the caller's post-write checkpoint validation fails before
+    /// publishing the recovered arrays. Restores cache bytes, never sync intent.
+    func rollbackMovieCacheRecovery(backupDirectory: URL, groupId: String?) throws {
+        try writes.rollbackMovieCacheRecovery(
+            backupDirectory: backupDirectory,
+            groupDirectory: GroupScopedStorage.groupDirectoryURL(root: baseDir, groupId: groupId)
+        )
+    }
 
     // Movies
 
@@ -180,6 +211,17 @@ final class PersistenceManager {
         return try decode(type, from: data)
     }
 
+    /// Legacy migration can fill an absent file, but a failed decode/read must
+    /// never be interpreted as permission to overwrite an existing original.
+    private func isMissingForMigration(at url: URL) -> Bool {
+        do {
+            return try writes.readDataIfPresent(at: url) == nil
+        } catch {
+            log.error("Migration preserves unreadable file: \(url.lastPathComponent, privacy: .public) – \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+
     private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .deferredToDate
@@ -192,6 +234,12 @@ final class PersistenceManager {
 
     func flushPendingWritesForTesting() {
         writes.flushPendingWrites()
+    }
+
+    /// Fixture teardown must cancel even a failed deferred snapshot before
+    /// deleting its temporary root; otherwise a timer could recreate it later.
+    func cancelPendingWritesForTesting() {
+        writes.cancelPendingWrites()
     }
 
     private func writeNow<T: Encodable>(_ value: T, to url: URL) {
@@ -246,7 +294,7 @@ final class PersistenceManager {
 
         // Movies (global v1 → group-scoped file für aktuelle Gruppe)
         if let data = defaults.data(forKey: GroupScopedStorage.UserDefaultsKey.legacyMovies) {
-            if read([Movie].self, from: fileURL(kind: .watchedMovies, groupId: targetGroupId)) == nil {
+            if isMissingForMigration(at: fileURL(kind: .watchedMovies, groupId: targetGroupId)) {
                 do {
                     let movies = try JSONDecoder().decode([Movie].self, from: data)
                     writeNow(movies, to: fileURL(kind: .watchedMovies, groupId: targetGroupId))
@@ -257,7 +305,7 @@ final class PersistenceManager {
         }
 
         if let data = defaults.data(forKey: GroupScopedStorage.UserDefaultsKey.legacyBacklogMovies) {
-            if read([Movie].self, from: fileURL(kind: .backlogMovies, groupId: targetGroupId)) == nil {
+            if isMissingForMigration(at: fileURL(kind: .backlogMovies, groupId: targetGroupId)) {
                 do {
                     let movies = try JSONDecoder().decode([Movie].self, from: data)
                     writeNow(movies, to: fileURL(kind: .backlogMovies, groupId: targetGroupId))
@@ -269,7 +317,7 @@ final class PersistenceManager {
 
         // Users: einmal global v1 (falls noch verwendet wurde)
         if let data = defaults.data(forKey: GroupScopedStorage.UserDefaultsKey.legacyUsersV1) {
-            if read([User].self, from: fileURL(kind: .users, groupId: targetGroupId)) == nil {
+            if isMissingForMigration(at: fileURL(kind: .users, groupId: targetGroupId)) {
                 do {
                     let users = try JSONDecoder().decode([User].self, from: data)
                     writeNow(users, to: fileURL(kind: .users, groupId: targetGroupId))
@@ -294,7 +342,7 @@ final class PersistenceManager {
             let key = GroupScopedStorage.UserDefaultsKey.legacyUsers(groupId: gid)
 
             guard let data = defaults.data(forKey: key) else { continue }
-            if read([User].self, from: fileURL(kind: .users, groupId: gid)) != nil { continue }
+            guard isMissingForMigration(at: fileURL(kind: .users, groupId: gid)) else { continue }
 
             do {
                 let users = try JSONDecoder().decode([User].self, from: data)

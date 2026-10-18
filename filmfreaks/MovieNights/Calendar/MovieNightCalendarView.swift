@@ -26,8 +26,8 @@ struct MovieNightCalendarView: View {
 #Preview {
     MovieNightCalendarView()
         .environmentObject(MovieStore.preview())
-        .environmentObject(MovieNightStore())
-        .environmentObject(UserStore())
+        .environmentObject(MovieNightStore.preview())
+        .environmentObject(UserStore.preview())
         .environmentObject(CloudKitGroupStore())
         .environmentObject(DisplaySettings())
 }

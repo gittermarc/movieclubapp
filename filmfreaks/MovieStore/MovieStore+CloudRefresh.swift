@@ -2,7 +2,7 @@ import Foundation
 
 internal extension MovieStore {
     func loadFromCloud() async {
-        guard let loader = cloudLoader, !isRefreshingFromCloud else { return }
+        guard let loader = cloudLoader, !isRefreshingFromCloud, !isRepairingMovieCache else { return }
         let requestedGroupId = currentGroupId
         let activationID = ratingGroupActivationID
         restorePendingRatings(groupId: requestedGroupId)
@@ -20,12 +20,17 @@ internal extension MovieStore {
             endSync()
             isRefreshingFromCloud = false
             // An activation that occurred while this request was running needs its own request.
-            if ratingGroupActivationID != activationID, automaticallyStartCloudSync {
+            if ratingGroupActivationID != activationID, automaticallyStartCloudSync, !isRepairingMovieCache {
                 Task { await self.loadFromCloud() }
             }
         }
 
         do {
+            try requireReadableMovieCache(groupId: requestedGroupId)
+            // Preserve intentions which were pending when the read began, even
+            // if their upload is acknowledged and removes their journal entry
+            // while the remote snapshot is still in flight.
+            let pendingAtStart = try resolvedMovieJournalEntries(groupId: requestedGroupId, watched: localWatched, backlog: localBacklog)
             if let restoreError = ratingRestoreErrors[groupKey(requestedGroupId)] {
                 throw NSError(
                     domain: "MovieStore.RatingRestore", code: 1,
@@ -39,7 +44,7 @@ internal extension MovieStore {
             }
             let cloudMovies = try await loader.fetchMovies(forGroupId: requestedGroupId)
             guard refreshIsCurrent(groupId: requestedGroupId, activationID: activationID) else {
-                loader.invalidateBaseline(forGroupId: requestedGroupId)
+                loader.discardBaseline(forGroupId: requestedGroupId)
                 return
             }
             var entries = mergedMovieEntries(cloudMovies, watched: localWatched, backlog: localBacklog)
@@ -61,19 +66,21 @@ internal extension MovieStore {
                 }
                 try await loader.uploadInitialMovies(movieUploads, forGroupId: requestedGroupId)
                 guard refreshIsCurrent(groupId: requestedGroupId, activationID: activationID) else {
-                    loader.invalidateBaseline(forGroupId: requestedGroupId)
+                    loader.discardBaseline(forGroupId: requestedGroupId)
                     return
                 }
             }
-            entries = overlayPendingMovieEntries(entries, groupId: requestedGroupId)
+            entries = overlayMovieIntents(pendingAtStart, onto: entries)
+            entries = try overlayPendingMovieEntries(entries, groupId: requestedGroupId)
             let ids = Array(Set(entries.map { $0.movie.id }))
             let cloudRatings = try await loader.fetchRatings(forGroupId: requestedGroupId, movieIds: ids)
             guard refreshIsCurrent(groupId: requestedGroupId, activationID: activationID) else {
-                loader.invalidateBaseline(forGroupId: requestedGroupId)
+                loader.discardBaseline(forGroupId: requestedGroupId)
                 return
             }
             // Re-read the active movie journal only after checking the captured activation.
-            entries = overlayPendingMovieEntries(entries, groupId: requestedGroupId)
+            entries = overlayMovieIntents(pendingAtStart, onto: entries)
+            entries = try overlayPendingMovieEntries(entries, groupId: requestedGroupId)
             entries = moviePresenceMergeState.overlay(entries, groupId: requestedGroupId, startedAt: presenceRevision)
             let rated = MovieRatingCloudMerge.applying(
                 cloudRatings, to: entries.map(\.movie),
@@ -99,8 +106,10 @@ internal extension MovieStore {
             if automaticallyStartCloudSync { await migrateCastDataIfNeeded() }
         } catch {
             // A failed/partial read is never interpreted as an authoritative deletion.
-            loader.invalidateBaseline(forGroupId: requestedGroupId)
-            markCloudSyncFailure(error, forGroupId: requestedGroupId)
+            loader.discardBaseline(forGroupId: requestedGroupId)
+            if refreshIsCurrent(groupId: requestedGroupId, activationID: activationID) {
+                markCloudSyncFailure(error, forGroupId: requestedGroupId)
+            }
         }
     }
 }
@@ -116,6 +125,7 @@ private extension MovieStore {
     func refreshIsCurrent(groupId: String?, activationID: UUID) -> Bool {
         GroupScopedStorage.syncGroupKey(for: groupId) == GroupScopedStorage.syncGroupKey(for: currentGroupId)
             && ratingGroupActivationID == activationID
+            && !isRepairingMovieCache && !Task.isCancelled
     }
 
     func mergedMovieEntries(
@@ -131,9 +141,13 @@ private extension MovieStore {
         return entries
     }
 
-    func overlayPendingMovieEntries(_ entries: [CloudMovieEntry], groupId: String?) -> [CloudMovieEntry] {
+    func overlayPendingMovieEntries(_ entries: [CloudMovieEntry], groupId: String?) throws -> [CloudMovieEntry] {
+        try overlayMovieIntents(resolvedMovieJournalEntries(groupId: groupId, watched: movies, backlog: backlogMovies), onto: entries)
+    }
+
+    func overlayMovieIntents(_ intents: [MovieCloudDirtyJournalEntry], onto entries: [CloudMovieEntry]) -> [CloudMovieEntry] {
         var result = entries
-        for entry in cloudSyncCoordinator?.pendingEntriesForRefresh(groupId: groupId) ?? [] {
+        for entry in intents {
             result.removeAll { $0.movie.id == entry.movieId }
             if entry.operation == .save, let movie = entry.movie {
                 result.append(CloudMovieEntry(movie: movie, isBacklog: entry.isBacklog ?? false))

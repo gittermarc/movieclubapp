@@ -1,11 +1,4 @@
-//
-//  GoalsStore.swift
-//  filmfreaks
-//
-//  Created by Marc Fechner on 08.04.26.
-//
-
-internal import SwiftUI
+import Foundation
 import Combine
 
 protocol GoalsCloudSyncing {
@@ -17,202 +10,158 @@ protocol GoalsCloudSyncing {
 
 extension CloudKitGoalStore: GoalsCloudSyncing {}
 
+/// One owner per app environment; suspended operations keep their original activation.
 @MainActor
 final class GoalsStore: ObservableObject {
-
     @Published private(set) var goalsByYear: [Int: Int] = [:]
     @Published private(set) var customGoals: [ViewingCustomGoal] = []
-    @Published private(set) var syncCount: Int = 0
+    @Published private(set) var syncCount = 0
+    @Published private(set) var activeContext: MovieRatingWriteContext?
 
     var isSyncingGoals: Bool { syncCount > 0 }
-
     let legacyYearlyGoalsStorageKey = GroupScopedStorage.UserDefaultsKey.legacyYearlyGoals
     let defaultYearlyGoal = 50
-
-    private let yearlyGoalsLegacyMigrationOwnerKey = GroupScopedStorage.UserDefaultsKey.yearlyGoalsLegacyMigrationOwner
-    private let userDefaults: UserDefaults
-    private let cloudStore: any GoalsCloudSyncing
+    let userDefaults: UserDefaults
+    let cloudStore: any GoalsCloudSyncing
+    let contextProvider: (() -> MovieRatingWriteContext)?
+    var activationRevision = UUID()
+    var yearlyRevision = UUID()
+    var customRevision = UUID()
+    var refreshTask: Task<Void, Never>?
+    var refreshID: UUID?
+    var writeTails: [String: (id: UUID, task: Task<Void, Never>)] = [:]
 
     init(
-        userDefaults: UserDefaults = .standard,
-        cloudStore: (any GoalsCloudSyncing)? = nil
+        userDefaults: UserDefaults? = nil,
+        cloudStore: (any GoalsCloudSyncing)? = nil,
+        contextProvider: (() -> MovieRatingWriteContext)? = nil
     ) {
-        self.userDefaults = userDefaults
-        self.cloudStore = cloudStore ?? CloudKitGoalStore.shared
-    }
-
-    func yearlyGoalsStorageKey(for groupId: String?) -> String {
-        GroupScopedStorage.UserDefaultsKey.yearlyGoals(groupId: groupId)
-    }
-
-    func customGoalsStorageKey(for groupId: String?) -> String {
-        GroupScopedStorage.UserDefaultsKey.customGoals(groupId: groupId)
-    }
-
-    func loadYearlyGoals(groupId: String?) {
-        let storageKey = yearlyGoalsStorageKey(for: groupId)
-        if let decoded = decodeYearlyGoals(forKey: storageKey) {
-            goalsByYear = decoded
-            return
+        if let userDefaults {
+            self.userDefaults = userDefaults
+        } else if DataSafetyRuntime.requiresIsolation {
+            guard let defaults = UserDefaults(suiteName: "filmfreaks.isolated.goals.\(UUID().uuidString)") else {
+                preconditionFailure("Isolierte Ziele-Einstellungen konnten nicht geöffnet werden.")
+            }
+            self.userDefaults = defaults
+        } else {
+            self.userDefaults = DataSafetyRuntime.defaults
         }
-
-        if let migrated = migrateLegacyYearlyGoalsIfNeeded(groupId: groupId) {
-            goalsByYear = migrated
-            return
+        if let cloudStore {
+            self.cloudStore = cloudStore
+        } else if DataSafetyRuntime.allowsLiveServices {
+            self.cloudStore = CloudKitGoalStore.shared
+        } else {
+            self.cloudStore = IsolatedGoalsCloudStore()
         }
-
-        goalsByYear = [:]
+        self.contextProvider = contextProvider
     }
 
-    func loadYearlyGoals() {
-        loadYearlyGoals(groupId: nil)
+    func activate(context: MovieRatingWriteContext) {
+        guard contextProvider.map({ $0() == context }) ?? true else { return }
+        guard activeContext != context else { return }
+        refreshTask?.cancel()
+        refreshTask = nil
+        refreshID = nil
+        activationRevision = UUID()
+        yearlyRevision = UUID()
+        customRevision = UUID()
+        syncCount = 0
+        activeContext = context
+        goalsByYear = readYearlyGoals(groupId: context.groupId)
+        customGoals = readCustomGoals(groupId: context.groupId)
     }
 
-    func setYearlyTarget(_ target: Int, selectedYear: Int, groupId: String?) {
+    func isCurrent(_ context: MovieRatingWriteContext) -> Bool {
+        activeContext == context && (contextProvider.map({ $0() == context }) ?? true)
+    }
+
+    func setYearlyTarget(_ target: Int, selectedYear: Int, context: MovieRatingWriteContext) {
+        guard isCurrent(context) else { return }
         let clamped = max(1, target)
+        yearlyRevision = UUID()
         goalsByYear[selectedYear] = clamped
-        persistYearlyGoals(groupId: groupId)
-        Task { await syncYearlyGoalToCloud(year: selectedYear, target: clamped, groupId: groupId) }
-    }
-
-    func loadCustomGoals(groupId: String?) {
-        let storageKey = customGoalsStorageKey(for: groupId)
-        if let data = userDefaults.data(forKey: storageKey),
-           let payload = try? JSONDecoder().decode(ViewingCustomGoalsPayload.self, from: data) {
-            customGoals = stableDedupe(payload.goals)
-            return
+        persistYearlyGoals(goalsByYear, groupId: context.groupId)
+        let revision = activationRevision
+        enqueueWrite(key: "\(yearlyGoalsStorageKey(for: context.groupId)).\(selectedYear)") {
+            await self.saveYearlyGoal(year: selectedYear, target: clamped, context: context, revision: revision)
         }
-
-        customGoals = []
     }
 
-    func upsertCustomGoal(_ goal: ViewingCustomGoal, groupId: String?) {
+    func upsertCustomGoal(_ goal: ViewingCustomGoal, context: MovieRatingWriteContext) {
+        guard isCurrent(context) else { return }
         var next = customGoals
-
-        if let idx = next.firstIndex(where: { $0.id == goal.id }) {
-            next[idx] = goal
-        } else if let key = goal.uniqueKey, let idx = next.firstIndex(where: { $0.uniqueKey == key }) {
-            var updatedGoal = goal
-            updatedGoal.id = next[idx].id
-            updatedGoal.createdAt = next[idx].createdAt
-            next[idx] = updatedGoal
+        if let index = next.firstIndex(where: { $0.id == goal.id }) {
+            next[index] = goal
+        } else if let key = goal.uniqueKey, let index = next.firstIndex(where: { $0.uniqueKey == key }) {
+            var updated = goal
+            updated.id = next[index].id
+            updated.createdAt = next[index].createdAt
+            next[index] = updated
         } else {
             next.append(goal)
         }
-
-        customGoals = stableDedupe(next)
-        persistCustomGoals(groupId: groupId)
-        Task { await syncCustomGoalsToCloud(groupId: groupId) }
+        commitCustomGoals(next, context: context)
     }
 
-    func deleteCustomGoal(_ goal: ViewingCustomGoal, groupId: String?) {
-        customGoals.removeAll { $0.id == goal.id }
-        persistCustomGoals(groupId: groupId)
-        Task { await syncCustomGoalsToCloud(groupId: groupId) }
+    func deleteCustomGoal(_ goal: ViewingCustomGoal, context: MovieRatingWriteContext) {
+        guard isCurrent(context) else { return }
+        commitCustomGoals(customGoals.filter { $0.id != goal.id }, context: context)
     }
 
-    func syncFromCloud(groupId: String?) async {
-        syncCount += 1
-        defer { syncCount -= 1 }
-
-        do {
-            let remoteYearly = try await cloudStore.fetchGoals(forGroupId: groupId)
-            goalsByYear = remoteYearly
-            persistYearlyGoals(groupId: groupId)
-
-            let remoteCustom = try await cloudStore.fetchCustomGoals(forGroupId: groupId)
-            customGoals = stableDedupe(remoteCustom.goals)
-            persistCustomGoals(groupId: groupId)
-        } catch {
-            print("CloudKit syncFromCloud error: \(error)")
+    private func commitCustomGoals(_ goals: [ViewingCustomGoal], context: MovieRatingWriteContext) {
+        customRevision = UUID()
+        customGoals = stableDedupe(goals)
+        let payload = ViewingCustomGoalsPayload(version: 3, goals: customGoals)
+        persistCustomGoals(payload, groupId: context.groupId)
+        let revision = activationRevision
+        // Capture before the task or a group switch can replace the visible array.
+        enqueueWrite(key: customGoalsStorageKey(for: context.groupId)) {
+            await self.saveCustomGoals(payload, context: context, revision: revision)
         }
     }
 
     func sortedGoals(activeIn selectedYear: Int) -> [ViewingCustomGoal] {
-        customGoals
-            .filter { $0.isActive(in: selectedYear) }
-            .sorted { lhs, rhs in
-                if lhs.type != rhs.type {
-                    return lhs.type.rawValue < rhs.type.rawValue
-                }
-                return lhs.createdAt < rhs.createdAt
-            }
+        customGoals.filter { $0.isActive(in: selectedYear) }.sorted { lhs, rhs in
+            if lhs.type != rhs.type { return lhs.type.rawValue < rhs.type.rawValue }
+            return lhs.createdAt < rhs.createdAt
+        }
     }
 
     func stableDedupe(_ goals: [ViewingCustomGoal]) -> [ViewingCustomGoal] {
         var seen: Set<String> = []
-        var out: [ViewingCustomGoal] = []
-        out.reserveCapacity(goals.count)
-
-        for goal in goals.sorted(by: { $0.createdAt < $1.createdAt }) {
-            if let key = goal.uniqueKey {
-                if seen.contains(key) {
-                    continue
-                }
-                seen.insert(key)
-            }
-            out.append(goal)
-        }
-
-        return out
-    }
-
-    private func persistYearlyGoals(groupId: String?) {
-        if let data = try? JSONEncoder().encode(goalsByYear) {
-            userDefaults.set(data, forKey: yearlyGoalsStorageKey(for: groupId))
+        return goals.sorted { $0.createdAt < $1.createdAt }.filter { goal in
+            guard let key = goal.uniqueKey else { return true }
+            return seen.insert(key).inserted
         }
     }
 
-    private func persistCustomGoals(groupId: String?) {
-        let payload = ViewingCustomGoalsPayload(version: 3, goals: stableDedupe(customGoals))
-        if let data = try? JSONEncoder().encode(payload) {
-            userDefaults.set(data, forKey: customGoalsStorageKey(for: groupId))
-        }
-    }
-
-    private func decodeYearlyGoals(forKey key: String) -> [Int: Int]? {
-        guard let data = userDefaults.data(forKey: key) else { return nil }
-        return try? JSONDecoder().decode([Int: Int].self, from: data)
-    }
-
-    private func migrateLegacyYearlyGoalsIfNeeded(groupId: String?) -> [Int: Int]? {
-        guard userDefaults.string(forKey: yearlyGoalsLegacyMigrationOwnerKey) == nil else {
-            return nil
-        }
-
-        guard let data = userDefaults.data(forKey: legacyYearlyGoalsStorageKey),
-              let decoded = try? JSONDecoder().decode([Int: Int].self, from: data) else {
-            return nil
-        }
-
-        userDefaults.set(data, forKey: yearlyGoalsStorageKey(for: groupId))
-        userDefaults.set(
-            GroupScopedStorage.syncGroupKey(for: groupId),
-            forKey: yearlyGoalsLegacyMigrationOwnerKey
-        )
-        return decoded
-    }
-
-    private func syncYearlyGoalToCloud(year: Int, target: Int, groupId: String?) async {
+    func beginSync(context: MovieRatingWriteContext, revision: UUID) -> Bool {
+        guard isCurrent(context), activationRevision == revision else { return false }
         syncCount += 1
-        defer { syncCount -= 1 }
-
-        do {
-            try await cloudStore.saveGoal(year: year, target: target, groupId: groupId)
-        } catch {
-            print("CloudKit save yearly goal error: \(error)")
-        }
+        return true
     }
 
-    private func syncCustomGoalsToCloud(groupId: String?) async {
-        syncCount += 1
-        defer { syncCount -= 1 }
-
-        do {
-            let payload = ViewingCustomGoalsPayload(version: 3, goals: stableDedupe(customGoals))
-            try await cloudStore.saveCustomGoals(payload, groupId: groupId)
-        } catch {
-            print("CloudKit save custom goals error: \(error)")
-        }
+    func applyRemoteYearly(_ goals: [Int: Int], groupId: String?) {
+        goalsByYear = goals
+        persistYearlyGoals(goals, groupId: groupId)
     }
+
+    func applyRemoteCustom(_ payload: ViewingCustomGoalsPayload, groupId: String?) {
+        customGoals = stableDedupe(payload.goals)
+        persistCustomGoals(ViewingCustomGoalsPayload(version: 3, goals: customGoals), groupId: groupId)
+    }
+
+    func endSync(context: MovieRatingWriteContext, revision: UUID) {
+        guard isCurrent(context), activationRevision == revision else { return }
+        syncCount = max(0, syncCount - 1)
+    }
+}
+
+private struct IsolatedGoalsCloudStore: GoalsCloudSyncing {
+    func fetchGoals(forGroupId groupId: String?) async throws -> [Int: Int] { [:] }
+    func saveGoal(year: Int, target: Int, groupId: String?) async throws {}
+    func fetchCustomGoals(forGroupId groupId: String?) async throws -> ViewingCustomGoalsPayload {
+        ViewingCustomGoalsPayload()
+    }
+    func saveCustomGoals(_ payload: ViewingCustomGoalsPayload, groupId: String?) async throws {}
 }

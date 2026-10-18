@@ -17,10 +17,16 @@ internal extension MovieStore {
 
         cloudSyncCoordinator = MovieCloudSyncCoordinator(
             cloudStore: cloudStore,
-            groupIdProvider: { [weak self] in self?.currentGroupId },
+            contextProvider: { [weak self] in
+                self?.ratingWriteContext ?? MovieRatingWriteContext(groupId: nil, activationID: UUID())
+            },
             beginSync: { [weak self] in self?.beginSync() },
             endSync: { [weak self] in self?.endSync() },
-            networkIsAvailable: { NetworkMonitor.shared.isConnected },
+            networkIsAvailable: networkIsAvailable,
+            groupIsWritable: { [weak self] groupId in
+                guard let self else { return false }
+                return self.cacheLoadErrors[self.groupKey(groupId)] == nil
+            },
             pendingCountDidChange: { [weak self] count, groupId in
                 self?.applyPendingCount(count, forGroupId: groupId)
             },
@@ -80,7 +86,7 @@ internal extension MovieStore {
     /// - Pull-to-Refresh
     /// - manuelles Sync
     func refreshFromCloud(force: Bool = false) async {
-        guard cloudLoader != nil else { return }
+        guard cloudLoader != nil, !isRepairingMovieCache else { return }
         flushPendingCloudChanges()
         if isRefreshingFromCloud { return }
 
@@ -95,12 +101,14 @@ internal extension MovieStore {
     /// Triggers an immediate upload attempt for any queued local changes.
     /// Useful when the device just came back online.
     func flushPendingCloudChanges() {
+        guard !isRepairingMovieCache, cacheLoadErrors[groupKey(currentGroupId)] == nil else { return }
         cloudSyncCoordinator?.flushImmediately()
         restoreAllPendingRatings()
         ratingSyncCoordinator?.requestFlush()
     }
 
     func restorePendingMovieCloudWritesForCurrentGroup() {
+        guard cacheLoadErrors[groupKey(currentGroupId)] == nil else { return }
         cloudSyncCoordinator?.restorePendingChangesFromJournal(
             watchedMovies: movies,
             backlogMovies: backlogMovies
@@ -109,7 +117,7 @@ internal extension MovieStore {
 
     // MARK: - Change propagation into CloudSyncCoordinator
 
-    func enqueueCloudSync(newList: [Movie], oldList: [Movie], isBacklog: Bool) {
+    func enqueueCloudSync(newList: [Movie], oldList: [Movie], isBacklog: Bool) throws {
         guard let coordinator = cloudSyncCoordinator else { return }
         if isApplyingCloudUpdate { return }
 
@@ -117,17 +125,11 @@ internal extension MovieStore {
         let newById = Dictionary(uniqueKeysWithValues: newList.map { ($0.id, $0) })
 
         let removedIDs = Set(oldById.keys).subtracting(Set(newById.keys))
-        for id in removedIDs {
-            coordinator.queueDelete(movieID: id)
-        }
-
         let changedMovies: [Movie] = newList.filter { movie in
             guard let oldMovie = oldById[movie.id] else { return true }
             return !moviesEqualIgnoringRatings(oldMovie, movie)
         }
-        for movie in changedMovies {
-            coordinator.queueSave(movie: movie, isBacklog: isBacklog)
-        }
+        try coordinator.queueChanges(saves: changedMovies.map { ($0, isBacklog) }, deleteIDs: Array(removedIDs))
     }
 
     func applyRatingChanges(
@@ -156,6 +158,7 @@ internal extension MovieStore {
 internal extension MovieStore {
 
     func handleGroupContextUpsert(groupId: String) {
+        guard !isRepairingMovieCache else { return }
         guard let normalized = CloudKitRouting.normalizedGroupId(groupId) else { return }
         resumePendingRatingsAfterContext(groupId: normalized)
         guard let current = CloudKitRouting.normalizedGroupId(currentGroupId) else { return }
@@ -174,7 +177,13 @@ internal extension MovieStore {
 
         // If routing just became available, try to push pending writes and then fetch deltas.
         flushPendingCloudChanges()
-        if automaticallyStartCloudSync { Task { await self.refreshFromCloud(force: true) } }
+        if automaticallyStartCloudSync {
+            let context = ratingWriteContext
+            Task {
+                guard self.ratingWriteContext == context else { return }
+                await self.refreshFromCloud(force: true)
+            }
+        }
     }
 
     // MARK: - Sync state helpers

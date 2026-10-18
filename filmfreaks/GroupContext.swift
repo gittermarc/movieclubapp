@@ -39,16 +39,16 @@ struct GroupContext: Identifiable, Codable, Equatable {
 final class GroupContextStore {
     private static let contextsKey = "GroupContextsById"
 
-    static func loadDict(defaults: UserDefaults = .standard) -> [String: Data] {
+    static func loadDict(defaults: UserDefaults = DataSafetyRuntime.defaults) -> [String: Data] {
         (defaults.object(forKey: contextsKey) as? [String: Data]) ?? [:]
     }
 
-    static func saveDict(_ dict: [String: Data], defaults: UserDefaults = .standard) {
+    static func saveDict(_ dict: [String: Data], defaults: UserDefaults = DataSafetyRuntime.defaults) {
         defaults.set(dict, forKey: contextsKey)
     }
 
     /// Load a single context for a groupId.
-    static func context(forGroupId groupId: String, defaults: UserDefaults = .standard) -> GroupContext? {
+    static func context(forGroupId groupId: String, defaults: UserDefaults = DataSafetyRuntime.defaults) -> GroupContext? {
         guard !groupId.isEmpty else { return nil }
         let dict = loadDict(defaults: defaults)
         guard let data = dict[groupId] else { return nil }
@@ -56,7 +56,7 @@ final class GroupContextStore {
     }
 
     /// Save or update a context.
-    static func upsert(_ context: GroupContext, defaults: UserDefaults = .standard, notificationCenter: NotificationCenter = .default) {
+    static func upsert(_ context: GroupContext, defaults: UserDefaults = DataSafetyRuntime.defaults, notificationCenter: NotificationCenter = .default) {
         var dict = loadDict(defaults: defaults)
 
         if let existing = dict[context.id],
@@ -80,7 +80,7 @@ final class GroupContextStore {
     }
 
     /// Remove a context (e.g. user left a shared group).
-    static func remove(groupId: String, defaults: UserDefaults = .standard, notificationCenter: NotificationCenter = .default) {
+    static func remove(groupId: String, defaults: UserDefaults = DataSafetyRuntime.defaults, notificationCenter: NotificationCenter = .default) {
         var dict = loadDict(defaults: defaults)
         let existed = dict.removeValue(forKey: groupId) != nil
         saveDict(dict, defaults: defaults)
@@ -95,7 +95,7 @@ final class GroupContextStore {
         }
     }
 
-    static func all(defaults: UserDefaults = .standard) -> [GroupContext] {
+    static func all(defaults: UserDefaults = DataSafetyRuntime.defaults) -> [GroupContext] {
         loadDict(defaults: defaults).values.compactMap { try? JSONDecoder().decode(GroupContext.self, from: $0) }
     }
 }

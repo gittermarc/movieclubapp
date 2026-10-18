@@ -2,14 +2,22 @@ import Foundation
 import CloudKit
 
 @MainActor
-final class LiveMovieStoreCloudLoader: MovieStoreCloudLoading {
+final class LiveMovieStoreCloudLoader: MovieStoreCloudLoading, MovieCacheRecoveryLoading {
     let movieStore: CloudKitMovieStore
     let ratingStore: CloudKitRatingStore?
     private var tokenCheckpoint = MovieCloudBaselineTokenCheckpoint()
+    private let recoveryLoader: MovieCacheRecoveryLoader
 
-    init(movieStore: CloudKitMovieStore, ratingStore: CloudKitRatingStore?) {
+    init(
+        movieStore: CloudKitMovieStore, ratingStore: CloudKitRatingStore?,
+        defaults: UserDefaults = DataSafetyRuntime.defaults
+    ) {
         self.movieStore = movieStore
         self.ratingStore = ratingStore
+        recoveryLoader = MovieCacheRecoveryLoader(
+            reader: CloudKitMovieCacheRecoveryReader(movieStore: movieStore, ratingStore: ratingStore),
+            defaults: defaults
+        )
     }
 
     func mode(forGroupId groupId: String?) throws -> MovieStoreCloudMode {
@@ -85,5 +93,21 @@ final class LiveMovieStoreCloudLoader: MovieStoreCloudLoading {
 
     func commitBaseline(forGroupId groupId: String?) {
         tokenCheckpoint.commit(groupId: groupId)
+    }
+
+    func discardBaseline(forGroupId groupId: String?) {
+        tokenCheckpoint.discard(groupId: groupId)
+    }
+
+    func fetchFullSnapshot(forGroupId groupId: String?) async throws -> MovieCacheRecoverySnapshot {
+        try await recoveryLoader.fetchFullSnapshot(forGroupId: groupId)
+    }
+
+    func validateRecoverySnapshot(_ snapshot: MovieCacheRecoverySnapshot, forGroupId groupId: String?) throws {
+        try recoveryLoader.validateRecoverySnapshot(snapshot, forGroupId: groupId)
+    }
+
+    func commitRecoverySnapshot(_ snapshot: MovieCacheRecoverySnapshot, forGroupId groupId: String?) throws {
+        try recoveryLoader.commitRecoverySnapshot(snapshot, forGroupId: groupId)
     }
 }

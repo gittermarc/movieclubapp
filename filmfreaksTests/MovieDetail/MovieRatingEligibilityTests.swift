@@ -65,20 +65,21 @@ struct MovieRatingEligibilityTests {
 @MainActor
 struct MovieRatingStoreEligibilityTests {
 
-    @Test func storeRejectsRatingWritesForBacklogMovies() async {
-        let store = MovieStore(useCloud: false)
-        let backlogMovie = Movie(title: "Arrival", year: "2016")
+    @Test func storeRejectsRatingWritesForBacklogMovies() async throws {
+        try await withIsolatedMovieStore { store in
+            let backlogMovie = Movie(title: "Arrival", year: "2016")
 
-        store.movies = []
-        store.backlogMovies = [backlogMovie]
+            store.movies = []
+            store.backlogMovies = [backlogMovie]
 
-        let result = await store.upsertRating(
-            for: backlogMovie.id,
-            rating: Rating(reviewerName: "Marc", scores: [.action: 3], fazitScore: 9)
-        )
+            let result = await store.upsertRating(
+                for: backlogMovie.id,
+                rating: Rating(reviewerName: "Marc", scores: [.action: 3], fazitScore: 9)
+            )
 
-        #expect(result.isLocallyAccepted == false)
-        #expect(result == .notAllowed(message: MovieRatingEligibility.lockedUntilWatched.feedbackText))
-        #expect(store.backlogMovies.first?.ratings.isEmpty == true)
+            #expect(result.isLocallyAccepted == false)
+            #expect(result == .notAllowed(message: MovieRatingEligibility.lockedUntilWatched.feedbackText))
+            #expect(store.backlogMovies.first?.ratings.isEmpty == true)
+        }
     }
 }

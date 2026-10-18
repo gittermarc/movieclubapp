@@ -171,7 +171,7 @@ struct MovieRouletteView: View {
         return copy
     }
 
-    let movieNightStore = MovieNightStore(useCloud: false)
+    let movieNightStore = MovieNightStore.preview()
     movieNightStore.presetsByGroup["group-preview"] = [
         MovieRoulettePreset(
             groupId: "group-preview",
@@ -188,7 +188,7 @@ struct MovieRouletteView: View {
     }
     .environmentObject(movieStore)
     .environmentObject(movieNightStore)
-    .environmentObject(UserStore())
+    .environmentObject(UserStore.preview())
     .environmentObject(DisplaySettings())
 }
 

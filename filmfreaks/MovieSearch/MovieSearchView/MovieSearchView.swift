@@ -20,7 +20,7 @@ struct MovieSearchView: View {
     @State var query: String = ""
     @StateObject var viewModel: MovieSearchViewModel
 
-    @AppStorage(WatchProvidersRegionSettings.storageKey)
+    @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
     var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
     // Sortierung

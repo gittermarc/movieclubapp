@@ -24,7 +24,7 @@ struct SearchResultDetailView: View {
     @Environment(\.movieDetailPresentationOverrides) private var presentationOverrides
 
     // ✅ NEU: User-Setting für Watch Providers Region (Land)
-    @AppStorage(WatchProvidersRegionSettings.storageKey)
+    @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
     var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
     @StateObject var loadCoordinator: MovieMetadataLoadCoordinator

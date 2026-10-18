@@ -17,7 +17,7 @@ struct MovieRatingsSheetView: View {
     var onSelectMember: ((UUID) async -> Bool)? = nil
     var isSelectingMember: Bool = false
     var memberSelectionError: String? = nil
-    var uiDefaults: UserDefaults = .standard
+    var uiDefaults: UserDefaults = DataSafetyRuntime.defaults
     let onSave: () -> Void
 
     @Namespace private var reviewTransitionNamespace
@@ -31,7 +31,7 @@ struct MovieRatingsSheetView: View {
         onClose: (() async -> Bool)? = nil, entry: MovieRatingFlowRequest.Entry = .ownRating,
         onEdit: @escaping () -> Void = {}, eligibleMembers: [User] = [],
         onSelectMember: ((UUID) async -> Bool)? = nil, isSelectingMember: Bool = false,
-        memberSelectionError: String? = nil, uiDefaults: UserDefaults = .standard,
+        memberSelectionError: String? = nil, uiDefaults: UserDefaults = DataSafetyRuntime.defaults,
         onSave: @escaping () -> Void
     ) {
         _movie = movie

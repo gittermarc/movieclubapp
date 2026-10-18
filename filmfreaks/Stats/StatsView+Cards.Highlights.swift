@@ -53,7 +53,8 @@ extension StatsView {
     }
 
     var criticsCard: some View {
-        StatsDashboardCard(title: "Kritik vs TMDB", systemImage: "theatermasks") {
+        let context = movieStore.ratingWriteContext
+        return StatsDashboardCard(title: "Kritik vs TMDB", systemImage: "theatermasks") {
             VStack(alignment: .leading, spacing: 14) {
 
                 if criticGapEntries.isEmpty {
@@ -74,7 +75,7 @@ extension StatsView {
 
                             if criticGapGroupHigher.count > 3 {
                                 Button("Alle") {
-                                    selectedDrilldown = .critics(.groupHigher)
+                                    presentDrilldown(.critics(.groupHigher), context: context)
                                 }
                                 .font(.caption.weight(.semibold))
                                 .buttonStyle(.plain)
@@ -108,7 +109,7 @@ extension StatsView {
 
                             if criticGapGroupLower.count > 3 {
                                 Button("Alle") {
-                                    selectedDrilldown = .critics(.groupLower)
+                                    presentDrilldown(.critics(.groupLower), context: context)
                                 }
                                 .font(.caption.weight(.semibold))
                                 .buttonStyle(.plain)
@@ -133,7 +134,7 @@ extension StatsView {
 
                     HStack(spacing: 10) {
                         Button {
-                            selectedDrilldown = .critics(.groupHigher)
+                            presentDrilldown(.critics(.groupHigher), context: context)
                         } label: {
                             Label("Underrated", systemImage: "arrow.up.right")
                                 .font(.caption)
@@ -145,7 +146,7 @@ extension StatsView {
                         .buttonStyle(.plain)
 
                         Button {
-                            selectedDrilldown = .critics(.groupLower)
+                            presentDrilldown(.critics(.groupLower), context: context)
                         } label: {
                             Label("Overrated", systemImage: "arrow.down.right")
                                 .font(.caption)

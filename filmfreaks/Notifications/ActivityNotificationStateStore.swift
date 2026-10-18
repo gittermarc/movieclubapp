@@ -22,7 +22,7 @@ final class ActivityNotificationStateStore {
     private var state: State
 
     private init() {
-        if let data = UserDefaults.standard.data(forKey: key),
+        if let data = DataSafetyRuntime.defaults.data(forKey: key),
            let decoded = try? JSONDecoder().decode(State.self, from: data) {
             state = decoded
         } else {
@@ -50,6 +50,6 @@ final class ActivityNotificationStateStore {
 
     private func persist() {
         guard let data = try? JSONEncoder().encode(state) else { return }
-        UserDefaults.standard.set(data, forKey: key)
+        DataSafetyRuntime.defaults.set(data, forKey: key)
     }
 }

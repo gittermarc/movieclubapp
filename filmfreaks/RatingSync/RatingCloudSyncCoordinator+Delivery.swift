@@ -3,20 +3,23 @@ import Foundation
 extension RatingCloudSyncCoordinator {
     /// Overlapping callers share the active drain. No duplicate upload is started for a key.
     func flushNow() async {
-        guard !isFlushing, networkIsAvailable(), !Task.isCancelled else { return }
+        guard !isPaused, !isFlushing, networkIsAvailable(), !Task.isCancelled else { return }
         cancelScheduledFlush()
         isFlushing = true
         onActivity?(true)
         defer {
             isFlushing = false
             onActivity?(false)
+            let waiters = drainWaiters
+            drainWaiters.removeAll()
+            for waiter in waiters { waiter.resume() }
             if !Task.isCancelled { requestFlush() }
         }
 
         var processed = Set<UUID>()
-        while !Task.isCancelled, networkIsAvailable() {
+        while !isPaused, !Task.isCancelled, networkIsAvailable() {
             let ready = queue.ready(at: timing.now, excluding: inFlight).filter {
-                !processed.contains($0.mutation.id)
+                !processed.contains($0.mutation.id) && groupIsWritable($0.mutation.key.groupId)
             }
             let wave = Array(ready.prefix(maximumConcurrentSends))
             guard !wave.isEmpty else { break }
@@ -33,7 +36,7 @@ extension RatingCloudSyncCoordinator {
 
     func deliver(_ snapshot: RatingJournalEntry) async {
         let mutation = snapshot.mutation
-        guard queue.contains(mutation), !inFlight.contains(mutation.key), !Task.isCancelled else { return }
+        guard !isPaused, groupIsWritable(mutation.key.groupId), queue.contains(mutation), !inFlight.contains(mutation.key), !Task.isCancelled else { return }
         var entry = snapshot
         if entry.attempts >= retryPolicy.maximumAttempts {
             entry.block = .retryLimit
@@ -47,6 +50,7 @@ extension RatingCloudSyncCoordinator {
         defer { inFlight.remove(mutation.key) }
 
         do {
+            beforeSend?(mutation)
             let outcome = try await transport.send(mutation)
             let isCurrent = queue.contains(mutation)
             guard isCurrent else {

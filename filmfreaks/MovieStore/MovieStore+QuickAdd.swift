@@ -71,12 +71,17 @@ extension MovieStore {
             return
         }
         let enrichmentQueue = queue ?? MovieQuickAddEnrichmentQueue.shared
+        let context = ratingWriteContext
 
         Task { [weak self] in
             guard let patch = await enrichmentQueue.loadPatch(for: request) else {
                 return
             }
-            self?.applyLoadedMoviePatch(patch, toMovieId: request.movieId, isBacklog: request.isBacklog)
+            guard let self, self.ratingWriteContext == context else { return }
+            let list = request.isBacklog ? self.backlogMovies : self.movies
+            guard let latest = list.first(where: { $0.id == request.movieId }),
+                  latest.tmdbId == movie.tmdbId, latest.groupId == movie.groupId else { return }
+            self.applyLoadedMoviePatch(patch, toMovieId: request.movieId, isBacklog: request.isBacklog)
         }
     }
 

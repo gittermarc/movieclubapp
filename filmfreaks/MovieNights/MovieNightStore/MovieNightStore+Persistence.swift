@@ -17,9 +17,7 @@ extension MovieNightStore {
         activityByGroup.removeAll()
         presetsByGroup.removeAll()
 
-        Task { await persistence.deleteLocalFile() }
-
-        // Persist the empty snapshot so the app state matches disk state even if file delete fails.
+        // Replacing with an empty snapshot also preserves serialization with earlier writes.
         persist()
     }
 
@@ -35,9 +33,17 @@ extension MovieNightStore {
             presetsByGroup: presetsByGroup
         )
 
-        Task {
+        let previous = persistenceTask
+        persistenceTask = Task {
+            await previous?.value
             await persistence.save(snapshot)
         }
+    }
+
+    /// Fixtures await both initial reads and queued snapshots before deleting their root.
+    func flushPendingPersistence() async {
+        await initialLoadTask?.value
+        await persistenceTask?.value
     }
 
     func appendActivity(_ event: MovieNightActivityEvent, groupId: String) {

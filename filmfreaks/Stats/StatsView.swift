@@ -16,6 +16,7 @@ struct StatsView: View {
 
     @State var selectedRange: StatsTimeRange = .all
     @State var selectedLocationFilter: String? = nil
+    @State var selectionContext: MovieRatingWriteContext?
 
     @StateObject var viewModel = StatsViewModel()
 
@@ -23,25 +24,18 @@ struct StatsView: View {
     @State var showAllActors: Bool = false
     @State var actorsDisclosureExpanded: Bool = false
 
-    // Genres UI
-    @State var genreDisplayOrder: [(genre: String, count: Int)] = []
-    @State var genreSortGeneration: UUID = UUID()
-
     let collapsedActorsCount: Int = 25
     let expandedActorsCount: Int = 50
 
     // Drilldown
-    @State var selectedDrilldown: StatsDrilldown? = nil
+    @State var selectedDrilldown: StatsScopedSelection<StatsDrilldown>? = nil
 
     // Actor Sheet
-    @State var selectedActor: ActorEntry? = nil
-    @State var selectedActorDetails: TMDbPersonDetails? = nil
-    @State var isLoadingActor: Bool = false
-    @State var actorError: String? = nil
+    @StateObject var personDetails = StatsPersonDetailsModel()
     @State var showingActorSheet: Bool = false
 
     // Genre Sheet
-    @State var selectedGenreDrilldown: GenreDrilldown? = nil
+    @State var selectedGenreDrilldown: StatsScopedSelection<String>? = nil
 
     static let recentDateFormatter: DateFormatter = {
         let df = DateFormatter()
@@ -56,65 +50,64 @@ struct StatsView: View {
     }()
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
 
-                    filterCard
+                filterCard
 
-                    heroCard
+                heroCard
 
-                    kpiRow
+                kpiRow
 
-                    groupHealthCard
+                groupHealthCard
 
-                    ratingDimensionsCard
+                ratingDimensionsCard
 
-                    tasteDynamicsCard
+                tasteDynamicsCard
 
-                    pickInsightsCard
+                pickInsightsCard
 
-                    trendsCard
+                trendsCard
 
-                    highlightsCard
+                highlightsCard
 
-                    criticsCard
+                criticsCard
 
-                    // ✅ Bestehende Bereiche – erstmal nur "schöner" (kein neuer Funktionsumfang)
-                    genresCard
-                    actorsCard
-                    locationsCard
-                    suggestionsCard
-                    suggestionQualityCard
-                    ratingsPerPersonCard
-                }
-                .padding(.horizontal)
-                .padding(.top, 12)
-                .padding(.bottom, 22)
+                // ✅ Bestehende Bereiche – erstmal nur "schöner" (kein neuer Funktionsumfang)
+                genresCard
+                actorsCard
+                locationsCard
+                suggestionsCard
+                suggestionQualityCard
+                ratingsPerPersonCard
             }
-            .background(Color(.systemGroupedBackground).ignoresSafeArea())
-            .navigationTitle("Statistiken")
+            .padding(.horizontal)
+            .padding(.top, 12)
+            .padding(.bottom, 22)
         }
+        .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .navigationTitle("Statistiken")
         .task(id: statsRefreshInputs) {
             refreshStatsSnapshot()
         }
-        .onReceive(viewModel.$snapshot) { _ in
-            // Snapshot wird debounced/off-main gebaut. Sobald er wirklich da ist,
-            // können wir die UI-Orders darauf basieren (Genre-Order) und bei Actors
-            // die UI-Orders darauf basieren (Genre-Order).
-            handleSnapshotUpdate()
+        .onChange(of: movieStore.ratingWriteContext, initial: true) { _, _ in
+            resetGroupSelections()
         }
         .onChange(of: actorsDisclosureExpanded) {
             handleActorsDisclosureExpandedChange()
         }
-        .sheet(isPresented: $showingActorSheet) {
+        .sheet(isPresented: $showingActorSheet, onDismiss: { personDetails.clear() }) {
             actorDetailSheet()
         }
         .sheet(item: $selectedGenreDrilldown) { selection in
-            genreMoviesSheet(for: selection.genre)
+            if selection.isCurrent(in: movieStore.ratingWriteContext) {
+                genreMoviesSheet(for: selection.value)
+            }
         }
         .sheet(item: $selectedDrilldown) { drilldown in
-            drilldownMoviesSheet(drilldown)
+            if drilldown.isCurrent(in: movieStore.ratingWriteContext) {
+                drilldownMoviesSheet(drilldown.value)
+            }
         }
     }
 }
@@ -123,7 +116,7 @@ struct StatsView: View {
     NavigationStack {
         StatsView()
             .environmentObject(MovieStore.preview())
-            .environmentObject(UserStore())
+            .environmentObject(UserStore.preview())
             .environmentObject(DisplaySettings())
     }
 }

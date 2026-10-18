@@ -7,7 +7,7 @@ internal import SwiftUI
 
 struct WatchProviderPreferencesView: View {
 
-    @AppStorage(WatchProvidersRegionSettings.storageKey)
+    @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
     private var storedRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
     @State private var providers: [TMDbWatchProvider] = []

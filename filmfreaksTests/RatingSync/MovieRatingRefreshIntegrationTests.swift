@@ -157,6 +157,7 @@ struct MovieRatingRefreshIntegrationTests {
 
         #expect(fixture.comment(in: store) == "Nicht verloren")
         #expect(store.lastCloudSyncError != nil)
-        #expect(fixture.loader.invalidatedGroups.count == 1)
+        #expect(fixture.loader.invalidatedGroups.isEmpty)
+        #expect(fixture.loader.discardedGroups.count == 1)
     }
 }

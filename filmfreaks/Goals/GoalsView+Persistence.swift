@@ -30,27 +30,12 @@ extension GoalsView {
         goalsStore.sortedGoals(activeIn: selectedYear)
     }
 
-    func loadYearlyGoals() {
-        goalsStore.loadYearlyGoals(groupId: movieStore.currentGroupId)
+    func editGoal(_ goal: ViewingCustomGoal, context: MovieRatingWriteContext) {
+        guard goalsStore.isCurrent(context) else { return }
+        goalBeingEdited = GoalsPresentation(goal: goal, context: context)
     }
 
-    func loadCustomGoals() {
-        goalsStore.loadCustomGoals(groupId: movieStore.currentGroupId)
-    }
-
-    func setYearlyTarget(_ target: Int) {
-        goalsStore.setYearlyTarget(target, selectedYear: selectedYear, groupId: movieStore.currentGroupId)
-    }
-
-    func upsertCustomGoal(_ goal: ViewingCustomGoal) {
-        goalsStore.upsertCustomGoal(goal, groupId: movieStore.currentGroupId)
-    }
-
-    func deleteCustomGoal(_ goal: ViewingCustomGoal) {
-        goalsStore.deleteCustomGoal(goal, groupId: movieStore.currentGroupId)
-    }
-
-    func syncFromCloud() async {
-        await goalsStore.syncFromCloud(groupId: movieStore.currentGroupId)
+    func syncFromCloud(context: MovieRatingWriteContext) async {
+        await goalsStore.syncFromCloud(context: context)
     }
 }

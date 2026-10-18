@@ -26,11 +26,11 @@ extension UserStore {
 
     func persistSyncStatusByGroup() {
         guard let data = try? JSONEncoder().encode(syncStatusByGroup) else { return }
-        UserDefaults.standard.set(data, forKey: Self.syncStatusByGroupKey)
+        defaults.set(data, forKey: Self.syncStatusByGroupKey)
     }
 
-    static func loadSyncStatusByGroup() -> [String: SyncStatus] {
-        guard let data = UserDefaults.standard.data(forKey: syncStatusByGroupKey),
+    static func loadSyncStatusByGroup(defaults: UserDefaults = DataSafetyRuntime.defaults) -> [String: SyncStatus] {
+        guard let data = defaults.data(forKey: syncStatusByGroupKey),
               let decoded = try? JSONDecoder().decode([String: SyncStatus].self, from: data) else {
             return [:]
         }

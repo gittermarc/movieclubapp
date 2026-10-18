@@ -13,6 +13,7 @@ extension UserStore {
 
     /// Manuelles Refresh (z.B. Pull-to-refresh oder App-Resume)
     func refreshFromCloud(force: Bool = false) async {
+        guard useCloud else { return }
         guard let gid = CloudKitRouting.normalizedGroupId(currentGroupId) else {
             // Standard-/Offline-Gruppe bleibt lokal.
             return

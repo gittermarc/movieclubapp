@@ -14,6 +14,7 @@ final class TimelineViewModel: ObservableObject {
     ) -> TimelineSnapshot
 
     struct Inputs: Equatable, Sendable {
+        let context: MovieRatingWriteContext
         let movies: [Movie]
         let filterMode: TimelineFilterMode
         let selectedRange: TimelineTimeRange
@@ -31,12 +32,15 @@ final class TimelineViewModel: ObservableObject {
     @Published private(set) var selectedRange: TimelineTimeRange
     @Published private(set) var selectedYear: Int
     @Published private(set) var snapshot: TimelineSnapshot
+    @Published private(set) var appliedContext: MovieRatingWriteContext?
 
     private let calendar: Calendar
     private let todayProvider: () -> Date
     private let snapshotBuilder: SnapshotBuilder
 
     private var movies: [Movie] = []
+    private var context: MovieRatingWriteContext?
+    private var contextIsCurrent: @MainActor () -> Bool = { true }
     private var updateTask: Task<Void, Never>?
     private var buildGeneration: Int = 0
     private var lastScheduledInputs: Inputs?
@@ -74,9 +78,25 @@ final class TimelineViewModel: ObservableObject {
         updateTask?.cancel()
     }
 
-    func updateMovies(_ movies: [Movie]) {
+    func updateMovies(
+        _ movies: [Movie],
+        context: MovieRatingWriteContext,
+        contextIsCurrent: @escaping @MainActor () -> Bool = { true }
+    ) {
+        self.contextIsCurrent = contextIsCurrent
+        if self.context != context {
+            self.context = context
+            snapshot = TimelineSnapshot()
+            appliedContext = nil
+        }
         self.movies = movies
         rebuildSnapshotIfNeeded()
+    }
+
+    /// Rendering can precede the view's onChange callback. Never expose an old
+    /// activation's rows just because its replacement has not been scheduled yet.
+    func snapshot(for context: MovieRatingWriteContext) -> TimelineSnapshot? {
+        appliedContext == context ? snapshot : nil
     }
 
     func setFilterMode(_ filterMode: TimelineFilterMode) {
@@ -107,7 +127,8 @@ final class TimelineViewModel: ObservableObject {
     }
 
     private func rebuildSnapshotIfNeeded(force: Bool = false) {
-        let inputs = makeInputs()
+        guard let context else { return }
+        let inputs = makeInputs(context: context)
         guard force || inputs != lastScheduledInputs else {
             return
         }
@@ -118,10 +139,11 @@ final class TimelineViewModel: ObservableObject {
         let generation = buildGeneration
         let snapshotBuilder = self.snapshotBuilder
         let calendar = self.calendar
+        let contextIsCurrent = self.contextIsCurrent
 
         updateTask?.cancel()
-        updateTask = Task { [inputs, generation, snapshotBuilder, calendar] in
-            guard !Task.isCancelled else { return }
+        updateTask = Task { [inputs, generation, snapshotBuilder, calendar, contextIsCurrent] in
+            guard !Task.isCancelled, contextIsCurrent() else { return }
 
             let result = await Task.detached(priority: .userInitiated) {
                 Self.buildResult(
@@ -131,27 +153,30 @@ final class TimelineViewModel: ObservableObject {
                 )
             }.value
 
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, contextIsCurrent() else { return }
 
             await MainActor.run { [weak self] in
+                guard contextIsCurrent() else { return }
                 self?.apply(result: result, for: generation)
             }
         }
     }
 
     private func apply(result: BuildResult, for generation: Int) {
-        guard buildGeneration == generation else { return }
+        guard buildGeneration == generation, context == result.appliedInputs.context else { return }
 
         if selectedYear != result.resolvedSelectedYear {
             selectedYear = result.resolvedSelectedYear
         }
 
         snapshot = result.snapshot
+        appliedContext = result.appliedInputs.context
         lastScheduledInputs = result.appliedInputs
     }
 
-    private func makeInputs() -> Inputs {
+    private func makeInputs(context: MovieRatingWriteContext) -> Inputs {
         Inputs(
+            context: context,
             movies: movies,
             filterMode: filterMode,
             selectedRange: selectedRange,
@@ -193,6 +218,7 @@ final class TimelineViewModel: ObservableObject {
             snapshot: snapshot,
             resolvedSelectedYear: resolvedSelectedYear,
             appliedInputs: Inputs(
+                context: inputs.context,
                 movies: inputs.movies,
                 filterMode: inputs.filterMode,
                 selectedRange: inputs.selectedRange,

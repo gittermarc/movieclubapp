@@ -10,8 +10,10 @@ struct MovieStoreDependencies {
     let ratingTransport: (any RatingCloudTransport)?
     let ratingTiming: any RatingSyncTiming
     let cloudLoader: (any MovieStoreCloudLoading)?
+    let recoveryLoader: (any MovieCacheRecoveryLoading)?
     let networkIsAvailable: () -> Bool
     let automaticallyStartCloudSync: Bool
+    private let isolatedResources: DataSafetyResources?
 
     init(
         persistence: PersistenceManager? = nil,
@@ -20,18 +22,25 @@ struct MovieStoreDependencies {
         ratingTransport: (any RatingCloudTransport)? = nil,
         ratingTiming: (any RatingSyncTiming)? = nil,
         cloudLoader: (any MovieStoreCloudLoading)? = nil,
+        recoveryLoader: (any MovieCacheRecoveryLoading)? = nil,
         networkIsAvailable: (() -> Bool)? = nil,
         automaticallyStartCloudSync: Bool = true
     ) {
-        let persistence = persistence ?? .shared
+        let needsFallback = persistence == nil || defaults == nil
+        let resources = DataSafetyRuntime.requiresIsolation && needsFallback ? DataSafetyResources(component: "movies") : nil
+        isolatedResources = resources
+        let persistence = persistence ?? resources?.persistence ?? .shared
         self.persistence = persistence
-        self.defaults = defaults ?? .standard
+        self.defaults = defaults ?? resources?.defaults ?? DataSafetyRuntime.defaults
         self.ratingJournal = ratingJournal ?? RatingCloudDirtyJournal(rootURL: persistence.rootURL)
         self.ratingTransport = ratingTransport
         self.ratingTiming = ratingTiming ?? SystemRatingSyncTiming()
         self.cloudLoader = cloudLoader
-        self.networkIsAvailable = networkIsAvailable ?? { NetworkMonitor.shared.isConnected }
-        self.automaticallyStartCloudSync = automaticallyStartCloudSync
+        self.recoveryLoader = recoveryLoader
+        self.networkIsAvailable = networkIsAvailable ?? {
+            DataSafetyRuntime.allowsLiveServices && NetworkMonitor.shared.isConnected
+        }
+        self.automaticallyStartCloudSync = automaticallyStartCloudSync && DataSafetyRuntime.allowsLiveServices
     }
 }
 

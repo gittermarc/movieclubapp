@@ -19,7 +19,7 @@ struct MovieDetailView: View {
     @Environment(\.movieDetailPresentationOverrides) private var presentationOverrides
 
     // Watch Providers Region (Land)
-    @AppStorage(WatchProvidersRegionSettings.storageKey)
+    @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
     var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
     var isBacklog: Bool
@@ -58,7 +58,7 @@ struct MovieDetailView: View {
 
     init(
         movie: Binding<Movie>, isBacklog: Bool, draftStore: RatingDraftStore? = nil,
-        uiDefaults: UserDefaults = .standard, loadCoordinator: MovieDetailLoadCoordinator? = nil
+        uiDefaults: UserDefaults = DataSafetyRuntime.defaults, loadCoordinator: MovieDetailLoadCoordinator? = nil
     ) {
         self._movie = movie
         self.isBacklog = isBacklog
@@ -214,7 +214,7 @@ struct MovieDetailView: View {
             ),
             isBacklog: true
         )
-        .environmentObject(UserStore())
+        .environmentObject(UserStore.preview())
         .environmentObject(MovieStore.preview())
         .environmentObject(DisplaySettings())
     }

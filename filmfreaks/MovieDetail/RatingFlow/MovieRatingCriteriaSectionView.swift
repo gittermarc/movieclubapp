@@ -6,7 +6,7 @@ struct MovieRatingCriteriaSectionView: View {
     @Binding var scores: [RatingCriterion: Int]
     @AppStorage private var isExpanded: Bool
 
-    init(scores: Binding<[RatingCriterion: Int]>, defaults: UserDefaults = .standard) {
+    init(scores: Binding<[RatingCriterion: Int]>, defaults: UserDefaults = DataSafetyRuntime.defaults) {
         _scores = scores
         _isExpanded = AppStorage(wrappedValue: false, "MovieRatingCriteriaExpanded", store: defaults)
     }

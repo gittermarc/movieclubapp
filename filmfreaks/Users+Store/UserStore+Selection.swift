@@ -19,7 +19,9 @@ extension UserStore {
         applySyncStatusForCurrentGroup()
 
         // Erst lokal laden (schnelle UI), dann Cloud (Autorität für Gruppen).
-        users = PersistenceManager.shared.loadUsers(groupId: groupId)
+        isApplyingCloudUpdate = true
+        users = persistence.loadUsers(groupId: groupId)
+        isApplyingCloudUpdate = false
 
         // Lokale Änderungen dürfen durch einen frühen Cloud-Fetch nicht wieder verschwinden.
         restorePendingMemberCloudWrites(forGroupId: groupId)
@@ -28,7 +30,7 @@ extension UserStore {
         restoreSelection(forGroupId: groupId)
 
         // Für Gruppen: direkt Cloud-Fetch.
-        if let gid = groupId, !gid.isEmpty {
+        if useCloud, let gid = groupId, !gid.isEmpty {
             Task { await self.refreshFromCloud(force: true) }
         }
     }
@@ -68,7 +70,7 @@ extension UserStore {
         isApplyingCloudUpdate = false
 
         // Persist cloud-applied state so members are still available offline / after app restart.
-        PersistenceManager.shared.saveUsers(cloudUsers, groupId: groupId)
+        persistence.saveUsers(cloudUsers, groupId: groupId)
 
         if let prevId = previousSelectedId,
            let match = users.first(where: { $0.id == prevId }) {
@@ -95,13 +97,13 @@ extension UserStore {
         }
 
         // 1) Per-group persisted selection (the new canonical source)
-        if let storedId = SelectedUserSelectionStore.selectedUserId(groupId: groupId),
+        if let storedId = SelectedUserSelectionStore.selectedUserId(groupId: groupId, defaults: defaults),
            let match = users.first(where: { $0.id == storedId }) {
             selectedUser = match
             return
         }
 
-        if let storedName = SelectedUserSelectionStore.selectedUserName(groupId: groupId) {
+        if let storedName = SelectedUserSelectionStore.selectedUserName(groupId: groupId, defaults: defaults) {
             let trimmed = storedName.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty,
                let match = users.first(where: { $0.name.caseInsensitiveCompare(trimmed) == .orderedSame }) {
@@ -112,13 +114,13 @@ extension UserStore {
 
         // 2) Legacy fallback: global "current user" (used by notifications). If it matches this group's users,
         // we treat it as the selection and automatically migrate it into the per-group store via didSet.
-        if let legacyId = CurrentUserIdentityStore.currentUserId(),
+        if let legacyId = CurrentUserIdentityStore.currentUserId(defaults: defaults),
            let match = users.first(where: { $0.id == legacyId }) {
             selectedUser = match
             return
         }
 
-        if let legacyName = CurrentUserIdentityStore.currentUserName() {
+        if let legacyName = CurrentUserIdentityStore.currentUserName(defaults: defaults) {
             let trimmed = legacyName.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty,
                let match = users.first(where: { $0.name.caseInsensitiveCompare(trimmed) == .orderedSame }) {

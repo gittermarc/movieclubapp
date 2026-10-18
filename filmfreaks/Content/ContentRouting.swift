@@ -127,28 +127,28 @@ private struct ContentRoutingModifier: ViewModifier {
             themed(UsersView())
 
         case .stats:
-            themed(StatsView())
+            themed(StatsSheetView())
 
         case .timeline:
             themed(
-                TimelineView()
+                TimelineSheetView()
                     .environmentObject(movieStore)
                     .environmentObject(userStore)
             )
 
         case .calendar:
-            themed(MovieNightPlanningView())
+            themed(MovieNightPlanningSheetView(initialSection: .calendar))
 
         case .activity:
             themed(
-                GroupActivityListView()
+                GroupActivitySheetView()
                     .environmentObject(movieStore)
                     .environmentObject(displaySettings)
             )
 
         case .goals:
             themed(
-                GoalsView()
+                GoalsSheetView()
                     .environmentObject(movieStore)
                     .environmentObject(userStore)
             )

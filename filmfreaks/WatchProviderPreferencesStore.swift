@@ -11,7 +11,7 @@ nonisolated struct WatchProviderPreferencesStore {
 
     private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = DataSafetyRuntime.defaults) {
         self.defaults = defaults
     }
 

@@ -7,21 +7,23 @@
 
 internal import SwiftUI
 
-/// Small planning hub that keeps hosting/routing responsibilities out of the
-/// calendar feature while keeping the planning tools in one place.
+/// Embeddable planning hub. Its host supplies the navigation stack and any
+/// presentation-specific dismissal action.
 struct MovieNightPlanningView: View {
 
-    @State private var selectedSection: MovieNightPlanningSection = .defaultSection
+    @State private var selectedSection: MovieNightPlanningSection
+
+    init(initialSection: MovieNightPlanningSection = .defaultSection) {
+        _selectedSection = State(initialValue: initialSection)
+    }
 
     var body: some View {
-        NavigationStack {
-            sectionContent
-                .navigationTitle(selectedSection.navigationTitle)
-                .navigationBarTitleDisplayMode(.inline)
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    planningSectionPicker
-                }
-        }
+        sectionContent
+            .navigationTitle(selectedSection.navigationTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                planningSectionPicker
+            }
     }
 
     @ViewBuilder
@@ -50,10 +52,10 @@ struct MovieNightPlanningView: View {
 }
 
 #Preview {
-    MovieNightPlanningView()
+    MovieNightPlanningSheetView(initialSection: .calendar)
         .environmentObject(MovieStore.preview())
-        .environmentObject(MovieNightStore())
-        .environmentObject(UserStore())
+        .environmentObject(MovieNightStore.preview())
+        .environmentObject(UserStore.preview())
         .environmentObject(CloudKitGroupStore())
         .environmentObject(DisplaySettings())
 }

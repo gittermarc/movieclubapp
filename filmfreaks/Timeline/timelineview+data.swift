@@ -7,6 +7,14 @@ internal import SwiftUI
 
 extension TimelineView {
 
+    func refreshTimelineSnapshot() {
+        let store = movieStore
+        let context = store.ratingWriteContext
+        viewModel.updateMovies(store.movies, context: context, contextIsCurrent: { [weak store] in
+            store?.ratingWriteContext == context
+        })
+    }
+
     var monthFormatter: DateFormatter {
         let df = DateFormatter()
         df.locale = .current
@@ -33,12 +41,5 @@ extension TimelineView {
             get: { viewModel.selectedYear },
             set: { viewModel.setSelectedYear($0) }
         )
-    }
-
-    func binding(for movie: Movie) -> Binding<Movie>? {
-        guard let idx = movieStore.movies.firstIndex(where: { $0.id == movie.id }) else {
-            return nil
-        }
-        return $movieStore.movies[idx]
     }
 }

@@ -110,7 +110,8 @@ extension StatsView {
     }
 
     var trendsCard: some View {
-        StatsDashboardCard(title: "Trends", systemImage: "chart.xyaxis.line") {
+        let context = movieStore.ratingWriteContext
+        return StatsDashboardCard(title: "Trends", systemImage: "chart.xyaxis.line") {
             VStack(alignment: .leading, spacing: 12) {
                 if monthTrends.isEmpty {
                     Text("Keine Daten im ausgewählten Zeitraum.")
@@ -170,7 +171,7 @@ extension StatsView {
                         HStack(spacing: 8) {
                             ForEach(moviesPerMonth, id: \.date) { entry in
                                 Button {
-                                    selectedDrilldown = .month(entry.date)
+                                    presentDrilldown(.month(entry.date), context: context)
                                 } label: {
                                     HStack(spacing: 6) {
                                         Text(Self.monthFormatter.string(from: entry.date))

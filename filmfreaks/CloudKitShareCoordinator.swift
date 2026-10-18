@@ -14,6 +14,7 @@ final class CloudKitShareCoordinator {
     private init() {}
 
     func accept(_ metadata: CKShare.Metadata) async {
+        guard DataSafetyRuntime.allowsLiveServices else { return }
         ToastCenter.shared.show(
             .progress(
                 title: "Einladung wird verarbeitet …",

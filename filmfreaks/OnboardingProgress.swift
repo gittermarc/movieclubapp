@@ -27,42 +27,42 @@ enum OnboardingProgress {
     // MARK: - Global
 
     static func getHasSeenQuickStart() -> Bool {
-        UserDefaults.standard.bool(forKey: hasSeenQuickStartKey)
+        DataSafetyRuntime.defaults.bool(forKey: hasSeenQuickStartKey)
     }
 
     static func setHasSeenQuickStart(_ value: Bool) {
-        UserDefaults.standard.set(value, forKey: hasSeenQuickStartKey)
+        DataSafetyRuntime.defaults.set(value, forKey: hasSeenQuickStartKey)
     }
 
     // MARK: - Per Group: Completion
 
     static func isGroupOnboardingComplete(forGroupId groupId: String?) -> Bool {
-        UserDefaults.standard.bool(forKey: key("complete", groupId: groupId))
+        DataSafetyRuntime.defaults.bool(forKey: key("complete", groupId: groupId))
     }
 
     static func setGroupOnboardingComplete(_ value: Bool, forGroupId groupId: String?) {
-        UserDefaults.standard.set(value, forKey: key("complete", groupId: groupId))
+        DataSafetyRuntime.defaults.set(value, forKey: key("complete", groupId: groupId))
     }
 
     // MARK: - Per Group: Counters
 
     static func incrementSearchOpenCount(forGroupId groupId: String?) {
         let k = key("searchOpenCount", groupId: groupId)
-        let current = UserDefaults.standard.integer(forKey: k)
-        UserDefaults.standard.set(current + 1, forKey: k)
+        let current = DataSafetyRuntime.defaults.integer(forKey: k)
+        DataSafetyRuntime.defaults.set(current + 1, forKey: k)
     }
 
     static func incrementDetailOpenCount(forGroupId groupId: String?) {
         let k = key("detailOpenCount", groupId: groupId)
-        let current = UserDefaults.standard.integer(forKey: k)
-        UserDefaults.standard.set(current + 1, forKey: k)
+        let current = DataSafetyRuntime.defaults.integer(forKey: k)
+        DataSafetyRuntime.defaults.set(current + 1, forKey: k)
     }
 
     static func getSearchOpenCount(forGroupId groupId: String?) -> Int {
-        UserDefaults.standard.integer(forKey: key("searchOpenCount", groupId: groupId))
+        DataSafetyRuntime.defaults.integer(forKey: key("searchOpenCount", groupId: groupId))
     }
 
     static func getDetailOpenCount(forGroupId groupId: String?) -> Int {
-        UserDefaults.standard.integer(forKey: key("detailOpenCount", groupId: groupId))
+        DataSafetyRuntime.defaults.integer(forKey: key("detailOpenCount", groupId: groupId))
     }
 }

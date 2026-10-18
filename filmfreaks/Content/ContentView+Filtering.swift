@@ -1,6 +1,6 @@
 internal import SwiftUI
 
-extension ContentView {
+extension MovieLibraryView {
     /// Compatibility entry points use the same rules as detached snapshots.
     func passesUserFilterForWatched(_ movie: Movie) -> Bool {
         ContentMovieFilterRules.passesPersonFilter(

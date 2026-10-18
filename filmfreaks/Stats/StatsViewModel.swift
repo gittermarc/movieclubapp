@@ -22,9 +22,11 @@ final class StatsViewModel: ObservableObject {
         var ratingDisplayMode: RatingDisplayMode
         var selectedRange: StatsTimeRange
         var selectedLocationFilter: String?
+        var context: MovieRatingWriteContext
     }
 
     @Published private(set) var snapshot: Snapshot = .empty
+    @Published private(set) var snapshotContext: MovieRatingWriteContext?
 
     private let debounceNanos: UInt64
     private let actorsPopularitySortLimit: Int
@@ -65,7 +67,8 @@ final class StatsViewModel: ObservableObject {
         users: [User],
         ratingDisplayMode: RatingDisplayMode,
         selectedRange: StatsTimeRange,
-        selectedLocationFilter: String?
+        selectedLocationFilter: String?,
+        context: MovieRatingWriteContext
     ) {
         update(
             Inputs(
@@ -73,13 +76,20 @@ final class StatsViewModel: ObservableObject {
                 users: users,
                 ratingDisplayMode: ratingDisplayMode,
                 selectedRange: selectedRange,
-                selectedLocationFilter: selectedLocationFilter
+                selectedLocationFilter: selectedLocationFilter,
+                context: context
             )
         )
     }
 
-    func update(_ inputs: Inputs) {
+    /// A context gate also covers the interval before SwiftUI schedules its next task.
+    func update(_ inputs: Inputs, contextIsCurrent: @escaping @MainActor () -> Bool = { true }) {
         guard shouldScheduleUpdate(for: inputs) else { return }
+
+        if snapshotContext != inputs.context {
+            snapshot = .empty
+            snapshotContext = nil
+        }
 
         buildGeneration += 1
         let generation = buildGeneration
@@ -91,13 +101,13 @@ final class StatsViewModel: ObservableObject {
         updateTask?.cancel()
         updateTask = Task { [inputs, generation, debounceNanos, snapshotBuilder, actorSorter, actorsPopularitySortLimit] in
             try? await Task.sleep(nanoseconds: debounceNanos)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, contextIsCurrent() else { return }
 
             let base = await Task.detached(priority: .userInitiated) {
                 snapshotBuilder(inputs)
             }.value
 
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, contextIsCurrent() else { return }
 
             let ids = Self.actorIdsNeedingPopularity(
                 from: base.actorsByCountRaw,
@@ -105,7 +115,7 @@ final class StatsViewModel: ObservableObject {
             )
             await PersonPopularityStore.shared.preloadPopularity(for: ids)
 
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, contextIsCurrent() else { return }
 
             let popularity = PersonPopularityStore.shared.popularitySnapshot()
 
@@ -118,10 +128,25 @@ final class StatsViewModel: ObservableObject {
 
             await MainActor.run { [weak self] in
                 guard let self else { return }
-                guard self.buildGeneration == generation else { return }
+                guard !Task.isCancelled, self.buildGeneration == generation,
+                      self.lastInputs?.context == inputs.context,
+                      contextIsCurrent() else { return }
+                self.snapshotContext = inputs.context
                 self.snapshot = final
             }
         }
+    }
+
+    func snapshot(for context: MovieRatingWriteContext) -> Snapshot {
+        snapshotContext == context ? snapshot : .empty
+    }
+
+    static func contextualUsers(
+        _ users: [User], userGroupId: String?, context: MovieRatingWriteContext
+    ) -> [User] {
+        guard CloudKitRouting.normalizedGroupId(userGroupId)
+                == CloudKitRouting.normalizedGroupId(context.groupId) else { return [] }
+        return users
     }
 
     private func shouldScheduleUpdate(for inputs: Inputs) -> Bool {

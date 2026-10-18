@@ -15,7 +15,7 @@ struct GroupActivityTeaserView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     /// Default is collapsed to save vertical space.
-    @AppStorage("groupActivityTeaserExpanded") private var isExpanded: Bool = false
+    @AppStorage("groupActivityTeaserExpanded", store: DataSafetyRuntime.defaults) private var isExpanded: Bool = false
 
     let events: [UnifiedGroupActivityEvent]
     let onOpenAll: () -> Void

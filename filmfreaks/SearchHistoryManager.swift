@@ -12,11 +12,11 @@ nonisolated struct SearchHistoryManager {
     private static let maxEntries = 15
 
     static func load() -> [String] {
-        (UserDefaults.standard.array(forKey: key) as? [String]) ?? []
+        (DataSafetyRuntime.defaults.array(forKey: key) as? [String]) ?? []
     }
 
     static func save(_ entries: [String]) {
-        UserDefaults.standard.set(entries, forKey: key)
+        DataSafetyRuntime.defaults.set(entries, forKey: key)
     }
 
     static func add(query: String) {

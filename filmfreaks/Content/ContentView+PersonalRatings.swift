@@ -1,6 +1,6 @@
 import Foundation
 
-extension ContentView {
+extension MovieLibraryView {
     var personalRatingContext: ContentPersonalRatingContext {
         ContentPersonalRatingContext(
             groupId: movieStore.currentGroupId,

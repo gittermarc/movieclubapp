@@ -27,10 +27,9 @@ struct RatingDraftUITestListHeader: View {
     var body: some View {
         VStack(spacing: 0) {
             Text("Offline-Test").font(.caption).accessibilityIdentifier("rating.fixture.ready")
-            ContentHeaderView(
-                groupName: fixture.groupDisplayName,
+            ContentContextBar(
+                groupName: fixture.groupDisplayName ?? "Lokale Sammlung",
                 totalMoviesInGroup: fixture.movieStore.movies.count + fixture.movieStore.backlogMovies.count,
-                activeListTotalCount: fixture.showsBacklog ? fixture.movieStore.backlogMovies.count : fixture.movieStore.movies.count,
                 tintColor: .accentColor,
                 activeMemberDisplayName: fixture.userStore.selectedUser?.name ?? "Mitglied auswählen",
                 activeMemberInitials: fixture.userStore.selectedUser == nil ? "?" : "OT",
@@ -40,15 +39,14 @@ struct RatingDraftUITestListHeader: View {
                 showsActivityButton: true, activityNewEventsCount: 0,
                 onTapGroup: { fixture.showsGroupPicker = true },
                 onTapActiveMember: { fixture.showsMemberPicker = true },
-                onTapActivity: { fixture.showsActivity = true },
-                shouldShowOnboardingChecklist: false,
-                onboardingChecklistExpanded: .constant(false),
-                onboardingStepsCompletedCount: 4, isGroupStepComplete: true,
-                isMembersStepComplete: true, isFirstMovieStepComplete: true,
-                isFirstRatingStepComplete: true, hasAnyMoviesInCurrentGroup: true,
-                onTapOnboardingGroups: { fixture.showsGroupPicker = true },
-                onTapOnboardingMembers: { fixture.showsMemberPicker = true },
-                onTapOnboardingSearch: {}, selectedMode: mode, onModeChanged: {},
+                onTapActivity: { fixture.showsActivity = true }
+            )
+            .padding(.horizontal)
+            .padding(.top, 4)
+            .fixedSize(horizontal: false, vertical: true)
+            ContentHeaderView(
+                activeListTotalCount: fixture.showsBacklog ? fixture.movieStore.backlogMovies.count : fixture.movieStore.movies.count,
+                selectedMode: mode, onModeChanged: {},
                 metrics: fixture.displaySettings.metrics, selectedSort: sort,
                 filterByUser: Binding(get: { fixture.personFilter }, set: { fixture.filterByUser = $0 }),
                 users: fixture.userStore.users,
