@@ -50,7 +50,10 @@ struct CloudKitUserStore {
     private let container: CKContainer
 
     private func routedDatabase(forGroupId groupId: String) throws -> (db: CKDatabase, zoneID: CKRecordZone.ID?) {
-        try CloudKitRouting.route(container: container, groupId: groupId)
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
+        return try CloudKitRouting.route(container: container, groupId: groupId)
     }
 
     private let recordType = "GroupMember"

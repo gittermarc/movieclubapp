@@ -16,6 +16,11 @@ extension Notification.Name {
 
 final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
 
+    override init() {
+        DataSafetyRuntime.prepareForAppBootstrap()
+        super.init()
+    }
+
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil

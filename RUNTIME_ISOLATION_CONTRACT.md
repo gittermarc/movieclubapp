@@ -1,0 +1,37 @@
+# Betriebsmodus, Erkennung und Testisolation
+
+## Prozessgrenze und Besitz
+
+`DataSafetyRuntime.prepareForAppBootstrap()` erfasst die Startentscheidung, bevor `filmfreaksApp` den Delegate-Adaptor und den Appzustand einrichtet. Delegate, `FilmfreaksAppState` und die direkt konstruierbare Liveumgebung prüfen diese Grenze zusätzlich selbst. Isolierte Starts erhalten keine Liveumgebung. Die Entscheidung öffnet weder Defaults noch Dateien und erzeugt keinen CloudKit-Container.
+
+`DataSafetyRuntimeEvidence` enthält injizierbare Erkennungsdaten. Der reine Klassifikator liefert einen Betriebsmodus (`application`, `testing`, `preview`) und einen festen Grundcode. Eine prozessweit besessene, durch einen Lock geschützte Policy behält die Startentscheidung. Sämtliche vorhandenen Zugänge über `requiresIsolation`, `allowsLiveServices` und `defaults` verwenden dieselbe Policy.
+
+Die Runtime besitzt keinen Benutzer-Override und keine Freigabe nach Buildkonfiguration. Debugstarts können normale Appstarts sein; Tests und Previews bleiben gesperrt. Testtarget-Abhängigkeiten, Scheme und Buildkonfiguration werden nicht verändert.
+
+## Aktive Nachweise und passive Verfügbarkeit
+
+Explizite Shell-/Bewertungs-Fixtureargumente, der explizite isolierte Testhost und aktive Preview-/Swift-Testing-Flags sind Startnachweise. Boolean-Flags werden nach ihrem Wert ausgewertet: fehlend, leer, `0`, `false`, `no` oder `off` aktivieren keine Isolation. Pfadmarker benötigen die zu ihrem Zweck passende Testkonfiguration beziehungsweise Testbundleadresse; eine Sitzungskennung muss eine UUID sein. Die Nachweise und ihre Grundcodes stehen im Klassifikator und in `DataSafetyRuntimeReason`.
+
+Eine lediglich auffindbare XCTest-Klasse oder ein geladenes XCTest-/Testing-Framework ist kein aktiver Testnachweis. Weder allgemeine Debug-/Entwicklungswerkzeugmarker noch beliebige Argumente mit ähnlichem Namen oder einem `xctest`-Teilstring aktivieren den Testmodus. Ein geladenes Testbundle benötigt dagegen ein tatsächlich geladenes ausführbares `.xctest`-Bundle mit passender Bundlemetadaten-/Executable-Zuordnung; eine bloß ähnlich benannte Ressource genügt nicht.
+
+Hosted-Tests müssen bereits beim Appbootstrap durch ihre Startnachweise gesperrt sein, bevor ihr Testbundle möglicherweise nachgeladen wird. Der echte Hosttest prüft deshalb sowohl die ursprüngliche Startentscheidung als auch die früh festgehaltene Bootstrapentscheidung und `FilmfreaksAppState().live == nil`. Ein erst während des Testcodes isolierter Zustand würde diese Prüfung nicht erfüllen. Diese Apple-SDK-Prüfung ist hier mangels Xcode noch nicht ausgeführt; sie bleibt Voraussetzung für die lokale Abnahme mit dem vorhandenen Scheme.
+
+## Stabilität und spätere Sicherheitsprüfung
+
+Passive Frameworkänderungen verändern weder Servicefreigabe noch Defaults-Suite, Dateipfadzuordnung oder Fixtureauswahl. Die normale App bleibt bei ihren bisherigen produktiven Ressourcen. Diese Änderung migriert, löscht oder überschreibt keine gespeicherten Daten.
+
+Ein später belastbar erkannter aktiver Test oder Preview aktiviert ausschließlich in Richtung Isolation eine dauerhafte Sicherheitssperre. Der ursprüngliche Startgrund bleibt zur Unterscheidung erhalten. Neue Runtime-Ressourcenauflösungen verwenden dann den isolierten Bereich, und weitere Live-Servicezulassungen werden verweigert. Ein anschließendes Verschwinden des Markers hebt die Sperre nicht auf. Das ist keine rückwirkende Migration bereits erzeugter Storeobjekte oder bereits begonnener Betriebssystemoperationen. Die frühe Testhostprüfung bleibt deshalb zwingend.
+
+Die CloudKit-Liveadapter prüfen die Runtime vor neuen Servicezugriffen, auch wenn sie bereits vor einer späten Sperre erzeugt wurden. Rein lesende Routingberechnungen und injizierte lokale Transportschnittstellen bleiben unabhängig ausführbar. TMDb, Bilder, Gruppenprüfung, Push, Sharing und Berechtigungszugänge behalten ihre vorhandenen Sperren. Dieser PR führt keine weitere Start-/Refreshkoordination ein.
+
+Die beiden UI-Fixtures verwenden dieselbe unveränderliche Fixtureauswahl und Defaults-Suite wie die Runtime. Sitzungsspezifische UUIDs bleiben über Appneustarts erhalten; ohne gültige Sitzungskennung wird eine prozessbezogene isolierte Sitzung verwendet. Bei gleichzeitig angegebenen Fixtureargumenten gilt eindeutig die Bewertungs-Fixture, passend zum bestehenden App-Root. Andere Test-/Preview-Fixtures besitzen weiterhin eigene Ressourcen und räumen nur diese auf.
+
+## Lesbare Diagnose und Syncstatus
+
+`DataSafetyIsolationError.liveServiceDisabled` enthält den festen, verständlichen Klassifikationsgrund samt Code. Die bestehende Gruppenfehleranzeige kann ihn dadurch ohne Debugger vollständig anzeigen. Ein bereits beim Start isolierter Prozess zeigt eine kleine rein lesende Sperransicht ohne Domain-Stores. Weder Anzeige noch Fehlermeldung enthalten Prozessumgebungen, rohe Markerwerte, Pfade, Sitzungskennungen oder Zugangsdaten. Es gibt keinen Diagnoseexport.
+
+Gruppenprüfung und Domain-Syncstatus bleiben getrennt. Ein früher erfolgreicher Domain-Sync bestätigt keine aktuelle Gruppenprüfung. Pending-Zähler, Writer, Outboxes, Gruppen-/Profilwahl, CloudKit-Routing, Subscriptions, Berechtigungen und Bewertungscheckpoint-/Close-Verträge werden nicht neu definiert.
+
+## Nachweis und Grenze
+
+Reine Tests injizieren Werte und kontrollierte Folgen von Erkennungsdaten in eigene Policies. Sie verändern keine Prozessumgebung und öffnen keine produktiven Defaults oder Dateien. Reale Host-, Service- und Persistenzisolationsprüfungen bleiben zusätzlich erhalten. Der geänderte Gerätebefund muss mit demselben installierten Build über Xcode und anschließend ohne Debugsitzung vom Homescreen lokal bestätigt werden. Welches einzelne alte Erkennungssignal auf dem Gerät ausgelöst hat, ist weiterhin nicht nachgewiesen.

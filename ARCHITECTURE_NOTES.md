@@ -1,5 +1,17 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-RUNTIME-FIX 1/1 – Gemeinsame Betriebsmodusgrenze
+
+`DataSafetyRuntimeEvidence` und der reine Klassifikator trennen Startnachweise von passiv verfügbaren Testframeworks. `DataSafetyRuntimeDecision` beschreibt Modus und festen Grundcode. `DataSafetyRuntimePolicy` hält die Startentscheidung und eine durch `NSLock` geschützte, ausschließlich in Richtung Isolation schließende Sicherheitsentscheidung. Neue Ressourcenauflösung und Livezulassung lesen denselben Snapshot; die Policy enthält keine rohe Prozessumgebung und keinen globalen Freischalter.
+
+Die erste gespeicherte App-Property bereitet diese Grenze vor Delegate-Adaptor und AppState vor. Deren eigene Einstiegspunkte und der failable Liveumgebungs-Initializer verhindern isolierte Liveerzeugung zusätzlich. Die unterstützten Hosted-Starts müssen bereits hier erkannt sein, bevor das Testbundle nachgeladen wird. Die echten XCTest-/Swift-Testing-Hostprüfungen verlangen deshalb eine isolierte ursprüngliche Startentscheidung und `live == nil`; eine erst im Testcode geschlossene Sperre reicht nicht.
+
+Passive Klassen-/Frameworkverfügbarkeit ändert weder Modus noch Defaults-/Dateizuordnung. Ein später belastbar nachgewiesener aktiver Test schließt die Servicezulassung dauerhaft und isoliert neue Runtime-Ressourcenauflösungen. Das widerruft keine bereits begonnene Betriebssystemoperation und migriert keine vorhandenen Storeobjekte. Die echten CloudKit-Lese-/Schreibadapter prüfen vor weiteren Servicezulassungen erneut; reine `CloudKitRouting`-Berechnungen und injizierte Fakes bleiben ausführbar. Die frühe Hostgrenze bleibt zwingend.
+
+UI-Fixtureauswahl, UUID-Sitzung beziehungsweise prozessisolierter Fallback und Defaults-Suite besitzen eine gemeinsame Quelle. Die vorhandenen expliziten Fixtureargumente bleiben maßgeblich. Sperrfehler und die storefreie Sperransicht zeigen nur feste Beschreibungen samt Code. Bestehende Gruppenfehleranzeige, Domain-Syncstatus und fachliche Zähler werden nicht zusammengeführt.
+
+Der vollständige Erkennungs-/Ressourcenvertrag steht in `RUNTIME_ISOLATION_CONTRACT.md`. Keine Änderungen an zentralem Refresh, CloudKit-Adressierung, Berechtigungslogik, Persistenzformaten oder Projektkonfiguration. Apple-SDK-/Gerätetests sind lokal ausstehend. Der konkrete Auslöser auf dem betroffenen iPhone wurde hier nicht nachgewiesen; eine bestätigte Gerätebehebung wird nicht behauptet.
+
 ## TMC-NACHARBEIT-PR 3/3 – Eine appweite Lesezuständigkeit
 
 | Modul | Verantwortung |

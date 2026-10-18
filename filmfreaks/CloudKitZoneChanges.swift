@@ -29,8 +29,10 @@ enum CloudKitZoneChanges {
         zoneID: CKRecordZone.ID,
         previousToken: CKServerChangeToken?
     ) async throws -> CloudKitZoneChangesResult {
-
-        try await withCheckedThrowingContinuation { cont in
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
+        return try await withCheckedThrowingContinuation { cont in
             var changed: [CKRecord] = []
             var deletedIDs: [CKRecord.ID] = []
             var deletedTypes: [CKRecord.ID: String] = [:]

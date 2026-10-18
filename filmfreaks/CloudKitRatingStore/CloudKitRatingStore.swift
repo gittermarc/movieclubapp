@@ -30,6 +30,9 @@ struct CloudKitRatingStore {
     ///
     /// Muss `internal` sein, damit die Implementierung in separaten Dateien als Extensions leben kann.
     func routedDatabase(forGroupId groupId: String?) throws -> (db: CKDatabase, zoneID: CKRecordZone.ID?) {
-        try CloudKitRouting.route(container: container, groupId: groupId)
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
+        return try CloudKitRouting.route(container: container, groupId: groupId)
     }
 }

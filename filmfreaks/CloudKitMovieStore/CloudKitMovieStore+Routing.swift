@@ -13,12 +13,18 @@ extension CloudKitMovieStore {
     // MARK: - Routing (Legacy Public DB vs. Sharing Private/Shared DB)
 
     func routedDatabase(forGroupId groupId: String?) throws -> (db: CKDatabase, zoneID: CKRecordZone.ID?) {
-        try CloudKitRouting.route(container: container, groupId: groupId)
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
+        return try CloudKitRouting.route(container: container, groupId: groupId)
     }
 
     // MARK: - Laden
 
     func fetchMovies(forGroupId groupId: String?) async throws -> [CloudMovieEntry] {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         if let gid = CloudKitRouting.normalizedGroupId(groupId) {
             // Safety: UUID-like groupIds must not fall back to Public DB.
             // (route(...) throws if GroupContext is missing.)
@@ -92,6 +98,9 @@ extension CloudKitMovieStore {
     }
 
     private func saveLegacyMigration(recordID: CKRecord.ID, groupId: String) async throws {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         func applyFields(on record: CKRecord) -> CKRecord {
             record[groupIdKey] = groupId as CKRecordValue
             record[updatedAtKey] = Date() as CKRecordValue

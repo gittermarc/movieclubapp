@@ -1,5 +1,9 @@
 # Start-, Abschluss- und Wiederholungsvertrag
 
+## Ergänzung TMC-RUNTIME-FIX 1/1
+
+Die Runtimegrenze ist nun im separaten `RUNTIME_ISOLATION_CONTRACT.md` dokumentiert: früh erfasste typisierte Startentscheidung, keine Isolation durch passive Frameworkverfügbarkeit, dauerhafte Sperre bei später nachgewiesenem aktivem Testbetrieb und feste lesbare Gründe. Die nachfolgende Refreshzuständigkeit, Abschluss-/Wiederholungspolitik und Generationen bleiben unverändert. Eine Runtime-Sperre ist weiterhin kein erfolgreicher Gruppenabruf und kein Beleg eines fehlenden Gruppenbestands. Die spätere historische Aussage „DataSafetyRuntime bleibt unverändert“ bezieht sich auf den damaligen Nacharbeit-PR 3.
+
 ## Besitz und sofort verfügbare Daten
 
 `FilmfreaksLiveAppEnvironment` besitzt weiterhin je einen Movie-, User-, MovieNight-, Goals- und Gruppenstore sowie einen `AppRefreshCoordinator` für alle Fenster. Ihre Initialisierung lädt gespeicherte Auswahl und lokale Daten. Die Cloudprüfung verlängert weder Splash noch Quickstart und aktiviert keine andere Gruppe. Ein Fehler löscht keine Auswahl, Profile, Kontexte, Filme, Entwürfe oder Outboxeinträge.

@@ -2,13 +2,14 @@ import Foundation
 import Combine
 
 /// Process-wide ownership remains at App level, including when more than one window
-/// is created. The explicit Debug test mode constructs no live environment at all.
+/// is created. Test and preview processes construct no live environment at all.
 @MainActor
 final class FilmfreaksAppState: ObservableObject {
     let live: FilmfreaksLiveAppEnvironment?
 
     init() {
-        if !DataSafetyRuntime.allowsLiveServices {
+        let runtime = DataSafetyRuntime.prepareForAppBootstrap()
+        if !runtime.allowsLiveServices {
             live = nil
             return
         }
@@ -31,7 +32,10 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
     var refreshObservers: [NSObjectProtocol] = []
     var networkObservation: AnyCancellable?
 
-    init() {
+    init?() {
+        // Keep direct construction safe as well as the normal AppState path.
+        // No domain dependency or productive persistence is touched first.
+        guard DataSafetyRuntime.prepareForAppBootstrap().allowsLiveServices else { return nil }
         let movies = MovieStore(useCloud: true, dependencies: MovieStoreDependencies(
             automaticallyLoadInitialCloudData: false
         ))

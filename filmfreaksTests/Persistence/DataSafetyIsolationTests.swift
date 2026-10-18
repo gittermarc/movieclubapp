@@ -4,29 +4,29 @@ import Testing
 
 @MainActor
 struct DataSafetyIsolationTests {
-    @Test func runtimeRecognizesHostedXCTestSwiftTestingAndPreviewsBeforeAppStartup() {
-        let cases: [([String: String], [String], Bool)] = [
-            (["XCTestConfigurationFilePath": "/synthetic/tests.xctestconfiguration"], [], false),
-            (["SWIFT_TESTING_ENABLED": "1"], [], false),
-            (["XCInjectBundleInto": "/synthetic/App.app/App"], [], false),
-            (["DYLD_INSERT_LIBRARIES": "/synthetic/libXCTestBundleInject.dylib"], [], false),
-            (["XCODE_RUNNING_FOR_PREVIEWS": "1"], [], false),
-            ([:], ["App", "-rating-draft-ui-test"], false),
-            ([:], ["App", "-app-shell-ui-test"], false),
-            ([:], ["App", "-tmc-isolated-test-host"], false),
-            ([:], [], true)
-        ]
-        for (environment, arguments, frameworkLoaded) in cases {
-            #expect(DataSafetyRuntime.requiresIsolation(
-                environment: environment, arguments: arguments,
-                hasLoadedTestFramework: frameworkLoaded
-            ))
-        }
-        #expect(!DataSafetyRuntime.requiresIsolation(
-            environment: [:], arguments: ["App"], hasLoadedTestFramework: false
-        ))
+    @Test func actualHostedTestProcessWasIsolatedBeforeAppBootstrap() {
+        let snapshot = DataSafetyRuntime.prepareForAppBootstrap()
+        // Check the initial process decision, not only a decision made after this
+        // test bundle has loaded. A late-only safeguard cannot satisfy this test.
+        #expect(snapshot.launchDecision.mode != .application)
+        #expect(snapshot.effectiveDecision.mode != .application)
         #expect(DataSafetyRuntime.requiresIsolation)
+        #expect(!DataSafetyRuntime.allowsLiveServices)
         #expect(FilmfreaksAppState().live == nil)
+        #expect(FilmfreaksLiveAppEnvironment() == nil)
+    }
+
+    @Test func actualHostedTestPreferencesAndDefaultPathsStayInsideTheIsolatedProcess() throws {
+        let first = DataSafetyRuntime.currentSnapshot
+        let suiteName = try #require(first.defaultsSuiteName)
+        #expect(suiteName.hasPrefix("filmfreaks.isolated.process."))
+        #expect(first.storageScope == .isolatedProcess)
+        let defaults = DataSafetyRuntime.defaults
+        #expect(defaults === DataSafetyRuntime.defaults)
+        let root = GroupScopedStorage.applicationSupportRootURL()
+        #expect(root.path.hasPrefix(DataSafetyRuntime.processRoot.path + "/"))
+        #expect(DataSafetyRuntime.currentSnapshot == first)
+        #expect(GroupScopedStorage.applicationSupportRootURL() == root)
     }
 
     @Test func omittedDependenciesAndPreviewsHaveIndependentFilesAndPreferences() throws {

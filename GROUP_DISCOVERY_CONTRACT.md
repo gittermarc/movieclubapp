@@ -1,5 +1,7 @@
 # Gruppenerkennung: Anschlussvertrag für TMC-NACHARBEIT-PR 3
 
+Ergänzung TMC-RUNTIME-FIX 1/1: Der Liveadapter verwendet weiterhin die gemeinsame Servicegrenze vor dem ersten CloudKit-Zugriff. Die neue typisierte Runtimeentscheidung und ihre festen Sperrgründe sind in `RUNTIME_ISOLATION_CONTRACT.md` beschrieben. Eine Sperrmeldung enthält nun den konkreten Klassifikationscode. Discoveryzustände, Account-/Scopeauswertung, Routing, Zugriffsprüfung und die Trennung vom Domain-Syncstatus bleiben unverändert; ein früherer Domain-Syncerfolg bestätigt keine aktuelle Gruppenprüfung.
+
 PR 3 verwendet diesen Vertrag jetzt im appweiten `AppRefreshCoordinator`. Der ergänzende Start-/Abschluss-/Wiederholungsvertrag steht in `APP_REFRESH_CONTRACT.md`. Die nachstehenden Discoverywerte behalten ihre Bedeutung; die unten beschriebene frühere Abgrenzung von PR 2 ist historisch zu lesen. Gruppenviews und Live-Share-Acceptance starten keine eigene Kaskade mehr. Account- und Routinginvalidierung sind getrennt: `invalidateDiscoverySession()` entwertet den Accountlauf, `invalidateDiscoveryMetadata()` nur die Anfrage und ihre Metadatenautorität.
 
 ## Abwartbarer Aufruf

@@ -18,7 +18,10 @@ final class CloudKitGoalStore {
     private let container: CKContainer
 
     private func routedDatabase(forGroupId groupId: String?) throws -> (db: CKDatabase, zoneID: CKRecordZone.ID?) {
-        try CloudKitRouting.route(container: container, groupId: groupId)
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
+        return try CloudKitRouting.route(container: container, groupId: groupId)
     }
 
     private func recordID(recordName: String, groupId: String?) throws -> CKRecord.ID {

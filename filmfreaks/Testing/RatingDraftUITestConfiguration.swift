@@ -1,11 +1,11 @@
 #if DEBUG
 import Foundation
 
-/// A dedicated launch opt-in. Normal Debug and all Release launches use the real app.
+/// A dedicated launch opt-in. Ordinary launches never construct these resources.
 @MainActor
 enum RatingDraftUITestConfiguration {
     static var isEnabled: Bool {
-        ProcessInfo.processInfo.arguments.contains("-rating-draft-ui-test")
+        DataSafetyRuntime.uiFixture?.kind == .ratingDraft
     }
 
     static var simulatesLocalFailure: Bool {
@@ -38,10 +38,9 @@ enum RatingDraftUITestConfiguration {
         ProcessInfo.processInfo.arguments.contains(argument)
     }
 
-    static let sessionID: String = {
-        let supplied = ProcessInfo.processInfo.environment["TMC_RATING_DRAFT_UI_SESSION_ID"] ?? ""
-        return UUID(uuidString: supplied)?.uuidString.lowercased() ?? "missing-session"
-    }()
+    static let sessionID: String = DataSafetyRuntime.uiFixture.flatMap {
+        $0.kind == .ratingDraft ? $0.sessionID : nil
+    } ?? DataSafetyRuntime.processID
 
     static var rootURL: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -50,6 +49,7 @@ enum RatingDraftUITestConfiguration {
     }
 
     static var defaults: UserDefaults {
+        if isEnabled { return DataSafetyRuntime.defaults }
         guard let defaults = UserDefaults(suiteName: "filmfreaks.rating-draft-ui-test.\(sessionID)") else {
             preconditionFailure("Isolierte Entwurfstest-Einstellungen konnten nicht geöffnet werden.")
         }

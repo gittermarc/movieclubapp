@@ -10,12 +10,16 @@ import Foundation
 
 @main
 struct filmfreaksApp: App {
+    // Prepare before the stored-property wrappers. The delegate and AppState
+    // also prepare their own entry points before touching any live dependency.
+    private let runtimeAtLaunch = DataSafetyRuntime.prepareForAppBootstrap()
     @UIApplicationDelegateAdaptor(CloudKitShareAppDelegate.self) private var appDelegate
     @StateObject private var appState = FilmfreaksAppState()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        guard DataSafetyRuntime.allowsLiveServices else { return }
+        guard runtimeAtLaunch.allowsLiveServices,
+              DataSafetyRuntime.allowsLiveServices else { return }
         GroupActivitySessionStateStore.registerAppLaunch()
 
         // Make HTTP caching for images much more effective across app launches.
@@ -40,13 +44,13 @@ struct filmfreaksApp: App {
         } else if let live = appState.live {
             FilmfreaksLiveAppRoot(state: live, scenePhase: scenePhase)
         } else {
-            Color.clear.accessibilityIdentifier("isolated-test-host")
+            DataSafetyIsolationStatusView()
         }
         #else
         if let live = appState.live {
             FilmfreaksLiveAppRoot(state: live, scenePhase: scenePhase)
         } else {
-            Color.clear.accessibilityIdentifier("isolated-test-host")
+            DataSafetyIsolationStatusView()
         }
         #endif
     }

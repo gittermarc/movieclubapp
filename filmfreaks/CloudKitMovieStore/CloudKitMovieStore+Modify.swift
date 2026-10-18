@@ -132,6 +132,9 @@ extension CloudKitMovieStore {
         deleteIDs: [UUID],
         groupIdForDeletes: String?
     ) async throws {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         struct RouteKey: Hashable {
             let scope: String
             let zoneName: String?

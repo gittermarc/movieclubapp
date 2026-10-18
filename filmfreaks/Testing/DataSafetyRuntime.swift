@@ -1,34 +1,39 @@
 import Foundation
 
-/// Evaluated before the hosted test application's state or delegates are created.
-/// This fallback protects forgotten dependencies; each fixture still owns separate resources.
+/// Shared process boundary for app construction, service admission and persistence.
+/// Launch ownership is captured once; only proof of a real test can close it later.
 nonisolated enum DataSafetyRuntime {
     static let processID = UUID().uuidString.lowercased()
+    private static let policy = DataSafetyRuntimePolicy(
+        initialEvidence: .currentProcess(), processID: processID
+    )
+    private static let defaultsOwner = DataSafetyRuntimeDefaultsOwner()
 
-    static var requiresIsolation: Bool {
-        requiresIsolation(environment: ProcessInfo.processInfo.environment,
-                          arguments: ProcessInfo.processInfo.arguments,
-                          hasLoadedTestFramework: NSClassFromString("XCTestCase") != nil
-                            || NSClassFromString("XCTest.XCTestCase") != nil
-                            || Bundle.allBundles.contains { $0.bundleURL.pathExtension == "xctest" })
+    /// Called before SwiftUI wrappers, delegates and live stores are constructed.
+    /// Kept explicit so hosted-test startup order is part of the app contract.
+    @discardableResult
+    static func prepareForAppBootstrap() -> DataSafetyRuntimeSnapshot {
+        currentSnapshot
     }
 
+    static var currentSnapshot: DataSafetyRuntimeSnapshot {
+        policy.snapshot(considering: .currentProcess())
+    }
+
+    static var requiresIsolation: Bool { currentSnapshot.requiresIsolation }
+    static var allowsLiveServices: Bool { currentSnapshot.allowsLiveServices }
+    static var uiFixture: DataSafetyUIFixtureSelection? { currentSnapshot.uiFixture }
+
+    /// Compatibility for callers that inject detector data; framework visibility
+    /// is intentionally insufficient evidence of an active test process.
     static func requiresIsolation(
         environment: [String: String], arguments: [String], hasLoadedTestFramework: Bool
     ) -> Bool {
-        if hasLoadedTestFramework { return true }
-        if environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" { return true }
-        if environment["TMC_ISOLATED_TEST_HOST"] == "1" { return true }
-        let testKeys = ["XCTestConfigurationFilePath", "XCTestBundlePath", "XCTestSessionIdentifier",
-                        "SWIFT_TESTING_ENABLED", "SWIFT_TESTING_TEST_BUNDLE_PATH",
-                        "XCInjectBundle", "XCInjectBundleInto"]
-        if testKeys.contains(where: { environment[$0] != nil }) { return true }
-        if environment["DYLD_INSERT_LIBRARIES"]?.localizedCaseInsensitiveContains("XCTestBundleInject") == true { return true }
-        return arguments.contains { $0 == "-rating-draft-ui-test" || $0 == "-app-shell-ui-test" || $0 == "-tmc-isolated-test-host"
-            || $0.hasSuffix(".xctest") || $0.contains("/xctest") }
+        DataSafetyRuntimeClassifier.decide(DataSafetyRuntimeEvidence(
+            environment: environment, arguments: arguments,
+            hasLoadedTestFramework: hasLoadedTestFramework
+        )).requiresIsolation
     }
-
-    static var allowsLiveServices: Bool { !requiresIsolation }
 
     static var processRoot: URL {
         FileManager.default.temporaryDirectory
@@ -37,25 +42,9 @@ nonisolated enum DataSafetyRuntime {
     }
 
     static var defaults: UserDefaults {
-        guard requiresIsolation else { return .standard }
-        // The explicit UI fixture keeps its own session across app relaunches.
-        // Shared helpers and AppStorage must use that same isolated suite.
-        let isShellFixture = ProcessInfo.processInfo.arguments.contains("-app-shell-ui-test")
-        let session = ProcessInfo.processInfo.environment[isShellFixture
-            ? "TMC_APP_SHELL_UI_SESSION_ID" : "TMC_RATING_DRAFT_UI_SESSION_ID"]
-        let uiSession = session.flatMap { UUID(uuidString: $0)?.uuidString.lowercased() }
-        let suiteName: String
-        if isShellFixture {
-            suiteName = "filmfreaks.app-shell-ui-test.\(uiSession ?? processID)"
-        } else if ProcessInfo.processInfo.arguments.contains("-rating-draft-ui-test"), let uiSession {
-            suiteName = "filmfreaks.rating-draft-ui-test.\(uiSession)"
-        } else {
-            suiteName = "filmfreaks.isolated.process.\(processID)"
-        }
-        guard let defaults = UserDefaults(suiteName: suiteName) else {
-            preconditionFailure("Isolierte App-Einstellungen konnten nicht geöffnet werden.")
-        }
-        return defaults
+        let snapshot = currentSnapshot
+        guard let suiteName = snapshot.defaultsSuiteName else { return .standard }
+        return defaultsOwner.defaults(suiteName: suiteName)
     }
 
     static func makeIsolatedRoot(component: String) -> URL {
@@ -63,10 +52,31 @@ nonisolated enum DataSafetyRuntime {
     }
 }
 
+/// A retained wrapper ensures AppStorage and helpers share the same suite owner.
+/// This holder never opens productive defaults and creates no files itself.
+private nonisolated final class DataSafetyRuntimeDefaultsOwner: @unchecked Sendable {
+    private let lock = NSLock()
+    private var suites: [String: UserDefaults] = [:]
+
+    func defaults(suiteName: String) -> UserDefaults {
+        lock.lock()
+        defer { lock.unlock() }
+        if let existing = suites[suiteName] { return existing }
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            preconditionFailure("Isolierte App-Einstellungen konnten nicht geöffnet werden.")
+        }
+        suites[suiteName] = defaults
+        return defaults
+    }
+}
+
 nonisolated enum DataSafetyIsolationError: LocalizedError, Sendable {
     case liveServiceDisabled
 
-    var errorDescription: String? { "Live-Dienste sind in Tests und Previews deaktiviert." }
+    var errorDescription: String? {
+        "Live-Dienste sind in Tests und Previews deaktiviert. Grund: "
+            + DataSafetyRuntime.currentSnapshot.effectiveDecision.diagnosticDescription
+    }
 }
 
 /// A retained owner, rather than a global test singleton, gives concurrent fixtures

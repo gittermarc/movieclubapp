@@ -28,6 +28,9 @@ extension CloudKitMovieNightStore {
     }
 
     func routedDatabase(forGroupId groupId: String) throws -> (db: CKDatabase, zoneID: CKRecordZone.ID?) {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
 
         if let ctx = GroupContextStore.context(forGroupId: gid) {

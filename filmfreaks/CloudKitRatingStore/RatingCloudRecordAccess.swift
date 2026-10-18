@@ -59,6 +59,9 @@ struct CloudKitRatingRecordAccess: RatingCloudRecordAccess {
     }
 
     private func database(_ route: RatingCloudRecordRoute) throws -> CKDatabase {
+        guard DataSafetyRuntime.allowsLiveServices else {
+            throw DataSafetyIsolationError.liveServiceDisabled
+        }
         switch route.databaseScope {
         case .private: return container.privateCloudDatabase
         case .shared: return container.sharedCloudDatabase
