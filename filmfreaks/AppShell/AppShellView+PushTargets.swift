@@ -15,8 +15,15 @@ extension AppShellView {
     }
 
     var livePushServices: AppPushNavigationServices {
-        AppPushNavigationServices(
-            resolveGroup: { try await groupStore.resolveAccessiblePushGroup($0) },
+        var resolutionTicket: GroupDiscoveryTicket?
+        return AppPushNavigationServices(
+            resolveGroup: { groupID in
+                let ticket = groupStore.discoveryTicket
+                let group = try await groupStore.resolveAccessiblePushGroup(groupID)
+                try groupStore.requireCurrentGroupAccess(ticket)
+                resolutionTicket = ticket
+                return group
+            },
             refresh: { context in
                 guard movieStore.ratingWriteContext == context, !Task.isCancelled else { return }
                 await movieStore.refreshFromCloud(force: true, waitForCurrentRefresh: true)
@@ -24,6 +31,20 @@ extension AppShellView {
                 await userStore.refreshFromCloud(force: true, waitForCurrentRefresh: true)
                 guard movieStore.ratingWriteContext == context, !Task.isCancelled else { return }
                 await movieNightStore.refreshFromCloud(groupId: context.groupId, force: true, waitForCurrentRefresh: true)
+            },
+            isGroupResolutionCurrent: {
+                guard let ticket = resolutionTicket else { return false }
+                return groupStore.isCurrent(ticket)
+            },
+            didActivateGroup: {
+                // The protected synchronous activation may persist its freshly verified routing.
+                // Adopt only that local revision; subsequent account/context changes invalidate it.
+                guard let resolved = resolutionTicket else { return }
+                let current = groupStore.discoveryTicket
+                guard current.requestID == resolved.requestID,
+                      current.runtimeID == resolved.runtimeID else { return }
+                resolutionTicket = GroupDiscoveryTicket(requestID: resolved.requestID,
+                    runtimeID: resolved.runtimeID, contextRevision: current.contextRevision)
             }
         )
     }

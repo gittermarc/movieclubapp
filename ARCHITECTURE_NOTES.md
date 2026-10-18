@@ -1,5 +1,22 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-NACHARBEIT-PR 2/3 – Gruppenbestand mit lesbarem Abschlussvertrag
+
+| Modul | Verantwortung |
+|---|---|
+| `GroupDiscoveryModels` | Abwartbarer Ergebnisvertrag, separate Scopes, Zielverfügbarkeit, typisierte Fehler und Generationsticket. |
+| `GroupDiscoveryReading` / Liveadapter | Schmale Account-/Zonen-/Root-Lesegrenze; Fakes benötigen keinen CloudKit-Container. |
+| `GroupDiscoveryLoader` | Einzelne Rootfehler unterscheiden, erfolgreiche Gruppen behalten, Cache nur als zuletzt bekannte Darstellung verwenden. |
+| `CloudKitGroupStore+Discovery` | Anfrage-/Sitzungsgeneration, kontrollierte Veröffentlichung, gültige bestätigte Kontexte speichern. |
+| `GroupContextStore.revision` | Synchrone prozessinterne Mutationsidentität, einschließlich Entfernen/Wiedereinsetzen vor asynchronen Benachrichtigungen; kein neues Persistenzfeld. |
+| `CloudKitGroupStore+Access` / `+PushResolution` | Frische tatsächliche Rootprüfung und Gültigkeitsgrenzen für Cloudaktionen und Pushnavigation. |
+| `GroupDiscoveryPresentation` / Statusansichten | Vollständige Ursachen, Lade-/Teilstatus und klare Cache-/Zugriffskennzeichnung. |
+| `SettingsGroupDiscoverySectionView` | Separater Gruppenfehlerbereich ohne Verrechnung mit Domain-Synczählern. |
+
+Der genaue Ergebnis- und Aufrufvertrag für die folgende Start-/Retrykoordination ist in `GROUP_DISCOVERY_CONTRACT.md` dokumentiert. `ownedGroups`/`sharedGroups` sind kompatible Anzeigeprojektionen und ausdrücklich keine Autorisierung. Vollständiger Bestand bedeutet abgeschlossene Prüfung; gespeicherte, inzwischen nicht verfügbare Gruppen dürfen darin zur Erklärung weiterhin sichtbar sein. „Keine Cloud-Gruppen“ setzt ein vollständiges erfolgreiches Ergebnis ohne angezeigte Einträge voraus.
+
+Die neuen Testreader injizieren ausschließlich Werte und freigebbare Wartepunkte. Die reale Storelogik, Generationen und die vorhandene Shell bleiben unter Test. Der Liveadapter ist weiterhin durch `DataSafetyRuntime` abgesichert. Keine neue View-eigene Abrufschleife, kein automatischer lokaler Gruppenwechsel und kein stiller Beitritt. Die zentrale App-Start-/Retrypolitik bleibt PR 3.
+
 ## TMC-NACHARBEIT-PR 1/3 – Settingszugang außerhalb der Navigationsleisten
 
 | Modul | Verantwortung |

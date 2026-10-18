@@ -95,6 +95,10 @@ struct SettingsView: View {
                         onRetry: retrySynchronization,
                         isRetryDisabled: !networkMonitor.isConnected || movieStore.isSyncing || userStore.isSyncing
                     )
+                    SettingsGroupDiscoverySectionView(
+                        groupName: syncSnapshot.groupName,
+                        groupID: syncSnapshot.groupID
+                    )
                     Section {
                         NavigationLink {
                             MovieCacheRecoveryView()

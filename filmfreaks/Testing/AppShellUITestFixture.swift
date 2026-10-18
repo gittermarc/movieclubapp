@@ -36,15 +36,20 @@ final class AppShellUITestFixture: ObservableObject {
     init() {
         let defaults = AppShellUITestConfiguration.defaults
         let root = AppShellUITestConfiguration.rootURL
+        let discoveryReader = AppShellUITestGroupDiscoveryReader.makeIfRequested()
         if !defaults.bool(forKey: "AppShellUITest_PreparedDefaults") {
             defaults.set(!AppShellUITestConfiguration.startsWithQuickstart, forKey: "Onboarding_HasSeenQuickStart")
-            defaults.set(Self.groupA, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+            if let discoveryReader {
+                defaults.set(discoveryReader.initialGroupID, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+            } else {
+                defaults.set(Self.groupA, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+            }
             defaults.set(true, forKey: "AppShellUITest_PreparedDefaults")
         }
         let persistence = PersistenceManager(baseDir: root, userDefaults: defaults)
         var errorMessage: String?
         do {
-            for groupID in [Self.groupA, Self.groupB] {
+            for groupID in [Self.groupA, Self.groupB] + (discoveryReader?.cachedContexts.map(\.id) ?? []) {
                 if try persistence.loadMoviesStrict(groupId: groupID).isEmpty {
                     try persistence.saveMoviesImmediately(Self.movies(groupID: groupID), groupId: groupID)
                 }
@@ -54,9 +59,13 @@ final class AppShellUITestFixture: ObservableObject {
                     try persistence.saveBacklogMoviesImmediately([movie], groupId: groupID)
                 }
                 persistence.saveUsers(Self.members, groupId: groupID)
-                GroupContextStore.upsert(GroupContext(id: groupID,
-                    name: groupID == Self.groupA ? "Shell-Gruppe A" : "Shell-Gruppe B",
-                    scope: .private, zoneName: "group.\(groupID)", ownerName: "shell-fixture-owner"))
+                if let context = discoveryReader?.cachedContexts.first(where: { $0.id == groupID }) {
+                    GroupContextStore.upsert(context)
+                } else if discoveryReader == nil {
+                    GroupContextStore.upsert(GroupContext(id: groupID,
+                        name: groupID == Self.groupA ? "Shell-Gruppe A" : "Shell-Gruppe B",
+                        scope: .private, zoneName: "group.\(groupID)", ownerName: "shell-fixture-owner"))
+                }
             }
             persistence.flushPendingWritesForTesting()
         } catch { errorMessage = error.localizedDescription }
@@ -72,7 +81,7 @@ final class AppShellUITestFixture: ObservableObject {
         goalsStore = GoalsStore.appShellUITest(defaults: defaults, movieStore: movieStore)
         goalsStore.activate(context: movieStore.ratingWriteContext)
         clubHomeModel = AppShellUITestClubData.makeModel()
-        groupStore = CloudKitGroupStore()
+        groupStore = CloudKitGroupStore(reader: discoveryReader)
         displaySettings = DisplaySettings(defaults: defaults)
         draftStore = RatingDraftStore(rootURL: root, fileAccess: draftAccess, debounce: 0.3)
         if AppShellUITestConfiguration.holdsDraftCleanup { draftAccess.holdCleanup() }

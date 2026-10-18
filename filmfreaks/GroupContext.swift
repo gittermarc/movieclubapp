@@ -38,6 +38,48 @@ struct GroupContext: Identifiable, Codable, Equatable {
 
 final class GroupContextStore {
     private static let contextsKey = "GroupContextsById"
+    // Process-only mutation identity. Different wrappers for the same defaults suite
+    // observe each write synchronously, including A -> B -> A. No persisted field is added.
+    private final class Revision {
+        weak var defaults: UserDefaults?
+        var contents: [String: Data]
+        var id = UUID()
+
+        init(defaults: UserDefaults, contents: [String: Data]) {
+            self.defaults = defaults
+            self.contents = contents
+        }
+    }
+    private static var revisionsByDefaults: [ObjectIdentifier: Revision] = [:]
+
+    static func revision(defaults: UserDefaults = DataSafetyRuntime.defaults) -> UUID {
+        let identity = ObjectIdentifier(defaults)
+        if let revision = revisionsByDefaults[identity], revision.defaults === defaults {
+            updateRevision(revision, contents: loadDict(defaults: defaults))
+            return revision.id
+        }
+        let revision = Revision(defaults: defaults, contents: loadDict(defaults: defaults))
+        revisionsByDefaults[identity] = revision
+        return revision.id
+    }
+
+    private static func updateRevision(_ revision: Revision, contents: [String: Data]) {
+        guard revision.contents != contents else { return }
+        revision.contents = contents
+        revision.id = UUID()
+    }
+
+    private static func updateObservedRevisions() {
+        var expired: [ObjectIdentifier] = []
+        for (identity, revision) in revisionsByDefaults {
+            guard let defaults = revision.defaults else {
+                expired.append(identity)
+                continue
+            }
+            updateRevision(revision, contents: loadDict(defaults: defaults))
+        }
+        for identity in expired { revisionsByDefaults.removeValue(forKey: identity) }
+    }
 
     static func loadDict(defaults: UserDefaults = DataSafetyRuntime.defaults) -> [String: Data] {
         (defaults.object(forKey: contextsKey) as? [String: Data]) ?? [:]
@@ -45,6 +87,7 @@ final class GroupContextStore {
 
     static func saveDict(_ dict: [String: Data], defaults: UserDefaults = DataSafetyRuntime.defaults) {
         defaults.set(dict, forKey: contextsKey)
+        updateObservedRevisions()
     }
 
     /// Load a single context for a groupId.

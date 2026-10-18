@@ -290,6 +290,8 @@ struct GroupSettingsGroupCardView: View {
     let destructiveActionTitle: String?
     let destructiveActionSystemImage: String?
     let onDestructiveAction: (() -> Void)?
+    var areCloudActionsAvailable = true
+    var accessibilityGroupID: String? = nil
 
     var body: some View {
         GroupSettingsCardContainer(isHighlighted: isActive) {
@@ -324,8 +326,9 @@ struct GroupSettingsGroupCardView: View {
                             Image(systemName: "person.2.badge.plus")
                         }
                         .buttonStyle(.bordered)
-                        .disabled(isPerformingGroupAction)
+                        .disabled(isPerformingGroupAction || !areCloudActionsAvailable)
                         .accessibilityLabel("Gruppe teilen")
+                        .accessibilityIdentifier(actionIdentifier("share"))
                     }
 
                     if let destructiveActionTitle,
@@ -339,8 +342,9 @@ struct GroupSettingsGroupCardView: View {
                             Image(systemName: "ellipsis.circle")
                         }
                         .buttonStyle(.bordered)
-                        .disabled(isPerformingGroupAction)
+                        .disabled(isPerformingGroupAction || !areCloudActionsAvailable)
                         .accessibilityLabel("Weitere Optionen")
+                        .accessibilityIdentifier(actionIdentifier("options"))
                     }
                 }
             }
@@ -353,13 +357,19 @@ struct GroupSettingsGroupCardView: View {
             Button("Aktiv") {}
                 .buttonStyle(.bordered)
                 .disabled(true)
+                .accessibilityIdentifier(actionIdentifier("switch"))
         } else {
             Button(action: onPrimaryAction) {
                 Label(primaryActionTitle, systemImage: primaryActionSystemImage)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(isPerformingGroupAction)
+            .disabled(isPerformingGroupAction || !areCloudActionsAvailable)
+            .accessibilityIdentifier(actionIdentifier("switch"))
         }
+    }
+
+    private func actionIdentifier(_ action: String) -> String {
+        accessibilityGroupID.map { "groups.discovery.\(action).\($0)" } ?? ""
     }
 }
 

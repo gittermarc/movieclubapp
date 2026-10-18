@@ -2,43 +2,72 @@ import Foundation
 import CloudKit
 
 extension CloudKitGroupStore {
-    /// Read-only admission. A cached context supplies routing, never permission or membership.
-    /// No public database, invitation acceptance, zone creation, or subscription changes.
+    /// Read-only admission. A cached or discovered context supplies routing, never permission.
+    /// The exact root is freshly read before navigation; no public fallback or silent joining.
     func resolveAccessiblePushGroup(_ groupID: String) async throws -> GroupContext {
-        guard DataSafetyRuntime.allowsLiveServices else {
-            throw AppPushNavigationError.temporarilyUnavailable
-        }
-        guard try await fetchAccountStatus() == .available else {
-            throw AppPushNavigationError.noPermission
+        guard !groupID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw AppPushNavigationError.unknownGroup
         }
         do {
             let candidate: GroupContext
-            if let known = GroupContextStore.context(forGroupId: groupID),
-               AppPushNavigationCoordinator.isValid(known) {
+            let ticket: GroupDiscoveryTicket
+            if let known = GroupContextStore.context(forGroupId: groupID, defaults: defaults),
+               GroupDiscoveryValidation.isValid(known) {
                 candidate = known
+                ticket = discoveryTicket
             } else {
-                let owned = try await fetchGroupContexts(in: privateDB, scope: .private)
-                let shared = try await fetchGroupContexts(in: sharedDB, scope: .shared)
-                guard let found = (owned + shared).first(where: { $0.id == groupID }) else {
+                let lookupTicket = discoveryTicket
+                let result = await readDiscovery(ticket: lookupTicket)
+                try requireCurrentGroupAccess(result.ticket)
+                guard result.isCurrent else { throw AppPushNavigationError.temporarilyUnavailable }
+                if let problem = result.accountProblem { throw problem }
+                try requireAvailableGroupAccount(result.account)
+                if let problem = result.problem(for: groupID),
+                   problem.kind == .missing || problem.kind == .permissionDenied {
+                    throw problem
+                }
+
+                if let entry = result.entry(for: groupID) {
+                    guard entry.availability != .unavailable else {
+                        if entry.problem?.kind == .permissionDenied {
+                            throw AppPushNavigationError.noPermission
+                        }
+                        throw AppPushNavigationError.unknownGroup
+                    }
+                    candidate = entry.context
+                } else {
+                    guard result.owned.isComplete, result.shared.isComplete else {
+                        throw AppPushNavigationError.temporarilyUnavailable
+                    }
                     throw AppPushNavigationError.unknownGroup
                 }
-                candidate = found
+                ticket = result.ticket
             }
-            let zone = CKRecordZone.ID(zoneName: candidate.zoneName, ownerName: candidate.ownerName)
-            let database = candidate.scope == .shared ? sharedDB : privateDB
-            let record = try await database.record(for: CKRecord.ID(recordName: groupID, zoneID: zone))
-            guard record.recordType == Self.groupRecordType else { throw AppPushNavigationError.unknownGroup }
-            var verified = candidate
-            verified.name = (record[Self.nameKey] as? String) ?? candidate.name
+            let verified = try await readAccessibleGroup(candidate, ticket: ticket)
+            try requireCurrentGroupAccess(ticket)
             return verified
         } catch let error as AppPushNavigationError {
             throw error
+        } catch let error as GroupDiscoveryFailure {
+            switch error.kind {
+            case .permissionDenied, .account:
+                throw AppPushNavigationError.noPermission
+            case .missing:
+                throw AppPushNavigationError.unknownGroup
+            case .temporary, .other, .superseded:
+                throw AppPushNavigationError.temporarilyUnavailable
+            }
         } catch let error as CKError {
             switch error.code {
-            case .permissionFailure, .notAuthenticated: throw AppPushNavigationError.noPermission
-            case .unknownItem, .zoneNotFound, .userDeletedZone: throw AppPushNavigationError.unknownGroup
-            default: throw AppPushNavigationError.temporarilyUnavailable
+            case .permissionFailure, .notAuthenticated:
+                throw AppPushNavigationError.noPermission
+            case .unknownItem, .zoneNotFound, .userDeletedZone:
+                throw AppPushNavigationError.unknownGroup
+            default:
+                throw AppPushNavigationError.temporarilyUnavailable
             }
+        } catch {
+            throw AppPushNavigationError.temporarilyUnavailable
         }
     }
 }

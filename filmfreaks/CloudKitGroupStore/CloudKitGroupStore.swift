@@ -15,13 +15,22 @@ final class CloudKitGroupStore: ObservableObject {
 
     // MARK: - Published
 
-    @Published private(set) var ownedGroups: [GroupContext] = []
-    @Published private(set) var sharedGroups: [GroupContext] = []
+    @Published var ownedGroups: [GroupContext] = []
+    @Published var sharedGroups: [GroupContext] = []
+    @Published var discovery: GroupDiscoveryResult
 
     // MARK: - Dependencies
 
     private let providedContainer: CKContainer?
+    private let providedReader: (any GroupDiscoveryReading)?
+    let defaults: UserDefaults
+    let notifications: NotificationCenter
+    var discoveryRequestID = UUID()
+    var discoveryRuntimeID = UUID()
+    var discoveryObservers: [NSObjectProtocol] = []
+    var hasLiveDiscoveryReader: Bool { providedReader == nil && DataSafetyRuntime.allowsLiveServices }
     lazy var container: CKContainer = providedContainer ?? .default()
+    lazy var discoveryReader: any GroupDiscoveryReading = providedReader ?? CloudKitGroupDiscoveryReader { [unowned self] in self.container }
     var privateDB: CKDatabase { container.privateCloudDatabase }
     var sharedDB: CKDatabase { container.sharedCloudDatabase }
 
@@ -35,94 +44,57 @@ final class CloudKitGroupStore: ObservableObject {
 
     private var lastICloudProblemToastAt: Date?
 
-    init(container: CKContainer? = nil) {
+    init(container: CKContainer? = nil, reader: (any GroupDiscoveryReading)? = nil,
+         defaults: UserDefaults = DataSafetyRuntime.defaults, notificationCenter: NotificationCenter = .default) {
         self.providedContainer = container
+        self.providedReader = reader
+        self.defaults = defaults
+        self.notifications = notificationCenter
+        discovery = GroupDiscoveryResult(ticket: GroupDiscoveryTicket(requestID: UUID(),
+            runtimeID: UUID(), contextRevision: GroupContextStore.revision(defaults: defaults)))
+        discovery = initialDiscovery(ticket: discoveryTicket)
+        updateDisplayedGroups()
 
-        guard DataSafetyRuntime.allowsLiveServices else { return }
+        discoveryObservers.append(notificationCenter.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.invalidateDiscoverySession() }
+        })
+        for name in [Notification.Name.groupContextDidRemove, .groupContextDidUpsert] {
+            discoveryObservers.append(notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.discovery.ticket.contextRevision != GroupContextStore.revision(defaults: self.defaults) else { return }
+                    self.invalidateDiscoverySession()
+                }
+            })
+        }
+
+        guard hasLiveDiscoveryReader else { return }
 
         // When a share is accepted, refresh the list.
-        NotificationCenter.default.addObserver(
+        discoveryObservers.append(notificationCenter.addObserver(
             forName: .cloudKitShareAccepted,
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { await self?.refresh() }
-        }
+            Task { _ = await self?.refresh() }
+        })
     }
 
     // MARK: - Public API
-
-    func refresh() async {
-        guard DataSafetyRuntime.allowsLiveServices else { return }
-        do {
-            // If the user is not signed into iCloud, shared/owned zones are unavailable.
-            // Surface a clear message instead of silently showing an empty list.
-            let status = try await fetchAccountStatus()
-            if status == .noAccount || status == .restricted {
-                maybeShowICloudProblemToast(status: status)
-                self.ownedGroups = []
-                self.sharedGroups = []
-                return
-            }
-
-            let owned = try await fetchGroupContexts(in: privateDB, scope: .private)
-            let shared = try await fetchGroupContexts(in: sharedDB, scope: .shared)
-
-            self.ownedGroups = owned.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            self.sharedGroups = shared.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-
-            // Persist contexts so other stores can route by groupId.
-            for g in owned + shared {
-                GroupContextStore.upsert(g)
-            }
-
-            // Ensure CloudKit subscriptions exist so changes can wake the app via
-            // content-available pushes (later -> map to local notifications).
-            Task {
-                await ensureSubscriptions(forOwnedGroups: owned, forSharedGroups: shared)
-            }
-
-            // One-time repair for older builds:
-            // We share the group's root record via CloudKit *record sharing*.
-            // Only the root record + its descendants are visible/writable for participants.
-            // Older builds stored Movies/Ratings/Goals/Members without a `parent` -> they never became
-            // part of the share, so other users couldn't see them (and writes could fail).
-            for g in owned {
-                Task { await self.repairShareHierarchyIfNeeded(for: g) }
-            }
-        } catch {
-            print("CloudKitGroupStore.refresh error: \(error)")
-        }
-    }
 
     func createGroup(name: String) async throws -> GroupContext {
         guard DataSafetyRuntime.allowsLiveServices else {
             throw DataSafetyIsolationError.liveServiceDisabled
         }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let groupId = UUID().uuidString
-        let zoneName = "group.\(groupId)"
-        let zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
+        let ticket = discoveryTicket
+        let ctx = try await createGroupRecord(name: trimmed, ticket: ticket)
+        GroupContextStore.upsert(ctx, defaults: defaults, notificationCenter: notifications)
 
-        // Create zone (idempotent).
-        _ = try await createZoneIfNeeded(zoneID: zoneID)
-
-        let recordID = CKRecord.ID(recordName: groupId, zoneID: zoneID)
-        let record = CKRecord(recordType: Self.groupRecordType, recordID: recordID)
-        record[Self.nameKey] = trimmed as CKRecordValue
-        record[Self.createdAtKey] = Date() as CKRecordValue
-        _ = try await privateDB.save(record)
-
-        let ctx = GroupContext(
-            id: groupId,
-            name: trimmed,
-            scope: .private,
-            zoneName: zoneName,
-            ownerName: CKCurrentUserDefaultName
-        )
-        GroupContextStore.upsert(ctx)
-
-        await refresh()
+        let result = await refresh()
+        try requireCurrentGroupAccess(result.ticket)
+        guard result.isCurrent, result.ticket.runtimeID == ticket.runtimeID else {
+            throw GroupDiscoveryFailure(kind: .superseded, message: "Der iCloud-Kontext hat sich während des Erstellens geändert.")
+        }
         return ctx
     }
 
@@ -141,12 +113,14 @@ final class CloudKitGroupStore: ObservableObject {
                 userInfo: [NSLocalizedDescriptionKey: "Nur Owned-Gruppen können gelöscht werden."]
             )
         }
-
-        let zoneID = CKRecordZone.ID(zoneName: group.zoneName, ownerName: group.ownerName)
+        let admission = try await verifyAccessibleGroupForAction(group)
+        try requireCurrentGroupAccess(admission.ticket)
+        let zoneID = CKRecordZone.ID(zoneName: admission.context.zoneName, ownerName: admission.context.ownerName)
 
         do {
             try await deleteRecordZone(in: privateDB, zoneID: zoneID)
         } catch {
+            try requireCurrentGroupAccess(admission.ticket)
             if let ck = error as? CKError, ck.code == .zoneNotFound {
                 // Already gone -> treat as success.
             } else {
@@ -154,8 +128,13 @@ final class CloudKitGroupStore: ObservableObject {
             }
         }
 
-        GroupContextStore.remove(groupId: group.id)
-        await refresh()
+        try requireCurrentGroupAccess(admission.ticket)
+        GroupContextStore.remove(groupId: group.id, defaults: defaults, notificationCenter: notifications)
+        let result = await refresh()
+        try requireCurrentGroupAccess(result.ticket)
+        guard result.isCurrent, result.ticket.runtimeID == admission.ticket.runtimeID else {
+            throw GroupDiscoveryFailure(kind: .superseded, message: "Der iCloud-Kontext hat sich während des Löschens geändert.")
+        }
     }
 
     /// Leaves a Shared group (removes it from the user's shared database).
@@ -170,12 +149,14 @@ final class CloudKitGroupStore: ObservableObject {
                 userInfo: [NSLocalizedDescriptionKey: "Nur Shared-Gruppen können verlassen werden."]
             )
         }
-
-        let zoneID = CKRecordZone.ID(zoneName: group.zoneName, ownerName: group.ownerName)
+        let admission = try await verifyAccessibleGroupForAction(group)
+        try requireCurrentGroupAccess(admission.ticket)
+        let zoneID = CKRecordZone.ID(zoneName: admission.context.zoneName, ownerName: admission.context.ownerName)
 
         do {
             try await deleteRecordZone(in: sharedDB, zoneID: zoneID)
         } catch {
+            try requireCurrentGroupAccess(admission.ticket)
             if let ck = error as? CKError, ck.code == .zoneNotFound {
                 // Already gone -> treat as success.
             } else {
@@ -183,8 +164,13 @@ final class CloudKitGroupStore: ObservableObject {
             }
         }
 
-        GroupContextStore.remove(groupId: group.id)
-        await refresh()
+        try requireCurrentGroupAccess(admission.ticket)
+        GroupContextStore.remove(groupId: group.id, defaults: defaults, notificationCenter: notifications)
+        let result = await refresh()
+        try requireCurrentGroupAccess(result.ticket)
+        guard result.isCurrent, result.ticket.runtimeID == admission.ticket.runtimeID else {
+            throw GroupDiscoveryFailure(kind: .superseded, message: "Der iCloud-Kontext hat sich während des Verlassens geändert.")
+        }
     }
 
     // MARK: - Account / UX

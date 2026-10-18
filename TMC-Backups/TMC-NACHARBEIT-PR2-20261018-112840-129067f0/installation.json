@@ -1,0 +1,225 @@
+{
+  "created": [
+    "GROUP_DISCOVERY_CONTRACT.md",
+    "filmfreaks/CloudKitGroupStore/CloudKitGroupDiscoveryReader.swift",
+    "filmfreaks/CloudKitGroupStore/CloudKitGroupStore+Access.swift",
+    "filmfreaks/CloudKitGroupStore/CloudKitGroupStore+Creation.swift",
+    "filmfreaks/CloudKitGroupStore/CloudKitGroupStore+Discovery.swift",
+    "filmfreaks/CloudKitGroupStore/GroupDiscoveryFailure+CloudKit.swift",
+    "filmfreaks/CloudKitGroupStore/GroupDiscoveryLoader.swift",
+    "filmfreaks/CloudKitGroupStore/GroupDiscoveryModels.swift",
+    "filmfreaks/CloudKitGroupStore/GroupDiscoveryReading.swift",
+    "filmfreaks/Settings/GroupDiscoveryPresentation.swift",
+    "filmfreaks/Settings/GroupDiscoveryStatusContentView.swift",
+    "filmfreaks/Settings/SettingsGroupDiscoverySectionView.swift",
+    "filmfreaks/Testing/AppShellUITestGroupDiscoveryReader.swift",
+    "filmfreaksTests/AppShell/GroupPushAdmissionLifetimeTests.swift",
+    "filmfreaksTests/CloudRouting/GroupContextRevisionLifetimeTests.swift",
+    "filmfreaksTests/CloudRouting/GroupDiscoveryFailureTests.swift",
+    "filmfreaksTests/CloudRouting/GroupDiscoveryGenerationTests.swift",
+    "filmfreaksTests/CloudRouting/GroupDiscoveryLocalDataIntegrationTests.swift",
+    "filmfreaksTests/CloudRouting/GroupDiscoveryPushAccessTests.swift",
+    "filmfreaksTests/CloudRouting/GroupDiscoveryResultTests.swift",
+    "filmfreaksTests/CloudRouting/GroupDiscoveryTestSupport.swift",
+    "filmfreaksTests/Settings/GroupDiscoveryPresentationTests.swift",
+    "filmfreaksUITests/AppShellGroupDiscoveryUITestCase.swift",
+    "filmfreaksUITests/AppShellGroupDiscoveryUITests.swift"
+  ],
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "sha256": "438f00e2111a480a4032ff9a49750991ec9c18c925f47582c34c0e711d41ff6e",
+      "previous_sha256": "79956186a6367b03fca0b719624db760c60f001d32e6383fd8e92751e8e24969"
+    },
+    {
+      "path": "GROUP_DISCOVERY_CONTRACT.md",
+      "sha256": "50a85122fcb8749e5f83f08e4b9b2ec45625b533af03a09cc103b86927f41f01",
+      "previous_sha256": null
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "sha256": "99e033dcda51da100c88bf4d41106eadc881c9f36b9180ebb891b2cc00b662c7",
+      "previous_sha256": "46de20a81a6bec61498c909eb9f4cfe9d14bac3584cfe23361f828b489ffd4f5"
+    },
+    {
+      "path": "filmfreaks/AppShell/AppPushNavigationCoordinator.swift",
+      "sha256": "455a23176e4a9dbf74bfdeede8d682bdd757f56bda2d23ddd57c05eb14721ade",
+      "previous_sha256": "d9316171fcc046281a89125dec73694f986626f2f603159649493a3d65730f76"
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+PushTargets.swift",
+      "sha256": "26446a4aeb5e95d9668c24ed403a22c2b45e255a37c7ba60c710bed908f1bc55",
+      "previous_sha256": "b7d999fbb41fb0ee991354fec431dcaef196c15f52002411339304b7510155d9"
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/CloudKitGroupDiscoveryReader.swift",
+      "sha256": "625c1fc3c8d417911dd74509d1ec32a4009835ff21f8a1b2eb78f6d3cd199530",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/CloudKitGroupStore+Access.swift",
+      "sha256": "1c20490ef47a8373d5886f477a3d959ef1654806f21ce8e7f035697c0ed2037d",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/CloudKitGroupStore+Creation.swift",
+      "sha256": "a1b2110ff9a8bca4e14b61fd07552fe84a17e3cc6a026de9545acdc833a8fe7d",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/CloudKitGroupStore+Discovery.swift",
+      "sha256": "d7d07e7883d9a3c8920ce08bb65176e6e2eab64cc5de02adfb3b4f3296122b6d",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/CloudKitGroupStore+Fetch.swift",
+      "sha256": "be5a58a49af27b2c268fa8fe02350a87545f86b11ab3010dc6adf83196f1a435",
+      "previous_sha256": "56b581873f0fcd4c7660a7cd3acc0c36488fba6198ce2cffc6223adec416091d"
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/CloudKitGroupStore+PushResolution.swift",
+      "sha256": "a19f42511727fd0733ea8ee340a49c7984fce26df228fab58fe292e376ecd7d5",
+      "previous_sha256": "e95515d1c5556e5df09f2fec3719ed5ae6008ba78b73d387a841ed931e5fc30e"
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/CloudKitGroupStore+Sharing.swift",
+      "sha256": "097f71ad192da45587e1b4f932ba1035ea3819390ddd2549427134b8fa677090",
+      "previous_sha256": "48128e824f810bf1a8cc79ab615344983777129cd69599eb6aaeee38d5a75d48"
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/CloudKitGroupStore+Subscriptions.swift",
+      "sha256": "a35985839b22bdbc2a2dfba98a9fc96551f3edf6798b46dd114a82b7b5939188",
+      "previous_sha256": "0ad91173dff990b532f9d1eb6305dda44b4d8418fd2a9263da1ad3536243e5b4"
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/CloudKitGroupStore.swift",
+      "sha256": "dd8b10e14de533369e27eecb76c152fa7505cc26376ca71ddaa12a36c4a850c9",
+      "previous_sha256": "cf55cfcbd3ad74f9d2488698fdbd5d2713f8288751f148e10b004ba60b64394d"
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/GroupDiscoveryFailure+CloudKit.swift",
+      "sha256": "ac1fbf9150086ac1a2d5766cbd58c4307cc6dc38c0ef97e867451ccd05b9f191",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/GroupDiscoveryLoader.swift",
+      "sha256": "d1c68015696964edbefa2d9dd10814d2d44f859ec3b44761ce9e1a62c01255b3",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/GroupDiscoveryModels.swift",
+      "sha256": "913ad6ca9f206307d2a57e9daad149eeeaf726346c069d28a3ed4850fcef90b1",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/GroupDiscoveryReading.swift",
+      "sha256": "b7ab909ab5bf0db5baf28dfda60c887991caaa8d8a57bdd714adcab6b37d61ef",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaks/GroupContext.swift",
+      "sha256": "fac98cf9641e2e900dc3af7758e45279cc5fc3c51873f3c85ec6b67f51261590",
+      "previous_sha256": "373037ff7dfa8e68119f14617522813750e6f799dd7516c0ef3584a6c0e4498c"
+    },
+    {
+      "path": "filmfreaks/Settings/GroupDiscoveryPresentation.swift",
+      "sha256": "53d5e3a1f8806f9c4871218207c226e13d6a8e4d1c527c903fe5ae467288e298",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaks/Settings/GroupDiscoveryStatusContentView.swift",
+      "sha256": "947aa27bc3a62b3e04d70bbe62b2da27fb404047a8e792443de3e037aa7c22ae",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaks/Settings/GroupSettingsSections.swift",
+      "sha256": "79f8d4ecc93ad5ce99c49216d10ed722199fe29e0dadae933ae9194c54071d5c",
+      "previous_sha256": "c83b554da8c959a60426bdd5447699e427f069c7f51d6f7016870e720fa93d4f"
+    },
+    {
+      "path": "filmfreaks/Settings/GroupSettingsView.swift",
+      "sha256": "c8af20e0332b5fb4ca05278c9c05e87e0b8019fe31cdbe09c14d42dfbe1449ec",
+      "previous_sha256": "f0916d4d2f3310f89171a2cb1f5662c65f2052cdedbbd2e0a66fa11c2166e006"
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsGroupDiscoverySectionView.swift",
+      "sha256": "2ab39f1287182731997420b5ea1d8a20779f735aaa67fb49ce3cc7079b3485db",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsView.swift",
+      "sha256": "cb311c5a1e140c10a695c48e54029247706addfd401adadfe5085ffa654c869d",
+      "previous_sha256": "f6ad80ef7f67552e0424dc651083e7db42517220b1bd68ab98c800684a507326"
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestConfiguration.swift",
+      "sha256": "a198fcb7b2ac18ed609bf9ad5b9f17b749dec61a470712a7c1331107b6d9a636",
+      "previous_sha256": "255d4f70fa225d579f6a00db9786344670944d5cd80f4ba633f2c37bfa287cf6"
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixture.swift",
+      "sha256": "219cca9fded78dfc8f710f578ddd4731d3e909ad2a3c84d67254ac2c9be36ae0",
+      "previous_sha256": "aa741ab0162fe44f054b4ce0443186be37527cfaeb41d2caa2bf58d7d25e3976"
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestGroupDiscoveryReader.swift",
+      "sha256": "19ad43b6bbe7395d5a2195f2b1dce589cea52ed6b4bbd32ba83bde28538d97a2",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaksTests/AppShell/GroupPushAdmissionLifetimeTests.swift",
+      "sha256": "16aa223bc6141b0678070c40b23b80df337b1baa539f943dc4287c4f2fc19054",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaksTests/CloudRouting/GroupContextRevisionLifetimeTests.swift",
+      "sha256": "4338bc897299176189a78e3c097d4de2e7f63a6bf9312ff5c2d4d71fb7036c46",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaksTests/CloudRouting/GroupDiscoveryFailureTests.swift",
+      "sha256": "25626e0137ab5e3a31fdbce3f7b46e75bc75f2f9b5512f5e25fb94dcda7ada3a",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaksTests/CloudRouting/GroupDiscoveryGenerationTests.swift",
+      "sha256": "a0e47514e386782c7da5cd24e237295537eed5e05e2a7ef3e2c27ffe51bda683",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaksTests/CloudRouting/GroupDiscoveryLocalDataIntegrationTests.swift",
+      "sha256": "a8bf14176fd60ffa97c72e590ddbdbec5b1e2f41f2c8efc3b1ce9c718cbc043b",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaksTests/CloudRouting/GroupDiscoveryPushAccessTests.swift",
+      "sha256": "9c33bd8ade3ff79acfa6c910fec84e7c64b85032499767e1ca38bf5ed3ef2cf3",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaksTests/CloudRouting/GroupDiscoveryResultTests.swift",
+      "sha256": "7b6ae8d0f9ad728eb8d07549dac49b75385355fe37dfa6289fcb3508dea83e54",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaksTests/CloudRouting/GroupDiscoveryTestSupport.swift",
+      "sha256": "2edb9808abadee785ae8f15cc1390ff45319d49d38128cf9fc93ac3d20869c91",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaksTests/Settings/GroupDiscoveryPresentationTests.swift",
+      "sha256": "8438e318f7412a3e808799357ad5a11dddbca19749f93371827a97e948617fe1",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaksUITests/AppShellGroupDiscoveryUITestCase.swift",
+      "sha256": "a29a4b86985571725c4c8965545d8d544a6c3506db61b0bc455033f871324b6f",
+      "previous_sha256": null
+    },
+    {
+      "path": "filmfreaksUITests/AppShellGroupDiscoveryUITests.swift",
+      "sha256": "19af5919f99b5d45d25bf39cbb15d04e646c9292adbb1ffa0d79afffbdc4bb5d",
+      "previous_sha256": null
+    }
+  ]
+}

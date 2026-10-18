@@ -23,30 +23,52 @@ extension CloudKitGroupStore {
             )
         }
 
+        let admission = try await verifyAccessibleGroupForAction(group)
+        try requireCurrentGroupAccess(admission.ticket)
+
         let zoneID = CKRecordZone.ID(zoneName: group.zoneName, ownerName: group.ownerName)
         let rootID = CKRecord.ID(recordName: group.id, zoneID: zoneID)
-        let root = try await privateDB.record(for: rootID)
+        let root = try await withCurrentGroupAccess(ticket: admission.ticket) {
+            try await privateDB.record(for: rootID)
+        }
+        try requireCurrentGroupAccess(admission.ticket)
+        guard root.recordType == Self.groupRecordType, root.recordID == rootID else {
+            throw GroupDiscoveryFailure(kind: .missing, message: "Die Gruppe ist nicht mehr verfügbar.")
+        }
+        let title = (root[Self.nameKey] as? String) ?? admission.context.name
 
         // If the root record is already shared, CloudKit stores a reference to the share record in
         // the root's system field `share`. Fetch and reuse that share so we keep the participant list.
         if let existingShareRef = root.share {
             do {
-                let fetched = try await privateDB.record(for: existingShareRef.recordID)
+                let fetched = try await withCurrentGroupAccess(ticket: admission.ticket) {
+                    try await privateDB.record(for: existingShareRef.recordID)
+                }
+                try requireCurrentGroupAccess(admission.ticket)
                 if let existing = fetched as? CKShare {
                     // Keep title in sync with the current group name.
-                    existing[CKShare.SystemFieldKey.title] = group.name as CKRecordValue
-                    try await modifyRecords(database: privateDB, saving: [existing], deleting: [])
+                    existing[CKShare.SystemFieldKey.title] = title as CKRecordValue
+                    try await withCurrentGroupAccess(ticket: admission.ticket) {
+                        try await modifyRecords(database: privateDB, saving: [existing], deleting: [])
+                    }
+                    try requireCurrentGroupAccess(admission.ticket)
                     return existing
                 }
-            } catch {
-                // Fall through to creating a new share.
+            } catch let error as CKError where error.code == .unknownItem {
+                // Only a confirmed missing share permits creation. A temporary fetch failure
+                // must not replace an existing participant list.
+                try requireCurrentGroupAccess(admission.ticket)
             }
         }
 
+        try requireCurrentGroupAccess(admission.ticket)
         let share = CKShare(rootRecord: root)
-        share[CKShare.SystemFieldKey.title] = group.name as CKRecordValue
+        share[CKShare.SystemFieldKey.title] = title as CKRecordValue
 
-        try await modifyRecords(database: privateDB, saving: [root, share], deleting: [])
+        try await withCurrentGroupAccess(ticket: admission.ticket) {
+            try await modifyRecords(database: privateDB, saving: [root, share], deleting: [])
+        }
+        try requireCurrentGroupAccess(admission.ticket)
         return share
     }
 
@@ -55,6 +77,7 @@ extension CloudKitGroupStore {
     func repairShareHierarchyIfNeeded(for group: GroupContext) async {
         guard DataSafetyRuntime.allowsLiveServices else { return }
         guard group.scope == .private else { return }
+        let ticket = discoveryTicket
 
         let key = shareHierarchyRepairKeyPrefix + group.id
         if DataSafetyRuntime.defaults.bool(forKey: key) {
@@ -63,8 +86,10 @@ extension CloudKitGroupStore {
 
         do {
             try await repairShareHierarchy(for: group)
+            try requireCurrentGroupAccess(ticket)
             DataSafetyRuntime.defaults.set(true, forKey: key)
         } catch {
+            guard isCurrent(ticket) else { return }
             // Don't mark as done; we'll retry next refresh.
             print("CloudKitGroupStore: share hierarchy repair failed for \(group.id): \(error)")
         }
@@ -76,6 +101,11 @@ extension CloudKitGroupStore {
         guard DataSafetyRuntime.allowsLiveServices else {
             throw DataSafetyIsolationError.liveServiceDisabled
         }
+        guard group.scope == .private else {
+            throw GroupDiscoveryFailure(kind: .permissionDenied, message: "Nur eigene Gruppen können für das Teilen vorbereitet werden.")
+        }
+        let admission = try await verifyAccessibleGroupForAction(group)
+        try requireCurrentGroupAccess(admission.ticket)
         let zoneID = CKRecordZone.ID(zoneName: group.zoneName, ownerName: group.ownerName)
         let rootID = CKRecord.ID(recordName: group.id, zoneID: zoneID)
         let rootRef = CKRecord.Reference(recordID: rootID, action: .none)
@@ -90,29 +120,41 @@ extension CloudKitGroupStore {
         ]
 
         for type in recordTypes {
+            try requireCurrentGroupAccess(admission.ticket)
             let predicate = NSPredicate(format: "%K == %@", "groupId", group.id)
-            let records = try await queryAllRecords(
-                database: privateDB,
-                recordType: type,
-                predicate: predicate,
-                zoneID: zoneID
-            )
+            let records = try await withCurrentGroupAccess(ticket: admission.ticket) {
+                try await queryAllRecords(
+                    database: privateDB,
+                    recordType: type,
+                    predicate: predicate,
+                    zoneID: zoneID
+                )
+            }
+            try requireCurrentGroupAccess(admission.ticket)
 
             let toFix = records.filter { $0.parent?.recordID != rootID }
             guard !toFix.isEmpty else { continue }
 
             for record in toFix {
+                try requireCurrentGroupAccess(admission.ticket)
                 record.parent = rootRef
                 // Save individually to be resilient to partial failures/conflicts.
                 do {
-                    _ = try await privateDB.save(record)
+                    _ = try await withCurrentGroupAccess(ticket: admission.ticket) {
+                        try await privateDB.save(record)
+                    }
+                    try requireCurrentGroupAccess(admission.ticket)
                 } catch {
+                    try requireCurrentGroupAccess(admission.ticket)
                     if let ckError = error as? CKError,
                        ckError.code == .serverRecordChanged,
                        let serverRecord = ckError.userInfo[CKRecordChangedErrorServerRecordKey] as? CKRecord {
 
                         serverRecord.parent = rootRef
-                        _ = try await privateDB.save(serverRecord)
+                        _ = try await withCurrentGroupAccess(ticket: admission.ticket) {
+                            try await privateDB.save(serverRecord)
+                        }
+                        try requireCurrentGroupAccess(admission.ticket)
                     } else {
                         // Best-effort: keep going so one bad record doesn't block the whole repair.
                         print(
