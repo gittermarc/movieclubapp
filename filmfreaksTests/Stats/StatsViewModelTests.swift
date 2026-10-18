@@ -7,50 +7,59 @@ struct StatsViewModelTests {
 
     private let context = MovieRatingWriteContext(groupId: "stats-fixture", activationID: UUID())
 
-    @Test func updateDeduplicatesUnchangedInputs() async {
-        var buildCount = 0
+    @Test func updateDeduplicatesUnchangedInputs() async throws {
+        let buildCount = TestEventCounter()
 
         let viewModel = StatsViewModel(
             debounceNanos: 0,
             snapshotBuilder: { _ in
-                buildCount += 1
-                return .empty
+                buildCount.increment()
+                var snapshot = StatsSnapshot.empty
+                snapshot.totalRatingsCount = 1
+                return snapshot
             },
             actorSorter: { actors, _ in actors }
         )
 
         let inputs = makeInputs()
         viewModel.update(inputs)
-        await waitForUpdates()
+        try await dataSafetyEventually("The initial stats snapshot was not published.") {
+            viewModel.snapshotContext == context && viewModel.snapshot.totalRatingsCount == 1
+        }
 
         viewModel.update(inputs)
-        await waitForUpdates()
-
-        #expect(buildCount == 1)
+        #expect(buildCount.value == 1)
+        #expect(viewModel.snapshot.totalRatingsCount == 1)
     }
 
-    @Test func changingInputsTriggersAnotherBuild() async {
-        var buildCount = 0
+    @Test func changingInputsTriggersAnotherBuild() async throws {
+        let buildCount = TestEventCounter()
 
         let viewModel = StatsViewModel(
             debounceNanos: 0,
-            snapshotBuilder: { _ in
-                buildCount += 1
-                return .empty
+            snapshotBuilder: { inputs in
+                buildCount.increment()
+                var snapshot = StatsSnapshot.empty
+                snapshot.totalRatingsCount = inputs.selectedRange == .all ? 1 : 2
+                return snapshot
             },
             actorSorter: { actors, _ in actors }
         )
 
         viewModel.update(makeInputs(selectedRange: .all))
-        await waitForUpdates()
+        try await dataSafetyEventually("The first stats input was not published.") {
+            viewModel.snapshot.totalRatingsCount == 1
+        }
 
         viewModel.update(makeInputs(selectedRange: .last30))
-        await waitForUpdates()
+        try await dataSafetyEventually("The changed stats input was not published.") {
+            viewModel.snapshot.totalRatingsCount == 2
+        }
 
-        #expect(buildCount == 2)
+        #expect(buildCount.value == 2)
     }
 
-    @Test func latestUpdateWinsWhenInputsChangeQuickly() async {
+    @Test func latestUpdateWinsWhenInputsChangeQuickly() async throws {
         let firstSnapshot = StatsSnapshot(
             moviesForCurrentTimeRange: [makeMovie(title: "First", day: 1)],
             filteredMovies: [makeMovie(title: "First", day: 1)],
@@ -140,11 +149,13 @@ struct StatsViewModelTests {
             userStatsByUserId: [:]
         )
 
+        let oldBuild = SnapshotBuildTestGate()
+        defer { oldBuild.release() }
         let viewModel = StatsViewModel(
             debounceNanos: 0,
             snapshotBuilder: { inputs in
                 if inputs.selectedRange == .all {
-                    Thread.sleep(forTimeInterval: 0.05)
+                    await oldBuild.wait()
                     return firstSnapshot
                 }
                 return secondSnapshot
@@ -153,8 +164,17 @@ struct StatsViewModelTests {
         )
 
         viewModel.update(makeInputs(selectedRange: .all))
+        try await dataSafetyEventually("The old stats build did not reach its gate.") {
+            oldBuild.isHolding
+        }
         viewModel.update(makeInputs(selectedRange: .last30))
-        await waitForUpdates(count: 6)
+        try await dataSafetyEventually("The newer stats snapshot was not published.") {
+            viewModel.snapshot.filteredMovies.map(\.title) == ["Second"]
+        }
+        oldBuild.release()
+        try await dataSafetyEventually("The old stats build did not finish after release.") {
+            oldBuild.hasFinished
+        }
 
         #expect(viewModel.snapshot.filteredMovies.map(\.title) == ["Second"])
     }
@@ -199,9 +219,4 @@ struct StatsViewModelTests {
         return calendar.date(from: components) ?? .distantPast
     }
 
-    private func waitForUpdates(count: Int = 3) async {
-        for _ in 0..<count {
-            try? await Task.sleep(nanoseconds: 20_000_000)
-        }
-    }
 }

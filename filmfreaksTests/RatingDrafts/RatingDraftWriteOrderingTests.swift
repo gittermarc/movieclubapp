@@ -17,13 +17,14 @@ struct RatingDraftWriteOrderingTests {
         latest.content.comment = "Erster Absatz\n\nZweiter Absatz  "
         try store.stage(first)
         try store.stage(latest)
-        for _ in 0..<100 where clock.pendingSleepCount == 0 { await Task.yield() }
+        try await dataSafetyEventually("Draft debounce did not register its controlled sleep") {
+            clock.pendingSleepCount > 0
+        }
         #expect(clock.pendingSleepCount > 0)
         #expect(disk.writes == 0)
 
         clock.advance(by: 1)
-        let completed = await Task.detached { disk.completed.wait(timeout: .now() + 2) == .success }.value
-        #expect(completed)
+        try await disk.completedWrites.wait()
         let restarted = RatingDraftStore(rootURL: directory.url)
         let restored = try await restarted.load(key: key)
         #expect(restored == latest)
@@ -40,21 +41,14 @@ struct RatingDraftWriteOrderingTests {
         try store.stage(old)
         disk.pauseNextWrite = true
         let writing = Task { try await store.flush(key: key) }
-        let entered = await Task.detached { disk.started.wait(timeout: .now() + 2) == .success }.value
-        #expect(entered)
-        guard entered else {
-            disk.release.signal()
-            try await writing.value
-            return
-        }
         var newer = old
         newer.revision = UUID()
         newer.content.comment = "Neu während des Schreibens"
-        try store.stage(newer)
-        let removed = try await store.remove(key: key, matchingRevision: old.revision)
-        #expect(!removed)
-        disk.release.signal()
-        try await writing.value
+        try await disk.operationGate.whileHeld(operation: writing) {
+            try store.stage(newer)
+            let removed = try await store.remove(key: key, matchingRevision: old.revision)
+            #expect(!removed)
+        }
         #expect(store.latestDraft(key: key) == newer)
         try await store.flush(key: key)
         let restarted = RatingDraftStore(rootURL: directory.url)
@@ -73,19 +67,12 @@ struct RatingDraftWriteOrderingTests {
         try await store.flush()
         disk.pauseNextRemove = true
         let removing = Task { try await store.remove(key: key, matchingRevision: old.revision) }
-        let entered = await Task.detached { disk.started.wait(timeout: .now() + 2) == .success }.value
-        #expect(entered)
-        guard entered else {
-            disk.release.signal()
-            _ = try await removing.value
-            return
-        }
         var newer = old
         newer.revision = UUID()
         newer.content.comment = "Neue Eingabe während Speichern-Abschluss"
-        try store.stage(newer)
-        disk.release.signal()
-        let removed = try await removing.value
+        let removed = try await disk.operationGate.whileHeld(operation: removing) {
+            try store.stage(newer)
+        }
         #expect(!removed)
         #expect(store.latestDraft(key: key) == newer)
         try await store.flush()
@@ -112,29 +99,21 @@ struct RatingDraftWriteOrderingTests {
         }
         disk.pauseNextWrite = true
         let flushing = Task { try await store.flush() }
-        let entered = await Task.detached { disk.started.wait(timeout: .now() + 2) == .success }.value
-        #expect(entered)
-        guard entered else {
-            disk.release.signal()
-            try await flushing.value
-            return
+        try await disk.operationGate.whileHeld(operation: flushing) {
+            let priorSleeps = clock.sleepCount
+            for draft in newDrafts { try store.stage(draft) }
+            try await dataSafetyEventually("New draft revisions did not register both debounces") {
+                clock.sleepCount >= priorSleeps + 2
+            }
         }
-        let priorSleeps = clock.sleepCount
-        for draft in newDrafts { try store.stage(draft) }
-        for _ in 0..<100 where clock.sleepCount < priorSleeps + 2 { await Task.yield() }
-        disk.release.signal()
-        try await flushing.value
-        for _ in 0..<100 where clock.pendingSleepCount < 2 { await Task.yield() }
+        try await dataSafetyEventually("Completing the captured flush cancelled a newer debounce") {
+            clock.pendingSleepCount == 2
+        }
         #expect(clock.pendingSleepCount == 2)
-        // Two old snapshots may have been written by flush; drain their signals first.
-        while disk.completed.wait(timeout: .now()) == .success {}
+        let capturedWriteCount = disk.completedWrites.value
         clock.advance(by: 1)
         // Serial disk loading after both automatic write completions observes final data.
-        let completed = await Task.detached { () -> Bool in
-            guard disk.completed.wait(timeout: .now() + 2) == .success else { return false }
-            return disk.completed.wait(timeout: .now() + 2) == .success
-        }.value
-        #expect(completed)
+        try await disk.completedWrites.wait(for: capturedWriteCount + 2)
         let restarted = RatingDraftStore(rootURL: directory.url)
         for draft in newDrafts {
             let restored = try await restarted.load(key: draft.key)

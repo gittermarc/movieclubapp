@@ -13,7 +13,7 @@ struct GoalsEnrichmentActivationTests {
         original.tmdbId = 42
         movies.movies = [original]
         let context = movies.ratingWriteContext
-        let gate = GoalsEnrichmentResultGate()
+        let gate = SnapshotBuildTestGate()
         defer { gate.release() }
         let update = GoalsMetadataEnrichment.Update(
             sourceMovie: original, patch: MovieMetadataLoadedMoviePatch(details: MovieMetadataTestFixtures.makeDetails())
@@ -22,7 +22,7 @@ struct GoalsEnrichmentActivationTests {
             await gate.wait()
             GoalsMetadataEnrichment.apply([update], types: [.genre, .keyword, .director], context: context, movieStore: movies)
         }
-        try await waitForGoals { gate.isWaiting }
+        try await waitForBuild(gate, task: task)
         movies.currentGroupId = "b"
         if returnToOriginalGroup { movies.currentGroupId = "a" }
         // Even identical film IDs and unchanged arrays do not make the old activation valid.
@@ -42,7 +42,7 @@ struct GoalsEnrichmentActivationTests {
         original.tmdbId = 42
         movies.movies = [original]
         let context = movies.ratingWriteContext
-        let gate = GoalsEnrichmentResultGate()
+        let gate = SnapshotBuildTestGate()
         defer { gate.release() }
         let update = GoalsMetadataEnrichment.Update(
             sourceMovie: original, patch: MovieMetadataLoadedMoviePatch(details: MovieMetadataTestFixtures.makeDetails())
@@ -51,7 +51,7 @@ struct GoalsEnrichmentActivationTests {
             await gate.wait()
             GoalsMetadataEnrichment.apply([update], types: [.genre, .keyword, .director], context: context, movieStore: movies)
         }
-        try await waitForGoals { gate.isWaiting }
+        try await waitForBuild(gate, task: task)
         var latest = original
         latest.genres = ["Locally corrected"]
         latest.genreIds = [999]
@@ -78,7 +78,7 @@ struct GoalsEnrichmentActivationTests {
         original.tmdbId = 42
         movies.movies = [original]
         let context = movies.ratingWriteContext
-        let gate = GoalsEnrichmentResultGate()
+        let gate = SnapshotBuildTestGate()
         defer { gate.release() }
         let update = GoalsMetadataEnrichment.Update(
             sourceMovie: original, patch: MovieMetadataLoadedMoviePatch(details: MovieMetadataTestFixtures.makeDetails())
@@ -87,7 +87,7 @@ struct GoalsEnrichmentActivationTests {
             await gate.wait()
             GoalsMetadataEnrichment.apply([update], types: [.genre], context: context, movieStore: movies)
         }
-        try await waitForGoals { gate.isWaiting }
+        try await waitForBuild(gate, task: task)
         if removed {
             movies.movies = []
         } else {
@@ -100,20 +100,15 @@ struct GoalsEnrichmentActivationTests {
         await task.value
         #expect(movies.movies == before)
     }
-}
 
-@MainActor
-private final class GoalsEnrichmentResultGate {
-    private var continuation: CheckedContinuation<Void, Never>?
-    var isWaiting: Bool { continuation != nil }
-
-    func wait() async {
-        await withCheckedContinuation { continuation = $0 }
-    }
-
-    func release() {
-        let pending = continuation
-        continuation = nil
-        pending?.resume()
+    private func waitForBuild(_ gate: SnapshotBuildTestGate, task: Task<Void, Never>) async throws {
+        do {
+            try await waitForGoals { gate.isHolding }
+        } catch {
+            // Drain a late-registering task before its isolated files are removed.
+            gate.release()
+            await task.value
+            throw error
+        }
     }
 }

@@ -13,7 +13,7 @@ final class StatsViewModel: ObservableObject {
 
     typealias UserStats = StatsUserStats
     typealias Snapshot = StatsSnapshot
-    typealias SnapshotBuilder = @Sendable (Inputs) -> Snapshot
+    typealias SnapshotBuilder = @Sendable (Inputs) async -> Snapshot
     typealias ActorSorter = @Sendable ([ActorEntry], [Int: Double]) -> [ActorEntry]
 
     struct Inputs: Equatable, Sendable {
@@ -104,7 +104,7 @@ final class StatsViewModel: ObservableObject {
             guard !Task.isCancelled, contextIsCurrent() else { return }
 
             let base = await Task.detached(priority: .userInitiated) {
-                snapshotBuilder(inputs)
+                await snapshotBuilder(inputs)
             }.value
 
             guard !Task.isCancelled, contextIsCurrent() else { return }

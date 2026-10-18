@@ -88,10 +88,10 @@ struct ContentMovieSortingSnapshotTests {
 
     @Test func delayedPreviousSortCannotReplaceTheNewSelection() async throws {
         let source = [movie(title: "B", date: 20), movie(title: "A", date: 10)]
-        let gate = MovieSortingSnapshotGate()
+        let gate = SnapshotBuildTestGate()
         defer { gate.release() }
         let model = ContentMovieItemsModel(snapshotBuilder: { input, cache in
-            gate.holdFirstBuild()
+            await gate.holdFirstBuild()
             return ContentMovieItemsSnapshotBuilder.build(
                 input: .init(
                     watchedMovies: input.watchedMovies, backlogMovies: input.backlogMovies,
@@ -149,42 +149,7 @@ struct ContentMovieSortingSnapshotTests {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         Issue.record("The detached sorting snapshot did not finish in time.")
-        throw MovieSortingSnapshotGate.Timeout.wait
+        throw SnapshotBuildTestGate.Timeout.wait
     }
 }
 
-nonisolated private final class MovieSortingSnapshotGate: @unchecked Sendable {
-    nonisolated enum Timeout: Error { case wait }
-    private let condition = NSCondition()
-    private var started = false
-    private var released = false
-    private var finished = false
-
-    var isHolding: Bool {
-        condition.lock()
-        defer { condition.unlock() }
-        return started && !released
-    }
-
-    var hasFinished: Bool {
-        condition.lock()
-        defer { condition.unlock() }
-        return finished
-    }
-
-    func holdFirstBuild() {
-        condition.lock()
-        defer { condition.unlock() }
-        guard !started else { return }
-        started = true
-        while !released { condition.wait() }
-        finished = true
-    }
-
-    func release() {
-        condition.lock()
-        released = true
-        condition.broadcast()
-        condition.unlock()
-    }
-}

@@ -240,15 +240,12 @@ struct RatingDraftEditorTests {
         let completion = Task { @MainActor in
             await editor.completeSubmission(token, result: .savedPendingSync, submittedRating: accepted)
         }
-        defer { disk.releaseRemoval() }
-        await disk.waitUntilRemovalStarts()
-
-        editor.refreshSubmittedRating(accepted, isAvailable: true, isBacklog: false)
-        #expect(editor.needsConflictChoice == false)
-        #expect(editor.canEdit)
-        editor.editComment("Während der Bereinigung weitergeschrieben")
-        disk.releaseRemoval()
-        let showsFeedback = await completion.value
+        let showsFeedback = try await disk.operationGate.whileHeld(operation: completion) {
+            editor.refreshSubmittedRating(accepted, isAvailable: true, isBacklog: false)
+            #expect(editor.needsConflictChoice == false)
+            #expect(editor.canEdit)
+            editor.editComment("Während der Bereinigung weitergeschrieben")
+        }
 
         #expect(showsFeedback == false)
         #expect(editor.hasPendingChanges)
@@ -297,39 +294,17 @@ private struct RatingDraftEditorFixture {
 }
 
 /// Holds only the filesystem worker; the editor and test continue on MainActor.
-/// The handshake uses no delay, network access or real-time polling.
+/// The common gate suspends observers and drains its operation before cleanup.
 nonisolated private final class RatingDraftEditorRemovalGate: RatingDraftFileAccess, @unchecked Sendable {
     private let disk = AtomicRatingDraftFileAccess()
-    private let lock = NSLock()
-    private let gate = DispatchSemaphore(value: 0)
-    private var started = false
-    private var waiter: CheckedContinuation<Void, Never>?
+    let operationGate = TestFileOperationGate()
 
     func readDataIfPresent(at url: URL) throws -> Data? { try disk.readDataIfPresent(at: url) }
     func writeDataAtomically(_ data: Data, to url: URL) throws { try disk.writeDataAtomically(data, to: url) }
 
     func removeFileIfPresent(at url: URL) throws {
-        let waiting = lock.withLock {
-            started = true
-            let result = waiter
-            waiter = nil
-            return result
-        }
-        waiting?.resume(returning: ())
-        gate.wait()
+        defer { operationGate.completed.increment() }
+        try operationGate.hold()
         try disk.removeFileIfPresent(at: url)
     }
-
-    func waitUntilRemovalStarts() async {
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            let alreadyStarted = lock.withLock {
-                if started { return true }
-                waiter = continuation
-                return false
-            }
-            if alreadyStarted { continuation.resume(returning: ()) }
-        }
-    }
-
-    func releaseRemoval() { gate.signal() }
 }

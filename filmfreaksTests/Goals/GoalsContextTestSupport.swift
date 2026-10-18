@@ -66,15 +66,10 @@ final class GoalsContextCloud: GoalsCloudSyncing {
 
 @MainActor
 func waitForGoals(_ predicate: () -> Bool) async throws {
-    for _ in 0..<500 {
-        if predicate() { return }
-        try await Task.sleep(nanoseconds: 1_000_000)
+    try await dataSafetyEventually("The isolated goals request did not reach its expected state.") {
+        predicate()
     }
-    Issue.record("The isolated goals request did not reach its suspension point.")
-    throw GoalsContextTestTimeout.wait
 }
-
-enum GoalsContextTestTimeout: Error { case wait }
 
 func goalsTestContext(_ groupId: String) -> MovieRatingWriteContext {
     MovieRatingWriteContext(groupId: groupId, activationID: UUID())

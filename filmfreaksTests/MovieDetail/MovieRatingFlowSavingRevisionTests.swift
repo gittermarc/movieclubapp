@@ -19,27 +19,19 @@ struct MovieRatingFlowSavingRevisionTests {
         let submittedRevision = try #require(drafts.latestDraft(key: context.key)?.revision)
         disk.pauseNextRemove = true
         let saving = Task { await session.save(movieStore: movies, userStore: users) }
-        defer { disk.release.signal() }
-        let started = await Task.detached { disk.started.wait(timeout: .now() + 2) == .success }.value
-        #expect(started)
-        guard started else {
-            disk.release.signal()
-            _ = await saving.value
-            return
-        }
-
-        #expect(session.editor.isSaving)
-        #expect(session.editor.canEdit)
-        #expect(!session.editor.canSubmit)
-        let duplicate = await session.save(movieStore: movies, userStore: users)
-        #expect(duplicate == nil)
         let newerComment = "Ausdrücklich abgegebene Fassung\n\n  Ein noch nicht abgegebener Zusatz.  "
-        session.editor.editComment(newerComment)
-        session.editor.editFazit(9)
-        let newerRevision = try #require(drafts.latestDraft(key: context.key)?.revision)
-        #expect(newerRevision != submittedRevision)
-        disk.release.signal()
-        let result = await saving.value
+        var newerRevision = submittedRevision
+        let result = try await disk.operationGate.whileHeld(operation: saving) {
+            #expect(session.editor.isSaving)
+            #expect(session.editor.canEdit)
+            #expect(!session.editor.canSubmit)
+            let duplicate = await session.save(movieStore: movies, userStore: users)
+            #expect(duplicate == nil)
+            session.editor.editComment(newerComment)
+            session.editor.editFazit(9)
+            newerRevision = try #require(drafts.latestDraft(key: context.key)?.revision)
+            #expect(newerRevision != submittedRevision)
+        }
         let didCheckpoint = await session.close()
 
         #expect(result == .savedPendingSync)

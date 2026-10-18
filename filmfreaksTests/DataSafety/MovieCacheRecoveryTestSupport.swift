@@ -16,7 +16,7 @@ final class CacheRecoveryTestLoader: MovieCacheRecoveryLoading {
     private(set) var requestedGroups: [String?] = []
     private(set) var committedGroups: [String?] = []
     private var readContinuation: CheckedContinuation<MovieCacheRecoverySnapshot, any Error>?
-    private var requestWaiter: CheckedContinuation<Void, Never>?
+    private var readID: UUID?
     private var heldSnapshot: MovieCacheRecoverySnapshot?
 
     init(defaults: UserDefaults) { self.defaults = defaults }
@@ -27,8 +27,6 @@ final class CacheRecoveryTestLoader: MovieCacheRecoveryLoading {
 
     func fetchFullSnapshot(forGroupId groupId: String?) async throws -> MovieCacheRecoverySnapshot {
         requestedGroups.append(groupId)
-        requestWaiter?.resume()
-        requestWaiter = nil
         let token = MovieCacheRecoveryTokenUpdate(
             key: Self.tokenKey(groupId), originalData: defaults.data(forKey: Self.tokenKey(groupId)),
             replacementData: Data("full-read-checkpoint".utf8)
@@ -44,8 +42,24 @@ final class CacheRecoveryTestLoader: MovieCacheRecoveryLoading {
             )
         )
         if holdRead {
+            let id = UUID()
+            readID = id
             heldSnapshot = snapshot
-            return try await withCheckedThrowingContinuation { readContinuation = $0 }
+            return try await withTaskCancellationHandler {
+                try Task.checkCancellation()
+                return try await withCheckedThrowingContinuation { continuation in
+                    if Task.isCancelled {
+                        continuation.resume(throwing: CancellationError())
+                    } else {
+                        readContinuation = continuation
+                    }
+                }
+            } onCancel: { [weak self] in
+                Task { @MainActor [weak self] in
+                    guard let self, self.readID == id else { return }
+                    self.cancelPendingRead()
+                }
+            }
         }
         if let readError { throw readError }
         return snapshot
@@ -72,14 +86,16 @@ final class CacheRecoveryTestLoader: MovieCacheRecoveryLoading {
         committedGroups.append(groupId)
     }
 
-    func waitForRequest() async {
-        guard requestedGroups.isEmpty else { return }
-        await withCheckedContinuation { requestWaiter = $0 }
+    func waitForRequest() async throws {
+        try await dataSafetyEventually("The recovery full read did not start before its deadline.") {
+            !self.requestedGroups.isEmpty
+        }
     }
 
     func completeRead() {
         guard let continuation = readContinuation else { return }
         readContinuation = nil
+        readID = nil
         if let readError { continuation.resume(throwing: readError) }
         else if let heldSnapshot { continuation.resume(returning: heldSnapshot) }
         self.heldSnapshot = nil
@@ -88,9 +104,8 @@ final class CacheRecoveryTestLoader: MovieCacheRecoveryLoading {
     func cancelPendingRead() {
         readContinuation?.resume(throwing: CancellationError())
         readContinuation = nil
+        readID = nil
         heldSnapshot = nil
-        requestWaiter?.resume()
-        requestWaiter = nil
     }
 }
 
@@ -157,9 +172,16 @@ final class CacheRecoveryStoreFixture {
     }
 
     func cleanup() {
-        for store in stores { store.cancelMovieCacheRecovery() }
+        for store in stores {
+            store.cancelMovieCacheRecovery()
+            // Cancelling recovery resumes the app's writers. A fixture instead
+            // ends their lifetime before removing the resources they reference.
+            store.cloudSyncCoordinator?.pause()
+            store.ratingSyncCoordinator?.pause()
+        }
         loader.cancelPendingRead()
         persistence.flushPendingWritesForTesting()
+        persistence.cancelPendingWritesForTesting()
         suite.clear()
         try? directory.remove()
     }

@@ -11,7 +11,7 @@ final class TimelineViewModel: ObservableObject {
         _ selectedYear: Int,
         _ today: Date,
         _ calendar: Calendar
-    ) -> TimelineSnapshot
+    ) async -> TimelineSnapshot
 
     struct Inputs: Equatable, Sendable {
         let context: MovieRatingWriteContext
@@ -146,7 +146,7 @@ final class TimelineViewModel: ObservableObject {
             guard !Task.isCancelled, contextIsCurrent() else { return }
 
             let result = await Task.detached(priority: .userInitiated) {
-                Self.buildResult(
+                await Self.buildResult(
                     for: inputs,
                     calendar: calendar,
                     snapshotBuilder: snapshotBuilder
@@ -189,9 +189,9 @@ final class TimelineViewModel: ObservableObject {
         for inputs: Inputs,
         calendar: Calendar,
         snapshotBuilder: SnapshotBuilder
-    ) -> BuildResult {
+    ) async -> BuildResult {
         var resolvedSelectedYear = inputs.selectedYear
-        var snapshot = snapshotBuilder(
+        var snapshot = await snapshotBuilder(
             inputs.movies,
             inputs.filterMode,
             inputs.selectedRange,
@@ -204,7 +204,7 @@ final class TimelineViewModel: ObservableObject {
            !snapshot.availableYears.contains(inputs.selectedYear),
            let firstYear = snapshot.availableYears.first {
             resolvedSelectedYear = firstYear
-            snapshot = snapshotBuilder(
+            snapshot = await snapshotBuilder(
                 inputs.movies,
                 inputs.filterMode,
                 inputs.selectedRange,

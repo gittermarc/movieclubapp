@@ -86,11 +86,17 @@ struct MovieCacheRecoveryStoreTests {
         let originalActivation = store.ratingWriteContext
         fixture.loader.holdRead = true
         fixture.loader.entries = [CloudMovieEntry(movie: Movie(id: sharedID, title: "Veraltetes A", year: "2020"), isBacklog: false)]
-        let task = Task { await store.prepareMovieCacheRecovery() }
-        await fixture.loader.waitForRequest()
+        var finished = false
+        let task = Task {
+            await store.prepareMovieCacheRecovery()
+            finished = true
+        }
+        defer { task.cancel() }
+        try await fixture.loader.waitForRequest()
         store.activateGroup(id: "b", name: "B", refresh: false)
         if returnToOriginal { store.activateGroup(id: "a", name: "A", refresh: false) }
         fixture.loader.completeRead()
+        try await dataSafetyEventually("The stale recovery request did not finish after its read was released.") { finished }
         await task.value
         store.applyMovieCacheRecovery()
 
@@ -111,10 +117,16 @@ struct MovieCacheRecoveryStoreTests {
         let store = fixture.makeStore(groupID: group)
         let token = fixture.suite.defaults.data(forKey: CacheRecoveryTestLoader.tokenKey(group))
         fixture.loader.holdRead = true
-        let task = Task { await store.prepareMovieCacheRecovery() }
-        await fixture.loader.waitForRequest()
+        var finished = false
+        let task = Task {
+            await store.prepareMovieCacheRecovery()
+            finished = true
+        }
+        defer { task.cancel() }
+        try await fixture.loader.waitForRequest()
         store.cancelMovieCacheRecovery()
         fixture.loader.completeRead()
+        try await dataSafetyEventually("The cancelled recovery request did not finish after its read was released.") { finished }
         await task.value
         store.applyMovieCacheRecovery()
 

@@ -6,7 +6,7 @@ import Testing
 struct TimelineViewModelTests {
     private let context = MovieRatingWriteContext(groupId: "timeline-test", activationID: UUID())
 
-    @Test func updateMoviesBuildsSnapshotWithCurrentInputs() async {
+    @Test func updateMoviesBuildsSnapshotWithCurrentInputs() async throws {
         let calendar = makeCalendar()
         let today = makeDate(year: 2026, month: 4, day: 8, calendar: calendar)
         let movies = [
@@ -37,7 +37,9 @@ struct TimelineViewModelTests {
         )
 
         viewModel.updateMovies(movies, context: context)
-        await waitForUpdates()
+        try await dataSafetyEventually("The timeline snapshot was not published.") {
+            viewModel.appliedContext == context && viewModel.snapshot == expectedSnapshot
+        }
 
         let recorded = recorder.snapshot()
         #expect(recorded.movies == movies)
@@ -47,7 +49,7 @@ struct TimelineViewModelTests {
         #expect(viewModel.snapshot == expectedSnapshot)
     }
 
-    @Test func updateMoviesDeduplicatesUnchangedInputsWithinSameDay() async {
+    @Test func updateMoviesDeduplicatesUnchangedInputsWithinSameDay() async throws {
         let calendar = makeCalendar()
         let today = makeDate(year: 2026, month: 4, day: 8, calendar: calendar)
         let movies = [
@@ -67,14 +69,15 @@ struct TimelineViewModelTests {
         )
 
         viewModel.updateMovies(movies, context: context)
-        await waitForUpdates()
+        try await dataSafetyEventually("The initial timeline build did not finish.") {
+            viewModel.appliedContext == context
+        }
         viewModel.updateMovies(movies, context: context)
-        await waitForUpdates()
 
         #expect(buildCounter.value == 1)
     }
 
-    @Test func changingFilterInputTriggersRebuild() async {
+    @Test func changingFilterInputTriggersRebuild() async throws {
         let calendar = makeCalendar()
         let today = makeDate(year: 2026, month: 4, day: 8, calendar: calendar)
         let movies = [
@@ -87,23 +90,31 @@ struct TimelineViewModelTests {
             initialSelectedYear: 2026,
             calendar: calendar,
             todayProvider: { today },
-            snapshotBuilder: { _, _, _, _, _, _ in
+            snapshotBuilder: { movies, _, _, _, _, _ in
                 buildCounter.increment()
-                return TimelineSnapshot()
+                var marker = movies[0]
+                marker.title = "Build \(buildCounter.value)"
+                return TimelineSnapshot(availableYears: [2026], filteredMovies: [marker], monthGroups: [])
             }
         )
 
         viewModel.updateMovies(movies, context: context)
-        await waitForUpdates()
+        try await dataSafetyEventually("The first timeline input was not published.") {
+            viewModel.snapshot.filteredMovies.first?.title == "Build 1"
+        }
         viewModel.setSelectedRange(.last30)
-        await waitForUpdates()
+        try await dataSafetyEventually("The changed timeline range was not published.") {
+            viewModel.snapshot.filteredMovies.first?.title == "Build 2"
+        }
         viewModel.setFilterMode(.range)
-        await waitForUpdates()
+        try await dataSafetyEventually("The changed timeline mode was not published.") {
+            viewModel.snapshot.filteredMovies.first?.title == "Build 3"
+        }
 
         #expect(buildCounter.value == 3)
     }
 
-    @Test func invalidSelectedYearFallsBackToFirstAvailableYear() async {
+    @Test func invalidSelectedYearFallsBackToFirstAvailableYear() async throws {
         let calendar = makeCalendar()
         let today = makeDate(year: 2026, month: 4, day: 8, calendar: calendar)
         let movies = [
@@ -130,7 +141,9 @@ struct TimelineViewModelTests {
         )
 
         viewModel.updateMovies(movies, context: context)
-        await waitForUpdates(count: 5)
+        try await dataSafetyEventually("The timeline year fallback was not published.") {
+            viewModel.appliedContext == context && viewModel.selectedYear == 2026
+        }
 
         #expect(requestedYears.values == [2024, 2026])
         #expect(viewModel.selectedYear == 2026)
@@ -138,7 +151,7 @@ struct TimelineViewModelTests {
         #expect(viewModel.snapshot.filteredMovies.isEmpty)
     }
 
-    @Test func latestUpdateWinsWhenInputsChangeQuickly() async {
+    @Test func latestUpdateWinsWhenInputsChangeQuickly() async throws {
         let calendar = makeCalendar()
         let today = makeDate(year: 2026, month: 4, day: 8, calendar: calendar)
         let oldSnapshot = TimelineSnapshot(
@@ -152,13 +165,15 @@ struct TimelineViewModelTests {
             monthGroups: []
         )
 
+        let oldBuild = SnapshotBuildTestGate()
+        defer { oldBuild.release() }
         let viewModel = TimelineViewModel(
             initialSelectedYear: 2026,
             calendar: calendar,
             todayProvider: { today },
             snapshotBuilder: { movies, _, _, _, _, _ in
                 if movies.contains(where: { $0.title == "Old Source" }) {
-                    Thread.sleep(forTimeInterval: 0.05)
+                    await oldBuild.wait()
                     return oldSnapshot
                 }
                 return newSnapshot
@@ -168,11 +183,20 @@ struct TimelineViewModelTests {
         viewModel.updateMovies([
             makeMovie(title: "Old Source", watchedDate: makeDate(year: 2026, month: 4, day: 1, calendar: calendar))
         ], context: context)
+        try await dataSafetyEventually("The old timeline build did not reach its gate.") {
+            oldBuild.isHolding
+        }
         viewModel.updateMovies([
             makeMovie(title: "New Source", watchedDate: makeDate(year: 2026, month: 4, day: 2, calendar: calendar))
         ], context: context)
 
-        await waitForUpdates(count: 6)
+        try await dataSafetyEventually("The newer timeline snapshot was not published.") {
+            viewModel.snapshot.filteredMovies.map(\.title) == ["New"]
+        }
+        oldBuild.release()
+        try await dataSafetyEventually("The old timeline build did not finish after release.") {
+            oldBuild.hasFinished
+        }
 
         #expect(viewModel.snapshot.filteredMovies.map(\.title) == ["New"])
     }
@@ -201,11 +225,6 @@ struct TimelineViewModelTests {
         return calendar.date(from: components) ?? .distantPast
     }
 
-    private func waitForUpdates(count: Int = 4) async {
-        for _ in 0..<count {
-            try? await Task.sleep(nanoseconds: 20_000_000)
-        }
-    }
 }
 
 private final class TimelineBuilderInvocationRecorder: @unchecked Sendable {

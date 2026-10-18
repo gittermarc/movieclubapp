@@ -4,18 +4,19 @@ import Testing
 
 @MainActor
 struct StatsPersonDetailsTests {
-    @Test func latePersonCannotReplaceTheCurrentlySelectedPerson() async {
+    @Test func latePersonCannotReplaceTheCurrentlySelectedPerson() async throws {
         let gate = StatsPersonFetchGate()
         let context = MovieRatingWriteContext(groupId: "A", activationID: UUID())
-        let model = StatsPersonDetailsModel(fetchDetails: { id in await gate.fetch(id) })
+        let model = StatsPersonDetailsModel(fetchDetails: { id in try await gate.fetch(id) })
+        defer { model.clear(); gate.cancelPending() }
         model.select(actor(1), context: context, contextIsCurrent: { true })
-        await waitForRequests(1, gate: gate)
+        try await waitForRequests(1, gate: gate)
         model.select(actor(2), context: context, contextIsCurrent: { true })
-        await waitForRequests(2, gate: gate)
+        try await waitForRequests(2, gate: gate)
 
-        await gate.finish(1, details: details(2))
-        await waitUntil { model.details?.id == 2 }
-        await gate.finish(0, details: details(1))
+        gate.finish(1, details: details(2))
+        try await waitUntil { model.details?.id == 2 }
+        gate.finish(0, details: details(1))
         for _ in 0..<20 { await Task.yield() }
 
         #expect(model.actor?.personId == 2)
@@ -23,40 +24,42 @@ struct StatsPersonDetailsTests {
         #expect(!model.isLoading)
     }
 
-    @Test func delayedPersonChecksTheLiveActivationAndCannotReturnAfterABA() async {
+    @Test func delayedPersonChecksTheLiveActivationAndCannotReturnAfterABA() async throws {
         let gate = StatsPersonFetchGate()
         let firstA = MovieRatingWriteContext(groupId: "A", activationID: UUID())
         let b = MovieRatingWriteContext(groupId: "B", activationID: UUID())
         let nextA = MovieRatingWriteContext(groupId: "A", activationID: UUID())
         var currentContext = firstA
-        let model = StatsPersonDetailsModel(fetchDetails: { id in await gate.fetch(id) })
+        let model = StatsPersonDetailsModel(fetchDetails: { id in try await gate.fetch(id) })
+        defer { model.clear(); gate.cancelPending() }
         model.select(actor(1), context: firstA, contextIsCurrent: { currentContext == firstA })
-        await waitForRequests(1, gate: gate)
+        try await waitForRequests(1, gate: gate)
         currentContext = b
         model.clear()
         currentContext = nextA
         model.select(actor(1), context: nextA, contextIsCurrent: { currentContext == nextA })
-        await waitForRequests(2, gate: gate)
+        try await waitForRequests(2, gate: gate)
 
-        await gate.finish(1, details: details(1, name: "Current activation"))
-        await waitUntil { model.details?.name == "Current activation" }
-        await gate.finish(0, details: details(1, name: "Old activation"))
+        gate.finish(1, details: details(1, name: "Current activation"))
+        try await waitUntil { model.details?.name == "Current activation" }
+        gate.finish(0, details: details(1, name: "Old activation"))
         for _ in 0..<20 { await Task.yield() }
 
         #expect(model.context == nextA)
         #expect(model.details?.name == "Current activation")
     }
 
-    @Test func personResponseIsRejectedBeforeGroupChangeCallbackClearsTheSelection() async {
+    @Test func personResponseIsRejectedBeforeGroupChangeCallbackClearsTheSelection() async throws {
         let gate = StatsPersonFetchGate()
         let a = MovieRatingWriteContext(groupId: "A", activationID: UUID())
         let b = MovieRatingWriteContext(groupId: "B", activationID: UUID())
         var currentContext = a
-        let model = StatsPersonDetailsModel(fetchDetails: { id in await gate.fetch(id) })
+        let model = StatsPersonDetailsModel(fetchDetails: { id in try await gate.fetch(id) })
+        defer { model.clear(); gate.cancelPending() }
         model.select(actor(1), context: a, contextIsCurrent: { currentContext == a })
-        await waitForRequests(1, gate: gate)
+        try await waitForRequests(1, gate: gate)
         currentContext = b
-        await gate.finish(0, details: details(1))
+        gate.finish(0, details: details(1))
         for _ in 0..<20 { await Task.yield() }
         #expect(model.details == nil)
         model.clear()
@@ -76,30 +79,28 @@ struct StatsPersonDetailsTests {
         )
     }
 
-    private func waitForRequests(_ count: Int, gate: StatsPersonFetchGate) async {
-        for _ in 0..<200 {
-            if await gate.count >= count { return }
-            try? await Task.sleep(nanoseconds: 5_000_000)
+    private func waitForRequests(_ count: Int, gate: StatsPersonFetchGate) async throws {
+        try await dataSafetyEventually("The person request did not reach its controlled response gate.") {
+            gate.count >= count
         }
-        let actualCount = await gate.count
-        #expect(actualCount >= count)
     }
 
-    private func waitUntil(_ predicate: () -> Bool) async {
-        for _ in 0..<200 {
-            if predicate() { return }
-            try? await Task.sleep(nanoseconds: 5_000_000)
-        }
-        #expect(predicate())
+    private func waitUntil(_ predicate: @MainActor () -> Bool) async throws {
+        try await dataSafetyEventually("The current person response did not publish.", condition: predicate)
     }
 }
 
-private actor StatsPersonFetchGate {
-    private var requests: [CheckedContinuation<TMDbPersonDetails, Never>?] = []
+@MainActor
+private final class StatsPersonFetchGate {
+    private var requests: [CheckedContinuation<TMDbPersonDetails, any Error>?] = []
+    private var isClosed = false
     var count: Int { requests.count }
 
-    func fetch(_ id: Int) async -> TMDbPersonDetails {
-        await withCheckedContinuation { continuation in
+    func fetch(_ id: Int) async throws -> TMDbPersonDetails {
+        guard !isClosed else { throw CancellationError() }
+        // Ignore task cancellation while held so tests still deliver old results
+        // after selection/activation changes; explicit fixture cleanup releases all.
+        return try await withCheckedThrowingContinuation { continuation in
             requests.append(continuation)
         }
     }
@@ -108,5 +109,12 @@ private actor StatsPersonFetchGate {
         guard requests.indices.contains(index), let request = requests[index] else { return }
         requests[index] = nil
         request.resume(returning: details)
+    }
+
+    func cancelPending() {
+        isClosed = true
+        let pending = requests.compactMap { $0 }
+        requests = requests.map { _ in nil }
+        for request in pending { request.resume(throwing: CancellationError()) }
     }
 }

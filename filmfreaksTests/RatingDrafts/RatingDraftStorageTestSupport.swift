@@ -20,9 +20,8 @@ nonisolated enum RatingDraftStorageTestFixtures {
 
 nonisolated final class RatingDraftTestFileAccess: RatingDraftFileAccess, @unchecked Sendable {
     nonisolated enum Failure: Error { case write, remove }
-    let started = DispatchSemaphore(value: 0)
-    let release = DispatchSemaphore(value: 0)
-    let completed = DispatchSemaphore(value: 0)
+    let operationGate = TestFileOperationGate()
+    let completedWrites = TestEventCounter()
     private let lock = NSLock()
     private let base = AtomicRatingDraftFileAccess()
     private var failingWrites = false
@@ -63,11 +62,12 @@ nonisolated final class RatingDraftTestFileAccess: RatingDraftFileAccess, @unche
             pauseWrite = false
             return result
         }
-        if shouldPause { try waitForRelease() }
+        defer { if shouldPause { operationGate.completed.increment() } }
+        if shouldPause { try operationGate.hold() }
         if failWrites { throw Failure.write }
         try base.writeDataAtomically(data, to: url)
         lock.withLock { writeCount += 1 }
-        completed.signal()
+        completedWrites.increment()
     }
 
     func removeFileIfPresent(at url: URL) throws {
@@ -77,14 +77,10 @@ nonisolated final class RatingDraftTestFileAccess: RatingDraftFileAccess, @unche
             pauseRemove = false
             return result
         }
-        if shouldPause { try waitForRelease() }
+        defer { if shouldPause { operationGate.completed.increment() } }
+        if shouldPause { try operationGate.hold() }
         if failRemoves { throw Failure.remove }
         try base.removeFileIfPresent(at: url)
-    }
-
-    private func waitForRelease() throws {
-        started.signal()
-        guard release.wait(timeout: .now() + 2) == .success else { throw CancellationError() }
     }
 
     private func recordThread() {

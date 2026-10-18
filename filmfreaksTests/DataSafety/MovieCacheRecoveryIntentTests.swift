@@ -64,8 +64,13 @@ struct MovieCacheRecoveryIntentTests {
         ]
         fixture.loader.holdRead = true
         let store = fixture.makeStore(groupID: group)
-        let task = Task { await store.prepareMovieCacheRecovery() }
-        await fixture.loader.waitForRequest()
+        var finished = false
+        let task = Task {
+            await store.prepareMovieCacheRecovery()
+            finished = true
+        }
+        defer { task.cancel() }
+        try await fixture.loader.waitForRequest()
 
         // Retire precisely the IDs/tokens an in-flight successful writer ACKs.
         // The full snapshot was started before those writes became visible.
@@ -73,6 +78,7 @@ struct MovieCacheRecoveryIntentTests {
         try fixture.movieJournal.removeStrict(movieID: deleted.id, matchingToken: deletion.token, groupId: group)
         #expect(try fixture.ratingJournal.remove(key: rating.key, matchingMutationID: rating.id))
         fixture.loader.completeRead()
+        try await dataSafetyEventually("The recovery request did not finish after its held snapshot was released.") { finished }
         await task.value
         store.applyMovieCacheRecovery()
 

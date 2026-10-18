@@ -116,10 +116,7 @@ final class RatingCoordinatorTestFixture {
 
 @MainActor
 func ratingCoordinatorEventually(_ condition: @MainActor () -> Bool) async throws {
-    for _ in 0..<200 {
-        if condition() { return }
-        await Task.yield()
+    try await dataSafetyEventually("The deterministic coordinator task did not reach the expected state.") {
+        condition()
     }
-    Issue.record("The deterministic coordinator task did not reach the expected state.")
-    throw RatingCoordinatorTestJournal.Failure.write
 }

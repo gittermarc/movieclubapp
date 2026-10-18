@@ -62,7 +62,11 @@ struct DataSafetyIsolationTests {
             foreign.persistence.fileURLForTesting(kind: $0, groupId: group)
         }
         let before = try urls.map { try Data(contentsOf: $0) }
-        let preferencesBefore = foreign.defaults.dictionaryRepresentation() as NSDictionary
+        // Compare every value owned by this suite. The merged lookup dictionary
+        // also includes system/registration defaults populated by parallel tests.
+        let preferencesBefore = try #require(foreign.defaults.persistentDomain(forName: foreign.suiteName))
+        #expect(preferencesBefore[GroupScopedStorage.UserDefaultsKey.currentGroupId] as? String == group)
+        #expect(preferencesBefore["sentinel"] as? String == "keep-preference")
         let nightPersistence = MovieNightLocalPersistence(baseDirectory: foreign.rootURL)
         await nightPersistence.save(.empty())
         let nightURL = await nightPersistence.fileURLForTesting()
@@ -81,7 +85,8 @@ struct DataSafetyIsolationTests {
         }
         #expect(try urls.map { try Data(contentsOf: $0) } == before)
         #expect(try Data(contentsOf: nightURL) == nightBefore)
-        #expect((foreign.defaults.dictionaryRepresentation() as NSDictionary).isEqual(preferencesBefore))
+        let preferencesAfter = try #require(foreign.defaults.persistentDomain(forName: foreign.suiteName))
+        #expect((preferencesAfter as NSDictionary).isEqual(preferencesBefore as NSDictionary))
     }
 
     @Test func restartWithSameIsolatedPersistenceRetainsMoviesRatingsAndMembers() throws {

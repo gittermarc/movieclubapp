@@ -5,7 +5,9 @@ import Testing
 @MainActor
 struct ContentMovieItemsModelTests {
 
-    @Test func latestUpdateWinsWhenInputsChangeQuickly() async {
+    @Test func latestUpdateWinsWhenInputsChangeQuickly() async throws {
+        let heldBuild = SnapshotBuildTestGate()
+        defer { heldBuild.release() }
         let firstSnapshot = ContentMovieItemsSnapshot(
             watchedItems: [ContentMovieItem(movie: makeMovie(title: "First"))],
             backlogItems: []
@@ -18,7 +20,7 @@ struct ContentMovieItemsModelTests {
         let model = ContentMovieItemsModel(
             snapshotBuilder: { inputs, _ in
                 if inputs.watchedSearchText == "old" {
-                    Thread.sleep(forTimeInterval: 0.05)
+                    await heldBuild.wait()
                     return firstSnapshot
                 }
                 return secondSnapshot
@@ -36,6 +38,10 @@ struct ContentMovieItemsModelTests {
             showTMDbRatingsInLists: false
         )
 
+        try await dataSafetyEventually("The old movie build must start before it is superseded.") {
+            heldBuild.isHolding
+        }
+
         model.update(
             watchedMovies: [makeMovie(title: "New Source")],
             backlogMovies: [],
@@ -47,13 +53,19 @@ struct ContentMovieItemsModelTests {
             showTMDbRatingsInLists: false
         )
 
-        await waitForUpdates(count: 6)
+        try await waitForUpdate(model)
 
         #expect(model.watchedItems.map(\.movie.title) == ["Second"])
         #expect(model.backlogItems.isEmpty)
+
+        heldBuild.release()
+        try await dataSafetyEventually("The superseded movie build must finish after it is released.") {
+            heldBuild.hasFinished
+        }
+        #expect(model.watchedItems.map(\.movie.title) == ["Second"])
     }
 
-    @Test func identicalInputsDoNotStartAnotherSnapshotBuild() async {
+    @Test func identicalInputsDoNotStartAnotherSnapshotBuild() async throws {
         let counter = BuildCallCounter()
         let movie = makeMovie(title: "Only")
         let snapshot = ContentMovieItemsSnapshot(
@@ -71,7 +83,7 @@ struct ContentMovieItemsModelTests {
         let firstUpdateStarted = model.update(inputs)
         let secondUpdateStarted = model.update(inputs)
 
-        await waitForUpdates(count: 3)
+        try await waitForUpdate(model)
 
         #expect(firstUpdateStarted)
         #expect(!secondUpdateStarted)
@@ -79,7 +91,7 @@ struct ContentMovieItemsModelTests {
         #expect(model.watchedItems.map(\.movieId) == [movie.id])
     }
 
-    @Test func relevantInputChangeStartsAnotherSnapshotBuild() async {
+    @Test func relevantInputChangeStartsAnotherSnapshotBuild() async throws {
         let counter = BuildCallCounter()
         let movie = makeMovie(title: "Only")
         let model = ContentMovieItemsModel(
@@ -94,11 +106,11 @@ struct ContentMovieItemsModelTests {
 
         let firstUpdateStarted = model.update(makeInputs(watchedMovies: [movie], watchedSearchText: "only"))
 
-        await waitForUpdates(count: 3)
+        try await waitForUpdate(model)
 
         let secondUpdateStarted = model.update(makeInputs(watchedMovies: [movie], watchedSearchText: "other"))
 
-        await waitForUpdates(count: 3)
+        try await waitForUpdate(model)
 
         #expect(firstUpdateStarted)
         #expect(secondUpdateStarted)
@@ -120,24 +132,8 @@ struct ContentMovieItemsModelTests {
         #expect(originalSignature != renamedSignature)
     }
 
-    @Test func updatePublishesBuiltSnapshot() async {
-        let model = ContentMovieItemsModel(
-            snapshotBuilder: { inputs, cache in
-                ContentMovieItemsSnapshotBuilder.build(
-                    input: .init(
-                        watchedMovies: inputs.watchedMovies,
-                        backlogMovies: inputs.backlogMovies,
-                        watchedSearchText: inputs.watchedSearchText,
-                        backlogSearchText: inputs.backlogSearchText,
-                        filterByUser: inputs.filterByUser,
-                        sort: inputs.sort,
-                        ratingDisplayMode: inputs.ratingDisplayMode,
-                        showTMDbRatingsInLists: inputs.showTMDbRatingsInLists
-                    ),
-                    searchIndex: cache
-                )
-            }
-        )
+    @Test func updatePublishesBuiltSnapshot() async throws {
+        let model = ContentMovieItemsModel()
 
         model.update(
             watchedMovies: [
@@ -153,7 +149,7 @@ struct ContentMovieItemsModelTests {
             showTMDbRatingsInLists: false
         )
 
-        await waitForUpdates(count: 4)
+        try await waitForUpdate(model)
 
         #expect(model.watchedItems.map(\.movie.title) == ["Newer", "Older"])
         #expect(model.backlogItems.map(\.movie.title) == ["Backlog"])
@@ -212,9 +208,9 @@ struct ContentMovieItemsModelTests {
         return calendar.date(from: components) ?? .distantPast
     }
 
-    private func waitForUpdates(count: Int = 3) async {
-        for _ in 0..<count {
-            try? await Task.sleep(nanoseconds: 20_000_000)
+    private func waitForUpdate(_ model: ContentMovieItemsModel) async throws {
+        try await dataSafetyEventually("The movie model did not publish its completed snapshot.") {
+            !model.isBuilding
         }
     }
 }

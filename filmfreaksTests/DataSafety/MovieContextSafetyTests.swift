@@ -114,7 +114,7 @@ struct MovieContextSafetyTests {
         let transport = HeldMovieBatchWriter()
         let context = MovieQueueContext()
         let coordinator = queue(transport, context: context, journal: journal)
-        defer { coordinator.pause() }
+        defer { coordinator.pause(); transport.finish() }
         let movieID = UUID()
         coordinator.queueDelete(movieID: movieID)
         transport.hold = true
@@ -143,7 +143,7 @@ struct MovieContextSafetyTests {
         let transport = HeldMovieBatchWriter()
         let context = MovieQueueContext()
         let coordinator = queue(transport, context: context, journal: journal)
-        defer { coordinator.pause() }
+        defer { coordinator.pause(); transport.finish() }
         coordinator.queueDelete(movieID: UUID())
         transport.hold = true
         let upload = Task { await coordinator.flushNow() }
@@ -168,7 +168,7 @@ struct MovieContextSafetyTests {
         let transport = HeldMovieBatchWriter()
         let context = MovieQueueContext()
         let coordinator = queue(transport, context: context, journal: journal)
-        defer { coordinator.pause() }
+        defer { coordinator.pause(); transport.finish() }
         coordinator.queueDelete(movieID: UUID())
         context.activate("group-b")
         let movieID = UUID()

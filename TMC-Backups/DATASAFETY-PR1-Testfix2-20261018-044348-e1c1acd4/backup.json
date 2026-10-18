@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "project_root": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "project_sha256": "1bad6b8a4e75b8c01550a9c5f7f030a603fa0b056185260c49a3aa3ee9aed6f2",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "0d825ed29bbc401485408d8f17e572b5267d239f885729d757e8b4f16a86a4b3",
+      "after_sha256": "6ef85e82f4b5b350dd1b1059183355263bf2193d5eb170d8b4d5c5393aa2ee13"
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "eab8f355d4952a4cc58fe89a49978392a3359b76906782665f937be62b706d5f",
+      "after_sha256": "450e1eac677d38bf7327bd13e9dd626ef68b38997a5c47c3d3559c64c6e5ae53"
+    },
+    {
+      "path": "filmfreaksTests/Content/ContentMovieItemsModelTests.swift",
+      "before_sha256": "f0696c324de49daddc8364d193306fd79ca2df680affb7053627026c3234a2ad",
+      "after_sha256": "c8f36d2740b38684462441f50b035d22ce6aa05268b904e3dac651f41ddaede1"
+    },
+    {
+      "path": "filmfreaksTests/Persistence/DataSafetyIsolationTests.swift",
+      "before_sha256": "e06cdd38b632bfe8d29c70e94db43d03223ba29af30b75b41346fc4bd22a56aa",
+      "after_sha256": "177d09a4dd5e68a078e3a301005e3784ed574d8e1dbca0fef49f5e037cd071ae"
+    }
+  ]
+}

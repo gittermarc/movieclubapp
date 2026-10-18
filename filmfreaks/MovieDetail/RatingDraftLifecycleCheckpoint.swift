@@ -2,15 +2,17 @@ import Foundation
 internal import UIKit
 
 /// Explicit navigation/scene checkpoints outlive the originating SwiftUI view.
-/// A short background lease also lets the serialized writer finish on suspension.
+/// Live app checkpoints acquire short background time for suspension; isolated
+/// test/preview checkpoints retain the same writer without UIApplication leases.
 @MainActor
 enum RatingDraftLifecycleCheckpoint {
-    static func schedule(_ editor: RatingDraftEditor) {
+    @discardableResult
+    static func schedule(_ editor: RatingDraftEditor) -> Task<Void, Never> {
         // Acquire the lease in the scene/navigation callback before yielding.
         let lease = RatingDraftBackgroundLease()
-        Task {
-            await editor.flush()
-            lease.end()
+        return Task {
+            defer { lease.end() }
+            _ = await editor.flush()
         }
     }
 
@@ -23,18 +25,51 @@ enum RatingDraftLifecycleCheckpoint {
 }
 
 @MainActor
-private final class RatingDraftBackgroundLease {
-    private var identifier: UIBackgroundTaskIdentifier = .invalid
+protocol RatingDraftBackgroundTaskManaging {
+    func begin(expiration: @escaping @MainActor @Sendable () -> Void) -> UIBackgroundTaskIdentifier
+    func end(_ identifier: UIBackgroundTaskIdentifier)
+}
 
-    init() {
-        identifier = UIApplication.shared.beginBackgroundTask(withName: "Bewertungsentwurf sichern") { [weak self] in
-            Task { @MainActor [weak self] in self?.end() }
+@MainActor
+private final class UIKitRatingDraftBackgroundTasks: RatingDraftBackgroundTaskManaging {
+    func begin(expiration: @escaping @MainActor @Sendable () -> Void) -> UIBackgroundTaskIdentifier {
+        UIApplication.shared.beginBackgroundTask(withName: "Bewertungsentwurf sichern") {
+            Task { @MainActor in expiration() }
         }
+    }
+
+    func end(_ identifier: UIBackgroundTaskIdentifier) {
+        UIApplication.shared.endBackgroundTask(identifier)
+    }
+}
+
+@MainActor
+final class RatingDraftBackgroundLease {
+    private var identifier: UIBackgroundTaskIdentifier = .invalid
+    private var backend: (any RatingDraftBackgroundTaskManaging)?
+    private var hasExpired = false
+
+    init(
+        allowsBackgroundTasks: Bool = DataSafetyRuntime.allowsLiveServices,
+        backend: (any RatingDraftBackgroundTaskManaging)? = nil
+    ) {
+        // Hosted unit tests, explicit UI fixtures and previews still checkpoint
+        // drafts, but must never acquire a real UIApplication background task.
+        guard allowsBackgroundTasks else { return }
+        let backend = backend ?? UIKitRatingDraftBackgroundTasks()
+        self.backend = backend
+        identifier = backend.begin { [weak self] in
+            self?.hasExpired = true
+            self?.end()
+        }
+        // Also tolerate an implementation expiring during begin().
+        if hasExpired { end() }
     }
 
     func end() {
         guard identifier != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(identifier)
+        let completed = identifier
         identifier = .invalid
+        backend?.end(completed)
     }
 }

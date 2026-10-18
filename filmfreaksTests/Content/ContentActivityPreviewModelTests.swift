@@ -5,7 +5,9 @@ import Testing
 @MainActor
 struct ContentActivityPreviewModelTests {
 
-    @Test func latestUpdateWinsWhenInputsChangeQuickly() async {
+    @Test func latestUpdateWinsWhenInputsChangeQuickly() async throws {
+        let oldStarted = TestEventCounter()
+        let oldBuilt = TestEventCounter()
         let oldSnapshot = ContentActivityPreviewSnapshot(
             items: [UnifiedGroupActivityEvent(movieEvent: makeMovieEvent(title: "Old"))],
             allItems: [UnifiedGroupActivityEvent(movieEvent: makeMovieEvent(title: "Old"))]
@@ -18,6 +20,10 @@ struct ContentActivityPreviewModelTests {
         let model = ContentActivityPreviewModel(
             snapshotBuilder: { inputs in
                 if inputs.ratingDisplayMode.rawValue == RatingDisplayMode.ratingAverage.rawValue {
+                    oldStarted.increment()
+                    defer { oldBuilt.increment() }
+                    // The existing synchronous builder seam simulates a short
+                    // expensive calculation; this is not a completion observer.
                     Thread.sleep(forTimeInterval: 0.15)
                     return oldSnapshot
                 }
@@ -33,6 +39,8 @@ struct ContentActivityPreviewModelTests {
             ratingDisplayMode: .ratingAverage
         )
 
+        try await oldStarted.wait()
+
         model.update(
             watchedMovies: [makeMovie(title: "New Source")],
             backlogMovies: [],
@@ -40,13 +48,16 @@ struct ContentActivityPreviewModelTests {
             ratingDisplayMode: .fazitAverage
         )
 
-        await waitForUpdates(count: 6)
+        try await dataSafetyEventually("The latest activity snapshot did not publish.") {
+            model.allItems.compactMap { $0.movieEvent?.movieTitle } == ["New"]
+        }
+        try await oldBuilt.wait()
 
         #expect(model.items.compactMap { $0.movieEvent?.movieTitle } == ["New"])
         #expect(model.allItems.compactMap { $0.movieEvent?.movieTitle } == ["New"])
     }
 
-    @Test func updatePublishesBuiltSnapshot() async {
+    @Test func updatePublishesBuiltSnapshot() async throws {
         let model = ContentActivityPreviewModel()
         let newerDate = makeDate(day: 10, hour: 18)
         let olderDate = makeDate(day: 10, hour: 8)
@@ -63,7 +74,9 @@ struct ContentActivityPreviewModelTests {
             ratingDisplayMode: .ratingAverage
         )
 
-        await waitForUpdates(count: 4)
+        try await dataSafetyEventually("The activity snapshot did not publish.") {
+            !model.allItems.isEmpty
+        }
 
         #expect(model.items.count == 3)
         #expect(model.items.map(\.kind) == [.movieAdded, .movieNightProposed, .movieAdded])
@@ -129,9 +142,4 @@ struct ContentActivityPreviewModelTests {
         return calendar.date(from: components) ?? .distantPast
     }
 
-    private func waitForUpdates(count: Int = 3) async {
-        for _ in 0..<count {
-            try? await Task.sleep(nanoseconds: 20_000_000)
-        }
-    }
 }

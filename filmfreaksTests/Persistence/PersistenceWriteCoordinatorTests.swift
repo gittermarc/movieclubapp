@@ -11,23 +11,32 @@ struct PersistenceWriteCoordinatorTests {
         let writer = PersistenceWriteCoordinator(fileAccess: disk)
         let old = Data("old".utf8)
         let current = Data("current".utf8)
-        let running = Task.detached { try writer.writeImmediately(old, to: url) }
-        let entered = await Task.detached { disk.started.wait(timeout: .now() + 2) == .success }.value
-        #expect(entered)
-        guard entered else {
-            disk.release.signal()
-            try await running.value
-            return
+        let running = Task {
+            try await performPersistenceTestIO { try writer.writeImmediately(old, to: url) }
         }
-        let checkpointStarted = DispatchSemaphore(value: 0)
-        let checkpoint = Task.detached {
-            checkpointStarted.signal()
-            try writer.writeImmediately(current, to: url)
+        var checkpoint: Task<Void, any Error>?
+        do {
+            try await disk.operationGate.whileHeld(operation: running) {
+                let checkpointStarted = TestEventCounter()
+                checkpoint = Task {
+                    try await performPersistenceTestIO {
+                        checkpointStarted.increment()
+                        try writer.writeImmediately(current, to: url)
+                    }
+                }
+                try await checkpointStarted.wait()
+                #expect(disk.operationGate.completed.value == 0)
+                #expect(disk.writes.isEmpty)
+            }
+            let pendingCheckpoint = try #require(checkpoint)
+            try await pendingCheckpoint.value
+        } catch {
+            // The first operation is already drained by whileHeld. Drain the
+            // second queue caller before the directory can be deallocated.
+            disk.operationGate.release()
+            _ = try? await checkpoint?.value
+            throw error
         }
-        _ = await Task.detached { checkpointStarted.wait(timeout: .now() + 2) }.value
-        disk.release.signal()
-        try await running.value
-        try await checkpoint.value
 
         let persisted = try writer.readDataIfPresent(at: url)
         #expect(persisted == current)
@@ -36,8 +45,7 @@ struct PersistenceWriteCoordinatorTests {
 }
 
 nonisolated private final class PersistenceRunningWriteTestFileAccess: PersistenceFileAccess, @unchecked Sendable {
-    let started = DispatchSemaphore(value: 0)
-    let release = DispatchSemaphore(value: 0)
+    let operationGate = TestFileOperationGate()
     private let lock = NSLock()
     private var completed: [Data] = []
     private let base = AtomicPersistenceFileAccess()
@@ -50,8 +58,11 @@ nonisolated private final class PersistenceRunningWriteTestFileAccess: Persisten
 
     func writeDataAtomically(_ data: Data, to url: URL) throws {
         if data == Data("old".utf8) {
-            started.signal()
-            guard release.wait(timeout: .now() + 2) == .success else { throw CancellationError() }
+            defer { operationGate.completed.increment() }
+            try operationGate.hold()
+            try base.writeDataAtomically(data, to: url)
+            lock.withLock { completed.append(data) }
+            return
         }
         try base.writeDataAtomically(data, to: url)
         lock.withLock { completed.append(data) }
@@ -59,5 +70,17 @@ nonisolated private final class PersistenceRunningWriteTestFileAccess: Persisten
 
     func removeDirectoryIfPresent(at url: URL) throws {
         try base.removeDirectoryIfPresent(at: url)
+    }
+}
+
+/// queue.sync inside the production writer may execute on its caller's thread.
+/// Run that synchronous API on GCD, never on a cooperative Task.detached worker.
+nonisolated private func performPersistenceTestIO<Value: Sendable>(
+    _ operation: @escaping @Sendable () throws -> Value
+) async throws -> Value {
+    try await withCheckedThrowingContinuation { continuation in
+        DispatchQueue.global(qos: .userInitiated).async {
+            continuation.resume(with: Result { try operation() })
+        }
     }
 }

@@ -19,26 +19,17 @@ struct MovieRatingMemberSelectionOrderingTests {
         session.editor.editComment("Vor dem Profilwechsel sicher schreiben")
         disk.pauseNextWrite = true
         let changing = Task { await session.selectMember(id: other.id, movieStore: movies, userStore: users) }
-        defer { disk.release.signal() }
-        let started = await Task.detached { disk.started.wait(timeout: .now() + 2) == .success }.value
-        #expect(started)
-        guard started else {
-            disk.release.signal()
-            _ = await changing.value
-            return
+        let changed = try await disk.operationGate.whileHeld(operation: changing) {
+            #expect(session.isSelectingMember)
+            #expect(users.selectedUser?.id == fixture.reviewerID)
+            #expect(session.editor.context == oldContext)
+            let duplicate = await session.selectMember(id: third.id, movieStore: movies, userStore: users)
+            #expect(!duplicate)
+            #expect(users.selectedUser?.id == fixture.reviewerID)
+            // A final queued text update can arrive after the switch was tapped.
+            // Selection must also checkpoint that newer revision before changing key.
+            session.editor.editComment("Vor dem Profilwechsel sicher schreiben, mit letztem Zusatz")
         }
-
-        #expect(session.isSelectingMember)
-        #expect(users.selectedUser?.id == fixture.reviewerID)
-        #expect(session.editor.context == oldContext)
-        let duplicate = await session.selectMember(id: third.id, movieStore: movies, userStore: users)
-        #expect(!duplicate)
-        #expect(users.selectedUser?.id == fixture.reviewerID)
-        // A final queued text update can arrive after the switch was tapped.
-        // Selection must also checkpoint that newer revision before changing key.
-        session.editor.editComment("Vor dem Profilwechsel sicher schreiben, mit letztem Zusatz")
-        disk.release.signal()
-        let changed = await changing.value
 
         #expect(changed)
         #expect(!session.isSelectingMember)
@@ -70,27 +61,19 @@ struct MovieRatingMemberSelectionOrderingTests {
         session.editor.editComment("Gehört weiterhin zum ursprünglichen Mitglied in Gruppe A")
         disk.pauseNextWrite = true
         let changing = Task { await session.selectMember(id: other.id, movieStore: movies, userStore: users) }
-        defer { disk.release.signal() }
-        let started = await Task.detached { disk.started.wait(timeout: .now() + 2) == .success }.value
-        #expect(started)
-        guard started else {
-            disk.release.signal()
-            _ = await changing.value
-            return
+        var expectedSelectionID = users.selectedUser?.id
+        let changed = try await disk.operationGate.whileHeld(operation: changing) {
+            switch change {
+            case .memberRemoved:
+                users.users.removeAll { $0.id == other.id }
+            case .groupChanged:
+                movies.joinGroup(withInviteCode: "group-b")
+                users.currentGroupId = "group-b"
+            case .selectionChanged:
+                users.selectedUser = third
+            }
+            expectedSelectionID = users.selectedUser?.id
         }
-
-        switch change {
-        case .memberRemoved:
-            users.users.removeAll { $0.id == other.id }
-        case .groupChanged:
-            movies.joinGroup(withInviteCode: "group-b")
-            users.currentGroupId = "group-b"
-        case .selectionChanged:
-            users.selectedUser = third
-        }
-        let expectedSelectionID = users.selectedUser?.id
-        disk.release.signal()
-        let changed = await changing.value
 
         #expect(!changed)
         #expect(!session.isSelectingMember)

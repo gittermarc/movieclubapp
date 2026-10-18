@@ -17,7 +17,7 @@ import Combine
 final class ContentMovieItemsModel: ObservableObject {
 
     typealias Snapshot = ContentMovieItemsSnapshot
-    typealias SnapshotBuilder = @Sendable (Inputs, MovieSearchIndexCache) -> Snapshot
+    typealias SnapshotBuilder = @Sendable (Inputs, MovieSearchIndexCache) async -> Snapshot
 
     struct Inputs: Sendable {
         let watchedMovies: [Movie]
@@ -163,7 +163,7 @@ final class ContentMovieItemsModel: ObservableObject {
             guard !Task.isCancelled else { return }
 
             let snapshot = await Task.detached(priority: .userInitiated) {
-                snapshotBuilder(inputs, searchIndex)
+                await snapshotBuilder(inputs, searchIndex)
             }.value
 
             guard !Task.isCancelled else { return }

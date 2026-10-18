@@ -50,7 +50,7 @@ struct MovieSearchViewModelTests {
         #expect(viewModel.discoveryShelves.first?.lastUpdated == now)
     }
 
-    @Test func newSearchResetsResultsAndPaginationState() async {
+    @Test func newSearchResetsResultsAndPaginationState() async throws {
         var calls: [(String, Int)] = []
 
         let viewModel = MovieSearchViewModel(
@@ -89,16 +89,16 @@ struct MovieSearchViewModelTests {
         )
 
         viewModel.startSearch(query: "Alien", reset: true)
-        await waitForUpdates()
+        try await waitForTask(#require(viewModel.searchTask))
         viewModel.startLoadMore(query: "Alien")
-        await waitForUpdates()
+        try await waitForTask(#require(viewModel.paginationTask))
 
         #expect(viewModel.results.map(\.id) == [1, 2])
         #expect(viewModel.currentPage == 2)
         #expect(viewModel.totalPages == 3)
 
         viewModel.startSearch(query: "Blade Runner", reset: true)
-        await waitForUpdates()
+        try await waitForTask(#require(viewModel.searchTask))
 
         #expect(viewModel.results.map(\.id) == [9])
         #expect(viewModel.currentPage == 1)
@@ -108,7 +108,7 @@ struct MovieSearchViewModelTests {
         #expect(calls.map { "\($0.0)#\($0.1)" } == ["Alien#1", "Alien#2", "Blade Runner#1"])
     }
 
-    @Test func paginationLoadsNextPageOnlyWhenAllowed() async {
+    @Test func paginationLoadsNextPageOnlyWhenAllowed() async throws {
         var calls: [(String, Int)] = []
 
         let viewModel = MovieSearchViewModel(
@@ -143,15 +143,15 @@ struct MovieSearchViewModelTests {
         )
 
         viewModel.startLoadMore(query: "   ")
-        await waitForUpdates(count: 1)
+        if let task = viewModel.paginationTask { try await waitForTask(task) }
         #expect(calls.isEmpty)
 
         viewModel.startSearch(query: "Matrix", reset: true)
-        await waitForUpdates()
+        try await waitForTask(#require(viewModel.searchTask))
         viewModel.startLoadMore(query: "Matrix")
-        await waitForUpdates()
+        try await waitForTask(#require(viewModel.paginationTask))
         viewModel.startLoadMore(query: "Matrix")
-        await waitForUpdates(count: 1)
+        if let task = viewModel.paginationTask { try await waitForTask(task) }
 
         #expect(calls.map { "\($0.0)#\($0.1)" } == ["Matrix#1", "Matrix#2"])
         #expect(viewModel.results.map(\.id) == [1, 2, 3])
@@ -159,13 +159,15 @@ struct MovieSearchViewModelTests {
         #expect(viewModel.totalPages == 2)
     }
 
-    @Test func staleSearchResultsDoNotOverrideNewerSearch() async {
+    @Test func staleSearchResultsDoNotOverrideNewerSearch() async throws {
+        let oldResponse = SnapshotBuildTestGate()
+        defer { oldResponse.release() }
         let viewModel = MovieSearchViewModel(
             existingWatched: [],
             dependencies: makeDependencies(
                 searchMoviesPaged: { query, _ in
                     if query == "Old Query" {
-                        try? await Task.sleep(nanoseconds: 60_000_000)
+                        await oldResponse.wait()
                         return self.makeResponse(
                             page: 1,
                             totalPages: 1,
@@ -185,8 +187,26 @@ struct MovieSearchViewModelTests {
         )
 
         viewModel.startSearch(query: "Old Query", reset: true)
+        let oldTask = try #require(viewModel.searchTask)
+        do {
+            try await dataSafetyEventually("The old search must start before it is replaced.") {
+                oldResponse.isHolding
+            }
+        } catch {
+            oldResponse.release()
+            await oldTask.value
+            throw error
+        }
         viewModel.startSearch(query: "New Query", reset: true)
-        await waitForUpdates(count: 6)
+        do {
+            try await waitForTask(#require(viewModel.searchTask))
+        } catch {
+            oldResponse.release()
+            await oldTask.value
+            throw error
+        }
+        oldResponse.release()
+        try await waitForTask(oldTask)
 
         #expect(viewModel.results.map(\.id) == [2])
         #expect(viewModel.results.map(\.title) == ["New Result"])
@@ -254,9 +274,19 @@ struct MovieSearchViewModelTests {
         return calendar.date(from: components) ?? .distantPast
     }
 
-    private func waitForUpdates(count: Int = 4) async {
-        for _ in 0..<count {
-            try? await Task.sleep(nanoseconds: 20_000_000)
+    private func waitForTask(_ operation: Task<Void, Never>) async throws {
+        let completed = TestEventCounter()
+        let observation = Task {
+            await operation.value
+            completed.increment()
+        }
+        do {
+            try await completed.wait()
+            await observation.value
+        } catch {
+            operation.cancel()
+            await observation.value
+            throw error
         }
     }
 }

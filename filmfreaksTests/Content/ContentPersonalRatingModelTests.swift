@@ -68,10 +68,10 @@ struct ContentPersonalRatingModelTests {
             selected: anna, members: [marc, anna],
             activation: switchGroup ? UUID() : activation, group: switchGroup ? "new-group" : nil
         )
-        let heldBuild = PersonalRatingSnapshotGate()
+        let heldBuild = SnapshotBuildTestGate()
         defer { heldBuild.release() }
         let model = ContentMovieItemsModel(snapshotBuilder: { input, cache in
-            heldBuild.holdFirstBuild()
+            await heldBuild.holdFirstBuild()
             return ContentMovieItemsSnapshotBuilder.build(
                 input: .init(
                     watchedMovies: input.watchedMovies, backlogMovies: input.backlogMovies,
@@ -123,42 +123,7 @@ struct ContentPersonalRatingModelTests {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         Issue.record("The asynchronous movie snapshot did not reach the expected state.")
-        throw PersonalRatingSnapshotGate.Timeout.wait
+        throw SnapshotBuildTestGate.Timeout.wait
     }
 }
 
-nonisolated private final class PersonalRatingSnapshotGate: @unchecked Sendable {
-    nonisolated enum Timeout: Error { case wait }
-    private let condition = NSCondition()
-    private var started = false
-    private var released = false
-    private var finished = false
-
-    var isHolding: Bool {
-        condition.lock()
-        defer { condition.unlock() }
-        return started && !released
-    }
-
-    var hasFinished: Bool {
-        condition.lock()
-        defer { condition.unlock() }
-        return finished
-    }
-
-    func holdFirstBuild() {
-        condition.lock()
-        defer { condition.unlock() }
-        guard !started else { return }
-        started = true
-        while !released { condition.wait() }
-        finished = true
-    }
-
-    func release() {
-        condition.lock()
-        released = true
-        condition.broadcast()
-        condition.unlock()
-    }
-}
