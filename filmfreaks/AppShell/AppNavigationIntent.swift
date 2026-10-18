@@ -2,9 +2,11 @@ import Foundation
 
 /// The small cross-feature navigation API. Payloads contain identities, never Movie copies.
 nonisolated enum AppNavigationIntent: Equatable, Sendable {
+    case club(ClubHomeActionRequest)
     case calendar
     case roulette
     case activity
+    case pendingMovieNightResponses
     case movieNight(UUID)
     case discover(focusSearch: Bool)
     case moviesMissingOwnRatings
@@ -17,6 +19,7 @@ nonisolated enum AppClubDestination: Hashable, Sendable {
     case calendar
     case roulette
     case activity
+    case pendingMovieNightResponses
     case movieNight(AppMovieNightSelection)
 }
 

@@ -8,6 +8,13 @@ enum AppShellUITestConfiguration {
     static var holdsReadiness: Bool { contains("-shell-ui-hold-ready") }
     static var startsWithQuickstart: Bool { contains("-shell-ui-quickstart") }
     static var queuesEarlyPush: Bool { contains("-shell-ui-early-push") }
+    static var usesClubHomeData: Bool { contains("-club-home-ui-test") }
+    static var clubScenario: String {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-club-home-scenario"),
+              arguments.indices.contains(index + 1) else { return "full" }
+        return arguments[index + 1]
+    }
 
     private static func contains(_ value: String) -> Bool {
         ProcessInfo.processInfo.arguments.contains(value)

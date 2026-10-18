@@ -24,7 +24,8 @@ extension AppShellView {
         let show = presentationAction
         return NavigationStack(path: $navigation.clubPath) {
             ClubHomeView(onboarding: onboarding,
-                         onGroups: { show(.groups) }, onMembers: { show(.users) })
+                         onGroups: { show(.groups) }, onMembers: { show(.users) },
+                         onRefresh: refreshCollection)
                 .navigationDestination(for: AppClubDestination.self, destination: clubDestination)
         }
         .toolbar { shellToolbar }

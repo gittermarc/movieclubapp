@@ -41,6 +41,8 @@ struct ContentMainAreaView: View {
     let onOpenGroupSettings: () -> Void
     var onOpenMovie: ((UUID) -> Void)? = nil
     var scrollPositionID: Binding<UUID?> = .constant(nil)
+    var scrollToTopRequestID: UUID? = nil
+    var isContentCurrent: Bool = true
     var watchedEmptyState: ContentMovieItemsEmptyState? = nil
     var backlogEmptyState: ContentMovieItemsEmptyState? = nil
     var hasPersonFilter: Bool = false
@@ -52,6 +54,7 @@ struct ContentMainAreaView: View {
 
     @State private var pendingGridDelete: MovieDeleteConfirmation?
     @State private var pendingGridDeleteContext: MovieRatingWriteContext?
+    @State private var completedScrollToTopRequestID: UUID?
 
     private var isPresentingGridDeleteAlert: Binding<Bool> {
         Binding(
@@ -63,6 +66,17 @@ struct ContentMainAreaView: View {
     }
 
     var body: some View {
+        ScrollViewReader { scrollProxy in
+            mainArea
+                .onChange(of: scrollToTopRequestID, initial: true) { _, requestID in
+                    guard requestID != nil else { return }
+                    scrollToLibraryStart(using: scrollProxy)
+                }
+                .onChange(of: isContentCurrent) { _, _ in scrollToLibraryStart(using: scrollProxy) }
+        }
+    }
+
+    private var mainArea: some View {
         Group {
             if activeEmptyState == nil {
                 switch selectedViewStyle {
@@ -154,6 +168,16 @@ struct ContentMainAreaView: View {
             pendingGridDelete = nil
             pendingGridDeleteContext = nil
         }
+    }
+
+    private func scrollToLibraryStart(using proxy: ScrollViewProxy) {
+        guard let requestID = scrollToTopRequestID,
+              requestID != completedScrollToTopRequestID,
+              selectedMode == .watched, isContentCurrent else { return }
+        completedScrollToTopRequestID = requestID
+        let firstID = selectedViewStyle == .posterGrid
+            ? watchedGridItems.first?.movieId : watchedListItems.first?.movieId
+        if let firstID { proxy.scrollTo(firstID, anchor: .top) }
     }
 
     @ViewBuilder

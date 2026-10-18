@@ -6,7 +6,7 @@ final class AppShellNavigationUITests: AppShellUITestCase {
         let app = launchShell()
         waitLabel("shell.fixture.selectedTab", equals: "club", in: app)
         let identity = app.staticTexts["shell.fixture.storeIdentity"].label
-        XCTAssertTrue(app.buttons["shell.club.calendar"].exists)
+        XCTAssertTrue(app.buttons["shell.club.calendar"].waitForExistence(timeout: 8))
 
         selectTab("Filme", rawValue: "movies", in: app)
         XCTAssertTrue(app.buttons["content.controls.filterSort"].waitForExistence(timeout: 5))
@@ -39,6 +39,7 @@ final class AppShellNavigationUITests: AppShellUITestCase {
     @MainActor
     func testExistingFeatureEntrancesAndGlobalSettingsFromEveryArea() {
         let app = launchShell()
+        XCTAssertTrue(app.buttons["shell.club.calendar"].waitForExistence(timeout: 8))
         app.buttons["shell.club.calendar"].tap()
         XCTAssertTrue(app.navigationBars["Kalender"].waitForExistence(timeout: 5))
         openGlobalDestination("Roulette", navigationTitle: "Filmroulette", in: app)

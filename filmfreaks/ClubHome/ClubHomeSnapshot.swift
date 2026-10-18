@@ -5,6 +5,16 @@ import Foundation
 nonisolated struct ClubHomeContext: Equatable, Sendable {
     let writeContext: MovieRatingWriteContext
     let personalRatingContext: ContentPersonalRatingContext
+    let personalActivationID: UUID?
+
+    init(
+        writeContext: MovieRatingWriteContext, personalRatingContext: ContentPersonalRatingContext,
+        personalActivationID: UUID? = nil
+    ) {
+        self.writeContext = writeContext
+        self.personalRatingContext = personalRatingContext
+        self.personalActivationID = personalActivationID
+    }
 
     var selectedUserID: UUID? { personalRatingContext.selectedUser?.id }
 
@@ -36,6 +46,30 @@ nonisolated struct ClubHomeMovieNightSnapshot: Equatable, Sendable {
     let event: ClubHomeMovieNightInput
     let acceptedMemberCount: Int
     let currentMemberCount: Int
+    let ownResponse: ClubHomeOwnResponse
+}
+
+nonisolated enum ClubHomeOwnResponse: Equatable, Sendable {
+    case unavailable
+    case pending
+    case accepted
+    case declined
+}
+
+/// Availability is projected with the data so a failed cache is never shown as
+/// an empty collection or a completed personal task.
+nonisolated struct ClubHomeSourceState: Equatable, Sendable {
+    let isLoading: Bool
+    let refreshMessage: String?
+    let isCollectionAvailable: Bool
+
+    init(isLoading: Bool = false, refreshMessage: String? = nil, isCollectionAvailable: Bool = true) {
+        self.isLoading = isLoading
+        self.refreshMessage = refreshMessage
+        self.isCollectionAvailable = isCollectionAvailable
+    }
+
+    static let ready = ClubHomeSourceState()
 }
 
 nonisolated struct ClubHomeSnapshot: Sendable {
@@ -43,8 +77,13 @@ nonisolated struct ClubHomeSnapshot: Sendable {
     let generatedAt: Date
     let nextMovieNight: ClubHomeMovieNightSnapshot?
     let pendingResponseEventIDs: [UUID]
+    let pendingResponseNights: [ClubHomeMovieNightSnapshot]
     let missingRatingCount: Int
+    let missingRatingMovieIDs: [UUID]
     let missingRatingPreview: [Movie]
+    let watchedMovieCount: Int
+    let undatedMovieCount: Int
+    let sourceState: ClubHomeSourceState
     let yearlyGoal: ClubHomeYearlyGoal
     let activity: ContentActivityPreviewSnapshot?
     let insight: ClubHomeInsight?

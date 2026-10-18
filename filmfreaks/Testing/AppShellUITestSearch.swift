@@ -25,7 +25,9 @@ enum AppShellUITestSearch {
 }
 
 private struct AppShellUITestGoalsCloud: GoalsCloudSyncing {
-    func fetchGoals(forGroupId groupId: String?) async throws -> [Int: Int] { [:] }
+    func fetchGoals(forGroupId groupId: String?) async throws -> [Int: Int] {
+        await MainActor.run { AppShellUITestConfiguration.usesClubHomeData ? [2030: 12] : [:] }
+    }
     func saveGoal(year: Int, target: Int, groupId: String?) async throws {}
     func fetchCustomGoals(forGroupId groupId: String?) async throws -> ViewingCustomGoalsPayload {
         ViewingCustomGoalsPayload()

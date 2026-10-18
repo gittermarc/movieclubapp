@@ -4,16 +4,45 @@ extension AppShellView {
     func consume(_ command: AppShellNavigationCommand?) {
         guard let command else { return }
         navigation.acknowledge(commandID: command.id)
-        guard command.context == movieStore.ratingWriteContext else { return }
+        guard command.context == movieStore.ratingWriteContext else {
+            reportUnavailableHomeCommand(command.intent)
+            return
+        }
+        if case .club(let request) = command.intent,
+           request.context != clubHomeModel.contextProvider?() {
+            reportUnavailableHomeCommand(command.intent)
+            return
+        }
         ratingHandoff.request {
             afterClosingSheet {
-                guard movieStore.ratingWriteContext == command.context else { return }
-                if navigation.apply(command.intent, context: command.context),
-                   case .discover = command.intent {
+                guard movieStore.ratingWriteContext == command.context else {
+                    reportUnavailableHomeCommand(command.intent)
+                    return
+                }
+                let intent: AppNavigationIntent
+                if case .club(let request) = command.intent {
+                    switch ClubHomeActionResolver.resolve(request, input: clubHomeModel.inputProvider?()) {
+                    case .navigate(let resolved): intent = resolved
+                    case .unavailable(let message):
+                        navigation.feedbackMessage = message
+                        clubHomeModel.refresh()
+                        return
+                    }
+                } else {
+                    intent = command.intent
+                }
+                if navigation.apply(intent, context: command.context),
+                   case .discover = intent {
                     ContentOnboarding.trackSearchOpened(forGroupId: command.context.groupId)
                 }
             }
         }
+    }
+
+    private func reportUnavailableHomeCommand(_ intent: AppNavigationIntent) {
+        guard case .club = intent else { return }
+        navigation.feedbackMessage = "Gruppe oder Profil wurde geändert. Bitte öffne die Aktion erneut im Club."
+        clubHomeModel.refresh()
     }
 
     func openPresentation(_ presentation: AppShellPresentation) {
@@ -88,12 +117,7 @@ extension AppShellView {
     }
 
     func refreshCollection() async {
-        let groupID = movieStore.currentGroupId
-        await withTaskGroup(of: Void.self) { tasks in
-            tasks.addTask { await movieStore.refreshFromCloud(force: true) }
-            tasks.addTask { await userStore.refreshFromCloud(force: true) }
-            tasks.addTask { await movieNightStore.refreshFromCloud(groupId: groupID, force: true) }
-            await tasks.waitForAll()
-        }
+        await onRefresh()
+        clubHomeModel.refresh()
     }
 }

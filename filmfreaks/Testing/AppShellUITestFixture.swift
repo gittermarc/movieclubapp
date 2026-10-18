@@ -13,13 +13,18 @@ final class AppShellUITestFixture: ObservableObject {
     let displaySettings: DisplaySettings
     let draftStore: RatingDraftStore
     let searchViewModel: MovieSearchViewModel
+    let clubHomeModel: ClubHomeModel
     let shellState = AppShellState()
     let pushInbox = AppPushInbox()
+    let refreshCoordinator = AppRefreshCoordinator()
     let storeIdentity = UUID().uuidString
     let preparationError: String?
     private let draftAccess = RatingDraftUITestDraftFileAccess()
     @Published var isReady = !AppShellUITestConfiguration.holdsReadiness
     @Published private(set) var failsDraftWrites = false
+    @Published var clubDataReady = !AppShellUITestConfiguration.usesClubHomeData
+    @Published var coordinatedRefreshCount = 0
+    var capturedClubAction: ClubHomeActionRequest?
 
     init() {
         let defaults = AppShellUITestConfiguration.defaults
@@ -59,10 +64,12 @@ final class AppShellUITestFixture: ObservableObject {
             persistence: MovieNightLocalPersistence(baseDirectory: root), defaults: defaults)
         goalsStore = GoalsStore.appShellUITest(defaults: defaults, movieStore: movieStore)
         goalsStore.activate(context: movieStore.ratingWriteContext)
+        clubHomeModel = AppShellUITestClubData.makeModel()
         groupStore = CloudKitGroupStore()
         displaySettings = DisplaySettings(defaults: defaults)
         draftStore = RatingDraftStore(rootURL: root, fileAccess: draftAccess, debounce: 0.3)
         searchViewModel = AppShellUITestSearch.makeModel(movies: movieStore.movies, backlog: movieStore.backlogMovies)
+        if AppShellUITestConfiguration.usesClubHomeData { isReady = false }
         if AppShellUITestConfiguration.queuesEarlyPush { enqueuePush() }
     }
 
@@ -105,6 +112,9 @@ final class AppShellUITestFixture: ObservableObject {
     ] }
 
     private static func movies(groupID: String) -> [Movie] {
+        if AppShellUITestConfiguration.usesClubHomeData {
+            return AppShellUITestClubData.movies(groupID: groupID)
+        }
         var movie = Movie(id: movieID, title: "Lokaler Shell-Testfilm", year: "2026")
         movie.groupId = groupID
         movie.watchedDate = Date(timeIntervalSince1970: 1_700_000_000)

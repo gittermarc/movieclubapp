@@ -66,6 +66,7 @@ nonisolated struct ClubHomeSnapshotInput: Sendable {
     let goalsByYear: [Int: Int]
     let activity: ContentActivityPreviewSnapshot?
     let ratingDisplayMode: RatingDisplayMode
+    let sourceState: ClubHomeSourceState
     let now: Date
     let calendar: Calendar
     let timeZone: TimeZone
@@ -75,6 +76,7 @@ nonisolated struct ClubHomeSnapshotInput: Sendable {
         responses: [ClubHomeMovieNightResponseInput], goalsByYear: [Int: Int],
         activity: ContentActivityPreviewSnapshot? = nil,
         ratingDisplayMode: RatingDisplayMode = .ratingAverage,
+        sourceState: ClubHomeSourceState = .ready,
         now: Date, calendar: Calendar, timeZone: TimeZone
     ) {
         self.context = context
@@ -84,6 +86,7 @@ nonisolated struct ClubHomeSnapshotInput: Sendable {
         self.goalsByYear = goalsByYear
         self.activity = activity
         self.ratingDisplayMode = ratingDisplayMode
+        self.sourceState = sourceState
         self.now = now
         self.calendar = calendar
         self.timeZone = timeZone

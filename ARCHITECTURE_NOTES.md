@@ -1,5 +1,25 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-PR 5/6 – Home-Darstellung auf bestehenden Verträgen
+
+| Modul | Verantwortung |
+|---|---|
+| `ClubHomeSnapshotBuilder` und Eingaben | Einzige fachliche Ableitung von eigenen Antworten, vollständigen offenen Terminen/fehlenden Film-IDs, Jahresdaten und Verfügbarkeit. |
+| `ClubHomeContext.personalActivationID` | Fensterlokale persönliche Aktivierung; synchrone Entwertung vor verspäteten Taps, einschließlich Profil A→B→A. Keine Persistenz. |
+| `ClubHomeView` und kleine Präsentationsviews | Priorisierte Darstellung, native Aktionen, DisplaySettings, dynamische Höhen und verständliche Accessibility. |
+| `ClubHomeActionRequest` / `ClubHomeActionResolver` | Erfasster vollständiger Ursprungskontext; aktuelle Zulässigkeit und Zielauflösung anhand der PR-4-Projektion. |
+| `AppShellView.consume` | Bestehender Bewertungscheckpoint und echtes Host-/Sheet-Ende vor finaler Auftragsauflösung; verständliche Verfügbarkeitsmeldung. |
+| `ClubPendingResponsesView` | Vollständige offene kommende Termine derselben Projektion; vorhandene Detailansicht und Rückweg zur Liste. |
+| `MovieLibraryNavigationRequest` / Bibliotheks-Scrollziel | Bestehender missingOwnRating-Filter, bewusstes Entfernen der Gesehen-Suche und des Personenfilters, ausdrücklicher Bibliotheksanfang. |
+| `AppRefreshCoordinator.refreshNow` / Live-Root | Gemeinsame app-eigene Refreshkaskade mit abwartbarem Ende und zusammengeführten Anforderungen. |
+| Opt-in `AppShellUITestClubData` | Deterministische Daten und Uhr innerhalb der echten isolierten Shell, keine Live-Dienste. |
+
+Home besitzt keine eigenen Antwortbuttons, Bewertungseditoren oder Navigationspräsentationen. Alle bereichsübergreifenden Aufträge laufen über `appNavigation` und den bestehenden Entwurfshandoff. Erst dessen Abschluss erlaubt die aktuelle Zielauflösung. Ein Termin-Snapshot liefert niemals eine schreibende Movie-Quelle. Profil-/Mitgliederänderungen erneuern den persönlichen Epochentoken synchron über die bestehenden Publisher; der Live-Lesegate verhindert vor dem nächsten Render alte persönliche Inhalte. Gruppenwechsel verwenden weiterhin die vorhandene Aktivierungs-ID und das bestehende A→B→A-Verhalten.
+
+Die Darstellung liest nur fertige Projektionen. Fehlende Profildaten und nicht geladene/fehlerhafte Sammlung erzeugen neutrale Zustände. Filme ohne Sehdatum bleiben bei der Jahreszuordnung ausdrücklich unzugeordnet; ein vorgeschlagenes Ziel wird weiterhin nicht durch das Anzeigen gespeichert. Die gemeinsame Aktivitätsvorschau liest höchstens drei Ereignisse und markiert nichts gelesen; erst das ausdrücklich geöffnete bestehende Feed-Ziel behält seine bisherigen Gelesen-Aktionen.
+
+Lokale Quell-/Paket-/Installerprüfungen ersetzen keinen Xcode-Build. Die Lieferung enthält ergänzende Regressionen und eine konkrete lokale visuelle Abnahme für große Schrift, schmale Fenster, VoiceOver, Dark Mode und reduzierte Bewegung/Transparenz. Projektdateien, Deployment, Datenformate sowie Ratingberechnung und -Sync bleiben unverändert.
+
 ## TMC-CLUB-PR 4/6 – Reine Home-Projektion und gemeinsame Aktivitätsquelle
 
 | Modul | Verantwortung |

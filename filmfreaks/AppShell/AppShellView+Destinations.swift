@@ -8,6 +8,7 @@ extension AppShellView {
             case .calendar: MovieNightPlanningView(initialSection: .calendar)
             case .roulette: MovieNightPlanningView(initialSection: .roulette)
             case .activity: GroupActivityListView()
+            case .pendingMovieNightResponses: ClubPendingResponsesView()
             case .movieNight(let selection):
                 if selection.isCurrent(in: movieStore.ratingWriteContext) {
                     MovieNightDetailSheet(groupId: selection.groupID ?? "", eventId: selection.eventID, isEmbedded: true,

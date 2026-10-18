@@ -16,6 +16,7 @@ final class AppShellState: ObservableObject {
     @Published private(set) var libraryNavigationRequest: MovieLibraryNavigationRequest?
     @Published private(set) var statsScrollRequest: AppStatisticsScrollRequest?
     @Published private(set) var pendingIntent: AppShellNavigationCommand?
+    @Published var feedbackMessage: String?
 
     var movieSelection: AppMovieSelection? { moviesPath.last }
 
@@ -32,6 +33,7 @@ final class AppShellState: ObservableObject {
         libraryNavigationRequest = nil
         statsScrollRequest = nil
         pendingIntent = nil
+        feedbackMessage = nil
     }
 
     /// UI fixtures and feature callbacks enter the same shell handoff path.
@@ -50,6 +52,9 @@ final class AppShellState: ObservableObject {
     func apply(_ intent: AppNavigationIntent, context capturedContext: MovieRatingWriteContext) -> Bool {
         guard context == capturedContext else { return false }
         switch intent {
+        case .club:
+            // Home commands must first pass the live projection admission gate.
+            return false
         case .calendar:
             selectedTab = .club
             clubPath = [.calendar]
@@ -59,9 +64,17 @@ final class AppShellState: ObservableObject {
         case .activity:
             selectedTab = .club
             clubPath = [.activity]
+        case .pendingMovieNightResponses:
+            selectedTab = .club
+            clubPath = [.pendingMovieNightResponses]
         case .movieNight(let id):
             selectedTab = .club
-            clubPath = [.movieNight(AppMovieNightSelection(eventID: id, context: capturedContext))]
+            let destination = AppClubDestination.movieNight(AppMovieNightSelection(eventID: id, context: capturedContext))
+            if clubPath.last == .pendingMovieNightResponses {
+                clubPath.append(destination)
+            } else {
+                clubPath = [destination]
+            }
         case .discover(let focusSearch):
             selectedTab = .discover
             if focusSearch { discoverFocusRequestID = UUID() }

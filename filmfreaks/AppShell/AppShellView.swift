@@ -11,7 +11,7 @@ struct AppShellView: View {
     @EnvironmentObject var groupStore: CloudKitGroupStore
     @EnvironmentObject var displaySettings: DisplaySettings
     @EnvironmentObject var goalsStore: GoalsStore
-    @StateObject var clubHomeModel = ClubHomeModel()
+    @StateObject var clubHomeModel: ClubHomeModel
     @StateObject var activityModel = ContentActivityPreviewModel()
     @StateObject var navigation: AppShellState
     @StateObject var ratingHandoff = AppRatingHandoffCoordinator()
@@ -27,15 +27,20 @@ struct AppShellView: View {
     @State var activePush: AppPushInbox.Request?
     let draftStore: RatingDraftStore?
     let isReady: Bool
+    let onRefresh: () async -> Void
 
     init(shellState: AppShellState? = nil, draftStore: RatingDraftStore? = nil,
          pushInbox: AppPushInbox = .shared, isReady: Bool = true,
-         searchViewModel: MovieSearchViewModel? = nil) {
+         searchViewModel: MovieSearchViewModel? = nil,
+         clubHomeModel: ClubHomeModel? = nil,
+         onRefresh: @escaping () async -> Void = {}) {
         _navigation = StateObject(wrappedValue: shellState ?? AppShellState())
+        _clubHomeModel = StateObject(wrappedValue: clubHomeModel ?? ClubHomeModel())
         _searchViewModel = StateObject(wrappedValue: searchViewModel ?? MovieSearchViewModel(existingWatched: []))
         self.draftStore = draftStore
         self.pushInbox = pushInbox
         self.isReady = isReady
+        self.onRefresh = onRefresh
     }
 
     var onboarding: ContentOnboarding.State {
@@ -62,6 +67,15 @@ struct AppShellView: View {
                     .onAppear { lastPresentation = presentation }
             }
             .onAppear(perform: appear)
+            .alert("Aktion nicht mehr verfügbar", isPresented: Binding(
+                get: { navigation.feedbackMessage != nil },
+                set: { if !$0 { navigation.feedbackMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) { navigation.feedbackMessage = nil }
+            } message: {
+                Text(navigation.feedbackMessage ?? "Bitte öffne die Aktion erneut im Club.")
+                    .accessibilityIdentifier("shell.navigation.unavailable")
+            }
             .onDisappear(perform: disappear)
             .onChange(of: isReady) { _, _ in coordinateStartup() }
             .onChange(of: hasSeenQuickStart) { _, _ in coordinateStartup() }

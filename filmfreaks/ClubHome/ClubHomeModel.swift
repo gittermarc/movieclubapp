@@ -24,6 +24,7 @@ final class ClubHomeModel: ObservableObject {
     var observationTask: Task<Void, Never>?
     var observations: Set<AnyCancellable> = []
     var boundSourceIDs: [ObjectIdentifier] = []
+    var personalActivationID = UUID()
 
     init(
         now: @escaping () -> Date = { Date() },
@@ -102,6 +103,7 @@ final class ClubHomeModel: ObservableObject {
 
     func stop() {
         generation += 1
+        personalActivationID = UUID()
         buildTask?.cancel()
         boundaryTask?.cancel()
         observationTask?.cancel()

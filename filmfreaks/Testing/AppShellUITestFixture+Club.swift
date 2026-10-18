@@ -1,0 +1,86 @@
+#if DEBUG
+import Foundation
+
+extension AppShellUITestFixture {
+    func refreshForTesting() async {
+        await refreshCoordinator.refreshNow { [weak self] in
+            guard let self else { return }
+            self.coordinatedRefreshCount += 1
+        }
+    }
+
+    func openFixtureActivity() {
+        guard AppShellUITestConfiguration.usesClubHomeData,
+              let context = clubHomeModel.snapshot?.context ?? clubHomeModel.inputProvider?().context else {
+            shellState.request(.activity)
+            return
+        }
+        shellState.request(.club(ClubHomeActionRequest(context: context, action: .activity)))
+    }
+
+    func prepareClubData() async {
+        guard AppShellUITestConfiguration.usesClubHomeData, !clubDataReady else { return }
+        await movieNightStore.initialLoadTask?.value
+        for groupID in [Self.groupA, Self.groupB] {
+            movieNightStore.eventsByGroup[groupID] = AppShellUITestClubData.events(groupID: groupID)
+            movieNightStore.responsesByGroup[groupID] = AppShellUITestClubData.responses()
+            movieNightStore.activityByGroup[groupID] = AppShellUITestClubData.activities(groupID: groupID)
+            goalsStore.persistYearlyGoals([2030: 12], groupId: groupID)
+        }
+        goalsStore.activate(context: movieStore.ratingWriteContext)
+        goalsStore.setYearlyTarget(12, selectedYear: 2030, context: movieStore.ratingWriteContext)
+        switch AppShellUITestConfiguration.clubScenario {
+        case "no-profile": userStore.selectedUser = nil
+        case "empty-members":
+            userStore.users = []
+            userStore.selectedUser = nil
+        case "no-night": clearClubNights()
+        case "empty-movies": movieStore.movies = []
+        case "no-ratings":
+            movieStore.movies = movieStore.movies.map { movie in
+                var movie = movie
+                movie.ratings = []
+                return movie
+            }
+        case "error": movieStore.lastCloudSyncError = "Isolierter Club-Test: Aktualisierung fehlgeschlagen."
+        case "loading":
+            movieNightStore.isLoaded = false
+            movieStore.movies = []
+        default: break
+        }
+        clubDataReady = true
+        isReady = !AppShellUITestConfiguration.holdsReadiness
+    }
+
+    func clearClubNights() {
+        guard let groupID = movieStore.currentGroupId else { return }
+        movieNightStore.eventsByGroup[groupID] = []
+        movieNightStore.responsesByGroup[groupID] = []
+    }
+
+    func captureClubRating() {
+        guard let context = clubHomeModel.snapshot?.context ?? clubHomeModel.inputProvider?().context else { return }
+        capturedClubAction = ClubHomeActionRequest(context: context, action: .ownRating(movieID: Self.movieID))
+    }
+
+    func captureClubNight() {
+        guard let context = clubHomeModel.snapshot?.context ?? clubHomeModel.inputProvider?().context else { return }
+        capturedClubAction = ClubHomeActionRequest(context: context,
+            action: .movieNight(eventID: AppShellUITestClubData.nextNightID))
+    }
+
+    func executeCapturedClubAction() {
+        guard let capturedClubAction else { return }
+        shellState.request(.club(capturedClubAction))
+    }
+
+    func removeClubMovie() {
+        movieStore.movies.removeAll { $0.id == Self.movieID }
+    }
+
+    func removeClubNight() {
+        guard let groupID = movieStore.currentGroupId else { return }
+        movieNightStore.eventsByGroup[groupID]?.removeAll { $0.id == AppShellUITestClubData.nextNightID }
+    }
+}
+#endif

@@ -44,6 +44,7 @@ final class AppRefreshCoordinator: ObservableObject {
                 }
             }
 
+            guard !Task.isCancelled else { return }
             await self.runLatestOrQueue()
         }
     }
@@ -55,27 +56,37 @@ final class AppRefreshCoordinator: ObservableObject {
         rerunRequested = false
     }
 
+    /// Pull-to-refresh joins the app-owned cascade and waits for its real
+    /// completion. Repeated requests share one task and at most one queued pass.
+    func refreshNow(action: @escaping @MainActor @Sendable () async -> Void) async {
+        scheduledTask?.cancel()
+        scheduledTask = nil
+        latestAction = action
+        let task = startOrQueue()
+        if let task { await task.value }
+    }
+
     private func runLatestOrQueue() async {
-        guard let action = latestAction else { return }
+        _ = startOrQueue()
+    }
 
-        if inFlightTask != nil {
+    private func startOrQueue() -> Task<Void, Never>? {
+        guard latestAction != nil else { return nil }
+        if let inFlightTask {
             rerunRequested = true
-            return
+            return inFlightTask
         }
 
-        inFlightTask = Task { @MainActor [weak self] in
+        let task = Task { @MainActor [weak self] in
             guard let self else { return }
-            defer {
-                self.inFlightTask = nil
-            }
-
-            await action()
-
-            if self.rerunRequested {
+            defer { self.inFlightTask = nil }
+            repeat {
                 self.rerunRequested = false
-                await Task.yield()
-                await self.runLatestOrQueue()
-            }
+                guard let action = self.latestAction else { break }
+                await action()
+            } while self.rerunRequested && !Task.isCancelled
         }
+        inFlightTask = task
+        return task
     }
 }

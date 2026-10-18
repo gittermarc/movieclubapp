@@ -61,6 +61,8 @@ extension MovieLibraryView {
                     }
                 },
                 scrollPositionID: activeScrollPositionID,
+                scrollToTopRequestID: lastAppliedNavigationRequestID,
+                isContentCurrent: movieItemsModel.isCurrent(query: movieItemsInputs.querySignature) && !movieItemsModel.isBuilding,
                 watchedEmptyState: watchedListEmptyState,
                 backlogEmptyState: backlogListEmptyState,
                 hasPersonFilter: currentPersonFilter != nil,

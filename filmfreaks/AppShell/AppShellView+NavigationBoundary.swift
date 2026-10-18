@@ -14,7 +14,12 @@ extension AppShellView {
         let store = movieStore
         let state = navigation
         return AppNavigationAction { intent in
-            guard store.ratingWriteContext == context, state.context == context else { return }
+            guard store.ratingWriteContext == context, state.context == context else {
+                if case .club = intent {
+                    state.feedbackMessage = "Gruppe oder Profil wurde geändert. Bitte öffne die Aktion erneut im Club."
+                }
+                return
+            }
             state.request(intent)
         }
     }

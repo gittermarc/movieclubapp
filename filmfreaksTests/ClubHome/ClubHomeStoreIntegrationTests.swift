@@ -140,6 +140,44 @@ struct ClubHomeStoreIntegrationTests {
         #expect(fixture.cloud.sent.isEmpty)
     }
 
+    @Test func profileRoundtripRetiresOldHomeActionsAndSourceErrorsAreProjected() async throws {
+        let fixture = try MovieRatingIntegrationFixture(groupId: "club-home-profile-epoch")
+        defer { fixture.cleanup() }
+        let movies = fixture.makeStore()
+        let second = User(name: "Michi")
+        let users = fixture.makeFlowUsers(additionalMembers: [second])
+        let sources = makeSources(fixture: fixture, movies: movies, users: users)
+        await sources.nights.initialLoadTask?.value
+        sources.bind(movies: movies, users: users)
+        defer { sources.home.stop() }
+        try await dataSafetyEventually("The original Home context must publish.") {
+            sources.home.snapshot != nil && !sources.home.isBuilding
+        }
+        let original = try #require(sources.home.snapshot?.context)
+        let firstUser = users.selectedUser
+        users.selectedUser = firstUser
+        #expect(sources.home.snapshot?.context == original)
+        users.selectedUser = second
+        users.selectedUser = firstUser
+        #expect(sources.home.snapshot == nil)
+        #expect(sources.home.contextProvider?() != original)
+        #expect(sources.home.contextProvider?().personalRatingContext == original.personalRatingContext)
+        try await dataSafetyEventually("A profile roundtrip must publish a fresh personal activation.") {
+            sources.home.snapshot?.context.selectedUserID == fixture.reviewerID && !sources.home.isBuilding
+        }
+        #expect(sources.home.snapshot?.context.personalActivationID != original.personalActivationID)
+
+        movies.lastCloudSyncError = "Simulierter Offlinefehler"
+        try await dataSafetyEventually("Sync errors must appear as a readable stale-data state.") {
+            sources.home.snapshot?.sourceState.refreshMessage != nil && !sources.home.isBuilding
+        }
+        #expect(sources.home.snapshot?.sourceState.isCollectionAvailable == true)
+        movies.lastCloudSyncError = nil
+        try await dataSafetyEventually("A successful refresh must clear the stale-data state.") {
+            sources.home.snapshot?.sourceState.refreshMessage == nil && !sources.home.isBuilding
+        }
+    }
+
     private func makeSources(
         fixture: MovieRatingIntegrationFixture, movies: MovieStore, users: UserStore
     ) -> ClubHomeIntegrationSources {

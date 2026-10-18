@@ -2,6 +2,19 @@ import Foundation
 
 /// A read-only value projection. No stores, persistence, viewed markers or network clients enter here.
 nonisolated enum ClubHomeSnapshotBuilder {
+    static func containsUpcomingEvent(_ eventID: UUID, input: ClubHomeSnapshotInput) -> Bool {
+        upcomingEvents(input).contains { $0.id == eventID }
+    }
+
+    static func containsMissingRating(_ movieID: UUID, input: ClubHomeSnapshotInput) -> Bool {
+        guard let movie = input.movies.first(where: { $0.id == movieID }) else { return false }
+        return isMissingRating(movie, context: input.context)
+    }
+
+    private static func isMissingRating(_ movie: Movie, context: ClubHomeContext) -> Bool {
+        context.hasPersonalContext && context.personalRatingContext.status(in: movie) == .missing
+    }
+
     static func build(input: ClubHomeSnapshotInput) -> ClubHomeSnapshot {
         var calendar = input.calendar
         calendar.timeZone = input.timeZone
@@ -9,18 +22,19 @@ nonisolated enum ClubHomeSnapshotBuilder {
         let responses = latestResponses(input.responses)
         let members = input.context.hasCurrentMembers ? input.context.personalRatingContext.members : []
         let memberIDs = Set(members.map(\.id))
-        let nextNight = upcoming.first.map { event in
+        let nights = upcoming.map { event in
             let accepted = responses[event.id]?.values.filter {
                 $0.decision == .accepted && memberIDs.contains($0.userId)
             }.count ?? 0
             return ClubHomeMovieNightSnapshot(
-                event: event, acceptedMemberCount: accepted, currentMemberCount: memberIDs.count
+                event: event, acceptedMemberCount: accepted, currentMemberCount: memberIDs.count,
+                ownResponse: ownResponse(input: input, eventID: event.id, responses: responses)
             )
         }
         let pendingIDs = pendingResponses(input: input, upcoming: upcoming, responses: responses)
-        let missing = input.context.hasPersonalContext ? input.movies.filter {
-            input.context.personalRatingContext.status(in: $0) == .missing
-        }.sorted(by: missingRatingOrder) : []
+        let missing = input.movies.filter {
+            isMissingRating($0, context: input.context)
+        }.sorted(by: missingRatingOrder)
         let year = calendar.component(.year, from: input.now)
         let watchedCount = input.movies.filter { movie in
             guard let date = movie.watchedDate else { return false }
@@ -30,9 +44,14 @@ nonisolated enum ClubHomeSnapshotBuilder {
             ContentActivityPreviewSnapshot(items: Array($0.items.prefix(3)), allItems: $0.allItems)
         }
         return ClubHomeSnapshot(
-            context: input.context, generatedAt: input.now, nextMovieNight: nextNight,
-            pendingResponseEventIDs: pendingIDs, missingRatingCount: missing.count,
+            context: input.context, generatedAt: input.now, nextMovieNight: nights.first,
+            pendingResponseEventIDs: pendingIDs,
+            pendingResponseNights: nights.filter { $0.ownResponse == .pending },
+            missingRatingCount: missing.count, missingRatingMovieIDs: missing.map(\.id),
             missingRatingPreview: Array(missing.prefix(3)),
+            watchedMovieCount: input.movies.count,
+            undatedMovieCount: input.movies.filter { $0.watchedDate == nil }.count,
+            sourceState: input.sourceState,
             yearlyGoal: ClubHomeYearlyGoal(
                 year: year, watchedCount: watchedCount, target: input.goalsByYear[year] ?? 50,
                 isSuggestedDefault: input.goalsByYear[year] == nil
@@ -44,6 +63,18 @@ nonisolated enum ClubHomeSnapshotBuilder {
             ),
             nextRefreshAt: nextRefreshAt(now: input.now, calendar: calendar, upcoming: upcoming)
         )
+    }
+
+    private static func ownResponse(
+        input: ClubHomeSnapshotInput, eventID: UUID,
+        responses: [UUID: [UUID: ClubHomeMovieNightResponseInput]]
+    ) -> ClubHomeOwnResponse {
+        guard input.context.hasPersonalContext, let userID = input.context.selectedUserID else { return .unavailable }
+        switch responses[eventID]?[userID]?.decision {
+        case .accepted: return .accepted
+        case .declined: return .declined
+        case .pending, .none: return .pending
+        }
     }
 
     private static func upcomingEvents(_ input: ClubHomeSnapshotInput) -> [ClubHomeMovieNightInput] {
