@@ -31,7 +31,8 @@ struct MovieSearchResultCardView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    MovieSearchPosterView(path: result.poster_path, size: "w185")
+                    MovieSearchPosterView(path: result.poster_path,
+                        pointSize: CGSize(width: MovieSearchUI.posterWidth, height: MovieSearchUI.posterHeight))
                         .frame(width: MovieSearchUI.posterWidth, height: MovieSearchUI.posterHeight)
                 }
                 .multilineTextAlignment(.leading)

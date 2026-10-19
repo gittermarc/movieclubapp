@@ -8,6 +8,7 @@ final class AppShellUITestArtwork: ObservableObject {
     @Published private(set) var publicationIdentity = "none"
     @Published private(set) var publicationURL = "none"
     @Published private(set) var publicationTarget = "none"
+    @Published private(set) var cacheClearCount = 0
     let source: AppShellUITestArtworkSource
     private let store: ImageCacheStore
 
@@ -32,6 +33,11 @@ final class AppShellUITestArtwork: ObservableObject {
         }
         return client
     }()
+
+    func clearImages() async {
+        await store.removeAll()
+        cacheClearCount += 1
+    }
 }
 
 /// This transport cannot perform network I/O. Its delayed reply deliberately
@@ -50,6 +56,7 @@ actor AppShellUITestArtworkSource {
         if held { await withCheckedContinuation { waiters.append($0) } }
         if scenario == "failure" { throw URLError(.notConnectedToInternet) }
         if scenario == "corrupt" { return Data("Invalid local image".utf8) }
+        if scenario == "browsing" { return AppShellUITestBrowsingArtwork.png }
         return AppShellUITestArtworkData.png
     }
 

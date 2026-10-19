@@ -37,8 +37,8 @@ struct ContentMovieRowView: View {
     var body: some View {
         let row = HStack(spacing: m.rowHStackSpacing) {
             // Poster
-            if let url = movie.posterURL {
-                CachedAsyncImage(url: url) { phase in
+            if MovieMetadataPresentation.posterURL(path: movie.posterPath, width: .w500) != nil {
+                PreparedPosterImage(path: movie.posterPath, pointSize: CGSize(width: 50, height: 75)) { phase in
                     switch phase {
                     case .empty:
                         Rectangle()

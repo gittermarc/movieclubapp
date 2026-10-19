@@ -77,6 +77,7 @@ struct SearchResultDetailView: View {
             }
         }
         .navigationTitle(result.title)
+        .environment(\.posterImageScope, collection.posterImageScope(for: actionContext))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selectedPerson) { person in
             if isCurrentContext, let presentationOverrides {

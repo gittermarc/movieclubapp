@@ -94,6 +94,8 @@ struct AppShellView: View {
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in clubHomeModel.refresh() }
             .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in clubHomeModel.refresh() }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in clubHomeModel.refresh() }
+            .environment(\.posterImageScope,
+                         clubHomeModel.posterImageScope(movieStore: movieStore, userStore: userStore))
     }
 
 }

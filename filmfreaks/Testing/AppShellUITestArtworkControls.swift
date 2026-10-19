@@ -17,6 +17,12 @@ struct AppShellUITestArtworkControls: View {
             if AppShellUITestConfiguration.probesClubLayout {
                 Text(artwork.publicationTarget).accessibilityIdentifier("shell.fixture.artwork.target")
             }
+            if AppShellUITestConfiguration.clubArtworkScenario == "browsing" {
+                Button("Lokalen Bildcache leeren (\(artwork.cacheClearCount))") { Task { await artwork.clearImages() } }
+                    .font(.caption)
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("shell.fixture.artwork.clear")
+            }
         }
         .font(.system(size: 6))
     }

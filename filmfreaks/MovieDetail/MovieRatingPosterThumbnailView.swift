@@ -15,8 +15,8 @@ struct MovieRatingPosterThumbnailView: View {
 
     var body: some View {
         Group {
-            if let url = movie.posterURL {
-                CachedAsyncImage(url: url) { phase in
+            if MovieMetadataPresentation.posterURL(path: movie.posterPath, width: .w500) != nil {
+                PreparedPosterImage(path: movie.posterPath, pointSize: CGSize(width: width, height: height)) { phase in
                     switch phase {
                     case .empty:
                         placeholder(showsProgress: true)

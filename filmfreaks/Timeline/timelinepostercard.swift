@@ -95,7 +95,7 @@ struct TimelinePosterCardView: View {
             let extra: CGFloat = 70 // mehr Overhang, weil höheres Posterformat
 
             ZStack {
-                posterImage(movie: movie)
+                posterImage(movie: movie, pointSize: CGSize(width: geo.size.width, height: geo.size.height + extra))
                     .scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height + extra)
                     .offset(y: offsetY - (extra / 2))
@@ -107,9 +107,9 @@ struct TimelinePosterCardView: View {
     }
 
     @ViewBuilder
-    private func posterImage(movie: Movie) -> some View {
-        if let url = movie.posterURL {
-            CachedAsyncImage(url: url) { phase in
+    private func posterImage(movie: Movie, pointSize: CGSize) -> some View {
+        if MovieMetadataPresentation.posterURL(path: movie.posterPath, width: .w500) != nil {
+            PreparedPosterImage(path: movie.posterPath, pointSize: pointSize) { phase in
                 switch phase {
                 case .empty:
                     Rectangle()

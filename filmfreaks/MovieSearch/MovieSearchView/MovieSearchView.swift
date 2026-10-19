@@ -67,6 +67,7 @@ struct MovieSearchView: View {
 
     var body: some View {
         applyingPresentations(to: searchSurface)
+        .environment(\.posterImageScope, collection.posterImageScope(for: collection.actionContext))
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.visible, for: .navigationBar)

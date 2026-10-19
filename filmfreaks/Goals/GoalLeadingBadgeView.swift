@@ -14,6 +14,8 @@ struct GoalLeadingBadgeView: View {
     var cornerRadius: CGFloat = 10
 
     @EnvironmentObject var displaySettings: DisplaySettings
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.posterImageScope) private var scope
 
     var body: some View {
         Group {
@@ -55,10 +57,16 @@ struct GoalLeadingBadgeView: View {
 
     @ViewBuilder
     private func personBadge(fallbackSystemImage: String) -> some View {
+        let scope = self.scope
         if let path = goal.profilePath,
            !path.isEmpty,
            let url = URL(string: "https://image.tmdb.org/t/p/w185\(path)") {
-            CachedAsyncImage(url: url) { phase in
+            // Keep the existing profile source. Its prepared 2:3 envelope
+            // also covers the badge's square crop.
+            CachedAsyncImage(url: url,
+                targetPixelSize: ImagePixelSize(pointSize: CGSize(width: size, height: size * 1.5),
+                                                displayScale: displayScale),
+                requestIdentity: scope?.identity, isRequestCurrent: { scope?.isCurrent() ?? true }) { phase in
                 switch phase {
                 case .empty:
                     RoundedRectangle(cornerRadius: cornerRadius)

@@ -31,7 +31,9 @@ enum AppShellUITestDiscoveryData {
                 title: offset == 0
                     ? "Ein außergewöhnlich langer Filmtitel über eine gemeinsame Reise durch New York und die Rückkehr nach Hause"
                     : "Lokaler Entdecken-Film \(offset)",
-                release_date: "2026-01-01", vote_average: 7.4, poster_path: nil)
+                release_date: "2026-01-01", vote_average: 7.4,
+                poster_path: AppShellUITestConfiguration.clubArtworkScenario == "browsing"
+                    ? "/browsing-discovery-\(offset).png" : nil)
         }
     }
 }

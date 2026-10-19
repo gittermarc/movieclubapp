@@ -160,8 +160,8 @@ struct GroupActivityRowView: View {
 
     private var poster: some View {
         Group {
-            if let url = event.posterURL {
-                CachedAsyncImage(url: url) { phase in
+            if MovieMetadataPresentation.posterURL(path: event.posterPath, width: .w500) != nil {
+                PreparedPosterImage(path: event.posterPath, pointSize: CGSize(width: 28, height: 42)) { phase in
                     switch phase {
                     case .empty:
                         Rectangle().foregroundStyle(.gray.opacity(0.2))

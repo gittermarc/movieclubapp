@@ -10,13 +10,15 @@ final class CachedImageLoadModel: ObservableObject {
     private var generation: UInt64 = 0
 
     /// Hides the old source before SwiftUI starts the next URL/context task.
-    func phase(for request: CachedImageRequest) -> AsyncImagePhase {
-        self.request == request ? appliedPhase : .empty
+    func phase(for request: CachedImageRequest,
+               isCurrent: @MainActor () -> Bool = { true }) -> AsyncImagePhase {
+        self.request == request && isCurrent() ? appliedPhase : .empty
     }
 
     func load(_ request: CachedImageRequest, client: CachedImageClient,
-              transaction: Transaction = Transaction()) async {
-        guard !Task.isCancelled else { return }
+              transaction: Transaction = Transaction(),
+              isCurrent: @escaping @MainActor () -> Bool = { true }) async {
+        guard !Task.isCancelled, isCurrent() else { return }
         generation &+= 1
         let token = generation
         self.request = request
@@ -29,7 +31,7 @@ final class CachedImageLoadModel: ObservableObject {
         do {
             let result = try await client.load(url, request.target)
             try Task.checkCancellation()
-            guard generation == token, self.request == request else { return }
+            guard generation == token, self.request == request, isCurrent() else { return }
             let image: Image
             switch result {
             case .bitmap(let bitmap):
@@ -46,7 +48,7 @@ final class CachedImageLoadModel: ObservableObject {
         } catch {
             // View cancellation and obsolete requests never publish. A still
             // current consumer whose cache was cleared gets a stable fallback.
-            guard !Task.isCancelled, generation == token, self.request == request else { return }
+            guard !Task.isCancelled, generation == token, self.request == request, isCurrent() else { return }
             setPhase(.failure(error), transaction: transaction)
             client.observe?(request, .failure)
         }

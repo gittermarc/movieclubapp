@@ -20,6 +20,9 @@ enum AppShellUITestClubVisualData {
 
     static func movies(_ originals: [Movie], groupID: String) -> [Movie] {
         var movies = originals
+        if AppShellUITestConfiguration.clubArtworkScenario == "browsing" {
+            movies.append(contentsOf: AppShellUITestBrowsingArtwork.movies(groupID: groupID))
+        }
         let scenario = AppShellUITestConfiguration.clubScenario
         if scenario == "many-tasks" {
             for index in 7...10 {

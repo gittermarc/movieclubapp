@@ -41,26 +41,30 @@ struct ContentPosterGridCellView: View {
             .fill(Color(.secondarySystemBackground))
             .aspectRatio(2.0 / 3.0, contentMode: .fit)
             .overlay {
-                if let url = movie.posterURL {
-                    CachedAsyncImage(url: url) { phase in
-                        switch phase {
-                        case .empty:
-                            RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius, style: .continuous)
-                                .fill(Color.gray.opacity(0.15))
-                        case .success(let image):
-                            image
-                                .resizable()
-                                .scaledToFill()
-                        case .failure:
-                            RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius, style: .continuous)
-                                .fill(Color.gray.opacity(0.15))
-                                .overlay {
-                                    Image(systemName: "film")
-                                        .foregroundStyle(.secondary)
-                                }
-                        @unknown default:
-                            RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius, style: .continuous)
-                                .fill(Color.gray.opacity(0.15))
+                if MovieMetadataPresentation.posterURL(path: movie.posterPath, width: .w500) != nil {
+                    // The rectangle reserves natural 2:3 height. Measuring its
+                    // overlay cannot collapse the grid cell or its text.
+                    GeometryReader { geometry in
+                        PreparedPosterImage(path: movie.posterPath, pointSize: geometry.size) { phase in
+                            switch phase {
+                            case .empty:
+                                RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius, style: .continuous)
+                                    .fill(Color.gray.opacity(0.15))
+                            case .success(let image):
+                                image
+                                    .resizable()
+                                    .scaledToFill()
+                            case .failure:
+                                RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius, style: .continuous)
+                                    .fill(Color.gray.opacity(0.15))
+                                    .overlay {
+                                        Image(systemName: "film")
+                                            .foregroundStyle(.secondary)
+                                    }
+                            @unknown default:
+                                RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius, style: .continuous)
+                                    .fill(Color.gray.opacity(0.15))
+                            }
                         }
                     }
                 } else {

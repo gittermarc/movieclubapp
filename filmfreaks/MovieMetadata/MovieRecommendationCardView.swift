@@ -7,6 +7,8 @@ internal import SwiftUI
 
 struct MovieRecommendationCardView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.posterImageScope) private var scope
 
     let title: String
     let yearText: String?
@@ -86,8 +88,8 @@ struct MovieRecommendationCardView: View {
     @ViewBuilder
     private var poster: some View {
         if let posterURL {
-            CachedAsyncImage(
-                url: posterURL,
+            PreparedPosterImage(
+                url: posterURL, pointSize: CGSize(width: cardWidth, height: posterHeight),
                 transaction: Transaction(animation: .easeOut(duration: 0.25))
             ) { phase in
                 switch phase {
@@ -111,8 +113,13 @@ struct MovieRecommendationCardView: View {
 
     @ViewBuilder
     private var backdropFallback: some View {
+        let scope = self.scope
         if let backdropURL {
-            CachedAsyncImage(url: backdropURL) { phase in
+            CachedAsyncImage(url: backdropURL,
+                targetPixelSize: ImagePixelSize(
+                    pointSize: CGSize(width: posterHeight * 16 / 9, height: posterHeight),
+                    displayScale: displayScale), requestIdentity: scope?.identity,
+                isRequestCurrent: { scope?.isCurrent() ?? true }) { phase in
                 switch phase {
                 case .empty:
                     posterPlaceholder

@@ -1,5 +1,31 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-FEINSCHLIFF-PR 3/7 – Größenbewusste Browsingposter auf der bestehenden Pipeline
+
+Die aktuellen Besitz-, Runtime-, Refresh-, Rating- und Discoveryverträge bleiben gültig. Dieser Abschnitt erweitert nur die Präsentationsconsumer der vorhandenen Club-Bildpipeline.
+
+| Modul | Verantwortung |
+|---|---|
+| `PreparedPosterImage` | Kleiner gemeinsamer Pfad-/URL-Adapter; reale Punktgröße, Displaypixel und ursprüngliche Consumeraktivierung an denselben CachedAsyncImage-Weg übergeben. Frames, Aktionen und alle Phasen bleiben beim Aufrufer. Nullgeometrie lädt keine Originaldaten. |
+| `PosterImageRequest` | Kompatible Pfad-API plus URL-Adapter für bestehende TMDb-Poster-URLs. Bekannte Quellbreiten wählen, fremde/lokale URL-Injektionen erhalten. Optionales `fillsBounds` bildet den vollständigen 2:3-Bitmaprahmen eines beschnittenen Posters; bisheriges Fitverhalten bleibt Standard. |
+| `PosterImageScope` | Flüchtiger Consumerwert aus tatsächlicher Aktivierung und synchronem MainActor-Gate; ausdrücklich kein Bitmap-Cacheschlüssel, Store oder eigener Aktivierungsbesitzer. |
+| `ClubHomeModel+PosterImages` / Shell | Vorhandenen vollständigen Live-Clubkontext einschließlich ursprünglicher Gruppenaktivierung, Profilkennung und persönlicher Epoche an sämtliche Shell-Browsingziele weitergeben. Kein neuer Observer, Modellbesitz oder Refreshlebenszyklus. |
+| `MovieSearchCollection+PosterImages` | Exakt den Aktionskontext aus PR 2 verwenden. Suche erfasst den aktuellen Wert; Suchdetails verwenden ihre bereits besessene ursprüngliche Aktion. A→B→A reautorisiert keine Präsentation. |
+| `CachedAsyncImage` / `CachedImageLoadModel` | Optionaler kompatibler Admission-Gate bei synchronem Phasenlesen, vor Start und nach dem Bildawait für Erfolg wie Fehler; vorhandene Generation, URL, Zielgröße, Identität, Cancellation und Transaction bleiben maßgeblich. |
+| Posteraufrufer | Feste Maße direkt übergeben; Grid-/Discoverymessung nur innerhalb des bereits höhenbestimmenden Poster-Overlays. Timeline verwendet ihre vorhandene Geometrie samt Überhang. |
+| Isolierte Poster-Hosting-/Admissiontests | Echte Views mit lokalen Clients und isolierten Stores/Defaults; angebotene Breite statt Gerätegröße, Größenwechsel, Quellen-/Skalenvertrag und abgewehrte alte Antworten. |
+| `AppShellUITestBrowsingArtwork` und vorhandene DEBUG-Fixture | Opt-in lokales großes PNG und zusätzliche Scrollfilme; gleiche lokale Discovery- und Bildclient-Injektion, explizites Leeren des richtigen Fixturecaches. Kein Release-/Normalstartverhalten und kein neuer Livezugang. |
+
+Alle umgestellten Poster verwenden nach der Ableitung physischer Pixel weiterhin `ImagePixelSize` mit 32er-Buckets und maximal 2048 Pixeln. Die neue Coveroption ist nötig, weil der unveränderte ImageIO-Worker beide Zielachsen einpasst: Ein quadratischer, flacher oder besonders hoher Ausschnitt benötigt das vollständige zugehörige 2:3-Bild. Das sichtbare Rechteck bleibt unverändert. Der kleine Backdrop-Ersatz behält seine URL und erhält entsprechend seinem bestehenden 16:9-Bild einen ausreichenden Rahmen für den 148×204-Ausschnitt. Das Ziele-Personenbadge behält ausdrücklich seine bisherige w185-Quelle. Es gibt keine allgemeine Cover-/Personenpipeline oder Änderung der Vorbereitung, Orientierung oder Cachebudgets.
+
+Die aktiven Sammlungspfade sind `ContentMovieRowView`, `ContentCompactMovieRowView` und `ContentPosterGridCellView`; Aktivität verwendet weiter `GroupActivityRowView`. Die aktive Entdecken-Kette bleibt `MovieSearchIdleContentView -> MovieSearchDiscoveryShelfView -> MovieSearchDiscoveryCardView -> MovieSearchRecommendationCardView -> MovieSearchPosterView`. Deren innerer reservierter Posterplatz misst die Breite nach dem bestehenden Kartenpadding. Die Ergebnisliste übergibt die festen Maße aus `MovieSearchUI`. Der einzelne GeometryReader im Overlay bestimmt keine Zellhöhe und schreibt keinen Geometriezustand; die Timeline behält ihren bisherigen Reader. Layout-/Scrollzielidentitäten werden nicht ersetzt.
+
+Die vollständige Consumeraktivierung wird vor dem asynchronen Laden erfasst und gegen die Livequellen geprüft. Die Shell verwendet dieselbe persönliche Epoche wie Club, die Suche dieselbe wie ihre Benutzeraktionen. Ein bereits ungültiger Kontext kann weder einen neuen Transport starten noch eine frühere Phase zeigen; ein älterer Erfolg oder Fehler wird auch ohne bereits gestarteten Ersatz-Viewtask verworfen. Öffentliche URL-/Größenvarianten bleiben unabhängig davon gemeinsam wiederverwendbar. Es wird kein consumerweiser Abbruch in gemeinsame Cacheflights weitergeleitet.
+
+`ImageCacheStore`, `+PreparedImages`, `ImagePreparationWorker`, `ImagePixelSize`, `PreparedImageKey` und beide Speicherbudgets bleiben bytegleich. Nicht umgestellte CachedAsyncImage-Aufrufer behalten URL, scale, transaction und Originaldatenpfad. Die neuen Aufrufer benötigen keine UIKit-Dekodierung oder Dateiarbeit auf dem MainActor. Metadaten-, Anbieter-, CloudKit-, Avatar- und Domainkoordination sind nicht beteiligt.
+
+Alle bisherigen Tests und Projektdateien bleiben bytegleich. Neue Tests ergänzen die tatsächlichen Consumer und die erweiterte Admissiongrenze, ohne fachliche Erwartungen abzuschwächen. Die opt-in Browsing-Fixture ermöglicht reproduzierbare lokale Scrollläufe mit voller 1200×1800-Quelldekodierung; ihr stark komprimiertes Zweifarben-PNG repräsentiert keine echte Sammlung oder Netzwerk-/Fotoverteilung. Native Apple-Typprüfung, Swift-/UI-Testausführung, visuelle Geräteabnahme und Instruments sind hier nicht verfügbar und werden nicht als bestanden oder gemessen dargestellt. Die konkreten offenen Schritte stehen im Änderungspaket.
+
 ## TMC-FEINSCHLIFF-PR 2/7 – Stabile Suchkomposition und profilgebundene Aktionen
 
 Die Besitz-/Lifecycle-Regeln aus TMC-CLUB-PR 2/6 gelten weiter. Dieser Abschnitt aktualisiert die aktive Präsentation und präzisiert den bisherigen ausschließlich gruppenbezogenen Aktionsgate um die Profilaktivierung.

@@ -27,7 +27,7 @@ struct GoalPosterTileView: View {
     var body: some View {
         Group {
             if let posterURL {
-                CachedAsyncImage(url: posterURL) { phase in
+                PreparedPosterImage(url: posterURL, pointSize: size) { phase in
                     switch phase {
                     case .empty:
                         Rectangle().foregroundStyle(.gray.opacity(0.2))

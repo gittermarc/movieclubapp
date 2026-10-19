@@ -19,8 +19,8 @@ struct ContentCompactMovieRowView: View {
     var body: some View {
         let row = HStack(spacing: m.compactRowHStackSpacing) {
             if displaySettings.showPosterInCompactList {
-                if let url = movie.posterURL {
-                    CachedAsyncImage(url: url) { phase in
+                if MovieMetadataPresentation.posterURL(path: movie.posterPath, width: .w500) != nil {
+                    PreparedPosterImage(path: movie.posterPath, pointSize: CGSize(width: 34, height: 50)) { phase in
                         switch phase {
                         case .empty:
                             Rectangle()
