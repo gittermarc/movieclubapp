@@ -11,7 +11,7 @@ extension StatsView {
 
     /// Rendering is gated synchronously, including before the next refresh task runs.
     var currentSnapshot: StatsSnapshot {
-        viewModel.snapshot(for: movieStore.ratingWriteContext)
+        viewModel.snapshot(for: statsRefreshInputs)
     }
 
     var currentLocationFilter: String? {
@@ -147,7 +147,7 @@ extension StatsView {
     }
 
     var actorsByCountRaw: [ActorEntry] {
-        currentSnapshot.actorsByCountRaw
+        viewModel.actorsModel.value(for: statsRefreshInputs).actors
     }
 
     var actorsDisplaySource: [ActorEntry] {

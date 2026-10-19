@@ -34,6 +34,7 @@ struct AppShellUITestFixtureRoot: View {
         AppShellView(shellState: fixture.shellState, draftStore: fixture.draftStore,
                      pushInbox: fixture.pushInbox, isReady: fixture.isReady,
                      searchViewModel: fixture.searchViewModel, clubHomeModel: fixture.clubHomeModel,
+                     statsViewModel: fixture.statsViewModel, statsPersonDetailsModel: fixture.statsPersonDetailsModel,
                      pushServices: fixture.pushServices,
                      onRefresh: fixture.refreshForTesting)
             .frame(maxWidth: fixture.forcedWidth)
@@ -110,6 +111,9 @@ struct AppShellUITestFixtureRoot: View {
             }
             if let progress = fixture.discoveryProgress {
                 AppShellUITestDiscoveryProgressControls(source: progress)
+            }
+            if let progress = fixture.statsProgress {
+                AppShellUITestStatsProgressControls(source: progress)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 5) {

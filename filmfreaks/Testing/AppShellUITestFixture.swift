@@ -15,6 +15,9 @@ final class AppShellUITestFixture: ObservableObject {
     let draftStore: RatingDraftStore
     let searchViewModel: MovieSearchViewModel
     let discoveryProgress: AppShellUITestDiscoveryProgress?
+    let statsProgress: AppShellUITestStatsProgress?
+    let statsViewModel: StatsViewModel?
+    let statsPersonDetailsModel: StatsPersonDetailsModel?
     let clubHomeModel: ClubHomeModel
     let shellState = AppShellState()
     let pushInbox = AppPushInbox()
@@ -104,6 +107,11 @@ final class AppShellUITestFixture: ObservableObject {
         discoveryProgress = progress
         searchViewModel = AppShellUITestSearch.makeModel(movies: movieStore.movies,
             backlog: movieStore.backlogMovies, discovery: progress?.client)
+        let stats = AppShellUITestStatsProgress.isEnabled ? AppShellUITestStatsProgress() : nil
+        statsProgress = stats
+        let statsClient = stats?.client ?? StatsPopularityClient(snapshot: { [:] }, preload: { _ in .available })
+        statsViewModel = StatsViewModel(debounceNanos: 0, popularityClient: statsClient)
+        statsPersonDetailsModel = AppShellUITestStatsProgress.makeDetailsModel()
         prepareSettingsErrorData()
         if AppShellUITestConfiguration.usesLongLayoutContext {
             movieStore.currentGroupName = "Unsere Filmgruppe mit einem besonders langen Gruppennamen"
@@ -168,6 +176,7 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     private static func movies(groupID: String) -> [Movie] {
+        if AppShellUITestStatsProgress.isEnabled { return AppShellUITestStatsProgress.movies(groupID: groupID) }
         if AppShellUITestConfiguration.usesClubHomeData {
             return AppShellUITestClubData.movies(groupID: groupID)
         }

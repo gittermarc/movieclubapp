@@ -6,6 +6,7 @@
 //
 
 import Foundation
+internal import SwiftUI
 
 extension StatsView {
 
@@ -28,9 +29,23 @@ extension StatsView {
     }
 
     func refreshStatsSnapshot() {
-        let context = movieStore.ratingWriteContext
-        viewModel.update(statsRefreshInputs, contextIsCurrent: {
-            movieStore.ratingWriteContext == context
+        let inputs = statsRefreshInputs
+        let movies = movieStore
+        let users = userStore
+        let settings = displaySettings
+        let range = $selectedRange
+        let location = $selectedLocationFilter
+        let selection = $selectionContext
+        viewModel.update(inputs, contextIsCurrent: {
+            movies.ratingWriteContext == inputs.context
+        }, inputsAreCurrent: {
+            let context = movies.ratingWriteContext
+            let current = StatsViewModel.Inputs(movies: movies.movies,
+                users: StatsViewModel.contextualUsers(users.users, userGroupId: users.currentGroupId, context: context),
+                ratingDisplayMode: settings.ratingDisplayMode, selectedRange: range.wrappedValue,
+                selectedLocationFilter: selection.wrappedValue == context ? location.wrappedValue : nil,
+                context: context)
+            return current == inputs
         })
     }
 
@@ -53,6 +68,8 @@ extension StatsView {
     }
 
     func handleActorsDisclosureExpandedChange() {
+        viewModel.actorsModel.setInteraction(expanded: actorsDisclosureExpanded,
+            showingDetails: showingActorSheet, for: statsRefreshInputs)
         if !actorsDisclosureExpanded {
             showAllActors = false
         }

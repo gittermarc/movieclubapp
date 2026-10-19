@@ -91,106 +91,14 @@ extension StatsView {
 
     var actorsCard: some View {
         let context = movieStore.ratingWriteContext
-        return StatsDashboardCard(title: "Darsteller", systemImage: "person.2.fill") {
-            VStack(alignment: .leading, spacing: 10) {
-                if actorsByCountRaw.isEmpty {
-                    Text("Keine Cast-Daten im ausgewählten Zeitraum/Ort.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    let actorSource = actorsDisplaySource
-                    let totalMovies = max(filteredMovies.count, 1)
-                    let top = Array(actorSource.prefix(9))
-                    let rest = Array(actorSource.dropFirst(9))
-                    let maxCount = max(top.map(\.count).max() ?? 1, 1)
-
-                    let totalLimit = showAllActors ? expandedActorsCount : collapsedActorsCount
-                    let restLimit = max(0, totalLimit - top.count)
-                    let displayedRest = Array(rest.prefix(restLimit))
-
-                    Text("Eure Top-Stars")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-
-                    VStack(spacing: 8) {
-                        ForEach(Array(top.enumerated()), id: \.element.id) { index, entry in
-                            Button {
-                                actorChipTapped(entry, context: context)
-                            } label: {
-                                actorLeaderboardRow(
-                                    rank: index + 1,
-                                    entry: entry,
-                                    totalMovies: totalMovies,
-                                    maxCount: maxCount
-                                )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .transaction { $0.animation = nil }
-
-                    if !rest.isEmpty {
-                        DisclosureGroup("Mehr anzeigen (\(rest.count))", isExpanded: $actorsDisclosureExpanded) {
-                            LazyVGrid(
-                                columns: [GridItem(.adaptive(minimum: 120), spacing: 8)],
-                                alignment: .leading,
-                                spacing: 8
-                            ) {
-                                ForEach(displayedRest) { entry in
-                                    Button {
-                                        actorChipTapped(entry, context: context)
-                                    } label: {
-                                        HStack(spacing: 6) {
-                                            Text(entry.name)
-                                                .font(.caption)
-                                                .lineLimit(1)
-
-                                            Text("\(entry.count)")
-                                                .font(.caption2)
-                                                .foregroundStyle(.secondary)
-                                                .monospacedDigit()
-                                        }
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 7)
-                                        .background(Color(.tertiarySystemBackground))
-                                        .clipShape(Capsule())
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .transaction { $0.animation = nil }
-                            .padding(.top, 6)
-
-                            if rest.count > restLimit {
-                                Button {
-                                    showAllActors.toggle()
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Text(showAllActors ? "Weniger anzeigen" : "Noch mehr anzeigen")
-                                            .font(.footnote.weight(.semibold))
-
-                                        Image(systemName: showAllActors ? "chevron.up" : "chevron.down")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .padding(.vertical, 6)
-                                }
-                                .buttonStyle(.plain)
-                                .padding(.top, 2)
-                            }
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 2)
-                    }
-
-                    Text("Tippe einen Darsteller, um Details & passende Filme zu sehen.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+        return StatsActorsCardView(model: viewModel.actorsModel, inputs: statsRefreshInputs,
+            totalMovies: filteredMovies.count, collapsedCount: collapsedActorsCount,
+            expandedCount: expandedActorsCount, showAll: $showAllActors,
+            isExpanded: $actorsDisclosureExpanded, isShowingDetails: showingActorSheet,
+            onSelect: { actorChipTapped($0, context: context) }) { rank, entry, total, maximum, popularity in
+                actorLeaderboardRow(rank: rank, entry: entry, totalMovies: total,
+                    maxCount: maximum, popularity: popularity)
             }
-        }
     }
 
     var locationsCard: some View {

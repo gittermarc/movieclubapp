@@ -13,9 +13,12 @@ struct StatsView: View {
     let onNavigate: ((AppStatisticsDestination) -> Void)?
 
     init(scrollRequest: AppStatisticsScrollRequest? = nil,
-         onNavigate: ((AppStatisticsDestination) -> Void)? = nil) {
+         onNavigate: ((AppStatisticsDestination) -> Void)? = nil,
+         viewModel: StatsViewModel? = nil, personDetails: StatsPersonDetailsModel? = nil) {
         self.scrollRequest = scrollRequest
         self.onNavigate = onNavigate
+        _viewModel = StateObject(wrappedValue: viewModel ?? StatsViewModel())
+        _personDetails = StateObject(wrappedValue: personDetails ?? StatsPersonDetailsModel())
     }
 
     @EnvironmentObject var movieStore: MovieStore
@@ -27,7 +30,7 @@ struct StatsView: View {
     @State var selectionContext: MovieRatingWriteContext?
     @State private var lastAppliedScrollRequestID: UUID?
 
-    @StateObject var viewModel = StatsViewModel()
+    @StateObject var viewModel: StatsViewModel
 
     // Darsteller UI
     @State var showAllActors: Bool = false
@@ -40,7 +43,7 @@ struct StatsView: View {
     @State var selectedDrilldown: StatsScopedSelection<StatsDrilldown>? = nil
 
     // Actor Sheet
-    @StateObject var personDetails = StatsPersonDetailsModel()
+    @StateObject var personDetails: StatsPersonDetailsModel
     @State var showingActorSheet: Bool = false
 
     // Genre Sheet
@@ -80,40 +83,49 @@ struct StatsView: View {
                     filterCard
                         .id(AppStatisticsDestination.overview)
 
-                    heroCard
+                    StatsSnapshotStatusView(phase: viewModel.phase(for: statsRefreshInputs))
+                    Group {
+                        heroCard
 
-                    kpiRow
+                        kpiRow
 
-                    groupHealthCard
+                        groupHealthCard
 
-                    ratingDimensionsCard
+                        ratingDimensionsCard
 
-                    tasteDynamicsCard
-                        .id(AppStatisticsDestination.tasteDynamics)
+                        tasteDynamicsCard
+                            .id(AppStatisticsDestination.tasteDynamics)
 
-                    pickInsightsCard
+                        pickInsightsCard
 
-                    trendsCard
+                        trendsCard
 
-                    highlightsCard
+                        highlightsCard
 
-                    criticsCard
+                        criticsCard
 
-                    // ✅ Bestehende Bereiche – erstmal nur "schöner" (kein neuer Funktionsumfang)
-                    genresCard
-                    actorsCard
-                    locationsCard
-                    suggestionsCard
-                    suggestionQualityCard
-                    ratingsPerPersonCard
+                        // ✅ Bestehende Bereiche – erstmal nur "schöner" (kein neuer Funktionsumfang)
+                        genresCard
+                        actorsCard
+                        locationsCard
+                        suggestionsCard
+                        suggestionQualityCard
+                        ratingsPerPersonCard
+                    }
+                    .redacted(reason: viewModel.phase(for: statsRefreshInputs) == .calculating ? .placeholder : [])
+                    .disabled(viewModel.phase(for: statsRefreshInputs) == .calculating)
+                    .accessibilityHidden(viewModel.phase(for: statsRefreshInputs) == .calculating)
                 }
                 .appSectionReadableWidth()
                 .padding(.horizontal)
                 .padding(.top, 12)
                 .padding(.bottom, 22)
             }
-            .task(id: scrollRequest) {
+            .accessibilityIdentifier("stats.scroll")
+            .task(id: StatsSnapshotScrollInput(request: scrollRequest,
+                isReady: viewModel.phase(for: statsRefreshInputs) != .calculating)) {
                 guard let request = scrollRequest, request.id != lastAppliedScrollRequestID else { return }
+                guard request.target == .overview || viewModel.phase(for: statsRefreshInputs) != .calculating else { return }
                 let context = movieStore.ratingWriteContext
                 await Task.yield()
                 guard !Task.isCancelled, scrollRequest?.id == request.id,
@@ -132,7 +144,11 @@ struct StatsView: View {
             .onChange(of: actorsDisclosureExpanded) {
                 handleActorsDisclosureExpandedChange()
             }
-            .sheet(isPresented: $showingActorSheet, onDismiss: { personDetails.clear() }) {
+            .sheet(isPresented: $showingActorSheet, onDismiss: {
+                personDetails.clear()
+                viewModel.actorsModel.setInteraction(expanded: actorsDisclosureExpanded,
+                    showingDetails: false, for: statsRefreshInputs)
+            }) {
                 actorDetailSheet()
             }
             .sheet(item: $selectedGenreDrilldown) { selection in
@@ -147,6 +163,11 @@ struct StatsView: View {
             }
         }
     }
+}
+
+private nonisolated struct StatsSnapshotScrollInput: Equatable {
+    let request: AppStatisticsScrollRequest?
+    let isReady: Bool
 }
 
 #Preview {

@@ -23,7 +23,9 @@ enum StatsSnapshotBuilder {
             let popB = popularityByPersonId[b.personId] ?? 0
             if popA != popB { return popA > popB }
 
-            return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
+            let nameOrder = a.name.localizedCaseInsensitiveCompare(b.name)
+            if nameOrder != .orderedSame { return nameOrder == .orderedAscending }
+            return a.personId < b.personId
         }
     }
 

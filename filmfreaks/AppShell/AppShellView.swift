@@ -31,11 +31,15 @@ struct AppShellView: View {
     let isReady: Bool
     let onRefresh: () async -> Void
     let pushServices: AppPushNavigationServices?
+    let statsViewModel: StatsViewModel?
+    let statsPersonDetailsModel: StatsPersonDetailsModel?
 
     init(shellState: AppShellState? = nil, draftStore: RatingDraftStore? = nil,
          pushInbox: AppPushInbox = .shared, isReady: Bool = true,
          searchViewModel: MovieSearchViewModel? = nil,
          clubHomeModel: ClubHomeModel? = nil,
+         statsViewModel: StatsViewModel? = nil,
+         statsPersonDetailsModel: StatsPersonDetailsModel? = nil,
          pushServices: AppPushNavigationServices? = nil,
          onRefresh: @escaping () async -> Void = {}) {
         _navigation = StateObject(wrappedValue: shellState ?? AppShellState())
@@ -46,6 +50,8 @@ struct AppShellView: View {
         self.isReady = isReady
         self.onRefresh = onRefresh
         self.pushServices = pushServices
+        self.statsViewModel = statsViewModel
+        self.statsPersonDetailsModel = statsPersonDetailsModel
     }
 
     var onboarding: ContentOnboarding.State {

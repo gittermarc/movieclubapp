@@ -1,0 +1,217 @@
+{
+  "patch_id": "TMC-FEINSCHLIFF-PR5",
+  "project": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "applied",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before": "088c77e643b33ec5cc3f43092785ea78a6cc40888568cc99c9eee0a7afc19441",
+      "after": "015405a54048b54db8898ee4cab067becfca03b4c62eca1a77908e4f16e78bb4",
+      "mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before": "abda6793061fd21dccde45884d2ea24a47a2dee7e8db0d5a38371a4ca70c1d55",
+      "after": "5c5a93005447f3333fc1bc1b0e6d69d97c1e3fc7e82599be35f82ae3a33acf56",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+Tabs.swift",
+      "before": "cfd039ab9d26a2606badf94ae18661d92886d1aa2ffb1139839015749df29dce",
+      "after": "e68cd0cf6b1812cf243376999f58ce389221d437ca3bd52a564bdfe85b32e789",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView.swift",
+      "before": "37f2f12f592d57e3a037e460e7c883da9d04013f0bfbefdddd5aba3e877ed0c1",
+      "after": "51ed43e69f2d00f565ec4f44994c32611825700424fd2e24ef4b93a6f6582ed5",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsActorPopularitySelection.swift",
+      "before": null,
+      "after": "feb0cc49e328b3c2d2bce31363f811f8176ee8581a70ff39c4aed598db38cee3",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsActorsCardView.swift",
+      "before": null,
+      "after": "c1ae46e24bed2bc2e98429ea5ce688bad120f00419bbbe465e48b81fee0b3edc",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsActorsModel.swift",
+      "before": null,
+      "after": "ceebc87a8fa7bf22c54851cc73b3b3d15a7568ef40f867ed10e0791cdc64e5b0",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsActorsPresentation.swift",
+      "before": null,
+      "after": "e6d160eb054cd5b7c9a5eb51ceb6bae98976d34305d5c7577be34272ab77732c",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsActorsStatusView.swift",
+      "before": null,
+      "after": "ded6317d7f345f0209a5dbbe75e9121377ea43f2a5cfe2c4886ac34fec72c5a3",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsPopularityClient.swift",
+      "before": null,
+      "after": "3abd328ace5f313aa37fe7e371a8ae8666915b4b8a52449010e570e85791ab34",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsSnapshotBuilder.swift",
+      "before": "9f6c2632dfa2c067b065a5747f702552cdf20793f01161bed58fc366811d4bda",
+      "after": "db50e8a6f87cac29e5327382233b119bcde6eab6b169d4a9eba83b4b9ee8d349",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsSnapshotPhase.swift",
+      "before": null,
+      "after": "c780b06a241691eb57881fe1faa6ed469ef4bba892f171884d9dd41af3aef330",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsSnapshotStatusView.swift",
+      "before": null,
+      "after": "ebde4f9331ab72879779cff1e0d8dab0c17cd46133e279d8cdb87dda8ea23f5f",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsTypes.swift",
+      "before": "12558f9903cede1e4aec0d6f172bf2e080f7cdfa7547336f3be149488104d122",
+      "after": "2f29f386955cd04c54540ce027165becc499a0abb586e5ebc107b7521281bdea",
+      "mode": 384
+    },
+    {
+      "path": "filmfreaks/Stats/StatsView+Actors.swift",
+      "before": "2b8d14bdc44538eb002c1d658df4bf76acc9b168a2d73b71066cccc2a05fe999",
+      "after": "a691bcc3200e74b9239e42a303b278126451299c42fb1b97ad337967bf93372d",
+      "mode": 384
+    },
+    {
+      "path": "filmfreaks/Stats/StatsView+Calculations.swift",
+      "before": "2d301329177a623616484e02959e2533ac20e2842c3dc3f5091c0ac92ddfe2b2",
+      "after": "1395cc43df43639b28948085fa1a4c9c77b1e0993a3926f33b7d5e60593f6751",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsView+Cards.Helpers.swift",
+      "before": "cf9cc5ffeee11716e3f49922202feac9b1c7f67d4cc9d4141170450491cb47aa",
+      "after": "67f9ecb2910ef4486bdba94f9069857f6a6b41193d08719a44e7033344b1ee47",
+      "mode": 384
+    },
+    {
+      "path": "filmfreaks/Stats/StatsView+Cards.Leaderboards.swift",
+      "before": "0a4e057d1fd70946fb3a1a94ccf0d7ac57248e0e3763f00713c8e1681e1a3f56",
+      "after": "83a0c47dc63885085c340b60879e8071e4d7ea9b0f51142cdc5fbdac017469fc",
+      "mode": 384
+    },
+    {
+      "path": "filmfreaks/Stats/StatsView+Lifecycle.swift",
+      "before": "1c04c1f7517e83a6f25fb9fc5d84d1fddc65a2eef9bf98b62e9fb9ef3a3a7c25",
+      "after": "2e7c257c7818ca0318b958bd4ae3ca38443efc738b33f2f32321051166b6849d",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsView.swift",
+      "before": "24b55433cb9303a71b485601fb22d1bdf8391f8105e55f8be7c493f5563f3cab",
+      "after": "a9338f48d2660021074f9cd0193ae6b62dd3409eef591264aedc6117ca9a56f4",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsViewModel+Pipeline.swift",
+      "before": null,
+      "after": "b84536b590f70426d577d8e7b9da19fc70ebd89ab9d15587a6461d6b0a7d27e6",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsViewModel.swift",
+      "before": "ac41164293eec487b930734048752e633d83449162eee036791af0744f1dae2b",
+      "after": "0b52c70ca16958d178cf0985574b4552fe57d347124c726b525b4afd72fb5834",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixture.swift",
+      "before": "8ad176e82e76d686c3f5d26ab090d6c691cb670d17baab6a490c4b7ee6b09b9d",
+      "after": "40ce4e2e44f6516d5211e4cda7101752037d066e9fd39eeb7a1bd1e9ebac1989",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixtureRoot.swift",
+      "before": "a78af04ed7e528ee82c5c6c3eb2c9401359f71437171ed24e2b1ca70ebb75bd2",
+      "after": "e82cb6da3c3a41db945effee2ec240363b3ad30118077a8e449351dc464ff4a3",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestStatsProgress.swift",
+      "before": null,
+      "after": "b6fb3d5a8a2410ebf549187109eec4cb1af78ae07c048762e255f2d66a0a74b0",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestStatsProgressControls.swift",
+      "before": null,
+      "after": "67caafda69938ee10901f1274dec748c247a3447f1f69d4d5d5d3417f9e210ba",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Stats/StatsActorEnrichmentRankingTests.swift",
+      "before": null,
+      "after": "6f19ce55afdfd138db03424e04502f9ab6541f47841eb5307109b96fe3e17ab6",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Stats/StatsActorInteractionTests.swift",
+      "before": null,
+      "after": "ab7ea65e9728ded0dfca058723124e09c425be1a612198f160aeb49db1553c08",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Stats/StatsContextTests.swift",
+      "before": "e4173fc5e285b74fb4f9549dc49a0308a85d8bbb8429360e5217a1018e27c084",
+      "after": "7bc1ca2f7c6c0662cb37b3eb17dfd07843d56bd78abf5ff0458aabe2075153bd",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Stats/StatsIncrementalPublicationTests.swift",
+      "before": null,
+      "after": "1e08e1ba37f57bd02fdced943f09ac7a9b0df1831b9713fb6ba3653d64af524a",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Stats/StatsIncrementalRaceTests.swift",
+      "before": null,
+      "after": "af9d9bf3bb32fb8f6d6fffcbe4286455c27244d007dbb050c4fe1fb1abe27572",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Stats/StatsIncrementalTestSupport.swift",
+      "before": null,
+      "after": "e7d0a01bdadb41c67ac1cbfa2c06dee7a5e6270a7e90b52d363878a7337b0e53",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Stats/StatsLiveInputGateTests.swift",
+      "before": null,
+      "after": "df7ec1cca563673d6ad737858abebf3e419e41f6906e0d0cd83c7b4e012c19df",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Stats/StatsViewModelTests.swift",
+      "before": "e72f6d8175ed8aef017fe52e6a4b88a249d8850d9ec986852d89e0dae26f7cfc",
+      "after": "0e7f6eb10a299137201593bdac19a08db72619ecda59d82e08232bf7d2e836d1",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/StatsIncrementalUITests.swift",
+      "before": null,
+      "after": "75bb4f114a86b040d3ffb4ace5ed19586b2e63cae8d60d09184930034178d278",
+      "mode": 420
+    }
+  ]
+}

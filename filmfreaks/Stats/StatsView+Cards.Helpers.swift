@@ -109,11 +109,12 @@ extension StatsView {
         rank: Int,
         entry: ActorEntry,
         totalMovies: Int,
-        maxCount: Int
+        maxCount: Int,
+        popularity: Double
     ) -> some View {
         let share = Double(entry.count) / Double(max(totalMovies, 1))
         let impact = Double(entry.count) / Double(max(maxCount, 1))
-        let pop = PersonPopularityStore.shared.popularityValue(for: entry.personId)
+        let pop = popularity
 
         HStack(spacing: 12) {
             Text("#\(rank)")

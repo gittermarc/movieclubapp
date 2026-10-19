@@ -18,7 +18,7 @@ struct StatsViewModelTests {
                 snapshot.totalRatingsCount = 1
                 return snapshot
             },
-            actorSorter: { actors, _ in actors }
+            actorSorter: { actors, _ in actors }, popularityClient: .statsTestEmpty
         )
 
         let inputs = makeInputs()
@@ -43,7 +43,7 @@ struct StatsViewModelTests {
                 snapshot.totalRatingsCount = inputs.selectedRange == .all ? 1 : 2
                 return snapshot
             },
-            actorSorter: { actors, _ in actors }
+            actorSorter: { actors, _ in actors }, popularityClient: .statsTestEmpty
         )
 
         viewModel.update(makeInputs(selectedRange: .all))
@@ -160,7 +160,7 @@ struct StatsViewModelTests {
                 }
                 return secondSnapshot
             },
-            actorSorter: { actors, _ in actors }
+            actorSorter: { actors, _ in actors }, popularityClient: .statsTestEmpty
         )
 
         viewModel.update(makeInputs(selectedRange: .all))

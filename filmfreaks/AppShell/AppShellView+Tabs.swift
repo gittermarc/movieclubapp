@@ -53,7 +53,8 @@ extension AppShellView {
     var statsStack: some View {
         NavigationStack(path: $navigation.statsPath) {
             StatsView(scrollRequest: navigation.statsScrollRequest,
-                      onNavigate: { navigation.request(.statistics($0)) })
+                      onNavigate: { navigation.request(.statistics($0)) },
+                      viewModel: statsViewModel, personDetails: statsPersonDetailsModel)
                 .accessibilityIdentifier("shell.tab.stats")
                 .appShellContextInset()
                 .navigationDestination(for: AppStatisticsDestination.self, destination: statsDestination)

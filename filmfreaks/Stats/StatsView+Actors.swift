@@ -40,6 +40,8 @@ extension StatsView {
     func actorChipTapped(_ actor: ActorEntry, context: MovieRatingWriteContext) {
         guard movieStore.ratingWriteContext == context,
               actorsByCountRaw.contains(where: { $0.personId == actor.personId }) else { return }
+        viewModel.actorsModel.setInteraction(expanded: actorsDisclosureExpanded,
+            showingDetails: true, for: statsRefreshInputs)
         personDetails.select(actor, context: context, contextIsCurrent: {
             movieStore.ratingWriteContext == context
         })

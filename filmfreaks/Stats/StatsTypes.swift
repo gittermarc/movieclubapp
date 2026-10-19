@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum StatsTimeRange: String, CaseIterable, Identifiable {
+nonisolated enum StatsTimeRange: String, CaseIterable, Identifiable, Sendable {
     case last30 = "Letzte 30 Tage"
     case last90 = "Letzte 90 Tage"
     case thisYear = "Dieses Jahr"
@@ -80,7 +80,7 @@ struct GenreDrilldown: Identifiable, Hashable {
     var id: String { genre }
 }
 
-struct ActorEntry: Identifiable, Hashable {
+nonisolated struct ActorEntry: Identifiable, Hashable, Sendable {
     let personId: Int
     let name: String
     let count: Int

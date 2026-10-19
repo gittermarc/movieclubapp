@@ -59,7 +59,7 @@ struct StatsContextTests {
                 result.filteredMovies = input.movies
                 return result
             },
-            actorSorter: { actors, _ in actors }
+            actorSorter: { actors, _ in actors }, popularityClient: .statsTestEmpty
         )
         let movie = Movie(title: "Same movies", year: "2026")
 
@@ -93,7 +93,7 @@ struct StatsContextTests {
                 result.filteredMovies = input.movies
                 return result
             },
-            actorSorter: { actors, _ in actors }
+            actorSorter: { actors, _ in actors }, popularityClient: .statsTestEmpty
         )
         model.update(inputs(a), contextIsCurrent: { activeContext == a })
         try await waitUntil { gate.hasStarted }
@@ -115,7 +115,7 @@ struct StatsContextTests {
             var result = StatsSnapshot.empty
             result.filteredMovies = input.movies
             return result
-        }, actorSorter: { actors, _ in actors })
+        }, actorSorter: { actors, _ in actors }, popularityClient: .statsTestEmpty)
     }
 
     private func inputs(_ context: MovieRatingWriteContext, movie: Movie? = nil) -> StatsViewModel.Inputs {
