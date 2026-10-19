@@ -10,15 +10,22 @@ internal import SwiftUI
 struct MovieRouletteStageCard: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @ObservedObject var viewModel: MovieRouletteViewModel
+    let onSpin: (() -> Void)?
+
+    init(viewModel: MovieRouletteViewModel, onSpin: (() -> Void)? = nil) {
+        _viewModel = ObservedObject(wrappedValue: viewModel)
+        self.onSpin = onSpin
+    }
 
     private var m: DisplaySettings.LayoutMetrics { displaySettings.metrics }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Marker entscheidet")
+            Text("Film auslosen")
                 .font(.headline)
 
-            Text(viewModel.stageDescription)
+            Text(viewModel.isSpinning ? "Die Auslosung läuft. Der Gewinner wird anschließend angezeigt."
+                : (viewModel.winningCandidate == nil ? "Starte eine Auslosung aus der gewählten Quelle." : viewModel.stageDescription))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -33,26 +40,19 @@ struct MovieRouletteStageCard: View {
             .environmentObject(displaySettings)
 
             Button {
-                viewModel.spin()
+                if let onSpin { onSpin() }
+                else { viewModel.spin() }
             } label: {
                 Label(viewModel.spinButtonTitle, systemImage: viewModel.isSpinning ? "sparkles.rectangle.stack" : "play.circle.fill")
                     .font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
             .tint(displaySettings.tintColor)
             .disabled(viewModel.candidates.isEmpty || viewModel.isSpinning)
+            .accessibilityIdentifier("movieNight.roulette.spin")
         }
         .padding(m.cardPadding + 2)
-        .background(cardBackground)
-    }
-
-    private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
-            .fill(.thinMaterial)
-            .overlay {
-                RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
-                    .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-            }
+        .movieNightCardSurface()
     }
 }

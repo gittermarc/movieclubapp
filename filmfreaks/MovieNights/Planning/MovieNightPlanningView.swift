@@ -11,6 +11,7 @@ internal import SwiftUI
 /// presentation-specific dismissal action.
 struct MovieNightPlanningView: View {
 
+    @EnvironmentObject private var displaySettings: DisplaySettings
     @State private var selectedSection: MovieNightPlanningSection
 
     init(initialSection: MovieNightPlanningSection = .defaultSection) {
@@ -37,19 +38,12 @@ struct MovieNightPlanningView: View {
     }
 
     private var planningSectionPicker: some View {
-        VStack(spacing: 8) {
-            Picker("Bereich", selection: $selectedSection) {
-                ForEach(MovieNightPlanningSection.allCases) { section in
-                    Text(section.title).tag(section)
-                }
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("movieNight.planning.section")
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(.bar)
+        MovieNightPlanningSectionPicker(selection: $selectedSection)
+            .padding(.horizontal, 16)
+            .padding(.vertical, displaySettings.metrics.cardInnerSpacing)
+            .movieNightBarSurface()
     }
+
 }
 
 #Preview {

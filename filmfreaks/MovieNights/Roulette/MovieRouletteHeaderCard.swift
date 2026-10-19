@@ -9,6 +9,9 @@ internal import SwiftUI
 
 struct MovieRouletteHeaderCard: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.layoutDirection) private var direction
+    @ScaledMetric(relativeTo: .body) private var sourceMinimumWidth: CGFloat = 240
     @ObservedObject var viewModel: MovieRouletteViewModel
 
     let onManagePresets: () -> Void
@@ -17,7 +20,8 @@ struct MovieRouletteHeaderCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top) {
+            MovieNightAdaptiveRow(primaryMinimum: 180, spacing: m.rowHStackSpacing,
+                forceVertical: textSize.isAccessibilitySize, direction: direction) {
                 VStack(alignment: .leading, spacing: 6) {
                     Label {
                         Text("Filmroulette")
@@ -34,41 +38,49 @@ struct MovieRouletteHeaderCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Spacer(minLength: 12)
-
                 countBadge
             }
 
-            Picker(
-                "Quelle",
-                selection: Binding(
-                    get: { viewModel.selectedSource },
-                    set: { viewModel.selectSource($0) }
-                )
-            ) {
-                ForEach(MovieRouletteSource.allCases) { source in
-                    Text(source.title).tag(source)
-                }
-            }
-            .pickerStyle(.segmented)
+            sourcePicker
 
             if viewModel.selectedSource == .preset {
                 presetSelectionCard
             }
 
-            HStack(spacing: 8) {
+            MovieNightWrappingLayout(spacing: m.chipContentSpacing, direction: direction) {
                 sourceBadge(title: "Quelle", value: viewModel.sourceBadgeText)
                 sourceBadge(title: "Status", value: viewModel.isSpinning ? "Dreht" : "Bereit")
             }
         }
         .padding(m.cardPadding + 2)
-        .background(cardBackground)
+        .movieNightCardSurface()
+    }
+
+    @ViewBuilder
+    private var sourcePicker: some View {
+        if textSize.isAccessibilitySize { sourceControl.pickerStyle(.menu) }
+        else {
+            ViewThatFits(in: .horizontal) {
+                sourceControl.pickerStyle(.segmented).frame(minWidth: sourceMinimumWidth)
+                sourceControl.pickerStyle(.menu)
+            }
+        }
+    }
+
+    private var sourceControl: some View {
+        Picker("Quelle", selection: Binding(get: { viewModel.selectedSource }, set: { viewModel.selectSource($0) })) {
+            ForEach(MovieRouletteSource.allCases) { source in
+                Text(source.title).tag(source)
+            }
+        }
+        .accessibilityIdentifier("movieNight.roulette.source")
     }
 
     @ViewBuilder
     private var presetSelectionCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
+            MovieNightAdaptiveRow(primaryMinimum: 160, spacing: m.rowHStackSpacing,
+                forceVertical: textSize.isAccessibilitySize, direction: direction) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Vordefinierte Auswahl")
                         .font(.headline)
@@ -80,13 +92,13 @@ struct MovieRouletteHeaderCard: View {
                     }
                 }
 
-                Spacer(minLength: 10)
-
-                Button(viewModel.availablePresets.isEmpty ? "Anlegen" : "Verwalten") {
+                Button {
                     onManagePresets()
+                } label: {
+                    Text(viewModel.availablePresets.isEmpty ? "Anlegen" : "Verwalten")
+                        .frame(minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
                 .disabled(!viewModel.canManagePresets)
             }
 
@@ -135,18 +147,7 @@ struct MovieRouletteHeaderCard: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(
-            Capsule(style: .circular)
-                .fill(.ultraThinMaterial)
-        )
+        .movieNightInsetSurface()
     }
 
-    private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
-            .fill(.thinMaterial)
-            .overlay {
-                RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
-                    .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-            }
-    }
 }

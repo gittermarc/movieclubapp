@@ -25,6 +25,7 @@ struct MovieNightCalendarContentView: View {
     @State private var monthAnchor: Date = Calendar.current.startOfMonth(for: .now)
     @State private var selectedDay: Date = Calendar.current.startOfDay(for: .now)
     @State private var snapshot = MovieNightCalendarSnapshot()
+    @State private var snapshotInput: MovieNightCalendarSnapshotInput?
 
     @State private var proposal: ProposalPresentation?
     @State private var selectedEvent: SelectedEvent? = nil
@@ -58,7 +59,17 @@ struct MovieNightCalendarContentView: View {
         Calendar.current.defaultMovieNightStart(for: selectedDay)
     }
 
+    private var calendarInput: MovieNightCalendarSnapshotInput {
+        MovieNightCalendarSnapshotInput(context: movieStore.ratingWriteContext,
+            monthAnchor: monthAnchor, selectedDay: selectedDay)
+    }
+
+    private var currentSnapshot: MovieNightCalendarSnapshot {
+        snapshotInput == calendarInput ? snapshot : MovieNightCalendarSnapshot()
+    }
+
     private func updateSnapshot() {
+        snapshotInput = calendarInput
         snapshot = MovieNightCalendarSnapshotBuilder.build(
             events: movieNightStore.events(for: groupId),
             monthAnchor: monthAnchor,
@@ -72,27 +83,31 @@ struct MovieNightCalendarContentView: View {
             VStack(alignment: .leading, spacing: 12) {
                 headerCard
 
-                MonthGridView(
+                MovieNightCalendarMonthView(
                     monthAnchor: monthAnchor,
                     selectedDay: $selectedDay,
-                    events: snapshot.eventsInMonth
+                    events: currentSnapshot.eventsInMonth
                 )
 
                 DayEventListView(
                     day: selectedDay,
                     groupId: groupId,
-                    events: snapshot.eventsForSelectedDay,
+                    events: currentSnapshot.eventsForSelectedDay,
                     onSelectEvent: { event in
-                        guard movieStore.ratingWriteContext == context else { return }
+                        guard movieStore.ratingWriteContext == context,
+                              currentSnapshot.eventsForSelectedDay.contains(where: { $0.id == event.id }) else { return }
                         selectedEvent = SelectedEvent(id: event.id, groupId: groupId, context: context)
                     }
                 )
             }
+            .appSectionReadableWidth()
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .padding(.bottom, 20)
         }
         .background(Color(.systemGroupedBackground))
+        .fontDesign(displaySettings.preferredFontDesign)
+        .accessibilityIdentifier("movieNight.calendar.scroll")
         .task(id: context) {
             guard movieStore.ratingWriteContext == context else { return }
             let requestedGroupId = (context.groupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -160,17 +175,10 @@ struct MovieNightCalendarContentView: View {
             MovieNightCalendarMonthControls(title: monthTitle,
                 onPrevious: { changeMonth(by: -1) }, onNext: { changeMonth(by: 1) })
 
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 4) {
-                    todayButton
-                    statusPill
-                }
-            } else {
-                HStack(spacing: 10) {
-                    todayButton
-                    Spacer(minLength: 10)
-                    statusPill
-                }
+            MovieNightAdaptiveRow(primaryMinimum: 70, spacing: m.rowHStackSpacing,
+                forceVertical: dynamicTypeSize.isAccessibilitySize) {
+                todayButton
+                statusPill
             }
 
             Text(groupName)
@@ -187,7 +195,7 @@ struct MovieNightCalendarContentView: View {
                 }
                 .padding(.top, 4)
             } else if requiresGroupContext && !isGroupContextReady {
-                HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: m.cardInnerSpacing) {
                     Image(systemName: "icloud.and.arrow.down")
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(.secondary)
@@ -199,8 +207,6 @@ struct MovieNightCalendarContentView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-
-                    Spacer(minLength: 8)
 
                     Button("Neu laden") {
                         let requestedContext = movieStore.ratingWriteContext
@@ -219,7 +225,7 @@ struct MovieNightCalendarContentView: View {
                     .controlSize(.small)
                 }
                 .padding(.top, 6)
-            } else if snapshot.eventsInMonth.isEmpty {
+            } else if currentSnapshot.eventsInMonth.isEmpty {
                 Text("In diesem Monat sind noch keine Filmabende geplant.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -232,14 +238,7 @@ struct MovieNightCalendarContentView: View {
             }
         }
         .padding(m.cardPadding)
-        .background(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .fill(.thinMaterial)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-        )
+        .movieNightCardSurface()
     }
 
     private func changeMonth(by value: Int) {
@@ -268,14 +267,7 @@ struct MovieNightCalendarContentView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(
-            Capsule(style: .circular)
-                .fill(.ultraThinMaterial)
-        )
-        .overlay(
-            Capsule(style: .circular)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-        )
+        .movieNightInsetSurface()
         .foregroundStyle(.secondary)
     }
 
@@ -313,4 +305,10 @@ private extension Calendar {
         }
         return day
     }
+}
+
+private nonisolated struct MovieNightCalendarSnapshotInput: Equatable {
+    let context: MovieRatingWriteContext
+    let monthAnchor: Date
+    let selectedDay: Date
 }

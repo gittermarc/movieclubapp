@@ -16,6 +16,8 @@ struct MovieRouletteView: View {
 
     @StateObject private var viewModel = MovieRouletteViewModel()
     @State private var presetManagerContext: PresetManagerContext?
+    @MovieDetailAccessibility private var accessibility
+    @State private var modelContext: MovieRatingWriteContext?
     @State private var proposalContext: ProposalContext?
 
     private var currentGroupId: String {
@@ -42,7 +44,10 @@ struct MovieRouletteView: View {
                     onManagePresets: { presentPresetManager(context: context) }
                 )
 
-                MovieRouletteStageCard(viewModel: viewModel)
+                MovieRouletteStageCard(viewModel: viewModel, onSpin: {
+                    guard movieStore.ratingWriteContext == context, modelContext == context else { return }
+                    viewModel.spin()
+                })
 
                 MovieRouletteCandidatesCard(
                     viewModel: viewModel,
@@ -55,7 +60,7 @@ struct MovieRouletteView: View {
                         sourceTitle: viewModel.resultSourceTitle,
                         message: viewModel.resultMessage,
                         onSuggestMovieNight: {
-                            guard movieStore.ratingWriteContext == context else { return }
+                            guard movieStore.ratingWriteContext == context, modelContext == context else { return }
                             proposalContext = ProposalContext(
                                 movieRef: winningCandidate.movieRef,
                                 groupId: currentGroupId,
@@ -63,20 +68,34 @@ struct MovieRouletteView: View {
                             )
                         },
                         onSpinAgain: {
-                            guard movieStore.ratingWriteContext == context else { return }
+                            guard movieStore.ratingWriteContext == context, modelContext == context else { return }
                             viewModel.spin()
                         },
                         onRemoveWinnerAndSpinAgain: removeWinnerAndSpinAgainAction(context: context)
                     )
-                    .transition(.asymmetric(insertion: .scale(scale: 0.96).combined(with: .opacity), removal: .opacity))
+                    .transition(accessibility.reduceMotion ? .identity
+                        : .asymmetric(insertion: .scale(scale: 0.96).combined(with: .opacity), removal: .opacity))
                 }
             }
+            .redacted(reason: modelContext == context ? [] : .placeholder)
+            .disabled(modelContext != context)
+            .accessibilityHidden(modelContext != context)
+            .appSectionReadableWidth()
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .padding(.bottom, 20)
         }
         .background(Color(.systemGroupedBackground))
-        .animation(.spring(response: 0.46, dampingFraction: 0.86), value: viewModel.winningCandidate?.id)
+        .fontDesign(displaySettings.preferredFontDesign)
+        .accessibilityIdentifier("movieNight.roulette.scroll")
+        .animation(accessibility.reduceMotion ? nil : .spring(response: 0.46, dampingFraction: 0.86),
+            value: viewModel.winningCandidate?.id)
+        .transaction { transaction in
+            if accessibility.reduceMotion {
+                transaction.animation = nil
+                transaction.disablesAnimations = true
+            }
+        }
         .sensoryFeedback(.success, trigger: viewModel.winningCandidate?.id)
         .onAppear {
             syncFromStores()
@@ -151,17 +170,18 @@ struct MovieRouletteView: View {
     private func removeWinnerAndSpinAgainAction(context: MovieRatingWriteContext) -> (() -> Void)? {
         guard viewModel.canRemoveWinnerAndSpinAgain else { return nil }
         return {
-            guard movieStore.ratingWriteContext == context else { return }
+            guard movieStore.ratingWriteContext == context, modelContext == context else { return }
             viewModel.removeWinningCandidateAndSpinAgain()
         }
     }
 
     private func presentPresetManager(context: MovieRatingWriteContext) {
-        guard movieStore.ratingWriteContext == context else { return }
+        guard movieStore.ratingWriteContext == context, modelContext == context else { return }
         presetManagerContext = PresetManagerContext(groupId: currentGroupId, context: context)
     }
 
     private func syncFromStores() {
+        modelContext = movieStore.ratingWriteContext
         viewModel.update(
             backlogMovies: movieStore.backlogMovies,
             currentGroupId: movieStore.currentGroupId,

@@ -1,5 +1,43 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-FEINSCHLIFF-PR 7/7 – Adaptive Planung ohne neue Domainbesitzer
+
+Der Abschluss ändert die Präsentation des vorhandenen Kalender-/Roulette-Features. Snapshotbuilder, Roulette-ViewModel, Engine, Stores und Cloud-Pipelines bleiben unverändert. Die vorherigen Daten-/Aktivierungsverträge und die Vertragsdateien bleiben maßgeblich; ältere Angaben zu zufälligen Kalenderidentitäten oder fixer Bühnenhöhe gelten nur historisch.
+
+| Modul | Verantwortung / Grenze |
+|---|---|
+| `MonthGridBuilder` / `MovieNightCalendarDayItem` | Vorhandene Kalenderarithmetik mit stabilen Datum- und Monats-/Slot-IDs; keine Events und keine UUID-Erzeugung. |
+| `MovieNightCalendarMonthPresentation` | Kleine synchrone Projektion der bereits gefilterten `eventsInMonth`; Ereignisse je Kalendertag, geordnete Datumsslots, Agenda-Tage mit Ereignissen oder Auswahl. Keine zweite Datenquelle oder neue Filterregel. |
+| `MovieNightCalendarMonthView` | Auswahl zwischen Raster und Agenda über Accessibility-Schrift bzw. wirklich angebotene Breite und skalierte Mindestzellbreite. Beide Darstellungen nutzen dieselbe Projektion und Binding. |
+| `MonthGridView` / `MovieNightCalendarAgendaView` | Vollständige Datumslabels, stabile Tagesidentität und Auswahl; Agenda-Datumsauswahl für jeden Monatstag, Ereignisvorschauen und leere Tagesauswahl. Keine Modellbesitzer, Aufgaben oder Refreshes. |
+| `MovieNightCalendarDateLabel` / `DayEventListView` / `MovieNightEventRow` | Vollständiges Datum, Uhrzeit, Status, Film, Vorschlagende, Notiz und Antwortzahlen; natürliche Text-/Zeilenhöhen. Formatter lebt am MainActor, ohne Bild-/Netzwerkarbeit. |
+| `MovieNightCalendarContentView` | Behält Monat, Tagesauswahl, ursprünglichen Snapshotbuilder und Refresh-/Sheet-Lebenszyklus. Flüchtiger Snapshotinput enthält volle Aktivierung, Monat und Tag; unpassende Zwischenstände werden nicht als passende Ereignisse angeboten. |
+| `MovieNightAdaptiveRow` / `MovieNightWrappingLayout` | Platzieren dieselben kleinen Inhalts-/Aktionsslots anhand angebotener Breite und natürlicher Höhe. Null/ein/zwei Slots und RTL sind berücksichtigt; keine dauerhaften Zustände und kein Wechsel von Featurewurzeln. |
+| `MovieNightPlanningSectionPicker` | Bestehende Bereichsauswahl, normal segmentiert und bei großer Schrift/geringer Breite umbrechend. Bewusster Kalender-/Roulettewechsel behält den bisherigen Besitzervertrag. |
+| `MovieNightSurface` | Tatsächlich wiederverwendete Planungsflächen für Karte, Inset und Bereichsleiste; DisplaySettings-Rundung/Dichte, semantisch deckend bei Reduce Transparency, stärkere Konturen bei erhöhtem Kontrast. |
+| `MovieRouletteStagePresentation` | Reiner Leser des bestehenden Auslosungszustands: leer, bereit, laufend, Gewinner. Laufend gibt absichtlich keinen Kandidaten vorzeitig frei. Keine Ziehung, Requestqueue, Uhr oder Task. |
+| `MovieRouletteTrackLayout` / `MovieRouletteStripCandidateView` | Natürliche Kartenhöhe und animierbare bestehende Indexposition; Zentrierung, Kartenbreite, Abstand und Fade bleiben aus den bytegleichen Strip-Metriken. Posterhöhe wird vor dem messenden Overlay reserviert, PR-3-Posterpipeline bleibt in `GoalPosterTileView`. |
+| `MovieRouletteQuietStageView` / `MovieRouletteSpinStripView` | Ruhige vertikale Alternative bei Reduce Motion, Accessibility-Schrift oder schmalem Angebot. Normaler Streifen bleibt erreichbar; kein wanderndes Band oder Pulsieren bei Reduce Motion. |
+| `MovieRouletteHeaderCard` / `StageCard` / `CandidatesCard` / `ResultCard` | Adaptive Reihen, natürliche Titel-/Ergebnishöhen, bedienbare Folgeaktionen; vorhandene Quellen, Kandidatenvorschau, Wahrscheinlichkeiten und Aktionen bleiben fachlich gleich. |
+| `MovieRouletteView` | Genau ein bestehendes StateObject, bisherige Store-Abonnements/Refreshaufgabe. Alle bisherigen Ergebnisaktionen behalten volle Kontextgates; Modellkontext verhindert Bedienung eines noch nicht umgestellten Modells. Reduce Motion deaktiviert zusätzlich Ergebnissprünge und Transaktionsanimationen. |
+| `AppShellUITestPlanningData` / `AppShellUITestPlanningControls` | Nur DEBUG und nur im bestehenden explizit isolierten Shellmodus: lokale Film-/Eventdaten, gleiche Domainstore-Besitzer, keine Poster-URLs, flüchtige Text-/Breiten-/Accessibilityschalter. Keine System-Accessibilitywerte oder produktiven Defaults schreiben. |
+
+### Zustands- und Integrationsgrenzen
+
+- Kalender-Raster und Agenda besitzen keine eigene Monats-/Tagesauswahl. Die beiden Bindings bleiben in `MovieNightCalendarContentView`; dieselben Snapshotereignisse bestimmen Punkte, Vorschauen und Tagesliste. Der kompakte Datumspicker erhält exakt denselben Kalender und dieselbe Zeitzone. Bestehende Monats-/Heute-Logik, Sortierung und Ausblenden abgesagter Events bleiben im bisherigen Builder bzw. Elternfeature.
+- `MovieRouletteSpinStripLayout` bleibt als Typ im bisherigen Quellpfad und vollständig bytegleich, damit die vorhandenen Layouttests unveränderte Zentrierungswerte prüfen. Nur die umgebende Höhenmessung und die alternative Komposition ändern sich. Die alte 260-Punkte-Begrenzung sowie pulsierende Skalierung sind entfernt. Ein kleines reserviertes Poster-Overlay misst nur seine feste verfügbare Fläche; es besitzt nicht die natürliche Bühnenhöhe.
+- Reduzierte Bewegung ändert ausschließlich die Darstellung. Gewinner und Completion kommen weiter aus der unveränderten Engine und ihren bisherigen Aufgaben. Keine View erstellt Generatoren, Timings, neue Stores oder erneute Spins aus einer Größen-/Accessibilityänderung. Entfernen und nochmal drehen verwenden weiterhin die ursprünglichen ViewModelmethoden.
+- Kalender-Eventöffnung, Vorschlags-/Preset-Sheets und Roulette-Folgeaktionen sichern weiterhin den vollständigen `MovieRatingWriteContext`, einschließlich Reaktivierung nach A→B→A. Ein bloßer Gruppenname oder dieselbe Gruppen-ID ersetzen diesen Vertrag nicht. Die beiden ursprünglichen `.task(id: context)`-Refreshes sowie der explizite Kalender-Retry sind in Anzahl und Zuständigkeit erhalten.
+- Der Serienabgleich bestätigt die unveränderten fünf Tabs und deren behaltene Besitzer, safe-area-basiertes Kontext-Inset, Settings-Ziele, Scanner-/Suchkontext, vorbereitete und aktivierungsgeschützte Poster, Discovery-Teilereignisse sowie frühe lokale Statistik und den kontextgeschützten Taste-Anker. Eine native Sicht-/Bedienprüfung wird daraus nicht abgeleitet.
+
+### Tests und verbleibende native Abnahme
+
+`MonthGridIdentityTests` prüft beide Leerslotarten, Datums-/Monatsidentität, Wochentagsbeginn in drei Zeitzonen einschließlich DST, Schaltjahr und die unveränderte Snapshot-/Agendaauswahl. `MovieRouletteStagePresentationTests` verwendet drei deterministische Engine-Seeds und prüft laufenden/abgeschlossenen Zustand ohne zweite Ziehung. `MovieNightAdaptivePresentationTests` misst echte SwiftUI-Hosts mit isolierten DisplaySettings bei 280/360/540 Punkten und normaler/Accessibility-Schrift, langen natürlichen Bühnen-/Ergebnishöhen sowie einer einzelnen verbleibenden Aktion. Es prüft am bestehenden ViewModel, dass Neuvermessung und Accessibilitywechsel keinen Spin starten oder resetten.
+
+Die vier neuen `MovieNightAdaptiveUITests` verwenden ausschließlich die bestehende Shell-Testumgebung: Raster/Agenda und Eventöffnung, normale/reduzierte Bewegung bei einem deterministischen Kandidaten, große Schrift mit deckenden Flächen/Kontrast sowie Entfernen und tatsächlicher Gruppenwechsel während des Folgespins. Sämtliche bestehenden 297 Unit- und 60 UI-Quelldateien, insbesondere Kalender-/Roulette-/Kandidaten-/Shell-/Handoff- und korrigierte Statistiktests, bleiben bytegleich.
+
+In dieser Linux-Umgebung sind nur Swift-Grammatik-, Quellintegritäts- und Python-/Shell-Installerprüfungen ausführbar. Swift-Typprüfung, Apple-Build/Test, native Layout-/VoiceOverprüfung und Instruments fehlen. Das Paket dokumentiert Ergebnisse und konkrete offene Schritte einschließlich vollständiger Serienmatrix; es enthält keine erfundenen Laufzeit- oder Speicherwerte. Der Patch ändert keine `.xcodeproj`, Buildoptionen oder Persistenz-/Domainverträge.
+
 ## TMC-FEINSCHLIFF-PR 6/7 – Statistikpräsentation in einer behaltenen Featureinstanz
 
 Die lange Anordnung aus PR 5 wird ausschließlich auf Präsentationsebene ersetzt. `StatsViewModel`, seine Pipeline, Snapshot, sämtliche Builder/Insights, Popularitätsclient/-store, Darstellermodell und Personendetails bleiben bytegleich. Auch die nach PR 5 im aktuellen Upload ergänzte SwiftUI-Importkorrektur im Lifecycle bleibt erhalten. Die früheren Beschreibungen der langen Kartenfolge sind damit historisch; der Datenvertrag aus PR 5 bleibt aktuell.

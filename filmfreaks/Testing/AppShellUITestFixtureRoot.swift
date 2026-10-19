@@ -87,7 +87,8 @@ struct AppShellUITestFixtureRoot: View {
                 Text("\(fixture.detailPeakCount)").accessibilityIdentifier("shell.fixture.detailPeakCount")
                 Text("\(fixture.pushEnqueueCount)").accessibilityIdentifier("shell.fixture.pushEnqueueCount")
                 Text("\(fixture.pushRefreshCount)").accessibilityIdentifier("shell.fixture.pushRefreshCount")
-                Text(fixture.forcedWidth == nil ? "window" : "540").accessibilityIdentifier("shell.fixture.width")
+                Text(fixture.forcedWidth.map { String(Int($0)) } ?? "window")
+                    .accessibilityIdentifier("shell.fixture.width")
             }
             .font(.system(size: 5))
             if AppShellUITestConfiguration.appRefreshScenario != nil {
@@ -111,6 +112,9 @@ struct AppShellUITestFixtureRoot: View {
             }
             if let progress = fixture.discoveryProgress {
                 AppShellUITestDiscoveryProgressControls(source: progress)
+            }
+            if AppShellUITestPlanningData.isEnabled {
+                AppShellUITestPlanningControls(fixture: fixture)
             }
             if let progress = fixture.statsProgress {
                 AppShellUITestStatsProgressControls(source: progress)

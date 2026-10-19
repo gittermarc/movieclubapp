@@ -1,34 +1,33 @@
 internal import SwiftUI
 
-/// Month navigation belongs to the calendar, leaving its toolbar for proposing.
 struct MovieNightCalendarMonthControls: View {
     let title: String
     let onPrevious: () -> Void
     let onNext: () -> Void
+    @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.layoutDirection) private var direction
 
     var body: some View {
-        HStack(spacing: 8) {
-            Button(action: onPrevious) {
-                Image(systemName: "chevron.left")
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityLabel("Vorheriger Monat")
-            .accessibilityIdentifier("movieNight.calendar.previous")
-
+        MovieNightAdaptiveRow(primaryMinimum: 150, spacing: displaySettings.metrics.rowHStackSpacing,
+            forceVertical: textSize.isAccessibilitySize, direction: direction) {
             Text(title)
                 .font(.title3.weight(.semibold))
-                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("movieNight.calendar.month")
-
-            Button(action: onNext) {
-                Image(systemName: "chevron.right")
-                    .frame(minWidth: 44, minHeight: 44)
+            HStack(spacing: displaySettings.metrics.cardInnerSpacing) {
+                Button(action: onPrevious) {
+                    Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityLabel("Vorheriger Monat")
+                .accessibilityIdentifier("movieNight.calendar.previous")
+                Button(action: onNext) {
+                    Image(systemName: "chevron.right").frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityLabel("Nächster Monat")
+                .accessibilityIdentifier("movieNight.calendar.next")
             }
-            .accessibilityLabel("Nächster Monat")
-            .accessibilityIdentifier("movieNight.calendar.next")
         }
         .buttonStyle(.borderless)
     }

@@ -1,0 +1,1677 @@
+# ARCHITECTURE_NOTES.md
+
+## TMC-FEINSCHLIFF-PR 6/7 – Statistikpräsentation in einer behaltenen Featureinstanz
+
+Die lange Anordnung aus PR 5 wird ausschließlich auf Präsentationsebene ersetzt. `StatsViewModel`, seine Pipeline, Snapshot, sämtliche Builder/Insights, Popularitätsclient/-store, Darstellermodell und Personendetails bleiben bytegleich. Auch die nach PR 5 im aktuellen Upload ergänzte SwiftUI-Importkorrektur im Lifecycle bleibt erhalten. Die früheren Beschreibungen der langen Kartenfolge sind damit historisch; der Datenvertrag aus PR 5 bleibt aktuell.
+
+| Modul | Verantwortung |
+|---|---|
+| `StatsView` / `StatsView+Presentation` | Derselbe Scrollhost und dieselben StateObjects; Übersicht, drei stabile Bereiche und vorhandene sekundäre Ziele zusammensetzen. Keine zusätzlichen Navigationsstacks für Themenbereiche. |
+| `StatsOverviewSummaryView` | Vorhandene Werte formatieren, Durchschnitt samt Maßstab/Modus erklären, früh verfügbare lokale Kennzahlen zeigen. Keine fachliche Berechnung. |
+| `StatsPresentationSection` / `StatsSectionHeaderView` | Stabile drei Arten, ihre Reihenfolge, Titel und beschreibenden Vorschautexte; Header mit mindestens 44 Punkten Bedienhöhe und zugänglichem Öffnungszustand. |
+| `StatsPresentationSectionView` | Inhalte im vorhandenen Feature auf-/zuklappen; keine Modellbesitzer und keine `.task`-/Refresharbeit. |
+| `StatsPresentationState` | Flüchtige offene Bereiche, ein aktueller Sprungauftrag, verbrauchte Request-ID und gemounteter Taste-Anker samt Aktivierung. Reiner testbarer Wert. |
+| `AppStatisticsScrollRequest` / bestehende Shell | Bisherigen Overview-/Taste-Auftrag um seine ursprüngliche volle Aktivierung ergänzen. Timeline/Ziele behalten ihre bisherigen Ziele und Navigationspfade. |
+| `StatsMetricGrid` / `StatsWrappingLayout` | Natürliche Maße anhand tatsächlicher Breite messen, ein/zwei Spalten beziehungsweise Umbruch und RTL platzieren. Keine Bildschirmheuristik oder Geometrie-State-Schleife. |
+| `StatsCards` | Vorhandene semantische Karten an DisplaySettings für Dichte, Rundungen und Kartenstil anbinden; erhöhte Kontraste und natürliche Texthöhe. |
+
+### Vollständige Karten- und Zugangszuordnung
+
+| Bisheriger Bereich | Aktueller Platz | Erhaltene Inhalte/Aktionen |
+|---|---|---|
+| `filterCard` | Ganz oben | Derselbe Zeitraum und derselbe kontextgeschützte Ortsfilter, jetzt mit natürlichem Umbruch. |
+| `heroCard` / Dashboard | Gemeinsame Übersicht | Filmzahl und Durchschnitt zusammengeführt; aktive Mitglieder und letzte Sichtung als Zusatztexte. |
+| `kpiRow` / KPIs | Gemeinsame Übersicht | Filme, Durchschnitt, Beiträge, Zahlenwertungen, aktive Mitglieder und Bewertungsabdeckung; keine doppelte große Zusammenfassung. |
+| `ratingDimensionsCard` | Unser Geschmack | Stärkstes/schwächstes/kontroverses Kriterium und persönlicher Schwerpunkt unverändert. |
+| `tasteDynamicsCard` | Unser Geschmack | Geschmackspaare, Bewertungsstil, Hot-Take; unveränderter `.tasteDynamics`-Anker. |
+| `pickInsightsCard` | Unser Geschmack | Sämtliche bisherigen Picks und zugehörige Filminformationen. |
+| `criticsCard` | Unser Geschmack | Vergleich mit TMDb; beide Abweichungsrichtungen und vollständige Filmlisten. |
+| `trendsCard` | Filmjahr & Entdeckungen | Beide Charts, Monatswerte und Monats-Filmlisten. |
+| `highlightsCard` | Filmjahr & Entdeckungen | Vollständige bisherigen Top- und kontroversen Highlights. |
+| `genresCard` | Filmjahr & Entdeckungen | Bisherige Rangfolge, Mehr-anzeigen-Bereich und Genre-Filmlisten. |
+| `actorsCard` | Filmjahr & Entdeckungen | PR-5-Karte mit Top 9/25/50, optionale Sortierung und Personendetails/zugehörige Filme. |
+| `locationsCard` | Filmjahr & Entdeckungen | Bisherige Orte, Mehr-anzeigen-Bereich und Orts-Filmlisten. |
+| `groupHealthCard` | Mitglieder & Vorschläge | „Bewertungsbeteiligung“: Aktivität, Bewertungsabdeckung und gemeinschaftlich bewertete Filme. |
+| `ratingsPerPersonCard` | Mitglieder & Vorschläge | Sämtliche Mitglieder, Beiträge, Zahlenwertungen, Durchschnitte und fehlende Bewertungen. |
+| `suggestionsCard` | Mitglieder & Vorschläge | Mengen, Mehr-anzeigen-Bereich und Filmlisten je vorschlagender Person. |
+| `suggestionQualityCard` | Mitglieder & Vorschläge | Sämtliche Qualitäts-/Tempoinsights mit bisherigen Stichprobengrenzen. |
+| Timeline / Ziele | Beschriftete sekundäre Zugänge unter den Themenbereichen sowie bisheriges Shellmenü | Dieselben typisierten Navigationziele und Timeline-Filmnavigation. |
+
+Es entfällt keine der 13 Vertiefungskarten. Ein zusätzlicher Highlightauszug in der Übersicht wird bewusst nicht dupliziert; die vollständigen Highlights stehen im Filmjahrbereich. Karten greifen weiter auf denselben kontextgültigen Snapshot zu. Derselbe Zeitraum-/Ortsinput gilt auch für sämtliche bestehenden Sheets. Die UI-Prozentdarstellung verwendet bei leerem Bestand den tatsächlichen Text „0 von 0“; die bisherigen gegen Null geschützten Fortschrittsberechnungen bleiben identisch.
+
+### Kontextgebundene Bereichsöffnung
+
+Die bestehende Shell erstellt bei `.statistics(.overview/.tasteDynamics)` weiterhin einen neuen UUID-Auftrag und leert denselben Stats-Navigationspfad. Dieser Auftrag trägt zusätzlich `capturedContext` einschließlich tatsächlicher `activationID`; es gibt keine Identität aus Gruppennamen oder alleiniger Gruppen-ID. `StatsPresentationState.receive` akzeptiert ausschließlich passende Overview-/Taste-Aufträge. Geschmack öffnet synchron seinen Bereich, ohne auf Basis- oder Personenarbeit zu warten.
+
+Ein geschlossener Bereich besitzt noch keinen Taste-Anker. Dessen Mount-/Kontextsignal startet denselben Scrolltask erneut. Nur aktueller lokaler Stand plus passender gemounteter Anker erlauben den Geschmacksprung. Nach einem Layout-Yield prüft der reale Aufrufer erneut Cancellation, Request-ID, aktuellen vollen Kontext, lokalen Stand und Anker. `pendingScrollRequest` verhindert, dass ein alter Abschluss einen neueren Auftrag als verbraucht markiert. Overview benötigt keinen fertigen Snapshot. Timeline/Ziele werden nie versehentlich als In-Content-Sprung ausgeführt. Es gibt keine Wartezeitheuristik, kein Polling und keinen neuen Navigationskoordinator.
+
+Offene Themenbereiche sind ein `@State`-Wert derselben StatsView; normale Tabwechsel und Layoutänderungen behalten ihn. Auch bei echter Gruppenreaktivierung darf diese neutrale Viewpräferenz bestehen bleiben. Der bestehende Lifecycle entwertet weiter Orts-/Film-/Genre-/Personenauswahlen; alte Request-/Mountkontexte bleiben synchron unbrauchbar und werden anschließend aufgeräumt. Unabhängige Fenster besitzen ihre eigenen Zustände. Es gibt keine neue Persistenz für Bereiche.
+
+### Unveränderte Daten- und Testgrenzen
+
+Auf-/Zuklappen ändert keinen `StatsViewModel.Inputs`-Wert und besitzt keinen Transport. Personenanreicherung bleibt allein vom PR-5-Auftrag gesteuert, auch bei geschlossenem Filmjahrbereich. Der numerische Snapshot wird weiterhin genau nach dem detached Basisjob nutzbar. Nur die bestehende beobachtete Darstellerkarte erhält optionale Folgepublikationen. Deren Sichtbarkeits-/Disclosure-/Detail-Interaktionsschutz bleibt erhalten.
+
+Neue Tests kontrollieren die reine Öffnungs-/Mountfolge, echte Shellaufträge mit voller Aktivierung, Wiederholungen und alte Abschlüsse sowie den lokalen Stand bei gehaltenem Basis-/Popularitätsloader. Layouttests verwenden nur `DataSafetyResources` und lokale Werte; UI-Tests denselben isolierten DEBUG-Shellroot. Bestehende Unit-/Kontext-/numerische Regressionstests werden nicht geändert. Die UI-Abnahme ergänzt keine produktiven Defaults, CloudKit-Konten, Metadaten- oder Netzwerkabrufe. Apple-Builds, native Swift-/UI-Ausführung, visuelle Geräteprüfung und Instruments bleiben mangels Toolchain offen; ausgeführte Nachweise und konkrete lokale Prüfungen stehen im Paket.
+
+## TMC-FEINSCHLIFF-PR 5/7 – Getrennter lokaler Statistikabschluss
+
+Der aktive Statistikpfad wartet nach dem Basisbuild nicht mehr auf Personenpopularität. Die historische Beschreibung der Stats-Pipeline weiter unten wird durch die folgenden Veröffentlichungs- und Besitzgrenzen präzisiert. Die lange bestehende Statistik-Anordnung bleibt für PR 6 erhalten.
+
+| Modul | Verantwortung |
+|---|---|
+| `StatsViewModel` / `StatsViewModel+Pipeline` | Bestehende 200-ms-Deduplizierung/Debounce und detached Basisaggregation; sofortiger lokaler Abschluss; eigene Generation und volle Input-/Aktivierungsgates vor jedem Ergebnis. |
+| `StatsSnapshot` / `StatsSnapshotBuilder.computeSnapshot` | Unveränderte numerische Projektion mit bisherigen Bewertungs-, Filter-, Identitäts-, Stichproben- und Insightregeln. Keine optionale Datenquelle innerhalb der Aggregation. |
+| `StatsPopularityClient` | Zwei injizierbare MainActor-Seams für Wert-Snapshot und asynchrones Preload; live ausschließlich derselbe bestehende `PersonPopularityStore.shared`. Teilfehler bleiben optionale Unvollständigkeit. |
+| `StatsActorPopularitySelection` | Unveränderter Häufigkeitsschwellenwert einschließlich aller Gleichstände. `visibleLimit` begrenzt nicht die Anzahl Personenrequests. |
+| `StatsActorsModel` / `StatsActorsPresentation` | Eigene beobachtbare Darstellerwerte, optionale Phasen und höchstens eine fertig sortierte vorgemerkte Reihenfolge. Kein Domain-/Cachebesitz. |
+| `StatsActorsCardView` / `StatsActorsStatusView` | Dieselbe Top-9-/25-/50-Karte und dieselben Personenaktionen; einzige Viewbeobachtung optionaler Modelländerungen; Sichtbarkeit/Disclosure/Personensheet schützen eine bereits benutzte Reihenfolge. |
+| `StatsView+Lifecycle` / `+Calculations` | Livegates lesen vorhandene Besitzer und aktuelle Filterbindungen vor verspäteten Viewtasks. Die Closure erfasst keine StatsView beziehungsweise ihr eigenes Modell. |
+| `StatsSnapshotPhase` / `StatsSnapshotStatusView` | Berechnung, lokal verfügbar und leere gefilterte Daten getrennt erklären. Die dauerhafte Kartenkomposition bleibt während der Basisberechnung als nicht interaktiver Platzhalter bestehen. |
+| `AppShellUITestStatsProgress` | Opt-in im bestehenden isolierten DEBUG-Root: 80 lokale Gleichstandskandidaten, manuelle optionale Antwort, lokale Personendetails und logische Fixturezähler. |
+
+Ein gültiger Auftrag liest den bestehenden Popularitätssnapshot ohne neue Personenrequests. Derselbe detached Job berechnet anschließend genau einen Basis-Snapshot und sortiert dessen Darsteller mit diesen Cachewerten. Unmittelbar nach dem Job prüft die MainActor-Publikation Cancellation, Generation, vollständige `Inputs` sowie den live aktuellen vollständigen `MovieRatingWriteContext`. Der Snapshot wird genau hier nutzbar. Der optionale Task hält danach für die zusätzliche Sortierung nur die Darstellerliste bereit, keinen zweiten berechneten numerischen Snapshot.
+
+Die Kandidatenauswahl stammt unverändert aus dem bisherigen `actorIdsNeedingPopularity`-Körper: `max(1, visibleLimit)`, bei mehr Personen die Häufigkeit am Grenzplatz, dann alle Personen ab dieser Häufigkeit. Ein großer Gleichstand kann daher deutlich mehr als 50 Kandidaten umfassen. Die bestehenden sechs parallelen Requests je Storebatch und die serielle Batchfolge bleiben bytegleich; weder hartes Prefix noch eine neue Queue werden eingeführt. Auch die bestehende tatsächliche Cachepolitik bleibt erhalten: `preloadPopularity` lädt echte fehlende positive IDs und überspringt vorhandene/inFlight-Werte; dieser PR aktiviert keine neue TTL-/Retrywartung.
+
+Nach dem asynchronen Preload wird nur die Darstellerliste ein weiteres Mal detached sortiert. Die optionale Veröffentlichung ersetzt weder `StatsSnapshot` noch `snapshotContext` und benachrichtigt nicht den numerischen Elternbesitzer. `StatsView+Cards.Helpers` liest keine Singletonwerte mehr beim Rendern; Popularitätsbadges stammen aus derselben injizierten Präsentation wie die Reihenfolge. Häufigkeit bleibt der primäre Vergleich, Popularität der sekundäre und der lokalisierte Name der nächste. Eine Personen-ID löst ausschließlich ansonsten vollständig gleichwertige Namen deterministisch auf. Die fachliche Castzählung und Personenauflösung im Basisbuilder bleiben unverändert.
+
+Für die lange sichtbare/aufgeklappte Liste und ein offenes Detail darf ein später großer Gleichstand nicht automatisch die Zeilen umstellen. Der Darstellerbesitzer hält genau eine vollständige neue Sortierung zurück und zeigt eine bewusste Übernahmeaktion. Nach Verlassen der geschützten Interaktion darf dieser Kandidat übernommen werden. Der Gate wird auch dann erneut geprüft; ein Filter-/Aktivierungswechsel verwirft ihn synchron. Es gibt keine per-Person-, per-Batch- oder animierte Zwischenrangfolge. Die bestehende Detailauswahl bleibt an die stabile Personen-ID und den bisherigen `StatsPersonDetailsModel` gebunden.
+
+Beide asynchronen Stufen vergleichen dieselben vollständigen Inputs einschließlich Filme, Mitglieder, Bewertungsmodus, Zeitraum, Ortswahl und voller Gruppenaktivierung. Die Viewclosures lesen dafür die tatsächlichen vorhandenen Storewerte und Filterbindungen. Ein alter Task kann weder nach einem noch nicht beobachteten Filterwechsel veröffentlichen noch nach A→B→A zurückkehren. Ein `defer` beendet nur seine eigene Generation. Die synchronen Darstellungszugänge verbergen nicht mehr passende Werte, ohne gespeicherte Daten zu löschen. Identische laufende oder lokal fertige Inputs bleiben dedupliziert. Es wird keine Vollbestandsrevision oder allgemeine Statscachearchitektur ergänzt.
+
+`StatsView` und Personendetails bleiben dieselben StateObject-Besitzer im bestehenden Fenster-/Tabinhalt. Zwei kompatibel optionale Shellinjektionen erlauben lokale Fixturemodelle; normale Liveaufrufer behalten ihren bisherigen Besitz. Die fünf Tabs, permanente Splits, Navigationspfade und Bewertungsentwürfe bleiben bestehen. Overview und Geschmacksdynamik verwenden dieselben Scrollziele und Request-IDs; die inhaltliche Positionierung wartet auf den lokalen Stand, unabhängig von Popularität. Die Kartenfolge wird nicht in neue Abschnitte oder Navigation umgebaut.
+
+`PersonPopularityStore`, `StatsSnapshot`, der gesamte `computeSnapshot`-Körper und sämtliche Insight-/Ratingfunktionen bleiben bytegleich. Auch die drei aktuellen separaten Verträge und alle Projekt-/Builddateien bleiben bytegleich. Die neue Testinjection berührt zwei vorhandene Stats-Testdateien ausschließlich an ihren Konstruktoren; sämtliche bisherigen fachlichen Assertions, Personen- und numerischen Regressionen bleiben erhalten.
+
+Neue native Tests steuern Basisbuild und Personenantwort unabhängig und beobachten den lokalen Stand ausdrücklich vor dem optionalen Ende. Ein echter isolierter MovieStore liefert neue Aktivierungs-UUIDs für A→B→A. Große Gleichstände werden mit der bisherigen Sortierfunktion für dieselben Popularitätswerte verglichen; Interaktionsfälle prüfen vorgemerkte und bewusst übernommene Reihenfolgen. Die Shell-Fixture verwendet ausschließlich lokale Zahlen-, Personen- und Bildquellen. Native Builds, Swift-/UI-Ausführung, visuelle Abnahme und Instruments sind hier mangels Apple-Toolchain offen; `VALIDATION.md` und `LOCAL_ACCEPTANCE.md` im Paket trennen ausgeführte Nachweise von den erforderlichen lokalen Prüfungen.
+
+## TMC-FEINSCHLIFF-PR 4/7 – Inkrementelle Discovery mit geschützten Reihen
+
+Der frühere Ablauf „alle Shelves laden, geschlossen anwenden, gegebenenfalls alle Shelves revalidieren“ ist im aktiven Entdeckenpfad abgelöst. Die folgenden Grenzen aktualisieren ausschließlich diese Präsentation und ihren bestehenden TMDb-Service.
+
+| Modul | Verantwortung |
+|---|---|
+| `MovieDiscoveryShelfEvent` / `MovieDiscoveryShelfValue` | Flüchtige, Sendable Teilereignisse und gefilterte Präsentationswerte mit den tatsächlichen Fresh-/Stale-Grenzen. Keine neuen persistierten Payloads. |
+| `MovieDiscoveryClient` | Injizierbarer endlicher Ereignisstrom für angefragte Arten. Live teilen Fenster denselben Discovery-Service; Tests besitzen lokale Clients und eigene Quellen. |
+| `MovieDiscoveryShelfLoader` | Actor mit Verbraucherregistrierung, Key-basierter Zusammenfassung, FIFO-Warteschlange und höchstens zwei laufenden Regaloperationen. Cachelesungen warten nicht auf eine Netzwerkreihe. |
+| `MovieDiscoveryService+Cache` | Lesen vorhandener Einträge, Prüfung von Key/Art/Brauchbarkeit, negative Einträge und unveränderte Persistenz-/TTL-Policy. Fehlerfallback wird zum tatsächlichen Fehlerzeitpunkt erneut gelesen. |
+| `MovieDiscoveryService+Requests` / `+Dependencies` | Unveränderte bisherigen Endpunkte und Seed-/Similar-/Providerlogik, aus dem Service in eigene kleine Dateien verschoben. Keine allgemeine Transportmigration. |
+| `MovieDiscoveryShelfState` | Reiheneigene Phasen, brauchbarer Inhalt, Fehler, Unterbrechung und fortzusetzender Revalidierungsauftrag. Frische abgeschlossene Reihen benötigen keinen neuen Abruf. |
+| `MovieSearchViewModel+Recommendations` / `+DiscoveryState` | Fensterbezogene Reihentasks, Tokens, sofortige Anwendung einzelner Ereignisse und geschützter Abschluss. Das ViewModel besitzt keinen Cachetransport und keinen Netzwerkscheduler. |
+| `MovieSearchCollection+DiscoveryInput` | Synchrones Lesen der bereits vorhandenen Sammlung und Preferences für den Gültigkeitsgate vor einem späteren View-Observer. Keine neue Storeinstanz und keine Schreiboperation. |
+| `MovieSearchDiscoveryShelfView` / SectionHeader / IdleContent | Feste kind-Reihenfolge, dieselben Scrollbindungen und Karten, je Reihe Lade-/Refresh-/Leer-/Fehlerstatus, gezielter Headercallback und bewusster Gesamtrefresh. |
+| `AppShellUITestDiscoveryProgress` | Nur opt-in in der bereits isolierten Shell: gehaltene lokale Reihen, vorhandene lokale Karten-/Posterwerte, explizite Freigabe/Fehler und Aufrufzähler. |
+
+Die Flighteinheit ist der bestehende öffentliche `MovieDiscoveryCacheKey`. Bestandsfilter und Limit sind kein Teil dieses Keys und werden deshalb erst pro registriertem Verbraucher aus dessen vollständigem Request angewandt. Personalisierte Seeds und Anbieter-/Regionvarianten bleiben genau in den bisherigen Keys enthalten. Ein personalisierter Flight führt höchstens die drei bisherigen Recommendation-Seeds nacheinander und gegebenenfalls den bestehenden Similar-Fallback aus; diese Folge belegt zusammen einen der zwei Plätze. Kein TaskGroup-Fan-out wird eingeführt.
+
+Ein Consumer erhält zunächst seinen Cachezustand. Frisch bedeutet Abschluss ohne Netzwerk, stale bedeutet sofortiger Inhalt plus Revalidierung, unbrauchbar bedeutet kein aktueller Inhalt. Ein expliziter Refresh zeigt auch frischen Cache, lädt aber weiter. Positive 24-Stunden-/7-Tage- und negative 6-Stunden-/24-Stunden-Fristen stammen unverändert aus der vorhandenen Policy beziehungsweise dem gelesenen Eintrag; eine Anzeige verlängert sie nicht. Fehler erhalten ausschließlich noch brauchbare passende Inhalte. Ein nach Fehler verbleibender stale Wert wird nicht auf jeder View-/Defaultsbenachrichtigung erneut revalidiert. Expliziter Retry oder ein neuer fachlicher Input kann wieder laden.
+
+Consumerabbruch entfernt nur dessen Registrierung. Ein wartender Flight ohne Consumer wird entfernt. Ein laufender Flight wird weder pauschal abgebrochen noch vor seinem tatsächlichen Abschluss aus dem Parallelitätszähler genommen. Weitere identische Verbraucher können ihn weiterverwenden; ein verspäteter neutraler Cacheeintrag autorisiert keine alte UI-Veröffentlichung. Das bewahrt die Grenze auch bei Transportschnittstellen, die Cancellation ignorieren. Die vorhandenen Bildflights/-budgets/-Epochengates bleiben vollständig unangetastet.
+
+Vor jedem Ereignis gelten gleichzeitig: gespeicherter und live aktueller vollständiger `MovieRatingWriteContext`, Discoveryepoche, reiheneigener UUID-Token, aktueller DiscoveryInput einschließlich Region/Anbietern/Bestand/Seedwahl/Limit, keine Cancellation, kein suspend, sichtbares Discovery, kein Query/Fokus und keine aktive Titelsuche. Die bestehenden persönlichen Aktions-/Posteraktivierungen aus PR 2/3 bleiben zusätzlich an ihren bisherigen Grenzen. Suchdaten bleiben nach dem bestehenden Vertrag gruppenbezogen. Abbruch und `defer` schließen ausschließlich den eigenen Token ab, sodass ein älterer Task keine neueren Ladeflags entfernt. Die Live-Inputclosure erfasst nur die vorhandene Collection; sie hält keine Searchview über ihr eigenes Modell fest.
+
+`suspend` beendet die Ladeflags sofort, behält passende Daten und Scrollanker und markiert nur tatsächlich laufende Reihen als unterbrochen. Resume überspringt frische fertige Reihen. Eine unterbrochene Revalidierung behält ihre Netzwerkabsicht auch bei noch frischen angezeigten Daten; reine anfängliche Loads dürfen inzwischen frisch gewordenen Cache übernehmen. Vollständige Gruppenaktivierung und fachliche Inputänderungen entwerten weiterhin die alten Präsentationen. Eine alte A-Antwort wird nach A→B→A auch bei identischen Film-/Regal-IDs abgewiesen.
+
+`MovieDiscoveryResponse`, `MovieDiscoveryShelf`, Metadata-Entry, Cachekey und Cachepolicy bleiben bytegleich. Der endliche `loadShelves`-Zugang bleibt für kompatible Aufrufer mit seiner bisherigen Cache-first-Policy erhalten. Die reale ViewModel-/View-Kette konsumiert ausschließlich Teilereignisse. Titelsuche, Pagination, Ranking, Matching, Anbieterwahl, PR-2-Karten, PR-3-Bitmapvorbereitung und Domain-/Cloud-/Refreshbesitz werden nicht neu definiert. Alle Projekt-/Buildkonfigurationen und die drei separaten Verträge bleiben bytegleich.
+
+Neue Tests beobachten gehaltene Teilantworten ausdrücklich vor dem Gesamtabschluss. Sie verwenden ausschließlich injizierte lokale Ereignisse/Transporte, eine kontrollierte Uhr und eigene temporäre Metadatencaches. Vorhandene fachliche Erwartungen werden erhalten; die frühere Stale-ViewModelprüfung wird auf den realen Ereignisvertrag umgestellt. Native Swift-/UI-Ausführung, Apple-Typprüfung, visuelle Geräteabnahme und Instruments sind hier mangels Toolchain offen. Paketnachweise und die konkrete lokale Reihen-/Scroll-/Messabnahme stehen getrennt in `VALIDATION.md` und `LOCAL_ACCEPTANCE.md`.
+
+## TMC-FEINSCHLIFF-PR 3/7 – Größenbewusste Browsingposter auf der bestehenden Pipeline
+
+Die aktuellen Besitz-, Runtime-, Refresh-, Rating- und Discoveryverträge bleiben gültig. Dieser Abschnitt erweitert nur die Präsentationsconsumer der vorhandenen Club-Bildpipeline.
+
+| Modul | Verantwortung |
+|---|---|
+| `PreparedPosterImage` | Kleiner gemeinsamer Pfad-/URL-Adapter; reale Punktgröße, Displaypixel und ursprüngliche Consumeraktivierung an denselben CachedAsyncImage-Weg übergeben. Frames, Aktionen und alle Phasen bleiben beim Aufrufer. Nullgeometrie lädt keine Originaldaten. |
+| `PosterImageRequest` | Kompatible Pfad-API plus URL-Adapter für bestehende TMDb-Poster-URLs. Bekannte Quellbreiten wählen, fremde/lokale URL-Injektionen erhalten. Optionales `fillsBounds` bildet den vollständigen 2:3-Bitmaprahmen eines beschnittenen Posters; bisheriges Fitverhalten bleibt Standard. |
+| `PosterImageScope` | Flüchtiger Consumerwert aus tatsächlicher Aktivierung und synchronem MainActor-Gate; ausdrücklich kein Bitmap-Cacheschlüssel, Store oder eigener Aktivierungsbesitzer. |
+| `ClubHomeModel+PosterImages` / Shell | Vorhandenen vollständigen Live-Clubkontext einschließlich ursprünglicher Gruppenaktivierung, Profilkennung und persönlicher Epoche an sämtliche Shell-Browsingziele weitergeben. Kein neuer Observer, Modellbesitz oder Refreshlebenszyklus. |
+| `MovieSearchCollection+PosterImages` | Exakt den Aktionskontext aus PR 2 verwenden. Suche erfasst den aktuellen Wert; Suchdetails verwenden ihre bereits besessene ursprüngliche Aktion. A→B→A reautorisiert keine Präsentation. |
+| `CachedAsyncImage` / `CachedImageLoadModel` | Optionaler kompatibler Admission-Gate bei synchronem Phasenlesen, vor Start und nach dem Bildawait für Erfolg wie Fehler; vorhandene Generation, URL, Zielgröße, Identität, Cancellation und Transaction bleiben maßgeblich. |
+| Posteraufrufer | Feste Maße direkt übergeben; Grid-/Discoverymessung nur innerhalb des bereits höhenbestimmenden Poster-Overlays. Timeline verwendet ihre vorhandene Geometrie samt Überhang. |
+| Isolierte Poster-Hosting-/Admissiontests | Echte Views mit lokalen Clients und isolierten Stores/Defaults; angebotene Breite statt Gerätegröße, Größenwechsel, Quellen-/Skalenvertrag und abgewehrte alte Antworten. |
+| `AppShellUITestBrowsingArtwork` und vorhandene DEBUG-Fixture | Opt-in lokales großes PNG und zusätzliche Scrollfilme; gleiche lokale Discovery- und Bildclient-Injektion, explizites Leeren des richtigen Fixturecaches. Kein Release-/Normalstartverhalten und kein neuer Livezugang. |
+
+Alle umgestellten Poster verwenden nach der Ableitung physischer Pixel weiterhin `ImagePixelSize` mit 32er-Buckets und maximal 2048 Pixeln. Die neue Coveroption ist nötig, weil der unveränderte ImageIO-Worker beide Zielachsen einpasst: Ein quadratischer, flacher oder besonders hoher Ausschnitt benötigt das vollständige zugehörige 2:3-Bild. Das sichtbare Rechteck bleibt unverändert. Der kleine Backdrop-Ersatz behält seine URL und erhält entsprechend seinem bestehenden 16:9-Bild einen ausreichenden Rahmen für den 148×204-Ausschnitt. Das Ziele-Personenbadge behält ausdrücklich seine bisherige w185-Quelle. Es gibt keine allgemeine Cover-/Personenpipeline oder Änderung der Vorbereitung, Orientierung oder Cachebudgets.
+
+Die aktiven Sammlungspfade sind `ContentMovieRowView`, `ContentCompactMovieRowView` und `ContentPosterGridCellView`; Aktivität verwendet weiter `GroupActivityRowView`. Die aktive Entdecken-Kette bleibt `MovieSearchIdleContentView -> MovieSearchDiscoveryShelfView -> MovieSearchDiscoveryCardView -> MovieSearchRecommendationCardView -> MovieSearchPosterView`. Deren innerer reservierter Posterplatz misst die Breite nach dem bestehenden Kartenpadding. Die Ergebnisliste übergibt die festen Maße aus `MovieSearchUI`. Der einzelne GeometryReader im Overlay bestimmt keine Zellhöhe und schreibt keinen Geometriezustand; die Timeline behält ihren bisherigen Reader. Layout-/Scrollzielidentitäten werden nicht ersetzt.
+
+Die vollständige Consumeraktivierung wird vor dem asynchronen Laden erfasst und gegen die Livequellen geprüft. Die Shell verwendet dieselbe persönliche Epoche wie Club, die Suche dieselbe wie ihre Benutzeraktionen. Ein bereits ungültiger Kontext kann weder einen neuen Transport starten noch eine frühere Phase zeigen; ein älterer Erfolg oder Fehler wird auch ohne bereits gestarteten Ersatz-Viewtask verworfen. Öffentliche URL-/Größenvarianten bleiben unabhängig davon gemeinsam wiederverwendbar. Es wird kein consumerweiser Abbruch in gemeinsame Cacheflights weitergeleitet.
+
+`ImageCacheStore`, `+PreparedImages`, `ImagePreparationWorker`, `ImagePixelSize`, `PreparedImageKey` und beide Speicherbudgets bleiben bytegleich. Nicht umgestellte CachedAsyncImage-Aufrufer behalten URL, scale, transaction und Originaldatenpfad. Die neuen Aufrufer benötigen keine UIKit-Dekodierung oder Dateiarbeit auf dem MainActor. Metadaten-, Anbieter-, CloudKit-, Avatar- und Domainkoordination sind nicht beteiligt.
+
+Alle bisherigen Tests und Projektdateien bleiben bytegleich. Neue Tests ergänzen die tatsächlichen Consumer und die erweiterte Admissiongrenze, ohne fachliche Erwartungen abzuschwächen. Die opt-in Browsing-Fixture ermöglicht reproduzierbare lokale Scrollläufe mit voller 1200×1800-Quelldekodierung; ihr stark komprimiertes Zweifarben-PNG repräsentiert keine echte Sammlung oder Netzwerk-/Fotoverteilung. Native Apple-Typprüfung, Swift-/UI-Testausführung, visuelle Geräteabnahme und Instruments sind hier nicht verfügbar und werden nicht als bestanden oder gemessen dargestellt. Die konkreten offenen Schritte stehen im Änderungspaket.
+
+## TMC-FEINSCHLIFF-PR 2/7 – Stabile Suchkomposition und profilgebundene Aktionen
+
+Die Besitz-/Lifecycle-Regeln aus TMC-CLUB-PR 2/6 gelten weiter. Dieser Abschnitt aktualisiert die aktive Präsentation und präzisiert den bisherigen ausschließlich gruppenbezogenen Aktionsgate um die Profilaktivierung.
+
+| Modul | Verantwortung |
+|---|---|
+| `MovieSearchAdaptiveRow` | Reine SwiftUI-Layoutmessung zweier bestehender Kindplätze, natürliche Höhen, skalierte primäre Mindestbreite, echte verfügbare Breite und RTL-Platzierung. Accessibility erzwingt eine vertikale Anordnung. Kein Modell- oder Fokusbesitz. |
+| `MovieSearchStickyHeaderView` | Ein einziges bestehendes Textfeld, dieselbe FocusState-Bindung, ein initialer Indikator am stabil reservierten Lupenplatz sowie Scanner/Clear mit mindestens 44 Punkten. |
+| `MovieSearchResultsToolbarView` | Trefferzahl und bisherige Sortierbindung im scrollbaren Ergebnisinhalt. Dieselben beiden Controls brechen ohne alternative View-Hierarchie um. |
+| `MovieSearchRecommendationCardView` | Tatsächlich aktiver Renderkern hinter DiscoveryCard; natürliche Titelhöhe und getrennte Detail-/Backlog-/Menüaktionen. Der alte RecommendationsSection-Pfad wird nicht als aktive Oberfläche vorausgesetzt. |
+| `MovieSearchDiscoveryCardWidth` / `MovieSearchPosterView` | Schriftabhängige, auf die tatsächliche Scrollbreite begrenzte Karte; ein reservierter 2:3-Posterplatz für alle Ladephasen. Keine Bildschirmgrößenabfrage, keine Geometrie-Feedbackschleife und keine zusätzlichen Metadatenabrufe. |
+| `MovieSearchCardMetadataView` / `MovieSearchCardActionsView` | Öffentlicher TMDb-Wert mit Quelle und 10er-Skala ohne Stimmenzahl; gemeinsame direkte Backlogaktion und bestehende Details-/Gesehen-Callbacks. Nur Darstellung, keine Domain-/Cloudverantwortung. |
+| `MovieSearchSurface` / `MovieSearchLoadingIndicator` / Skeleton-Motion-Modifier | Bestehende DisplaySettings und MovieDetailAccessibility, semantische Oberflächen, Kontrastkonturen, ruhige Reduce-Motion-Ladezustände. Endlosanimationen existieren ausschließlich bei erlaubter Bewegung. |
+| `MovieSearchProfileGuard` / `MovieSearchActionContext` | Lokale synchrone Aktivierungskennung für Benutzeraktionen. Der Observer liest die ausgewählte ID aus dem vorhandenen UserStore-Publisher; keine Defaults, Dateiarbeit, neue Domain-Stores oder Dienste. |
+| `MovieSearchCollection+Actions` | Kompatibler Initialisierer mit vorhandenem UserStore und zusätzliche Aktionsprüfung vor derselben synchronen Add-Methode. Die vorherige Gruppenprüfung bleibt erhalten. |
+| `SearchResultDetailView` | Erfasste Aktion als Präsentationszustand; Neuberechnung reautorisiert keinen alten Profilauftrag. Verschachtelte Suchdetails erben dieselbe Aktion, Metadaten-Veröffentlichungen verwenden denselben aktuellen Gate. |
+| `AppShellUITestDiscoveryData` | Ausschließlich ausdrücklich aktivierte lokale Antworten in der bereits isolierten Shell-Fixture, bestehender Duplicate-Filter und zwei lokale Suchseiten. Kein Netzwerktransport. |
+
+Die direkte Kartenaktion ruft weiterhin `MovieSearchView.handleAdd`, anschließend `MovieSearchCollection.add` und exakt die bisherige `MovieStore.addMovie`-API auf. Nach Annahme werden dieselben Sammlungseingaben synchronisiert. `nil` bleibt ein verworfener Auftrag; `didInsert == false` bleibt die vorhandene Mitgliedschaft. Sichtbare Karten beziehen Status aus den aktuellen Arrays über `MovieDiscoveryMembershipResolver`; gesehene Filme bieten keine unwirksame Backlogaufnahme an. Discoveryrequest, Matching, Filter, Seedwahl, Ranking, Limit, Dienste, Anbieter und Cachefristen sind bytegleich.
+
+Such-/Pagination-/Discoveryarbeit bleibt bei ihren bisherigen getrennten Tokens und dem echten `MovieRatingWriteContext`. Die zusätzliche Profilkennung betrifft kurzlebige Aktionen und Präsentationen; ein Profilwechsel löscht keine Suchanfrage, fertige Seite oder Scrollbindung. Eine tatsächliche neue Gruppenaktivierung verwendet unverändert den vorhandenen Modellreset. `MovieSearchProfileGuard` rotiert seine UUID synchron im `selectedUser`-Publisher vor der Zuweisung; die View-Veröffentlichung folgt erst im nächsten MainActor-Turn. Dadurch schützt der Gate auch vor noch nicht zugestellten SwiftUI-Observern und Profil A→B→A. Derselbe Mitglieds-ID-Wert mit neuem Namen/Avatar rotiert ihn nicht.
+
+Scanner-/Kandidatenrückrufe behalten ihre konkrete ursprüngliche Aktion; verzögerte manuelle Fokussierung, Shell-Fokus nach Yield und Toastrücknahme prüfen sie erneut. Suchdetails halten ihre ursprüngliche Aktion als State über die Präsentationslebensdauer. Derselbe Collection-Initialisierer wird auch an den vorhandenen modalen und Metadaten-Detailzugängen benutzt; es entsteht keine weitere Navigations- oder Refreshpipeline. Dauerhafte Tab-/Split-/Fensterbesitzer und AppShellContextInset bleiben bytegleich bis auf die Injection des erweiterten Collection-Initialisierers am Entdecken-Host.
+
+Die Layoutkomponenten verändern weder ViewModel-Instanz noch Scrollzielidentitäten. Ergebnisliste, vertikale Discovery und horizontale Regale behalten dieselben modellbesessenen Scrollbindungen. Titel, Status und Aktionen wachsen natürlich; Poster haben unabhängig von der Bildantwort feste, aus der aktuellen Kartenbreite abgeleitete Plätze. Die vorgesehene Reduktion unnötiger Bewegung verwendet ausschließlich den vorhandenen `MovieDetailAccessibility`-Wrapper einschließlich seiner isolierten Overrides. Die Systemumgebung wird nicht überschrieben.
+
+Fünf zusätzliche isolierte Verhaltenstests prüfen echte lokale Add-Ergebnisse und abgewehrte alte Aktionen, darunter eine kontrolliert gehaltene asynchrone Aktion. Sechs UI-Methoden prüfen die reale Shell/aktive Discovery mit lokalen Antworten. Es gibt keine Tests, die reine Stylingkonstanten spiegeln, und keine Anpassung bisheriger fachlicher Erwartungen. Apple-Typprüfung, Swift-/UI-Ausführung, Fokus-/Scrollabnahme auf Gerät und Instruments sind hier nicht verfügbar. `VALIDATION.md` und `LOCAL_CHECKLIST.md` trennen verfügbare Nachweise von dieser lokalen Abnahme.
+
+## TMC-FEINSCHLIFF-PR 1/7 – Lesende Settings-Komposition und neutrale Design-Presets
+
+Der ältere Abschnitt „TMC-SETTINGS-TAB“ bleibt für Besitz, Navigation und Handoffs gültig. Sein bisheriger ausführlicher Status im Root und seine fünf Unterziele werden durch diese Komposition mit dem zusätzlichen Ziel `syncDetails` ersetzt.
+
+| Modul | Verantwortung |
+|---|---|
+| `SettingsView` | Darstellung/Streaming zuerst, lokale Suche und unveränderte Cache-/Infobereiche. Statuszugänge filtern nach bestehenden Suchabschnitten; Wiederherstellung bei ausdrücklichem Suchtreffer direkt anbieten. |
+| `SettingsSyncContentView` | Dieselben vorhandenen Live-Eingaben mit unveränderten Snapshot-/Presentation-Buildern lesen. Zwischen rein lesender Summary und bestehenden Detailsektionen komponieren; ausschließlich ausdrücklicher `.settingsRetry` mit erfasstem Kontext. |
+| `SettingsSyncSummaryView` | Getrennte, natürlich hohe native Links für Sammlung/Mitglieder und Gruppenprüfung. Fehlerhinweis und Pending-Zahl neben Offline-/Aktualisierungszustand erhalten; keine neue fachliche Aggregation. |
+| `SettingsSyncDetailsView` | Native Liste innerhalb des vorhandenen Fensterpfads; volle Status-/Gruppeninformationen, bestehende Retry-Aktionen und Wiederherstellung. Kein eigener Stack, Store oder automatischer Read. |
+| `SettingsRecoverySectionView` | Derselbe `collectionRecovery`-Link für Detail und ausdrücklichen Suchtreffer, keine neue Reparatur-/Ladelogik. |
+| `SettingsDestination` / `SettingsSearchSection` | Ein zusätzlicher flüchtiger typisierter Pfadwert; lokale Suchstichworte und gemeinsame Tokenisierung unterscheiden echte Filter von leerem/punktuiertem Suchtext. |
+
+`SettingsSyncSnapshot` und `SettingsSyncStatusPresentation` bleiben bytegleich. Die Summary erhält den passenden Pending-Zähler derselben Projektion; ein Fehler bleibt auch bei vorrangigem Offline-/Aktualisierungsstatus als Hinweis sichtbar. Vollständige Texte bleiben ausschließlich in den bestehenden Detailkomponenten ohne neue Kürzung. Gruppenerkennung bleibt davon getrennt und bestätigt keine Domain-Syncgarantie.
+
+`retrySynchronization` ist aus dem Root in die lesende Statuskomposition verschoben. Die Aktion speichert die ursprüngliche vollständige Aktivierung vor dem Task, prüft sie vor dem Appauftrag und wartet weiterhin auf den vorhandenen tatsächlichen Abschluss. Ihr Busy-Zustand endet durch `defer`; es gibt keinen neuen Retrykoordinator. `SettingsGroupDiscoverySectionView` erfasst denselben Kontext vor ihrem Task für `.groupsRetry`. Keine Navigation/Suche startet diese Aktionen automatisch. Die Fenster-, Bewertungscheckpoint-, Close- und Aktivierungsgrenzen der Shell bleiben unverändert.
+
+Die Presetkonfiguration umfasst nur noch tatsächlich angewandte Darstellungswerte. `ratingDisplayMode` ist weder Konfigurationsfeld noch Teil der abgeleiteten Gleichheit; `currentPreset` bleibt daher nach rein manuellem Moduswechsel gültig. Alle bisherigen sichtbaren Presetoptionen bleiben enthalten. Defaults-Schlüssel, Initialisierung, Persistenz, Reset und Bewertungsarithmetik werden nicht geändert. Vorschau und Hilfetext erklären die unabhängige Wahl; das öffentliche TMDb-Beispiel ist vom Gruppenmodus unabhängig.
+
+Neue Tests verwenden die vorhandene isolierte Defaults-Suite und die echte opt-in Shell mit lokal injizierten Store-/Refreshdaten. UI-Tests für Gruppen-ID und lange Fehler navigieren ausdrücklich zu den Details; der gehaltene Settings-Retry-Test prüft weiter Busy bis zum realen Domainabschluss und denselben Rating-Retryzähler. Der Testdatensatz mit Settingsfehlern enthält zusätzlich zwei ausstehende Änderungen. Apple-Builds, Swift-/UI-Testläufe und visuelle Abnahme sind hier mangels Toolchain weiterhin offen; verfügbare Prüfungen und ihre Grenzen stehen im Änderungspaket.
+
+## TMC-LIBRARY-NAV-FIX 1/1 – Native Spaltenrückmeldung ohne erneute Filmnavigation
+
+Der frühere Splitvertrag hat Filmauswahl und Kompaktpräsentation gekoppelt: Der Getter lieferte für jede behaltene Auswahl immer `.detail`, während der Setter native Rückmeldungen vollständig verwarf. Ein nativ zur Sammlung zurückgekehrter Split konnte dadurch bei einer Aktualisierung oder Tabreaktivierung erneut die alte Detailanforderung erhalten. Dieser nachvollziehbare Zustandsfehler wurde korrigiert; der konkrete iPhone-Auslöser ist hier mangels Apple-Laufzeit nicht reproduziert.
+
+| Modul | Verantwortung |
+|---|---|
+| `AppShellState` | Fensterlokale Auswahl, zusätzliche Kompaktspalte und flüchtige Navigationsrevision. Explizite Movie-/Missing-Ratings-Aufträge und Aktivierungen verwenden dieselben kleinen Übergänge. |
+| `AppShellState+MovieNavigation` | Beidseitige native Bindung mit Aktivierungs-/Revisionsprüfung, ausdrücklich erneutes Öffnen derselben ID, gemeinsames Zurücksetzen und geschützter Abschluss einer verzögerten Zurück-Aktion. |
+| `AppMoviesSplitView` | Derselbe permanente Split, dieselbe Sammlung und derselbe aktivierungsgebundene Detailhost. Kontext/Toolbar folgen der tatsächlich bevorzugten Spalte; nur der explizite Zurückweg entfernt die Auswahl über den vorhandenen Rating-Handoff. |
+| `AppShellView+Tabs` | Der Suchshortcut folgt ebenfalls der sichtbaren Sammlung. Tabwechsel lösen weiterhin keine Filmnavigation aus. |
+| Isolierte Shell-Fixture / Navigationstests | Kontrollierte native Rückmeldung durch die produktive Bindung; echte Pull-Gesten auf stabil benannten Scrollflächen und ein manuell gehaltener gemeinsamer Refresh. |
+
+Eine native `.sidebar`-Rückmeldung speichert ausschließlich die Präsentation. Sie darf bei einem Breitenwechsel weder die Film-ID löschen noch einen Editor schließen. Die gespeicherte Filmauswahl bleibt damit als Splitdetail verfügbar, ist aber kein erneuter Präsentationsbefehl. `.detail` ohne Filmauswahl wird zu `.sidebar` normalisiert; die in diesem Zweispaltensplit nicht vorhandene `.content`-Spalte wird zurückgewiesen. Gleichlautende Rückmeldungen veröffentlichen keinen neuen Zustand.
+
+Ein ausdrücklicher Filmauftrag erzeugt eine neue Revision und präsentiert Detail, selbst wenn die vorhandene Auswahl schon dieselbe ID hat. Alte Bindungen behalten ihre erfasste Revision und Aktivierung und können diesen Auftrag nicht überschreiben. Ein ausdrücklich ausgelöster Zurückweg erfasst ebenfalls die aktuelle Revision vor dem bestehenden asynchronen Rating-Handoff. Eine zwischenzeitliche neue Navigation oder Gruppenaktivierung macht den alten Abschluss unwirksam.
+
+Es gibt weder eine `onAppear`-Korrekturschleife noch verzögerte Rücksprünge, einen tababhängigen Inhaltstausch, eine neue Detail-ID, ein weiteres ViewModel oder zusätzliche Cloud-/Metadatenarbeit. Suche, Filter, Scrollanker, der einzige Detailhost und Ratingpräsentationen bleiben in ihren bisherigen Besitzgrenzen. Die historischen Abschnitte über die schreibgeschützte Bindung sind insoweit ersetzt. Apple-Typprüfung, tatsächliche Frameworkrückmeldungen, iPad-Drehung und Geräteabnahme bleiben lokal zu prüfen; die kontrollierte UI-Callback-Fixture ersetzt diesen Nachweis nicht.
+
+## TMC-LAYOUT-PR 1/1 – Inhaltsbezogener Kontext statt äußerem Tab-Inset
+
+Dieser Vertrag ersetzt die historischen Beschreibungen eines einzelnen außerhalb der TabView montierten Kontextkopfes. Er ändert ausschließlich die Präsentationszuständigkeit, nicht den appweiten Datenbesitz.
+
+| Modul | Verantwortung |
+|---|---|
+| `AppShellContextInset` | Nativer oberer Inhalts-Inset mit natürlicher Headerhöhe und Inline-Titel; derselbe Modifier bleibt auch ohne sichtbare Leiste erhalten. Kein Inset um TabView, NavigationStack oder NavigationSplitView. |
+| `AppShellContextAction` / `AppShellView.contextAction` | Optionale fensterbezogene Umgebung, ursprünglicher `MovieRatingWriteContext`, synchroner Live- und Navigationskontextgate, Weitergabe an den bisherigen geschützten Aktionsweg. |
+| `AppShellView+Tabs` / `+Destinations` | Gemeinsame Präsentationsgrenze an den fünf Wurzeln und den vorhandenen typisierten Zielen. Settings behält seine native NavigationBarDrawer-Suche. |
+| `AppMoviesSplitView` | Kompakt ohne Auswahl: Kontext in der Sammlung; breit oder mit Auswahl: Kontext im Detail. Ein sichtbarer Host, dieselben dauerhaften Spalten, derselbe Detailhost. |
+| Aktivitäts-, Timeline- und Ziele-Filmzugänge | Derselbe Inhalts-Inset auch am tatsächlich gepushten Filmziel, nicht nur an dessen Vorgängerseite. Bestehende Filmbindungen und Navigation bleiben zuständig. |
+| `ContentContextLayoutPolicy` / `ContentContextLayout` | Kleine reine Breitenregel und Layoutmessung derselben Kindplätze, skalierte Minima, optionale Aktivität ohne Leerplatz, natürliche Zeilenhöhen und gespiegelte RTL-Platzierung. |
+| `ClubContextHeaderView` | Gemeinsame vorhandene Aktivitätsprojektion; ein Fallbackmodell wird nur für eigenständige Aufrufer ohne injizierte Projektion konstruiert. |
+| `MovieNightCalendarMonthControls` | Monatsnavigation direkt am Monat; bestehende Elternzustände und Änderungen an Monat/Tag, ohne eigene Daten- oder Refreshzuständigkeit. |
+| `AppShellToolbar` | Eigene Fachaktionen erhalten Platz; der Filmsuch-Shortcut bleibt bei Bedarf mit unveränderter Navigationsabsicht im Mehr-Menü. Der vorhandene explizite Push-Retry bleibt direkt. |
+| Shell-Fixture / Layoutregressionen | Echte native Navigationshosts, reservierter Platz für Fixturekontrollen und geometrische Trennung einschließlich tatsächlicher Bedienaktionen. |
+
+Die Kontextzeile wird bewusst am Inhalt innerhalb der zuständigen Navigation befestigt. Ihr Platz folgt aus der SwiftUI-Messung; es gibt weder einen geratenen Bildschirmversatz noch einen gemessenen Höhen-Feedbackzustand. Die normale neue Zeile verwendet skalierte Gruppen-/Profilminima von 96/88 Punkten. Der Aktivitätsbutton wird mit seiner natürlichen kompakten Breite und mindestens 44 Punkten berücksichtigt. Kann die Zeile nicht passen, werden Gruppe und Profil/Aktivität auf getrennte Zeilen verteilt; reicht die zweite Zeile ebenfalls nicht, stehen alle Kontrollen untereinander. Accessibility erzwingt mindestens die zweizeilige Variante. Die bisherigen vollständigen Accessibility-Namen und höchstens zwei sichtbaren Namenszeilen bleiben erhalten.
+
+Alle aktiven Inset-Hosts lesen dasselbe in `AppShellView` besessene `ContentActivityPreviewModel`. Das bestehende `bind` bleibt idempotent. Ein Größenwechsel baut keine Aktivitätsprojektion, keinen Domainstore, keine Suche und keinen Detailhost neu auf. Das eigene Kontextlayout misst maximal drei bereits vorhandene Kindplätze; es gibt keine zweite alternative Avatarhierarchie. Die bisherige kontextgeprüfte Zähl-/Gelesen-Semantik und die Avatar-/Poster-Generationen bleiben erhalten. Breiten-/Schriftänderungen fordern keinen eigenen Apprefresh an.
+
+Ein modaler Shell-Auftrag erhält eine explizit leere Kontextaktionsumgebung. Gruppen-/Profilwahl wird weiterhin erst über `openPresentation`, `AppRatingHandoffCoordinator` und den tatsächlichen Präsentationsabschluss abgewickelt. Normale Tabwechsel und Film-Splitwechsel erhalten ihre vorhandenen Zustände; tatsächliche Gruppenaktivierungen behalten ihre bisherigen synchronen Entwertungen, auch nach A→B→A. Es gibt keinen zweiten Router und keine Änderung am persistierten Kontext.
+
+Der Kalender besitzt weiterhin Monat, gewählten Tag, Snapshot und kontextgesicherte Vorschlags-/Detailpräsentationen. Die verlagerten Monats-/Heute-Aktionen ändern exakt diese bisherigen Zustände. Das Suchmodell behält Sammlung, Anfragegenerationen, Fokusbindung, Scrollanker und Scanner. Entfernt sind ausschließlich der pauschale Titelspacer und seine zusätzliche Fokusvergrößerung samt zugehöriger Präsentationsanimation. Settings verwendet weiterhin die native Suche; ihre Fläche muss nicht künstlich in die Kontextzeile verlegt werden.
+
+Die Fixturekontrollen stehen vor der echten Shell in einem normalen, Platz reservierenden `VStack`. Sie legen selbst keinen äußeren Safe-Area-Inset um die Navigation. Neue UI-Prüfungen unterscheiden Toolbaraktionen oberhalb des Kontextes von lokalen Inhaltskontrollen darunter und prüfen tatsächliche Rahmen, Bedienbarkeit und Zustandsbeibehaltung. Eine vorhandene/hittable Teilfläche allein gilt nicht als Beweis vollständiger Sichtbarkeit. Parserprüfungen können weder SwiftUI-Typprüfung noch die native Safe-Area-Weitergabe beweisen; Apple-Builds, vollständige Tests und Geräteabnahme bleiben lokal erforderlich.
+
+Projektdateien, Deployment, Concurrency, Runtime-Isolation, allgemeine Refreshkoordination, Domainformate, Persistenz, Outboxes, Bewertung und CloudKit-Routing bleiben bytegleich. Historische Abschnitte darunter beschreiben den jeweiligen damaligen Implementierungsstand.
+
+## TMC-CLUB-VISUAL-PR 3/3 – Stabile adaptive Gesamtkomposition
+
+Die visuelle Serie ist im Implementierungsstand abgeschlossen; die lokale Apple-Abnahme bleibt offen. Frühere PR-Abschnitte sind historische Stände. Die appweite Datenzuständigkeit und die fensterbezogene Projektion werden durch diesen Abschluss nicht verändert.
+
+| Modul | Verantwortung |
+|---|---|
+| `ClubHomeView` | Vorhandener Scroll-/Refreshhost, bedarfsabhängiges Onboarding, unveränderter Live-Lesegate und lesbare Inhaltsbreite bis 1040 Punkte. |
+| `ClubHomeDashboardView` | Vier feste Präsentationsplätze in zwei unabhängigen Paaren; skalierte Mindestbreiten, Abstände aus DisplaySettings, ursprüngliche Snapshotwerte und Callbacks. |
+| `ClubHomeAdaptivePair` | Ein SwiftUI-Layout mit denselben beiden Kindplätzen, Messung mit unbeschränkter natürlicher Höhe, Oberkanten-Ausrichtung und Rückfall ohne Leerplatz. |
+| `ClubHomeLayoutPolicy` | Reine endliche Breitenprüfung und Zuteilung zusätzlicher Breite; Accessibility erzwingt vertikale Anordnung. |
+| `ClubHomeSurface` / `ClubHomeRefreshNotice` | Abgestufte visuelle Gewichtung, semantische Flächen, kompakte laufende Aktualisierung und vollständige Fehlertexte ohne neue Fachregel. |
+| `MovieDetailAccessibilitySettings` / vorhandener Wrapper | Kompatible gemeinsame Override-Grenze für reduzierte Bewegung/Transparenz und erhöhten Kontrast, ausschließlich lesende Systemabfrage im Livebetrieb. |
+| `ClubHomeLayoutTestProbe` / Shell-Fixture-Erweiterungen | Ausschließlich explizite DEBUG-Fixturediagnostik für tatsächliche Geometrie, Kindidentität, Schrift und akzeptierte Bildzielgröße; keine produktive Benutzeroberfläche. |
+
+Die obere Paarentscheidung verwendet normal 380 + 320 Punkte zuzüglich dichteabhängig 16/20/24 Punkten Abstand, die untere 360 + 280 zuzüglich desselben Abstands. Alle vier Mindestbreiten wachsen mit der Body-Schrift. Es wird die tatsächlich vorgeschlagene Inhaltsbreite verwendet, nicht der Bildschirm oder der Gerätename. Eine schmale iPad-Szene folgt derselben Regel wie jedes schmale Fenster. Bei Accessibility greift unabhängig von der Breite eine Spalte, ergänzt um die bisherige lesbare 760-Punkte-Grenze des gemeinsamen Breitenmodifiers.
+
+Messung und Platzierung verwenden dieselbe Anordnung mit natürlichen Höhen. Im Spaltenmodus bestimmt die höhere Karte nur den Beginn der folgenden Zeile; der kürzere Kartenhintergrund wird nicht aufgezogen. Ein leerer optionaler Kindplatz belegt weder eine Spalte noch eine zusätzliche Lücke. Es werden keine Inhalte in alternative H-/V-Viewbäume verschoben; der gleiche Layouttyp, die beiden gleichen Wrapper und die vier fachlichen Views bleiben bestehen. Layoutänderungen erzeugen keine Modelle, Stores, NavigationStacks oder Aktivierungstoken. Die vorhandenen nativen Tabs einschließlich Einstellungen bleiben bytegleich.
+
+Der Posterfokus aus PR 1 und die visuellen Zeilen aus PR 2 bleiben zuständig. Spaltenbreite ist kein neuer Bildvariantenschlüssel; bei gleichbleibender Schrift bleiben die skalierten Poster-/Avatarmaße gleich. Wenn sich die Schriftgröße ändert, gelten weiterhin die normierten physischen Zielgrößen. Download-/Dateicache, 32-MiB-Poster-/8-MiB-Avatar-LRU und die Grenze von jeweils 150 vorbereiteten Varianten sind unverändert. Diese Budgets betreffen vorbereitete Cachebitmaps, nicht den gesamten Prozessspeicher. Cacheleeren, gemeinsam benötigte Flights, Epochen, Generationen, Quell-/Ziel-/Kontextidentität und Cancellation behalten ihre bestehenden Verträge. Neue lokale Regressionen prüfen die Wiederverwendung früherer Größen, gemeinsames Laden während eines Größenwechsels, die aktuelle Veröffentlichung und anschließendes Leeren beider Caches.
+
+`ClubHomeModel`, dessen Live-Kontextprovider, `ClubHomeSnapshotBuilder`, gemeinsamer Aktivitätsbestand, Erkenntnisauswahl, Jahreszuordnung und sämtliche ActionResolver bleiben bytegleich. Die sichtbare Projektion darf nur innerhalb ihres vollständigen ursprünglichen Kontexts verwendet werden. Bei einem Wechsel wird der bestehende Gate nicht zugunsten alter hübscher Inhalte umgangen. Gleichkontextige Aktualisierung darf dagegen vorhandene gültige Inhalte behalten. Der neue kleine Ladehinweis unterscheidet sich vom initialen Laden; der unveränderte vollständige Fehlertext bleibt separat sichtbar. Es entstehen weder zusätzliche Abrufschleifen noch neue Domain-, Bewertungs-, Entwurfs-, Antwort-, Ziel- oder Gelesen-Aktionen.
+
+Die gemeinsame Kontextzeile bleibt an derselben Stelle mit denselben Aktionen und mindestens 44-Punkte-Kontrollen. Nur ihre Darstellung verwendet jetzt ebenfalls den bestehenden Override-Wrapper für deckende Flächen/klare Konturen sowie die eingestellte Rundung. Der zusätzliche Kontrastparameter hat einen Standardwert und verändert keine bisherige Aufrufsignatur oder Persistenz. Schreibgeschützte Accessibility-Systemwerte werden nicht über Environment-Setter gesetzt. Auf Club sind dekorative Lade-/Bildinhalte verborgen; reduzierte Bewegung verwendet statische Symbole, keine zusätzlichen Timer oder dauerhaften Layoutanimationen.
+
+Die isolierte Shell begrenzt angeforderte Testbreite über `maxWidth`, sodass ein kleineres reales Fenster nicht künstlich auf 540 Punkte verbreitert wird. Nur die expliziten Layoutproben machen Instanzkennungen und tatsächliche Geometrie sichtbar. Die vorhandenen lokalen Bildquellen bleiben die einzige Testquelle; zusätzliche akzeptierte Zielgrößen helfen bei Schriftwechseln. Gruppen-/Profilrundläufe verwenden weiterhin echte Storeaktivierung und den bisherigen persönlichen Epochentoken. Die Fixture-Verfügbarkeitsfälle ändern ausschließlich isolierte injizierte Stores; `DataSafetyRuntime` wird nicht gelockert.
+
+Neue Testmethoden ergänzen die bisherigen Fach-, Offline-, Kontext-, Sheet-/Checkpoint-, Refresh- und Testisolationsregressionen. Der vorhandene UI-Prioritätstest prüft schmal weiterhin die vollständige Filmabendkarte vor persönlichen Aufgaben, breit die erste Spalte bei gleicher Oberkante. Build, Swift-/UI-Testlauf, visuelle VoiceOver-/Kontrastabnahme und Instruments-Messungen sind hier ohne Apple-Werkzeuge nicht ausgeführt. Die Paketdokumentation enthält die tatsächlich ausgeführten Quellen-/Syntax-/Installerprüfungen und eine separate lokale Abnahmecheckliste. Keine Änderungen an Projektdateien, Paketen, Deployment, Signing, Entitlements, Concurrency, Domainformaten oder Rating-/CloudKit-Verträgen.
+
+## TMC-CLUB-VISUAL-PR 2/3 – Kleine Präsentationsmodule und lokale Avatarvarianten
+
+| Modul | Verantwortung |
+|---|---|
+| `ClubHomePersonalRatingsState` / `ClubHomeSnapshotBuilder` | Positive Erledigt-Evidenz über den bestehenden Beitragsresolver; vollständige Mengen und bestehende Vorschauordnung bleiben gleich. |
+| `ClubHomeRatingsView` / `ClubHomeRatingRow` | Drei kompakte, natürlich hohe Posterzeilen und der bisherige eigene Bewertungs-/Gesehen-Zugang. |
+| `ClubHomeResponsesView` / `ClubHomePendingNightLabel` / `ClubHomeCalendarBadge` | Begrenzte Home-Vorschau, vollständige Antwort-Unterseite, dekoratives Datum und vorhandene Detailnavigation. |
+| `ClubHomeActivityPresentation` / `ClubHomeActivityLabel` / `ClubHomeActivityAvatarView` | Darstellung des gemeinsamen Ereignisses mit genau den Mitgliedern des gültigen Snapshot-Kontexts, Symbol und optionalem Ereignisposter. |
+| `MemberAvatarResolver.activityMember` | Explizite IDs nur eindeutig aktuell zuordnen; bei ID-losen Legacy-Ereignissen ausschließlich die vorhandene Namensauflösung verwenden. Die Rating-Schnittstellen bleiben erhalten. |
+| `MemberAvatarImageRequest` / `MemberAvatarFileReader` | Versionierte lokale Variantenidentität, unveränderter Dateipfad und Dateilesen auf einem eigenen Actor. |
+| `MemberAvatarImageCache` / `MemberAvatarImageClient` | Speicherbegrenzte Varianten, zusammengefasste Aufbereitung, Consumer-Trennung und explizit injizierbare lokale Testquellen. |
+| `ClubHomeImageIdentity` / vorhandenes `CachedImageLoadModel` | Vollständige Gruppen-/persönliche Aktivierung vor jeder Bildübernahme einschließlich A→B→A und Avatarversionwechsel. |
+| `ClubHomeYearlySummaryView` / `ClubHomeYearlyGoal` | Tatsächliche Jahreszahl/Filmzahl, explizites gegenüber vorgeschlagenem/nicht verfügbarem Ziel und sichere begrenzte Ringgeometrie. |
+| `ClubHomeInsightView` / `ClubHomeSecondaryButton` | Redaktionelle Erkenntnisnotiz und native beschriftete Aktionslabels mit mindestens 44 Punkten Trefferfläche. |
+
+`ClubHomeModel` bleibt fensterbezogen; seine gemeinsame Storebindung, Detached-Projektion, Live-Kontextprüfung und Refreshzuständigkeit bleiben bestehen. Die neue Bewertungszustandsentscheidung ist Teil der reinen Projektion: Eine leere Missing-Liste reicht bei ambigen Beiträgen oder unvollständigen Daten nicht aus. Keine View liest Entwurfsdateien, berechnet Beitrags-/Antwortregeln neu oder erzeugt einen Editor. `ClubHomeActionRequest`, Resolver und `appNavigation` übernehmen weiterhin ursprünglichen Schreibkontext, aktuelle Zulassung und den bestehenden Checkpoint-/Sheet-Handoff.
+
+Die Avatarpipeline hat keinen Netzwerkweg und keinen neuen Dateicache. Ihr Default-Leser öffnet nur lokale Dateien auf einem seriellen Actor; die Livepfadfunktion verwendet dieselben `GroupScopedStorage`-Pfade wie `MemberAvatarStorage`, jeweils für die aktuelle Runtime. `MemberAvatarStorage`, seine öffentlichen Operationen und sämtliche Domain-Dateiformate bleiben bytegleich. Der Dateipfad mit Querywerten für Gruppe/Mitglied/Version ist ausschließlich eine Speicheridentität; vor dem tatsächlichen Lesen werden Query und Fragment entfernt. Die vorbereitete Variante enthält zusätzlich die vorhandenen auf 32 Pixel normierten Zielmaße.
+
+Ein eigener Actor hält den wiederverwendeten `PreparedImageMemoryCache` mit 8 MiB hartem Budget nach `bytesPerRow * height` und maximal 150 Varianten. Der vorhandene `ImagePreparationWorker` übernimmt ImageIO-Verkleinerung und Orientierung außerhalb des MainActor. Es werden ausschließlich die bereits begründet Sendable-verpackten unveränderlichen CGImages übertragen. Identische Consumer teilen einen Flight; ihr Abbruch betrifft nur ihre Übernahme. Cacheleeren erhöht eine Epoche, entwertet Flights und verhindert, dass alte Antworten Cachewerte zurückschreiben oder neuere gleichartige Flights entfernen. Profilbilder bleiben gespeichert. Der bisherige Download-/Dateicache aus PR 1 wird unverändert weiterverwendet.
+
+`MemberAvatarView` erhält dieselben bisherigen Initialisierungsparameter mit dem zusätzlichen optionalen `requestIdentity`. Es verwendet intern den bestehenden `CachedAsyncImage`/`CachedImageLoadModel`-Weg, explizite Zielpixel und einen separaten lokalen Klienten. Quellen-, Größen-, Versions- und Aktivierungswechsel verbergen alte Phasen schon vor dem neuen Task. Home liefert hierfür den vollständigen `ClubHomeContext`; die Bitmap selbst darf innerhalb derselben Quelle/Version weiter geteilt werden. Auf Home bleiben unbekannte/historische Personen neutral, aktuelle Mitglieder ohne lesbares Bild erhalten Initialen. Zusätzliche URLSession-/TMDb-Zugänge existieren nicht.
+
+Die Jahreszuordnung bleibt dieselbe Kalender-/Zeitzonenprojektion. `areGoalsAvailable` ist nur die vorhandene Gleichheit zwischen GoalsStore- und MovieStore-Aktivierung; sie löst keinen Read aus. `ClubHomeYearlyGoal.isAvailable` und `hasExplicitTarget` verhindern einen Ring für einen fremden, vorgeschlagenen oder ungültigen Zielstand. Die vorhandene Fortschrittszahl wird zusätzlich nach unten begrenzt; reale Film-/Zielzahlen bleiben ungekürzt. Erkenntnis-Builder, Mindestmengen, Stichproben und Tagesrotation sind bytegleich; nur die Darstellung ist ausgelagert.
+
+Die echte isolierte Shell-Fixture injiziert unabhängig lokale Poster- und Avatarquellen. Opt-in-Szenarien ergänzen volle Gesamtzahlen trotz drei Vorschauen, aktuelle/ambige/fehlerhafte Bewertungsstände, fehlende Jahreszuordnung, verschiedene Zielzustände, historische Personen, defekte Bilder, Gruppen-/Profilwechsel und nicht abbrechbare alte Antworten. Ein ausdrücklicher Testkontrollpunkt vergleicht Filme, Domain-/Entwurfsdateien, gespeicherte Ziele und Gelesen-Zeitpunkt vor/nach dem Scrollen; ausschließlich Bildcachedateien sind aus diesem Domainvergleich ausgenommen. Das Seeding setzt Ziele als Fixturewerte ohne eine Zielabgabe zu simulieren. Normale Appstarts erhalten keine dieser Kontrollen.
+
+Neue kleine Dateien liegen ausschließlich in den bestehenden synchronisierten Quell-/Testordnern. Keine Projekt-, Paket-, Deployment-, Signing-, Entitlement-, Concurrency-, Runtime-, Refresh-, Rating- oder CloudKit-Konfiguration wurde verändert. Die Prüfung mit einem Swift-Syntaxparser und die ausgeführten Quell-/Paket-/Installerchecks sind kein SDK-Typcheck: Xcode-Build, Swift-/UI-Testlauf sowie iPhone-/iPad-/VoiceOver-Abnahme bleiben hier mangels Apple-Werkzeugen ausstehend.
+
+## TMC-CLUB-VISUAL-PR 1/3 – Lesende Poster-Karte und größenabhängige Bildpipeline
+
+| Modul | Verantwortung |
+|---|---|
+| `ClubHomeNextMovieNightView` und kleine Header-/Poster-/Datums-/Leerzustandsviews | Eine dominante natürliche Filmabend-Karte, bestehende Kontextnavigation und vollständig beschriftete Hauptaktion. |
+| `ClubHomePosterLayout` | Poster 2:3, unverdeckter vollständiger Titel, skalierte Mindestbreiten und Accessibility-Fallback ohne feste Kartenhöhe. |
+| `PosterImageRequest` / `ImagePixelSize` | Bestehende TMDb-Poster-URL-Helfer, explizite physische Zielgröße, 32-Pixel-Buckets und 2048-Pixel-Obergrenze. |
+| `ImageCacheStore` / `+PreparedImages` / `ImageDataSource` | Vorhandener Daten-/Dateicache, Zusammenfassung gemeinsamer Requests, explizite lokale Quellen und unverändert gesperrter Default-Livezugang. |
+| `ImagePreparationWorker` / `PreparedImageBitmap` | Serieller Actor, ImageIO-Thumbnail inklusive Orientierung und unveränderliches CGImage als begründet Sendable-verpacktes Ergebnis. |
+| `PreparedImageMemoryCache` | Actor-eigener LRU mit hartem Budget für dekodierte Bytes; maximal 32 MiB und 150 Varianten, keine neue Datei-/Domainstruktur. |
+| `CachedImageLoadModel` / `CachedImageClient` | Generation, explizite Quell-/Größen-/Aktivierungsidentität, synchrone Phasensperre und lokale Dependency-Injektion. |
+| `AppShellUITestArtwork` / lokale Quelle / Fixture-Kontrollen | Opt-in-Bildszenarien in der echten isolierten Shell, kontrollierte verzögerte Antworten und ausschließlich lokale PNG-Daten. |
+
+Der bestehende `CachedAsyncImage`-Initialisierer behält URL, scale und transaction semantisch bei. Nur explizite Zielpixel aktivieren die neue Vorbereitung. Die Bitmap-Cacheschlüssel enthalten URL und normierte Pixelmaße; die Consumeridentität enthält zusätzlich die ursprüngliche Gruppen-/persönliche Aktivierung und den Termin. Öffentliche TMDb-Bildbytes können weiter gemeinsam wiederverwendet werden, ohne alte persönliche Aktionen oder Bildphasen zu reaktivieren. Metadaten-, Anbieter- oder Statistikkoordinatoren sind an diesem Weg nicht beteiligt.
+
+ImageIO liest die Quellmaße ohne vollständige Dekodierung, berücksichtigt gedrehte Achsen und bereitet eine in beide Zielachsen passende Bitmap auf dem eigenen Actor vor. Der unveränderliche CGImage-Wrapper besitzt eine begründete `@unchecked Sendable`-Grenze; UIKit-Objekte oder veränderbare Pixelpuffer werden nicht übertragen. UIKit-Dekodierung bleibt ausschließlich im kompatiblen bisherigen Pfad ohne explizite Zielgröße. Der vorbereitete LRU berechnet tatsächliche Zeilenbytes mal Höhe; komprimierte Dateigrößen gelten nicht als Bitmap-Speicherlimit.
+
+Das vorhandene `ImageCacheStore.removeAll` entwertet vor dem Leeren sämtliche Daten-/Bitmapflights per Epoche. Alte Antworten können weder neue Flights entfernen noch Dateien oder vorbereitete Cachewerte zurückschreiben. Consumerabbruch beendet nur dessen Übernahme; ein gemeinsamer Flight bleibt für andere Consumer nutzbar. Das Viewmodell prüft Generation, Anfrageidentität und Cancellation vor Erfolg wie Fehler. Eine echte Quellenänderung zeigt schon vor dem nächsten Task keine frühere Phase. Das bestehende Settings-Cacheleeren verwendet weiterhin denselben Besitzer und dieselbe API.
+
+Alle fachlichen Filmabend-, Antwort- und Berechtigungswerte bleiben in der bisherigen Projektion. Der Kalenderblock und die kombinierte Aktionsbeschriftung verwenden dieselbe Locale-/Kalender-/Zeitzonenformatierung. Es entsteht kein zweiter Detailhost, keine Antwortaktion auf Home und keine Persistenzänderung. Die gemeinsame Shell mit fünf Tabs, Onboarding, app-eigene Domain-Stores und Refresh-/Bewertungshandoffs bleiben erhalten.
+
+Der neue Default-Livetransport prüft dieselbe unveränderte Runtimegrenze vor jedem Zugriff; auch vorbereitete Cachezugriffe beginnen mit der Default-Serviceprüfung. Tests injizieren explizit lokale Quellen und eigene Verzeichnisse. UI-Szenarien sind reine DEBUG-Fixtureerweiterungen; normale Appstarts erhalten weder Fixturequellen noch technische Statuskontrollen. Vorhandene Tests bleiben bytegleich. Build, Swift-/UI-Testlauf und Simulator-/Geräteabnahme sind hier ohne Swift/Xcode nicht ausgeführt; das Paket unterscheidet sie von tatsächlich ausgeführten Quell-/Paket-/Installerprüfungen.
+
+## TMC-SETTINGS-TAB – Fensterbezogene Einstellungen und lokale Bereichssuche
+
+Dieser Abschnitt ersetzt für die aktuellen Einstiegspunkte die historischen Beschreibungen einer Shell mit vier Bereichen und modalem Einstellungszugang.
+
+| Modul | Verantwortung |
+|---|---|
+| `AppTab` / `AppShellView+Tabs` | Fünf dauerhaft identifizierte native Tabs; Einstellungen zuletzt, derselbe adaptive iPad-Stil. |
+| `AppShellState.settingsPath` | Typisierter Fensterpfad; erhalten bei Tabwechsel und redundanter Aktivierung, geleert bei tatsächlicher Gruppenaktivierung. |
+| `AppNavigationIntent.settings` | Derselbe aktivierungsgeprüfte Navigationsauftrag und vorhandene Editor-/Sheet-Handoff; kein zusätzlicher Router. |
+| `SettingsView` | Einbettbare bestehende Einstellungen mit lokaler Suchtexteingabe und unveränderten fachlichen Aktionen. |
+| `SettingsSearchSection` | Reine Auswahl der acht bestehenden Bereiche durch normalisierte Suchwörter und fachnahe Stichworte; keine Dienste oder Persistenz. |
+| `SettingsDestination` / `SettingsDestinationView` | Fünf typisierte bestehende Unteransichten für Darstellung, Land, Anbieter, Wiederherstellung und Attribution. |
+| `SettingsSheetView` | Ausschließlich der kompatible modale Rahmen des unabhängigen ContentView. |
+| `AppShellHeaderView` / `AppShellToolbar` | Ein gemeinsamer Kontext ohne Zahnrad; globale Aktionen ohne zweiten Settings-Einstieg. |
+
+Der Tab besitzt seinen NavigationStack in der Shell. Die Settings-Inhalte und Unteransichten erzeugen weder einen zusätzlichen Wurzelstack noch neue Domain-Stores. SettingsNavigation ist flüchtig und fensterlokal; keine neue Defaults-/Dateistruktur. Die neutrale Bereichssuche bleibt bei einem Gruppenwechsel erhalten, gruppenbezogene Navigationsziele werden dagegen verworfen. Ergebnisse zeigen vorhandene Sektionen und öffnen die bisherigen Unteransichten; sie ändern keine Einstellungen automatisch.
+
+Der DEBUG-Editorhook verwendet jetzt dieselbe typisierte `.settings`-Absicht, deren Verarbeitung weiterhin erfolgreiches Entwurfssichern und tatsächliches Verschwinden des Editors abwartet. Die native Tab-Bindung behält ihren vorhandenen Bewertungscheckpoint. Der bestehende `retrySynchronization`-Code und die Cloud-/Refreshverträge sind unverändert. Neue Tests verwenden weiterhin die isolierte echte Shell. Apple-Build, Swift-Tests und native iPhone-/iPad-Abnahme sind mangels Swift/Xcode lokal ausstehend.
+
+## TMC-RUNTIME-FIX 1/1 – Gemeinsame Betriebsmodusgrenze
+
+`DataSafetyRuntimeEvidence` und der reine Klassifikator trennen Startnachweise von passiv verfügbaren Testframeworks. `DataSafetyRuntimeDecision` beschreibt Modus und festen Grundcode. `DataSafetyRuntimePolicy` hält die Startentscheidung und eine durch `NSLock` geschützte, ausschließlich in Richtung Isolation schließende Sicherheitsentscheidung. Neue Ressourcenauflösung und Livezulassung lesen denselben Snapshot; die Policy enthält keine rohe Prozessumgebung und keinen globalen Freischalter.
+
+Die erste gespeicherte App-Property bereitet diese Grenze vor Delegate-Adaptor und AppState vor. Deren eigene Einstiegspunkte und der failable Liveumgebungs-Initializer verhindern isolierte Liveerzeugung zusätzlich. Die unterstützten Hosted-Starts müssen bereits hier erkannt sein, bevor das Testbundle nachgeladen wird. Die echten XCTest-/Swift-Testing-Hostprüfungen verlangen deshalb eine isolierte ursprüngliche Startentscheidung und `live == nil`; eine erst im Testcode geschlossene Sperre reicht nicht.
+
+Passive Klassen-/Frameworkverfügbarkeit ändert weder Modus noch Defaults-/Dateizuordnung. Ein später belastbar nachgewiesener aktiver Test schließt die Servicezulassung dauerhaft und isoliert neue Runtime-Ressourcenauflösungen. Das widerruft keine bereits begonnene Betriebssystemoperation und migriert keine vorhandenen Storeobjekte. Die echten CloudKit-Lese-/Schreibadapter prüfen vor weiteren Servicezulassungen erneut; reine `CloudKitRouting`-Berechnungen und injizierte Fakes bleiben ausführbar. Die frühe Hostgrenze bleibt zwingend.
+
+UI-Fixtureauswahl, UUID-Sitzung beziehungsweise prozessisolierter Fallback und Defaults-Suite besitzen eine gemeinsame Quelle. Die vorhandenen expliziten Fixtureargumente bleiben maßgeblich. Sperrfehler und die storefreie Sperransicht zeigen nur feste Beschreibungen samt Code. Bestehende Gruppenfehleranzeige, Domain-Syncstatus und fachliche Zähler werden nicht zusammengeführt.
+
+Der vollständige Erkennungs-/Ressourcenvertrag steht in `RUNTIME_ISOLATION_CONTRACT.md`. Keine Änderungen an zentralem Refresh, CloudKit-Adressierung, Berechtigungslogik, Persistenzformaten oder Projektkonfiguration. Apple-SDK-/Gerätetests sind lokal ausstehend. Der konkrete Auslöser auf dem betroffenen iPhone wurde hier nicht nachgewiesen; eine bestätigte Gerätebehebung wird nicht behauptet.
+
+## TMC-NACHARBEIT-PR 3/3 – Eine appweite Lesezuständigkeit
+
+| Modul | Verantwortung |
+|---|---|
+| `FilmfreaksLiveAppEnvironment+Refresh` | Einmalige Liveverdrahtung, sofortige abhängige lokale Aktivierung, Netzwerk-/Accountbeobachtung und Writer-Flush. |
+| `AppRefreshCoordinator` / `+Requests` | Ein serieller Arbiter für typisierte Anfragen und erhaltene ältere Action-APIs; passende Joins, ein stärkerer Folgeauftrag, einzelne Verbraucherabbrüche. |
+| `AppRefreshCoordinator+Execution` | Discovery-/Routingprüfung und überprüfbare Ergebnisse der vier erforderlichen Domains. |
+| `AppRefreshCoordinator+Retry` | Begrenzte, abbrechbare Wiederholung mit tatsächlichem Retryhinweis und geschützten externen Ereignissen. |
+| `AppRefreshServices` / Environmentaktion | Injizierbare Dienste und dieselbe appweite Grenze für alle Fenster/Ansichten, keine zusätzlichen Domain-Stores. |
+| `DomainRefreshResult` / Store-Receipts | Tatsächliche Erfolg-/Fehlerabschlüsse, geeignete laufende Reads teilen, alte Antworten zurückweisen. |
+| `automaticallyLoadInitialCloudData` | Ausschließlich automatische Anfangs-/Aktivierungsreads delegieren; Writer-/Queuezuständigkeit bleibt erhalten. |
+| `AppPushNavigationServices.live` | Produktive, testbare Zugriffszulassung über gemeinsamen Refresh und abschließenden frischen Rootread. |
+| `AppContextTransitionAction` | Additive Abbruchrückmeldung für den bestehenden zweiten Checkpoint nach asynchroner Gruppenmutation. |
+
+`APP_REFRESH_CONTRACT.md` dokumentiert Start, tatsächlichen Abschluss, Joins, Folgeabruf, Generationen und Wiederholungsbudget. Der PR-2-Discoveryvertrag bleibt Grundlage; er wird nicht durch Arraylängen oder `lastCloudSyncSuccessAt` als Read-Erfolgsheuristik ersetzt. Ein Writererfolg ist kein Nachweis eines abgeschlossenen Leseabrufs. `.skipped` erfüllt keinen erforderlichen Cloudread; ein vorhandenes ausreichend aktuelles erfolgreiches Receipt dagegen schon.
+
+Die Accountgeneration der Gruppen-Discovery wird nur für Sitzungs-/Accountwechsel entwertet. Lokale Metadatenbenachrichtigungen entwerten Anfrage/Revision, ohne einen eigenen Gruppenwechsel als Accountwechsel zu behandeln. Ein ausgewählter Aktivierungswechsel entwertet Domainreads und Appaufträge; die accountweite Gruppeninventur darf unabhängig davon gültig bleiben. Cancel/Accountwechsel können ihre Veröffentlichung ausdrücklich entwerten.
+
+Automatische Wiederholung besitzt maximal zwei Folgeversuche pro externem Auslöser und keine View-eigene Schleife. Einstellungen, lokale Daten und Profilwahl bleiben während Fehlern nutzbar. Outboxes und Writer werden nicht mit einem abgeschalteten `useCloud` oder `automaticallyStartCloudSync` umgangen. Reale Homescreen-/Xcode-Abnahme bleibt erforderlich; eine konkrete CloudKit-/Signingursache ist weiterhin nicht nachgewiesen.
+
+## TMC-NACHARBEIT-PR 2/3 – Gruppenbestand mit lesbarem Abschlussvertrag
+
+| Modul | Verantwortung |
+|---|---|
+| `GroupDiscoveryModels` | Abwartbarer Ergebnisvertrag, separate Scopes, Zielverfügbarkeit, typisierte Fehler und Generationsticket. |
+| `GroupDiscoveryReading` / Liveadapter | Schmale Account-/Zonen-/Root-Lesegrenze; Fakes benötigen keinen CloudKit-Container. |
+| `GroupDiscoveryLoader` | Einzelne Rootfehler unterscheiden, erfolgreiche Gruppen behalten, Cache nur als zuletzt bekannte Darstellung verwenden. |
+| `CloudKitGroupStore+Discovery` | Anfrage-/Sitzungsgeneration, kontrollierte Veröffentlichung, gültige bestätigte Kontexte speichern. |
+| `GroupContextStore.revision` | Synchrone prozessinterne Mutationsidentität, einschließlich Entfernen/Wiedereinsetzen vor asynchronen Benachrichtigungen; kein neues Persistenzfeld. |
+| `CloudKitGroupStore+Access` / `+PushResolution` | Frische tatsächliche Rootprüfung und Gültigkeitsgrenzen für Cloudaktionen und Pushnavigation. |
+| `GroupDiscoveryPresentation` / Statusansichten | Vollständige Ursachen, Lade-/Teilstatus und klare Cache-/Zugriffskennzeichnung. |
+| `SettingsGroupDiscoverySectionView` | Separater Gruppenfehlerbereich ohne Verrechnung mit Domain-Synczählern. |
+
+Der genaue Ergebnis- und Aufrufvertrag für die folgende Start-/Retrykoordination ist in `GROUP_DISCOVERY_CONTRACT.md` dokumentiert. `ownedGroups`/`sharedGroups` sind kompatible Anzeigeprojektionen und ausdrücklich keine Autorisierung. Vollständiger Bestand bedeutet abgeschlossene Prüfung; gespeicherte, inzwischen nicht verfügbare Gruppen dürfen darin zur Erklärung weiterhin sichtbar sein. „Keine Cloud-Gruppen“ setzt ein vollständiges erfolgreiches Ergebnis ohne angezeigte Einträge voraus.
+
+Die neuen Testreader injizieren ausschließlich Werte und freigebbare Wartepunkte. Die reale Storelogik, Generationen und die vorhandene Shell bleiben unter Test. Der Liveadapter ist weiterhin durch `DataSafetyRuntime` abgesichert. Keine neue View-eigene Abrufschleife, kein automatischer lokaler Gruppenwechsel und kein stiller Beitritt. Die zentrale App-Start-/Retrypolitik bleibt PR 3.
+
+## TMC-NACHARBEIT-PR 1/3 – Settingszugang außerhalb der Navigationsleisten
+
+| Modul | Verantwortung |
+|---|---|
+| `AppShellHeaderView` | Ein gemeinsamer nativer Einstellungsbutton neben dem umbruchfähigen Gruppen-/Profilkontext; keine Navigation oder Storehaltung. |
+| `AppShellView.contextHeader` | Übergibt die bestehende, aktivierungsgeprüfte `presentationAction(.settings)`. |
+| `AppShellView+Tabs` / `+Destinations` | Globale Toolbar im tatsächlichen Navigationsinhalt statt außerhalb des NavigationStack. |
+| `AppMoviesSplitView<GlobalToolbar>` | Unveränderte permanente Splitstruktur mit genau einem globalen Toolbar-Eigentümer je Breiten-/Auswahlzustand. |
+| `AppShellToolbar` | Bestehende Aktionen mit stabilen ToolbarItem-IDs; separater Menü-Identifier für Settings. |
+| `SettingsSyncSnapshot` | Rein lesende aktuelle Gruppenzuordnung vor der unveränderten gemeinsamen Synczusammenfassung. |
+| `SettingsSyncSectionView` | Vollständiger vorhandener Fehlertext, auswählbar, mit sichtbarem Bezug auf aktuelle Gruppe/ID. |
+| DEBUG-Shell-Settingsaktion | Testhook für den realen geschützten Präsentationsweg während eines offenen Editors; Release bleibt Identität. |
+
+Die Shell-Kopfzeile existiert einmal oberhalb der vier dauerhaft identifizierten Hauptbereiche. Ihr Zahnrad ist unabhängig davon, welche native Navigationsleiste gerade eine Spalte oder Unteransicht besitzt. Die Darstellung reserviert den Platz für den Button; Gruppen-/Profilinhalt verwendet weiterhin die vorhandene adaptive Kontextdarstellung. Es entstehen keine größenabhängigen Identitätsresets, zusätzlichen Domain-Stores oder neuen Settingsrouter.
+
+Der Film-Split behält seine Auswahl-, Detail- und Entwurfsidentitäten. Der eingereichte globale Toolbarinhalt erscheint breit im Detail, kompakt ohne Film in der Sammlung und kompakt mit Film im Detail. Die native Zurück-Aktion und die bisherigen Detailtoolbars bleiben erhalten. Club-/Statistikziele erhalten ihre globalen Aktionen im zuständigen Stackinhalt. Das Menü behält alle bisherigen Ziele; allein die Settingskennung unterscheidet jetzt direkten Button und Menüeintrag.
+
+Die Settings-Präsentation durchläuft unverändert `AppRatingHandoffCoordinator`, Checkpoint und echtes Host-/Sheet-Ende. Der neue DEBUG-Testhook ruft genau diese Action auf und setzt niemals die Präsentation direkt. Das Schreiben, die Sicherung neuer Revisionen und sämtliche Fehler-/Wiederholenentscheidungen bleiben im bisherigen Bewertungsablauf.
+
+Die lesende Syncprojektion vergleicht normalisierte MovieStore-/UserStore-Gruppen, bevor sie Mitgliederdaten zur Anzeige hinzunimmt. Unpassende Mitgliederfehler und -zähler sind keine Fehler der aktuell sichtbaren Sammlung. Movie-/Ratingzähler bleiben genau einmal enthalten; vorhandene Fehlertexte werden nicht umgedeutet oder als neue CloudKitdiagnose ergänzt. `SettingsView.retrySynchronization` bleibt bytegleich.
+
+Gruppenerkennung, Cloudzugriffe, Startkoordination und Wiederholungsabrufe sind nicht Teil dieses PRs. Projektdateien, Datenformate, Deployment und Signing bleiben unverändert. Die Lieferung dokumentiert statische/Installerprüfungen und noch offene lokale Xcode-/Geräteabnahme getrennt.
+
+## TMC-CLUB-PR 6/6 – Eine adaptive Shell, geschützte Push-Zielauflösung
+
+| Modul | Verantwortung |
+|---|---|
+| `AppShellView.shellTabs` | Dieselben vier nativen Tabs mit `.sidebarAdaptable`; keine gerätespezifische zweite Navigation. |
+| `AppMoviesSplitView` / `AppShellLayoutPolicy` | Ein permanenter Split, tatsächliche Spaltenbreite und skalierte Schriftmetriken; eine aktivierungsgebundene Filmauswahl und ein Detailhost. |
+| `MovieLibraryDetailDestination` | Aktueller Store statt Filmkopie, nicht verfügbarer Zustand und Weitergabe der Ratinganforderung an die vorhandene Shell-Präsentation. |
+| `AppSectionReadableWidth` | Begrenzte Lesebreiten in bestehenden Club-/Such-/Statistikinhalten; keine weiteren Master-/Detailumbauten. |
+| `PushDeepLinkRouter` / `AppPushInbox.Request` | Tatsächlich gelieferte UUID-Ziele und Reviewer-Kontext; dieselbe gepufferte exklusive Zustellung. |
+| `CloudKitGroupStore.resolveAccessiblePushGroup` | Lesende Prüfung des echten Gruppen-Roots in privater/geteilter Zone; keine Beitritte oder Public-Fallbacks. |
+| `AppPushNavigationCoordinator` | Anfragegeneration, volle Ursprungs-/Zielaktivierung und erneute geschützte Übergabe vor Aktivierung und Zielübernahme. |
+| `AppPushTargetResolver` | Aktuelle IDs nach dem Refresh, bestehende Film-/Rating-/Filmabendziele oder vollständige Aktivität. |
+| `CloudRefreshCompletion` / `waitForCurrentRefresh` | Abbrechbares Warten auf tatsächlich beendete Storearbeit; nur Pushnavigation wählt diese zusätzliche Wartepolitik. |
+| `UserStore.groupActivationID` | Zurückweisung verspäteter Mitgliederantworten auch bei A→B→A; kein persistierter Zustand. |
+| Erweiterte isolierte Shell-Fixture | Dieselbe produktive Shell mit lokalen Diensten, gemessenen Breiten, Detailproben und kontrollierten asynchronen Vorgängen. |
+
+Die native Split-Struktur bleibt bei Breiten- und Schriftänderungen identisch. Die Detail-ID enthält ausschließlich Film und Gruppenaktivierung. Ein Frameworkcallback für die bevorzugte Kompaktspalte ist keine fachliche Zurück-Aktion und verändert daher keine Auswahl. Der explizite kompakte Zurück-Button verwendet denselben `AppRatingHandoffCoordinator` wie bereichsübergreifende Aktionen. Die UX-Detailkomponenten und die bestehenden Backlog-/Ratingregeln bleiben zuständig.
+
+Im Hauptdetail besitzt die Shell den Ratinghost. Das Entfernen des Films darf dessen Checkpoint nicht durch Entfernen eines lokalen Präsentationsankers umgehen. Der Host zeigt weiterhin den vorhandenen nicht verfügbaren Editorzustand und sichert über den bisherigen Close-Vertrag. Nach dem Ende aktualisiert eine flüchtige Revision die rein lesende Entwurfsanzeige. Eigenständige Detailverwendungen bleiben kompatibel.
+
+Gruppenauflösung und Refresh sind zwei asynchrone Grenzen. Gültige IDs allein geben keine Navigationsberechtigung. Der Resolver liest nur bereits zugängliche Zonen und den Gruppen-Root; erst der generation-/aktivierungsgeprüfte Callback übernimmt den `GroupContext`. Vor dieser Übernahme und vor dem abschließenden Ziel werden die aktuell registrierten Editoren aller Fenster erneut geprüft. Alle tatsächlichen Sheet-Enden werden abgewartet. Ein während eines Refreshs geöffneter Editor kann deshalb weder ersetzt noch automatisch abgegeben werden.
+
+Pushs warten bei Bedarf auf die echte vorhandene Refresharbeit, prüfen erneut die Aktivierung und fordern dann den aktuellen Bestand an. Mehrere wartende Aufrufer prüfen die Refreshbelegung nach jeder Suspension erneut. Cancellation beendet nur den wartenden Verbraucher. Normale Refreshaufrufe behalten ihre bisherigen frühen Rückgaben und Drosselung. Keine Änderungen an allgemeiner Push-Synchronisierung, Benachrichtigungsberechtigungen oder Subscriptionkonfiguration.
+
+`Entry.allRatings` ist eine kompatible Alias-Schreibweise für den bestehenden Gruppenbewertungsbereich. Sie erzeugt keine neue Pickeroption, Reviewer-Auswahl oder Schreibregel. Fehlende/ungültige Ziel-IDs werden nicht aus Kind, Subscription oder Recordnamen ergänzt. Entfernte Einzelziele führen erst nach erfolgreicher Gruppenprüfung zum vollständigen Feed; unzugängliche Gruppen werden nicht aktiviert.
+
+Neue Tests und die konkrete lokale Abnahme sind im Paket dokumentiert. Statische Prüfungen sind kein Xcode-Build; iOS-Swift-/UI-Tests und native iPad-Darstellung müssen lokal ausgeführt werden. Projektdatei, Datenformate, Deployment und Bewertungsberechnung/-Sync bleiben unverändert.
+
+## TMC-CLUB-PR 5/6 – Home-Darstellung auf bestehenden Verträgen
+
+| Modul | Verantwortung |
+|---|---|
+| `ClubHomeSnapshotBuilder` und Eingaben | Einzige fachliche Ableitung von eigenen Antworten, vollständigen offenen Terminen/fehlenden Film-IDs, Jahresdaten und Verfügbarkeit. |
+| `ClubHomeContext.personalActivationID` | Fensterlokale persönliche Aktivierung; synchrone Entwertung vor verspäteten Taps, einschließlich Profil A→B→A. Keine Persistenz. |
+| `ClubHomeView` und kleine Präsentationsviews | Priorisierte Darstellung, native Aktionen, DisplaySettings, dynamische Höhen und verständliche Accessibility. |
+| `ClubHomeActionRequest` / `ClubHomeActionResolver` | Erfasster vollständiger Ursprungskontext; aktuelle Zulässigkeit und Zielauflösung anhand der PR-4-Projektion. |
+| `AppShellView.consume` | Bestehender Bewertungscheckpoint und echtes Host-/Sheet-Ende vor finaler Auftragsauflösung; verständliche Verfügbarkeitsmeldung. |
+| `ClubPendingResponsesView` | Vollständige offene kommende Termine derselben Projektion; vorhandene Detailansicht und Rückweg zur Liste. |
+| `MovieLibraryNavigationRequest` / Bibliotheks-Scrollziel | Bestehender missingOwnRating-Filter, bewusstes Entfernen der Gesehen-Suche und des Personenfilters, ausdrücklicher Bibliotheksanfang. |
+| `AppRefreshCoordinator.refreshNow` / Live-Root | Gemeinsame app-eigene Refreshkaskade mit abwartbarem Ende und zusammengeführten Anforderungen. |
+| Opt-in `AppShellUITestClubData` | Deterministische Daten und Uhr innerhalb der echten isolierten Shell, keine Live-Dienste. |
+
+Home besitzt keine eigenen Antwortbuttons, Bewertungseditoren oder Navigationspräsentationen. Alle bereichsübergreifenden Aufträge laufen über `appNavigation` und den bestehenden Entwurfshandoff. Erst dessen Abschluss erlaubt die aktuelle Zielauflösung. Ein Termin-Snapshot liefert niemals eine schreibende Movie-Quelle. Profil-/Mitgliederänderungen erneuern den persönlichen Epochentoken synchron über die bestehenden Publisher; der Live-Lesegate verhindert vor dem nächsten Render alte persönliche Inhalte. Gruppenwechsel verwenden weiterhin die vorhandene Aktivierungs-ID und das bestehende A→B→A-Verhalten.
+
+Die Darstellung liest nur fertige Projektionen. Fehlende Profildaten und nicht geladene/fehlerhafte Sammlung erzeugen neutrale Zustände. Filme ohne Sehdatum bleiben bei der Jahreszuordnung ausdrücklich unzugeordnet; ein vorgeschlagenes Ziel wird weiterhin nicht durch das Anzeigen gespeichert. Die gemeinsame Aktivitätsvorschau liest höchstens drei Ereignisse und markiert nichts gelesen; erst das ausdrücklich geöffnete bestehende Feed-Ziel behält seine bisherigen Gelesen-Aktionen.
+
+Lokale Quell-/Paket-/Installerprüfungen ersetzen keinen Xcode-Build. Die Lieferung enthält ergänzende Regressionen und eine konkrete lokale visuelle Abnahme für große Schrift, schmale Fenster, VoiceOver, Dark Mode und reduzierte Bewegung/Transparenz. Projektdateien, Deployment, Datenformate sowie Ratingberechnung und -Sync bleiben unverändert.
+
+## TMC-CLUB-PR 4/6 – Reine Home-Projektion und gemeinsame Aktivitätsquelle
+
+| Modul | Verantwortung |
+|---|---|
+| `ClubHomeSnapshotInput` / Filmabendadapter | Unveränderliche Sendable-Werte; MainActor liest vorhandene Stores, keine neue Domain oder Persistenz. |
+| `ClubHomeContext` | Vollständige Gruppenaktivierung und persönlicher Kontext einschließlich Mitglieder/Namen; Live-Lesegate vor Observercallbacks. |
+| `ClubHomeSnapshotBuilder` | Reine Filmabend-, Antwort-, Beitrags-, Jahresziel- und Zeitgrenzprojektion. |
+| `ClubHomeInsightBuilder` | Bestehende `computeTasteDynamics`-Regeln, stabile lokale Tagesrotation, originale Stichproben. |
+| `ClubHomeModel` / `+Stores` | Fensterbesitz, selektive Beobachtung, gebündelte Eingabeerfassung, detached Berechnung, Generation/Abbruch/Live-Kontext und nächste Einmalaktualisierung. |
+| `ContentActivityPreviewModel` / `ContentActivitySourceBinding` | Gemeinsamer kontextgesicherter Aktivitätsbestand für Vorschau, Indikator und vollständigen Feed. |
+| `clubActivityModel`-Umgebung | Eine Projektionsinstanz pro Shell bzw. eigenständigem Legacy-Host; keine weiteren Domain-Stores. |
+| `FilmfreaksLiveAppRoot.requestSharedRefresh` | Vorhandene gemeinsame Aktivierungs-/Resume-Refreshkoordination einschließlich Ziele; prüft Originalaktivierung nach jedem Await. |
+
+Der Builder erhält nur die aktuelle Gesehen-Projektion für eigene Beiträge und Jahresfortschritt. Er verwendet die bestehende Editor-Kontextvalidierung und Reviewer-Auflösung statt einer neuen Namensheuristik. `.ambiguous`/`.unavailable` sind niemals sicher fehlend; reine gespeicherte Textbeiträge zählen. Lokale Ratingannahme und -löschung werden ausschließlich über die vorhandenen eingebetteten Store-Beiträge sichtbar. Entwurfspfade und Journale werden nicht gelesen. Die maximal drei fehlenden Filme haben eine totale Ordnung aus Sehdatum (fehlend zuletzt), Titel und UUID.
+
+Filmabende bleiben unverändert gespeicherte Vorschläge/geplante/abgesagte Ereignisse. Die Projektion betrachtet nur passende Gruppen, nicht abgesagte Starts ab einschließlich `now`, geordnet nach Start/UUID. Eigene fehlende und explizit offene Antworten sind gleichrangig offen, unabhängig vom Vorschlagenden. Doppelte Antwortwerte werden deterministisch nach Änderungsdatum/Entscheidung aufgelöst; Zusagen zählen eindeutige derzeitige Mitglied-IDs. Vergangene Termine und historische Antworten werden weder entfernt noch umklassifiziert.
+
+Home und Aktivität haben je einen angewendeten Kontext sowie eine lesende Verbindung zum echten aktuellen Kontext. Damit sind sichtbare Werte und verspätete Build-Abschlüsse schon während des Store-Wechsels gesperrt. Store-Publisher werden nach dem synchronen Mutationsblock erfasst, damit `@Published`-willSet nicht halb aktualisierte Zustände abbildet. Ordinary Tabwechsel ändern keine Eingaben und starten keine Requests. Die Home-Berechnung läuft außerhalb des MainActor; SwiftUI liest nur den fertigen Snapshot und formatiert die kleinen sichtbaren Beschriftungen.
+
+Aktivität wird einmal über die bisherigen Unified-/Preview-Snapshot-Regeln berechnet. Das Vorschau-Limit begrenzt ausschließlich `items`, niemals `allItems`. Header und Feed lesen denselben fertigen kontextgeprüften Bestand. Das bisherige Gelesen-Speicherformat bleibt erhalten; nur der vollständige Feed ruft `markViewed` auf. Dessen zusätzliche lokale Benachrichtigung erneuert die Indikatoren ohne Domain-Schreiben oder Neubau der Sammlung. Home und Projektion besitzen keinen Gelesen-Aufruf.
+
+Das Jahresziel verwendet den gemeinsamen `GoalsStore` und die bestehende Kalenderjahrregel von `GoalsView+Derived`. Fehlender Jahreswert liefert einen ausdrücklich vorgeschlagenen Standard von 50, ohne einen Write auszulösen. Die Erkenntnis verwendet den reinen Stats-Builder, keine vollständige Statistikinstanz. Ein deterministischer Tagesindex rotiert die gültigen bestehenden Kandidaten mit denselben Mindestmengen und Stichproben. Einmalige Timer enden am früheren nächsten lokalen Tagesende bzw. 1 ms nach einem relevanten Start, damit die inklusive `>= now`-Regel korrekt ausläuft. App-Aktivierung, Tages-/Jahresgrenzen, Zeitzonen und signifikante Uhrzeitänderungen erneuern die Projektion; keine Sekunden-Ticks.
+
+Neue Regressionen verwenden kontrollierte asynchrone Gates und eine injizierte Uhr/Einmal-Wartefunktion. Sie prüfen verspätete Ergebnisse, A→B→A, Profil-/Mitgliederwechsel, Off-Main-Berechnung, Zeitgrenzen, echte Offline-Abgabe/Löschung und unveränderte Dateien/Defaults/Gelesen-Zustände beim Lesen. Swift/Xcode fehlen hier; statische Integritäts-/Paket-/Installerprüfungen sind keine Aussage über einen grünen iOS-Build. Lokale gezielte Tests, Gesamtlauf und Geräteabnahme bleiben erforderlich. Projektdatei, Deployment, Concurrency, Datenformate und Rating-/Entwurfsverträge wurden nicht geändert.
+
+## TMC-CLUB-PR 3/6 – Zentrale App-Shell und endgültige Hauptbereiche
+
+- `FilmfreaksLiveAppRoot` zeigt `AppShellView`. Der native `TabView` verwendet die stabilen `AppTab`-Identitäten `club`, `movies`, `discover`, `stats` und vier dauerhaft identifizierte Inhalte. Es gibt keinen tababhängigen Inhaltstausch und keine Tab-`.id`. Domain-Stores bleiben ausschließlich in der vorhandenen `FilmfreaksLiveAppEnvironment`; jede Shell besitzt nur ihre Fenster-Navigation, Featuremodelle, Präsentationen und den Bewertungsübergabekoordinator.
+- Club enthält die bestehende Onboarding-Checkliste sowie echte Zugänge zu Kalender, Roulette, vollständiger Aktivität und fehlenden eigenen Bewertungen. Filme verwendet die bestehende Bibliothek samt Listen/Grid/Karten, beiden Suchen, Filtern und Sortierungen. Entdecken verwendet das in PR 2 vorbereitete langlebige Modell und die aktuelle Sammlungsgrenze. Statistik behält sämtliche bisherigen Karten und Filter; Timeline und Ziele liegen im selben Navigationskontext als sekundäre Ziele. Geschmacksdynamik und Übersicht scrollen die vorhandene Statistik, statt eine zweite Statistikinstanz zu öffnen.
+- `AppNavigationIntent` und die fensterbezogene `appNavigation`-Umgebung verbinden die Bereiche. Ziele tragen Film-/Event-IDs; `AppMovieSelection` und `AppMovieNightSelection` enthalten zusätzlich ursprüngliche Gruppe und Aktivierungs-ID. Details lösen aktuelle Filme per ID auf. Die Statistik benutzt `NavigationPath`, damit bestehende Timeline-Filmziele denselben Stack verwenden können. Kalender-/Roulette-/Aktivitätsinhalte bleiben einbettbar; Filmabenddetails besitzen einen expliziten eingebetteten Modus.
+- Normale Tabwechsel behalten Pfade und Featurezustände. Die Bibliothek besitzt getrennte Scrollanker für Gesehen/Backlog. Gruppenaktivierungen leeren gruppenabhängige Pfade, Auswahlziele, Suchtexte und Präsentationen auch nach A→B→A; Hauptsektion, Bibliotheksmodus, Sortierung, Ansichtsart und neutrale Statistikzeitwahl bleiben bestehen. Persönliche Filter projizieren Profilwechsel neu. Kalender, Filmabendaktionen, Vorschläge und Roulette prüfen Originalaktivierungen unmittelbar vor Mutationen; alte Spins/Präsentationen werden entwertet.
+- Die vorhandene getrennte Kontextzeile steht genau einmal oberhalb aller Tabs. Gruppen-/Profilwahl, Aktivitäten, Einstellungen und weitere Ziele sind überall erreichbar. „Film suchen“ und Quickstart-/Checklistenaktionen wählen Entdecken. Quickstart verwendet weiterhin `Onboarding_HasSeenQuickStart` und bestehende Fortschrittsregeln; eine prozessweite Besitzkoordination verhindert gleichzeitige Erststartpräsentationen mehrerer Fenster. Neue Fenster starten im Club, bestehende Fenster behalten ihre Sektion.
+- `PushDeepLinkRouter` legt Absichten vor NotificationCenter-Zustellung in `AppPushInbox` ab. Die Shell hört oberhalb der Tabs zu, wartet auf Splash-/Quickstart-Bereitschaft und beansprucht jede Absicht exklusiv für ein Fenster. Eine geschlossene Shell gibt unverarbeitete Ansprüche zurück. Zielgruppenauflösung und Aktivität bleiben der vorhandene Vertrag; genauere Film-/Event-Payloads folgen in PR 6. Refresh-Fortsetzungen prüfen die ursprüngliche Aktivierung nach jedem Await.
+- `AppRatingHandoffCoordinator` wartet auf den bestehenden Close-/Checkpoint-Vertrag und tatsächliches Verschwinden des registrierten `MovieRatingFlowHost`. Alle produktiven Hostwege erben denselben Fensterkoordinator. `AppWindowRatingHandoffs` koordiniert zusätzlich alle geöffneten Fenstereditoren vor einem Push-bedingten oder ausdrücklich angeforderten Gruppenwechsel; die Sammlung wird erst nach deren erfolgreichen Checkpoints und Schließbestätigungen umgeschaltet. Die Session sichert bis zur letzten sichtbaren Revision; es entsteht kein zweiter Editor und keine automatische Bewertungsabgabe. Fehler lassen Editor und Auftrag offen. Wiederholen/Hierbleiben bleiben im Editor erreichbar. Abgebrochene oder ersetzte Push-Aufträge werden zurückgegeben und prozessweit bis „Mitteilung öffnen“ angehalten. Ein anderes Fenster kann damit keinen abgebrochenen Push sofort erneut übernehmen.
+- Die explizite DEBUG-Fixture `-app-shell-ui-test` verwendet dieselbe produktive Shell, eigene lokale Movie-/User-/MovieNight-/Goals-Abhängigkeiten, isolierte Defaults, einen lokalen Push-Puffer und Offline-Suchantworten. `DataSafetyRuntime` verhindert Live-CloudKit/TMDb. Bestehende RatingDraft-Fixture und ihre Tests bleiben verfügbar. Neue Unit-/UI-Regressionen prüfen Besitz, Ziele, erhaltene Zustände, A→B→A, mehrere Fensteransprüche, Bereitschaft/Quickstart und sichere Bewertungshandoffs.
+- Keine Änderungen an `.xcodeproj`, Deployment-/Concurrency-Einstellungen, Persistenzformaten, Ratingberechnung oder Rating-Sync. Hier sind Swift und Xcode nicht installiert: kein iOS-Build und kein Swift-/UI-Testlauf ausgeführt. Statische Quell-/Integritätsprüfungen sowie Installer-/Paketprüfungen sind von der noch lokal erforderlichen Abnahme getrennt in `VALIDATION.md` und `LOCAL_CHECKLIST.md` des Pakets dokumentiert.
+
+## TMC-CLUB-PR 2/6 – Suchbesitz, aktuelle Eingaben und Lebenszyklus
+
+Dieser Abschnitt ersetzt die historische Annahme eines vollständig im modalen Sucheinstieg besessenen Zustands. Die Hauptnavigation bleibt unverändert.
+
+| Modul | Vertrag |
+|---|---|
+| `ContentRoutingModifier.searchViewModel` | Ein Suchmodell über gewöhnliche Sheet-Präsentationen hinweg, keine Neuerzeugung bei Listenänderungen. |
+| `MovieSearchSheetView` | Wurzel-NavigationStack und Abbrechen; injiziert dasselbe Modell und eine Store-Lesegrenze. |
+| `MovieSearchView` und Extensions | Einbettbarer Inhalt, bestehende Suche/Scanner/Regale/Sortierung/Pagination/Präsentationen; keine Hauptbereichsnavigation. |
+| `MovieSearchCollection` | Synchrone Live-Lesezugriffe und Add-Gate gegen ursprüngliche `groupId` plus `activationID`; optionales Ergebnis der bestehenden Store-API bleibt erhalten. |
+| `MovieSearchViewModel+Lifecycle` | Aktuelle Sammlungseingaben, explizites Suspend/Resume und Aktivierungsreset. |
+| `MovieSearchDiscoveryInput` | Nur bestehende Mitgliedschafts-/Seed-/Regions-/Providerabhängigkeiten für Invalidierung und Deduplizierung; keine Empfehlungsermittlung. |
+| `SearchResultDetailView` | Beobachtet aktuelle Sammlung, hält ursprüngliche Aktivierung für sämtliche verschachtelten Aktionen; keine Startkopien/optimistischen Zustände. |
+| `MovieMetadataLoadCoordinator` und `+Revalidation` | Anfragegeneration und optionales lesendes Admission-Gate vor Übernahme; globale Repository-Caches bleiben gemeinsam. |
+
+Der bisherige Suchpfad wird weiterhin modal geöffnet. Das Modell gehört zum stabilen Router-Host und wird vom Suchinhalt als StateObject verwendet. Der Inhalt besitzt keine eigene Stack-/Abbrechen-Logik. Das Modell hält Suchfeld, abgeschickte Suchidentität, Ergebnisse, Seitenstand, Sortierung und stabile Scrollziel-IDs. Treffer, vertikale Discovery und horizontale Regale binden diese IDs an die vorhandenen ScrollViews. Gruppenwechsel verwerfen auch die Scrollanker; normale Präsentationswechsel erhalten sie. Detail-/Scannerpräsentationen sind kurzlebig und erfassen den ursprünglichen Kontext ausdrücklich.
+
+Sammlungsänderungen kommen über die bestehende Store-Publikation, danach werden VM-Eingaben aktualisiert. Render-/Schreibgates lesen zusätzlich den echten Store; eine noch nicht verarbeitete SwiftUI-Aktualisierung eröffnet kein Schreibfenster. Nach einer angenommenen Quick-Add-Mutation werden die VM-Eingaben unmittelbar synchronisiert. Mitgliedschaften stammen ausschließlich aus aktuellen Arrays mit bestehenden Discovery-/Metadaten-Matchingregeln. `nil` aus `MovieStore.addMovie` bleibt eine verworfene Aktion: kein Toast, kein lokaler Insert und kein erfolgsbedingtes Schließen. `didInsert == false` ist weiterhin eine angenommene bestehende Mitgliedschaft; Quick-Add benennt diese entsprechend.
+
+Such-/Seiten- und Discoveryarbeit besitzt getrennte Anfragekennungen plus ursprünglichen Aktivierungskontext. Suspend entwertet diese Kennungen und setzt `isLoading`, `isLoadingMore` und `isLoadingDiscovery` synchron zurück. Alte Defers dürfen nur ihre eigene noch aktive Anfrage bereinigen. Wiederaufnahme erhält fertige Seiten und setzt nur unterbrochene Arbeit fort. Eine neuere ungesendete Eingabe bleibt dabei erhalten; Pagination darf keine Ergebnisse verschiedener Suchbegriffe mischen. Die globale Suchhistorie wird erst nach einer weiterhin gültigen Antwort aktualisiert.
+
+Discoveryinvalidierung vergleicht normalisiertes Land, Anbieter, aktuelle Matching-Schlüssel/IDs und die ersten drei von `MovieDiscoverySeedBuilder` tatsächlich verwendeten Seeds einschließlich Titel. Rating-/Datumsänderungen werden über diese bestehende Seedreihenfolge wirksam. Veränderte Eingaben entwerten auch verdeckte Regale; geladen wird erst wieder bei sichtbarer, ungefokussierter Discovery. Unveränderte frische Eingaben werden nicht bei jedem Erscheinen neu geladen. Die bestehenden positiven/negativen Empfehlungscachefristen sowie Stale-Cache-Revalidierung bleiben erhalten. Präferenzmutationen melden eine Aktualisierung; zusätzlich wird UserDefaults beobachtet und beim Erscheinen neu gelesen. Keine neue persistierte Einstellung, kein Cacheformatwechsel, keine neue Datenquelle.
+
+Metadatenabrufe und Provider-Neuladungen prüfen Anfragegeneration und optionalen Live-Kontext vor jeder Veröffentlichung und beim Revalidieren. Suspend retiert nur den Verbraucher; die vorhandene gemeinsame Repository-Deduplizierung wird nicht aufgehoben. Personen-, Trailer-, Filmreihen-, Empfehlungen- und Länderfunktionen bleiben an denselben Stellen erreichbar.
+
+Neue Tests verwenden kontrollierte asynchrone Gates und die vorhandenen isolierten Stores. Sie prüfen Unterbrechung einschließlich sofortigem Verlassen vor Workerstart, Wiederaufnahme ohne hängenbleibende Flags, fertige Zustände ohne erneuten Request, aktuelle Add/Delete/Move-Mitgliedschaft, Anbieter/Land, relevante Rating-Seeds, veraltete Aktionen und verspätete Antworten bis A→B→A. Xcode-Builds, Swift-/UI-Tests sowie Scrollposition und realer Scanner müssen lokal geprüft werden; diese Lieferung behauptet keinen ausgeführten Swift-Testlauf. Projekt-/Deployment-/Concurrency-, Persistenz-, Rating- und Entwurfsverträge bleiben unverändert.
+
+## TMC-DATASAFETY-PR 1 – Testfix 3: Ereignisbeobachtung, Dateiarbeit und Testlebensdauer
+
+Die wiederholt gemeldeten Draft-/Profilwechsel-/Persistence-Fehler verwenden einen gemeinsamen Testmechanismus: Ein Fake hält eine synchrone Dateioperation an, der Test verändert währenddessen den fachlichen Kontext und gibt anschließend frei. Bisher hatten sowohl Startbeobachtung als auch Worker-Freigabe kurze unabhängige Zwei-Sekunden-Fristen. Die Beobachtung per blockierendem `Task.detached` konnte Worker des kooperativen Swift-Executors belegen; die MainActor-Testfortsetzung konnte erst nach Ablauf der Fake-Freigabefrist laufen. Ein dann bewusst vom Fake geworfener `CancellationError` erklärt die Folgeerwartungen `writes == 0`, nicht gewechseltes Mitglied und fehlende Entwurfsdatei. Das ist keine vom Profilwechsel zu umgehende Speichersperre: Der produktive Pfad muss einen fehlgeschlagenen Checkpoint weiterhin ablehnen.
+
+Die neue TestSupport-Grenze besitzt zwei kleine Hilfstypen. `TestEventCounter` ist ein thread-sicherer, gespeicherter Ereigniszähler mit asynchroner Beobachtung, Frist und Cancellation. Registrierung, frühe Cancellation, Timeout und verspätetes Signal lösen die jeweilige Continuation höchstens einmal auf; unter Locks werden keine Continuations fortgesetzt. `TestFileOperationGate` ist ein einmaliger Hold für die ausdrücklich kontrollierte synchrone Dateioperation. Nur dieser echte Dispatch-Dateiworker wartet synchron. Freigabe ist idempotent und persistent, auch wenn Cleanup dem Workerstart zuvorkommt. Eine separate Notfrist besitzt einen erkennbaren Testfehler statt `CancellationError`.
+
+`whileHeld(operation:)` kapselt den Testablauf: auf Start suspendieren, fachliche Interleaving-Aktionen ausführen, freigeben, den tatsächlichen Produzenten abwarten. Bei einem geworfenen Beobachtungs-/Bodyfehler wird vor Weitergabe ebenfalls freigegeben und abgewartet. Die ursprünglichen positiven und negativen Speicher-/Revisions-/Mitgliedschaftserwartungen bleiben erhalten. Der Persistence-Test startet seine synchronen `writeImmediately`-Aufrufe auf GCD und überbrückt das Ergebnis mit Continuations; das synchrone interne `queue.sync` läuft somit nicht auf einem kooperativen Swift-Taskthread. Sein zweiter Aufrufer wird auch bei Fehlern vor dem Ressourcen-Cleanup beendet.
+
+Die ergänzende Prüfung aller Unit-Testwartepfade beseitigt pauschale `waitForUpdates`-Fertigstellungsannahmen. Statistik-/Timeline-Tests unterscheiden aufeinanderfolgende Veröffentlichungen auch bei unveränderter Aktivierung durch eindeutige synthetische Snapshots. Die Suche wartet den erfassten Such-/Pagination-Task ab und liefert eine alte Antwort ausdrücklich erst nach der neuen Antwort. Der synchrone Aktivitäts-Builder behält seine kurze simulierte Rechenlatenz; sie ist keine Start-/Abschlussbeobachtung. Gemeinsame Rating-/Goals-Helfer warten mit der vorhandenen monotonen Frist statt nach einer festen Anzahl Executor-Turns abzufragen. Goals-Enrichment verwendet ein persistentes Gate. Der Personen-Fake schließt ausstehende Continuations und weist spät gestartete Anfragen nach Cleanup zurück.
+
+Dieser Nachtrag ändert ausschließlich Testcode und diese Projektnotizen. Datenformate, fachliche Fehlerbehandlung, Live-Checkpoint, Wiederherstellung, CloudKit, Ratingberechnung und Entwurfsverträge bleiben unangetastet. Die zusätzliche unabhängige Codeprüfung hat keinen konkreten Defekt in den produktiven Entwurfs-/Profilwechsel-/Dateikoordinationspfaden ergeben. Das ist eine statische Aussage; ohne Swift/Xcode wird kein grüner Build oder Testlauf behauptet. Die frühere Prüfung war unvollständig, weil sie den gemeinsam verwendeten Datei-Fake und weitere feste Beobachtungsbudgets nicht erfasste.
+
+## TMC-DATASAFETY-PR 1 – Testfix 2: beobachtbarer Abschluss und Suite-Besitz
+
+Die verbleibenden Fehler lagen in den Testorakeln. `ContentMovieItemsModel.isBuilding` wird vor dem Start einer neuen Berechnung synchron gesetzt und erst nach Übernahme des aktuellen Snapshots zurückgesetzt. Die Modelltests warten deshalb mit dem vorhandenen `dataSafetyEventually` auf diese Veröffentlichung statt nach einer festen kurzen Schlafzeit leere Anfangsarrays zu prüfen. Vor der zweiten Änderung wird der erste Abschluss abgewartet, damit auch Build-Zähler aussagekräftig bleiben. Der Test eines überholten Builds verwendet das bestehende suspendierende Gate mit Freigabe im Cleanup. Keine Modell- oder Scheduling-Änderung im App-Code.
+
+UserDefaults-Suchwerte und der persistente Besitz einer Suite sind unterschiedliche Prüfgegenstände. Der Fremdbestands-Test muss sämtliche durch die synthetische fremde App-Suite gespeicherten Werte erhalten. Deshalb werden zwei vollständige `persistentDomain(forName: foreign.suiteName)`-Snapshots verglichen; fehlende Domains sind Testfehler. Der Vergleich ist keine Whitelist einzelner Schlüssel. Die unveränderten Dateivergleiche umfassen Gesehen, Backlog, Mitglieder und Filmabendbestand. Geerbte Systemwerte aus `dictionaryRepresentation()` können durch andere parallel laufende Foundation-/UI-Arbeit ergänzt werden und gehören nicht zu dieser Suite. An der tatsächlichen Ressourcenisolation wird nichts gelockert oder geändert.
+
+## TMC-DATASAFETY-PR 1 – Testfix 1: Checkpoint-Leases und kooperative Test-Gates
+
+Die Runtime-Isolation gilt jetzt auch für die bisher unbedingte `RatingDraftBackgroundLease`. Vor der Konstruktion des UIKit-Backends wird entschieden, ob Plattform-Hintergrundzeit erlaubt ist. Der eigentliche Entwurfs-Flush bleibt derselbe. Der kleine Backend-Vertrag erlaubt Tests für Abschluss, Ablauf und ungültige Kennungen, ohne echte UIApplication-Aufgaben zu erzeugen. Die Kennung wird vor dem Backend-Ende ungültig gemacht; Abschluss und Ablauf können sie nicht doppelt beenden.
+
+Die vorhandenen Snapshot-Builder-Seams von Stats, Timeline und Content sind asynchron aufrufbar. Standardbuilder berechnen unveränderte Snapshots weiterhin innerhalb der bestehenden detached Tasks. Das ersetzt ausschließlich die notwendige blockierende Verzögerung der Testbuilder: `SnapshotBuildTestGate` suspendiert über Continuations, ohne kooperative Worker-Threads zu belegen. Cancellation gibt absichtlich gehaltene alte Builds nicht vorzeitig frei; die vorhandenen Regressionen liefern weiterhin wirklich verspätete Ergebnisse und prüfen deren Ablehnung. Zeitraumanpassung und Timeline-Fallback verwenden denselben Builder und awaiten beide Schritte.
+
+Recovery-Testtransporte haben begrenzte Startbeobachtung und freigebende Cancellation-Handler. Fixture-Cleanup beendet den Reparaturzustand, pausiert anschließend beide Writer und beendet ausstehende Dateiarbeit vor dem Entfernen des isolierten Verzeichnisses. Die Fehlerfristen verändern keine produktiven CloudKit- oder Speicheroperationen. Erwartete Fault-Injection-Logs bleiben sichtbar und sind allein kein Nachweis eines Testfehlers. Eine eindeutige Zuordnung des ursprünglich hängenden Einzeltests ist ohne Xcode-Testresultat nicht möglich; die behobenen unbegrenzten beziehungsweise threadblockierenden Wartepfade und die UIKit-Seiteneffekte sind im Code nachgewiesen.
+
+## TMC-DATASAFETY-PR 1 – Ressourcen-, Aktivierungs- und Reparaturgrenzen
+
+`DataSafetyRuntime` ist die frühe Prozessgrenze für gehostete Tests, UI-Fixtures und Previews. `FilmfreaksAppState` konstruiert dort keine Live-Umgebung; App-/Scene-Delegate und externe Dienste prüfen dieselbe Grenze. Produktive Standardeinstellungen und Dateiwurzeln sind nur für reguläre App-Starts erreichbar. Isolierte Defaults sind kein globales Zurücksetzen produktiver Einstellungen. Test-/Preview-Fabriken injizieren eigene Dateiwurzeln und Suites; die bekannte UI-Fixture behält ihre vorhandene sitzungsgebundene Suite.
+
+Die Movie-Aktivierung läuft synchron über den ID-Beobachter und `activateGroup`. Ein direkter Wechsel kann keine alten Arrays unter einer neuen Gruppenkennung belassen. Movie-Queue-Schlüssel enthalten Gruppe und Film; jedes Pending trägt den ursprünglichen Aktivierungskontext und ein Mutationstoken. Vor späteren Batches werden bereits ersetzte Intentionen verworfen. Ein ACK entfernt nur seine eigene Journalgeneration und publiziert keinen alten Aktivierungserfolg. Rating-Sends erfassen ihre Aktivierung separat vom unveränderten dauerhaften Rating-Payload; alte Abschlüsse aktualisieren nur ihren ursprünglichen dauerhaften Cache. Die bestehende fachliche Rating-Synchronisierung bleibt erhalten.
+
+Cache-/Journalfehler sperren die betroffene Gruppe statt leere Listen als neue Wahrheit zu behandeln. Strikte Journalzugriffe propagieren Fehler; unverstandene Originaldateien bleiben erhalten. Listendifferenzen werden als eine atomare Änderung im bestehenden Journal aufgenommen, bevor Presence-Ledger, Queue und Cache sie übernehmen; ein Fehler nimmt die Arrayänderung zurück. Doppelte oder fremde Filmkennungen werden verworfen. Legacy-Saves ohne Payload benötigen ihren exakt passenden lesbaren Filmcache. Coordinator-Gruppengates verhindern, dass eine fehlgeschlagene Reparatur andere gesunde Gruppen global blockiert. Reconnect, Deep Links und automatische Refreshes respektieren die aktive Reparatur.
+
+Der neue Reparaturpfad ist vom normalen Refresh getrennt. `MovieCacheRecoveryLoading` besitzt ausschließlich vollständigen Read, Validierung und lokalen Checkpoint-Commit. `MovieCacheRecoveryLoader` erfasst Route und Originaltokenbytes; `CloudKitMovieCacheRecoveryReader` liest sämtliche Seiten mit requestlokalen Cursors und führt keine Migration/Cloud-Mutation aus. Moderne private/shared Zonen werden einmal vollständig für Movies und Ratings gelesen. Legacy-Records werden vollständig paginiert und nach Gruppe validiert, einschließlich alter payloadbasierter Zuordnung.
+
+`MovieStore+CacheRecovery` pausiert beide Writer vor der ersten Suspension und wartet auf laufende Requests sowie einen früheren normalen Refresh. Nach jeder Suspension prüft es Request-ID und volle Aktivierung. Bereits vorher vorhandene Intentionen bleiben auch nach einem ACK während des Drains geschützt. Die Vorschau übernimmt keine Daten. Die ausdrückliche Übernahme berechnet lokale Overlays erneut und läuft ohne Suspension zwischen Kontextvalidierung, Dateitransaktion und Token-Commit.
+
+`MovieCacheRecoveryTransaction` ersetzt ausschließlich die beiden vorhandenen Movie-JSON-Dateien. Vorher wird der ursprüngliche Gruppenordner samt Metadaten außerhalb der Gruppe dauerhaft gesichert und die Kopie überprüft. Ein vorbereiteter Marker verlangt Rollback vor jedem weiteren Movie-Read/Write; ein abgeschlossener Marker bedeutet, dass beide neuen Dateien vorliegen. Ein Absturz vor dem anschließenden Token-Commit lässt alte Tokens auf einem vollständigen neuen Cache zurück, wodurch Änderungen erneut eingelesen werden können. Ein unvollständiger Rollback bleibt gesperrt und wiederholbar; Journale, Entwürfe und Mitglieder werden dabei nicht zurückgeschrieben. Bestehende Dateiformate und Pfade bleiben erhalten.
+
+Eine vollständige leere Cloud-Antwort ist weiterhin fachlich gültig. Der Reparaturpfad lädt lokale Altbestände nicht automatisch hoch und entfernt keine vermeintlichen Testdaten. Er garantiert keine Wiederherstellung serverseitig nicht mehr vorhandener Datensätze. Automatisierte Tests verwenden ausschließlich synthetische, isolierte Daten. Hier sind weder Swift noch Xcode verfügbar; lokale Build-/Unit-/UI-/Geräteabnahme bleibt erforderlich, getrennt von ausgeführten statischen und Installerprüfungen.
+
+## TMC-CLUB-PR 1/6 – Einbettung, Besitz und Aktivierungsgrenzen
+
+Dieser Abschnitt ersetzt für den aktuellen Stand die historischen Aussagen zum Listenbesitz im Root und zum ansichtseigenen GoalsStore. Die sichtbare Sheet-Navigation bleibt erhalten; eine Club-Startseite oder vier neue Hauptbereiche werden erst in folgenden PRs eingeführt.
+
+| Besitzer | Verantwortung |
+|---|---|
+| `ContentView` | Ein bisheriger Root-Stack, zentrale App-Präsentationen/Toolbar, Quickstart, Onboarding-Koordination, Push und bestehender App-Refresh. |
+| `MovieLibraryView` | Ein Listenmodell, lokale Listenmodi, getrennte Such-/Sortierzustände, Personen-/persönlicher Filter, Ansichtsart; einbettbar ohne eigenen Stack/Router. |
+| `MovieLibraryAction` | Typisierte Host-Aktionen für Suche, Mitglieder, Gruppen und bestehende Ratingrequests. |
+| `ClubContextHeaderView` | Gemeinsame Kontextzeile unabhängig von Filmsteuerung; eine Activity-Projektion je Aktivierungs-ID, unverändertes `ContentContextBar`-Layout. |
+| `ContentHeaderView` / `ContentMainAreaView` | Weiterhin genau eine Implementierung der Filmsteuerung und der Liste/des Grids, auch für bestehende isolierte UI-Fixtures. |
+| `StatsView`, `TimelineView`, `GoalsView`, `MovieNightPlanningView`, `GroupActivityListView` | Inhalt, Titel und Feature-Toolbars im fremden Navigationskontext. |
+| Entsprechende `*SheetView` | Dünne bestehende Modal-Einstiege: genau ein Stack und eine Schließen-Aktion; keine eigene Datenhaltung oder zusätzliche Refreshs. |
+| `FilmfreaksLiveAppEnvironment.goalsStore` | App-weite Zieleinstanz, injiziert statt pro GoalsView erzeugt. |
+
+Der Planungseinstieg ist `MovieNightPlanningView(initialSection: .calendar/.roulette)`; der Sheet-Wrapper bietet dieselbe explizite Auswahl. Kalenderdetails, Zu-/Absagen, Bearbeitung und Roulette verwenden dieselben bisherigen Unteransichten. Untergeordnete Modal-Flows dürfen weiterhin ihren eigenen Modal-Stack und ihre Abschlussaktionen besitzen. Titel und Toolbar-Aktionen werden nicht im Wrapper dupliziert. Suche bleibt für PR 2 unverändert.
+
+`MovieRatingWriteContext` ist eine rein gelesene vorhandene Grenze: `groupId` **und** `activationID` gehören zu Snapshotinputs und Übernahme. Eine reaktivierte Gruppe A ist nach A→B→A eine neue Aktivierung. Statistik und Timeline zeigen nur Ergebnisse, deren angewendeter Kontext dem aktuell gelesenen MovieStore-Kontext entspricht. Das verhindert den Renderzeitraum vor dem nächsten onChange-/task-Callback. Buildgeneration/Abbruch und Live-Kontextprüfung verhindern verspätete Ergebnisübernahme. Zeitraumeinstellungen werden nicht durch einen Gruppenwechsel zurückgesetzt; gruppenspezifische Statistik-Orts-, Personen- und Drilldownauswahl wird verworfen. Mitglieder einer noch nicht umgeschalteten UserStore-Gruppe werden nicht für eine neue Statistik verwendet.
+
+`StatsPersonDetailsModel` trennt die asynchrone Personenanfrage von der View. Anfrage-ID, Personen-ID und ursprünglicher Aktivierungskontext müssen beim Erfolg und Fehler weiter passen. Ein Clear oder neuer Request entwertet frühere Abschlüsse. Die Timeline navigiert über `TimelineMovieDestination` mit UUID/Gruppe/Aktivierung statt Arrayposition. Das Ziel liest und schreibt nur den weiter existierenden Film derselben Aktivierung.
+
+GoalsStore-Aktivierung lädt beide bestehenden lokalen Speicherbereiche und erneuert eine sitzungsinterne Aktivierungsrevision. Der Live-Kontextprovider prüft zusätzlich die reale MovieStore-Aktivierung, auch bevor ein SwiftUI-Observer den GoalsStore umschaltet. Identische gleichzeitige Refresh-Aufrufe warten auf denselben Task; nach einem Wechsel kann ein neuer Task unabhängig starten. Jeder Abschluss prüft die erfasste Aktivierung und Revision. Separate Jahres-/Custom-Revisionen schützen neuere lokale Änderungen vor früher gestarteten Fetches. Jeder Save erfasst seinen Payload und ursprüngliche Gruppe vor dem Taskstart; weder ein späterer Abschluss noch ein alter Editor verwendet den dann sichtbaren neuen Kontext. Eine rein sitzungsinterne Write-Tail pro bestehendem Cloud-Record erhält die Reihenfolge akzeptierter Saves auch über Reaktivierungen; andere Gruppen bleiben unabhängig. Ein Refresh merkt sich zusätzlich den ausstehenden Schreibstand zu Beginn und prüft ihn bei Übernahme, damit ein bereits bestätigter früherer Write nicht nachträglich durch eine vor dessen Abschluss gelesene Baseline zurückgesetzt wird. Speicherformate und Migrationsbesitz bleiben unverändert. Es entsteht kein Retryjournal; bestehende Grenzen bei Offline-Sync und konkurrierenden Custom-Goal-Payloads bleiben bestehen.
+
+`GoalsMetadataEnrichment` übernimmt asynchron geladene Matchingfelder nur für den ursprünglichen Aktivierungskontext und weiterhin passende Film-ID/TMDb-ID/Filmgruppe. Die Übernahme nutzt den neuesten Film, prüft jedes angefragte Metadatenfeld gegen den Ausgangswert und bewahrt neuere Änderungen. Bewertungen, Sehdatum und andere persönliche Felder werden nicht aus einem älteren Film-Snapshot zurückgeschrieben. Verschwundene Filme werden übersprungen. Genre- und Popularitäts-Caches bleiben neutrale Metadaten; keine neue Persistenzform.
+
+Die neuen kontrolliert verzögerten Tests sind ohne Live-CloudKit/TMDb aufgebaut. Die vorhandene DEBUG-Rating-Fixture erzeugt weiterhin keine `FilmfreaksLiveAppEnvironment`. Neue Quellen liegen ausschließlich unter bereits synchronisierten App-/Testgruppen; Projektdatei, Deployment Target, Concurrency, Rating- und Draftverträge sind unverändert. In dieser Umgebung sind kein Swift-Compiler und kein Xcode vorhanden. Deshalb ersetzen statische Prüfungen keine lokale Debug-/Release-Kompilierung oder Unit-/UI-Abnahme; die konkrete Prüfliste liegt im Änderungspaket.
+
+## Scope and Ground Rules
+
+- Analysis target: uploaded iOS project root with `filmfreaks.xcodeproj`, app sources under `filmfreaks`, tests under `filmfreaksTests` and `filmfreaksUITests`.
+- Priorities used: Sync, Storage, Model first; Entry Points and Navigation second; large Views and Services third; conventions and workflows fourth.
+- No SwiftData, CoreData or `@Model` usage was found.
+- Any item marked **UNKNOWN** is not asserted as fact and is collected in Open Questions.
+
+## UX-PR-5-Buildfix 1 – Accessibility-Injektion
+
+Die nativen Environment-Werte `accessibilityReduceMotion` und `accessibilityReduceTransparency` besitzen keinen öffentlichen Setter. Der anfängliche UX-PR-5-Stand versuchte, sie in der DEBUG-Fixture und im Hero-Hostingtest mit `.environment` zu setzen; das führte zum gemeldeten WritableKeyPath-Buildfehler.
+
+`MovieDetailAccessibility` ist jetzt ein gemeinsamer DynamicProperty-Wrapper: Er liest die beiden nativen Werte und verwendet sie unverändert, solange kein eigener optionaler `movieDetailAccessibilityOverride` gesetzt ist. Dieser schreibbare Environment-Key trägt ausschließlich die beiden Bool-Werte in einem Sendable-Präsentationswert. Fixture und Hostingtest setzen nur diesen Key. Die sieben betroffenen Detail-/Rezensionsansichten lesen über den Wrapper, damit die isolierten Reduce-Motion-/Transparency-Testflags tatsächlich greifen. Live-Aufrufer erhalten weiterhin automatisch die aktuellen Systemeinstellungen; es werden keine Systempräferenzen geschrieben.
+
+Der Fix verändert keine Inhalts-, Speicher-, Sync-, Entwurfs-, Navigations- oder Projektverträge. Alle ungültigen nativen Environment-Schreibzugriffe wurden in App und Tests entfernt. Prüfung hier ausschließlich statisch und über das Änderungspaket/den Installer; Swift/Xcode sind nicht vorhanden. Lokal Debug/Release und beide Testtargets einschließlich Hero-Hosting- und Detail-UI-Tests erneut ausführen.
+
+## Adaptive movie details – TMC-UX-PR 5 (aktueller Detail-Darstellungsvertrag)
+
+| Komponente | Verantwortung |
+|---|---|
+| `MovieDetailView+Content` / `SearchResultDetailView+Content` | Priorisierte Detailinhalte bei unverändertem Navigation-/Sheet-/Schreibbesitz der bestehenden Views. |
+| `MovieMetadataHeroHeaderView` / `MovieMetadataHeroLayout` / `MovieMetadataHeroImages` | Natürliche Hero-Höhe, vollständiger Titel, korrektes Poster, stabile Bildlade-/Fallbackzustände und gut lesbarer Hintergrund. |
+| `MovieMetadataHeroPresentation` | Reine Titel-/Metadaten-/Quellenpräsentation, keine künstliche Nullwertung bei fehlenden Daten. |
+| `MovieDetailContentLayout` | Lesbare maximale Inhaltsbreite und adaptive Spalten nach verfügbarem Platz/Dynamic Type; leere Spalten verbrauchen keinen Raum. |
+| `MovieDetailRatingAccessView` | Kompakte eigene/Gruppenaktionen und ausschließlich projizierter lokaler Entwurfsstatus. |
+| `MovieDetailDisclosureSection` | Native, standardmäßig geschlossene reine UI-Expansion mit Reduce-Motion-Berücksichtigung. |
+| `MovieMetadataCoreInfoSectionView` / `MovieMetadataCastSectionView` / `MovieMetadataKeywordsDisclosureView` | Gemeinsame kurze Kerninfos und separate vertiefende Abschnitte einschließlich vollständiger Personenaktionen. |
+| `MovieMetadataAdditionalFactsPresentation` / `MovieMetadataAdditionalFactsSectionView` | Nicht doppelte Zusatzfakten: vorhandene reichere Werte behalten, fehlende Original-/Releaseangaben ergänzen; sichtbare Laufzeit nicht wiederholen. |
+| `MovieMetadataTrailerView` | Eigener erkennbarer Trailerbereich; Artwork und erreichbare Wiedergabe-/Link-Aktionen sind getrennt. |
+| `MovieDetailPresentationOverrides` | Optionale lokale Präsentationsabhängigkeiten für isolierte Tests/Previews; standardmäßig nil und bestehende Live-Ziele. |
+
+Der gemeinsame Hero besitzt keinen festen Höhenrahmen und keine Titel-Zeilenbegrenzung. Sein Layout schlägt dem Text die tatsächlich verfügbare Breite und unbegrenzte natürliche Höhe vor. Bei knapper Breite oder Accessibility-Schrift stehen Poster und Text untereinander. Posterbreite und Höhe bleiben 2:3; dekorativer Backdrop oder Posterfallback liegen ausschließlich hinter dem Inhalt. Lade-/Fehlerbilder beeinflussen keine Aktionsgeometrie. Weiße Beschriftungen liegen über einer ausreichend dunklen Bildunterlage; „Transparenz reduzieren“ verwendet opakes Schwarz. Titel, Jahr und die getrennt benannten TMDb-/Gruppenwerte erscheinen nicht noch einmal unmittelbar darunter in einer großen Titelkarte. Beide Hero-Wrapper behalten ihre Schnittstellen und verwenden dieselbe Implementierung.
+
+`MovieDetailReadableContent` begrenzt und zentriert den Inhalt auf maximal 1040 Punkte, übernimmt typografische Einstellungen und einheitliche Dichteabstände. `MovieDetailAdaptiveColumns` misst reale Vorschlagsbreiten, verwendet zwei Spalten erst ab ausreichendem Platz und fällt bei Accessibility-Schrift oder einem leeren Bereich auf volle einspaltige Breite zurück. Es gibt keine Gerätenamen-Heuristik und kein neues iPad-Navigationssystem. Die Lese-/Quellreihenfolge bleibt Hauptinformationen vor Zusatzinformationen.
+
+Sammlung: Hero, kompakte eigene und Gruppen-Bewertungsaktionen, Tagline, kompakte Handlung, Streaming/persönliche Angaben sowie Kerninfos/Trailer, zusätzliche Fakten, Besetzung, Keywords, anschließend Filmreihen/Empfehlungen. Die frühere große Bewertungskarte am Ende wird nicht mehr verwendet. `rating.editor.open` und `rating.group.open` bleiben erhalten. Beide Requests führen unverändert über Film-ID und ursprünglichen Aktivierungskontext zur bestehenden Session; kein zweiter Editor entsteht. Die bestehende lesende Entwurfsprojektion zeigt Draft/Fehler am Kopf und wird weiter bei Kontextänderung/Sheetende aktualisiert. Backlog bleibt gesperrt, ein entfernter Film nicht verfügbar. Der Aufbau verändert weder PR-3-Annahme noch Submitrevision, Feedback oder Checkpoints.
+
+Suche: Derselbe Hero mit anschließendem Mitgliedschafts-/Hinzufügenbereich, Tagline, Handlung/Streaming und Kerninfos/Trailer, dann dieselben vertiefenden Abschnitte und Entdeckungsbereiche. `isInWatched`/`isInBacklog`, bestehende Konvertierung und Add-Callbacks bleiben maßgeblich. Nicht hinzugefügte Suchergebnisse bekommen keinen schreibenden Ratingzugang. Originaltitel/-sprache und Veröffentlichungsinformationen werden in der gemeinsamen Faktenprojektion behalten; die Daten werden nicht aufgrund des Wegfalls der Titelkarte verworfen. Cast ist jetzt vollständig verfügbar statt auf zwölf Einträge begrenzt, bleibt aber hinter der nativen Besetzungs-Disclosure und einem Lazy-Grid. Regie ist bei vorhandener Personen-ID ebenfalls direkt erreichbar.
+
+Aufklappen/Handlungsanzeige halten nur lokalen `@State`; sie rufen keinen Movie-/Rating-/Draftschreiber auf und lesen keine Entwurfsdateien. Filmbearbeitung, Metadatenanreicherung, „Als gesehen markieren“ und bestehende Lifecycle-Aktionen bleiben unverändert. Insbesondere bleibt das schon zuvor vorhandene automatische Sehdatum eines gesehenen Films ohne Datum beim Öffnen bestehen; dieser UI-Umbau führt keinen weiteren Öffnungs-Schreibpfad ein. Persönliche Angaben verwenden die bestehenden Bindings/Handler. Streaming-Land ist auch mit geladenen Anbietern erreichbar; Anbieter, externe Links und Länderwahl bleiben erhalten.
+
+Handlungsanimationen und Disclosure-Transaktionen berücksichtigen Reduce Motion. Der Rezensionen-Reader behält seinen Navigationsstack, vollständigen Text und Rückweg; bei reduzierter Bewegung werden Zoomtransition und zugehörige Quelle nicht angebracht. Bei reduzierter Transparenz ersetzen opake Systemhintergründe die Materialflächen im Reader und Auszug. Detailkarten selbst verwenden opake adaptive Systemflächen; Aktionen liegen nicht in zusätzlichen dekorativen Glasebenen.
+
+Die vorhandenen Detailinitialisierer nehmen optional einen Metadatenkoordinator entgegen; Live-Aufrufer erzeugen weiter denselben Standardkoordinator. Die isolierte DEBUG-Detail-Fixture injiziert lokale Repository-Abhängigkeiten, nil-Bilder sowie optionale Personen-/Trailer-Präsentationen und behandelt externe Links lokal. Ihre eigenen Defaults verhindern globale Länder-/Darstellungsänderungen. Ein inhaltlicher Checkpoint vergleicht Movie-, Rating- und bereits bekannte Entwurfswerte direkt, ohne zusätzlichen Editor oder Entwurfsdatei-Lesezugriff. Tests ergänzen echte View-Hostingmessungen, reine Fakten-/Hero-Präsentation und Interaktionen beider realer Detailansichten. Screenshots werden erst bei lokalen UI-Testläufen als Xcode-Testanhänge erstellt; hier erfolgte keine visuelle Simulatorabnahme.
+
+Die folgenden UX-PR-1-bis-4- sowie Ratingverträge gelten weiter. Projekt, Deployment, Concurrency, gespeicherte DisplaySettings und produktive Persistenz-/Sync-/Entwurfspfade bleiben unverändert; neue Dateien verwenden bestehende synchronisierte Gruppen. Swift und Xcode sind in dieser Umgebung nicht vorhanden, daher keine Builds oder Swift-/UI-Testläufe. Konkrete lokale Build-/Test-/Warnungs- und visuelle Geräte-/Fensterabnahme ist in der Lieferung dokumentiert.
+
+## Compact movie lists – TMC-UX-PR 4 (weiterhin gültiger Steuerungs-/Sortier-/Anzeigenvertrag)
+
+| Komponente | Verantwortung |
+|---|---|
+| `ContentHeaderView` / `ContentContextBar` | Immer erreichbarer lokaler/Gruppenkontext, adaptive Auswahlaktionen, Listenwechsel und Ergebniszahl. |
+| `ContentControlsBarView` / `ContentActiveFilterChips` | Native Filter-/Sortiersektionen, separater Ansichtsumschalter, einzeln entfernbare aktive Einschränkungen. |
+| `ContentListCountPresentation` | Ungefilterte Gesamtzahl, eingeschränktes Ergebnis mit Nenner, neutraler Lade-/Nichtverfügbarkeitszustand. |
+| `ContentView+Sorting` | Binding auf zwei unabhängige State-Werte für Gesehen und Backlog. |
+| `ContentMovieSortRules` / `MovieSortOption.options(for:)` | Eine reine, modeabhängige Sortierdefinition mit optionalen Werten, numerischen Jahren und deterministischen Gleichständen. |
+| `ContentMovieItemsInputSignature` / `ContentMovieItemsQuerySignature` | Vollständige Recheninvalidierung einschließlich addedAt/beider Sortierungen sowie leichter angewendeter Aktualitätsgate für Kopfzahlen. |
+| `ContentRatingValuePresentation` / `ContentRatingValueView` | Gemeinsamer optionaler Zahlenwert mit tatsächlicher Quelle und adaptiver nativer Badge-Anzeige. |
+| `ContentPosterGridCellView` / `ContentPosterGridMovieLink` | 2:3-Poster, getrennt darunter Titel/Jahr/Status/Zahl und vollständige zugängliche Navigation/Aktionen. |
+
+`watchedSort` startet mit `.dateNewest`, `backlogSort` mit `.addedNewest`. Ein Listenwechsel ersetzt keinen der Werte; der aktive Binding wählt nur den passenden Zustand. Es gibt keine Migration von DisplaySettings oder `ContentView_ViewStyle`: „Cover-Grid“, „Details“ und „Liste (kompakt)“ bleiben unverändert. Die Sortierwahl ist weiterhin lokaler View-State, keine Movie- oder CloudKit-Eigenschaft.
+
+Backlog-Hinzugefügt-Sortierung verwendet ausschließlich den optionalen gespeicherten `Movie.addedAt`-Wert. `nil` bleibt `nil`; weder Erscheinungsjahr noch Refreshzeitpunkt erzeugen Ersatzdaten. Beide Datumsrichtungen und beide Jahrrichtungen ordnen fehlende Werte ans Ende. Erscheinungsjahre werden aus getrimmten positiven Ganzzahlen gelesen; ungültiger Text bleibt fehlend. Jede Sortierung löst gleiche Primärwerte über Titel aufsteigend und UUID auf. Auch numerisch fehlende Ratings werden am Ende eingeordnet. Die konfigurierte Ratingquelle für die Sortierung bleibt der bisherige Gruppenwert mit optionalem TMDb-Fallback.
+
+`movieItemsInputs` ist der zentrale Input-Snapshot im Content-View. Beide Sortierungen laufen durch Model, InputSignature und Builder; Lifecycle beobachtet beide State-Werte. Die Signatur berücksichtigt `addedAt`. Der Builder bleibt detached, die bestehende Taskabbruch-/Generationsprüfung verhindert alte angewendete Ergebnisse. Der QueryGate enthält ohne erneuten Movie-Scan Suchtexte, Personenfilter, beide Sortierungen, Ratingeinstellungen, persönlichen Kontext/Filter und Quellanzahlen. Die Kopfzahl wird erst für einen passenden angewendeten Query und ohne laufenden Build gezeigt. Persönliche Kennzeichnungen bleiben zusätzlich durch die UX-PR-3-Kontextprüfung geschützt.
+
+Im Kopf bleiben Mitglieder-/Gruppenaktionen auch ohne benannte Gruppe verfügbar. Zwei sichtbare Namenszeilen begrenzen den Platzbedarf; vollständige Labels bleiben zugänglich. Flexible Zeilen/Spalten ersetzen überfüllte feste Steuerchips. Syncbehauptungen kommen weiterhin aus `ContentSyncStatusPresentation` und den bestehenden kombinierten Store-Zuständen. Zusätzliche ausstehende Anzahl und volle Fehlerdetails bleiben auch dann sichtbar, wenn die Hauptzeile Offline/Synchronisieren anzeigt. Fehler werden nicht durch Layoutverdichtung oder ein neues Disclosure versteckt.
+
+Die Wertepräsentation berechnet keine neue Skala: Kriterienmodus verwendet `Movie.averageRating`; Fazitmodus verwendet zuerst `Movie.averageFazit`, andernfalls den Film-Kriterienwert mit ausdrücklicher Fallbackquelle. Erst ohne passenden Gruppenwert und bei aktivem TMDb-Fallback erscheint TMDb. `showRatings == false` blendet alle Zahlen und Quellen aus. Keine Zahl wird aus dem persönlichen Beitragsstatus abgeleitet. Eine reine Rezension kann „Von mir bewertet“ zeigen, ohne numerischen Gruppenwert. Badge-Stil, Farben und sonstige DisplaySettings bleiben unverändert. Bei knapper Breite wechselt Zahl/Quelle auf eine vertikale Anordnung.
+
+Das Grid verwendet adaptive Mindestbreiten und Abstände aus den bestehenden Dichtemetriken, bei Accessibility-Schriften eine ausreichende Mindestbreite. Das Poster selbst hat unabhängig von der Zahl der Spalten Verhältnis 2:3; Bildinhalt wird zugeschnitten. Titel, Jahr, persönlicher Status und Zahl/Quelle liegen darunter, ohne überlagerte Bedienelemente. Die vollständige Accessibility-Beschriftung nennt Titel/Jahr/Status/Quelle. Kontextmenü und eigene Accessibility-Aktion öffnen denselben oberhalb der Zellen präsentierten RatingHost. Karten-/Listenaktionen bleiben Geschwister der NavigationLinks, bei Accessibility-Größen untereinander. Bestätigungen erfassen Film-IDs und entfernen nach Filterung/Neusortierung ausschließlich diese IDs.
+
+Tests erweitern die reine Sortier-/Quellen-/Zähllogik und die vorhandene isolierte UI-Fixture. Ein ausdrücklicher `-rating-ui-compact-lists`-Start verwendet produktiven Header und MainArea mit isolierten Stores, separaten Defaults und ohne echte Cloud-/TMDb-Anfragen. Kontrollierte schmale Breite und große Schrift prüfen Bedienbarkeit und Aktionsabgrenzung. Frühere Entwurfs-, persönlicher-Filter- und Rating-Tests bleiben verfügbar; Menüzugriffe wurden konsistent angepasst. Die folgenden UX-PR-1-bis-3- und Ratingverträge gelten weiterhin. Kein Projekt-/Deployment-/Concurrency-/Persistenz-/Syncformat geändert. In dieser Linux-Umgebung fehlen Swift/Xcode; keine Builds oder Swift-/UI-Tests ausgeführt. Lokale Xcode-Abnahme und tatsächlich ausgeführte Prüfungen stehen in der Lieferung.
+
+## Personal contribution projection – TMC-UX-PR 3 (weiterhin gültiger Beitrags-/Filtervertrag)
+
+| Komponente | Verantwortung |
+|---|---|
+| `OwnMovieRatingResolver.resolution` | Gemeinsame reine Reviewer-Zuordnung mit Ergebnissen Rating/fehlend/mehrdeutig/nicht verfügbar; bestehende Aufrufer behalten `rating`-Wrapper. |
+| `ContentPersonalRatingContext` | Vollständiger aktueller Gruppen-/Profil-/Mitglieder-/Aktivierungssnapshot, Validierung über `RatingDraftContextResolver`, optionale bereits bekannte Baseline-IDs. |
+| `ContentOwnRatingStatus` / `ContentPersonalRatingFilter` | Reine Statuswerte und Filterwahl „Alle“/„Meine Bewertung fehlt“; keine Persistenz- oder Synczustände. |
+| `ContentMovieFilterRules` | Eine Personenregel für View-Kompatibilitätshelfer und SnapshotBuilder; persönlicher Filter nur für Gesehen, UND-Verknüpfung mit Suche/Person. |
+| `ContentMovieItemsInputSignature` | Relevant vollständige Profil-, Mitglieder-, Aktivierungs- und Movie-/Rating-Werte; enthält Rating-ID und Kommentar. |
+| `ContentMovieItemsModel` / Builder | Detached Snapshot mit Abbruch/Generation und angewendetem Kontextgate; gemeinsame Leerzustände und projizierte persönliche Statuswerte. |
+| `ContentView+PersonalRatings` | Aktueller Kontext, aktueller Anzeigename des Personenfilters und Lesegates vor Lifecycle-Aktualisierung. |
+| `ContentOwnRatingStatusView` / `ContentActiveFilterChips` / `ContentMovieItemsEmptyView` | Einheitliche textlich zugängliche Darstellung und gezielte Rücksetzaktionen in allen Stilen. |
+
+Vorhandensein wird ausschließlich aus ausdrücklich gespeicherten, zuordenbaren `Rating`-Beiträgen im projizierten MovieStore bestimmt. Ein leerer Legacy-Beitrag, reine Rezension oder ein reines Fazit zählen unabhängig von Durchschnitt/Kriterien. Ein noch nicht abgegebener Entwurf verändert den Status nicht; auch die Bearbeitung eines schon gespeicherten Beitrags bleibt abgegeben. Upserts und Deletes ändern nach der bestehenden lokalen PR-3-Annahme unmittelbar die MovieStore-Projektion. Die Liste interpretiert keine eigenen Sync-Journale. Lokaler Fehler ändert den bisherigen Status nicht, pending Sync ist lokal angenommen.
+
+Der persönliche Kontext verlangt dieselbe gültige Gruppe/Aktivierung und Mitgliedsauswahl wie der Editor. Ohne gültige aktuelle Auswahl ist Status nicht verfügbar; bei aktivem persönlichem Filter hat „Mitglied auswählen“ Vorrang vor einer vermeintlich vollständig fehlenden Sammlung. Stabile Reviewer-ID gewinnt vor Legacy-Auflösung. Bekannte Baseline-Rating-IDs können ohne Dateizugriff als Kontextwerte übergeben werden; die reguläre Liste liest keine Entwurfsdateien. Namensfallback ist nur mit tatsächlichen, eindeutigen Mitgliedern und genau einem passenden nil-ID-Beitrag zulässig. Bekannte fremde IDs bleiben fremd. Unbekannte frühere Namen werden nicht geraten. Mehrdeutigkeit ist ein neutraler eigener Status und wird nicht als sicher fehlend klassifiziert. Die leere persönliche Ansicht erläutert dieses Verhalten; die ungefilterte Liste zeigt „Eigene Zuordnung unklar“.
+
+Der Filter ist UI-State im bestehenden Content-View, kein Rating-Feld. In Gesehen gilt er zusätzlich zu Freitextsuche und Personenfilter als UND. Backlog ignoriert ihn und behält „Vorgeschlagen von“; die Wahl bleibt beim Hin-/Zurückwechsel erhalten. Mitgliedswechsel in derselben Gruppe behält die Wahl und projiziert neu. Jede neue `MovieRatingWriteContext`-Aktivierung setzt sie auf „Alle“ zurück. Suchtext, Person und persönlicher Filter sind sichtbar und jeweils separat löschbar. Personenfilter-Namen werden anhand der aktuellen ID aktualisiert, ohne die explizite Einschränkung zu entfernen.
+
+Inputs, Signatur und Builder erhalten den gesamten persönlichen Kontext einschließlich Gruppenaktivierung. Die Signatur berücksichtigt zusätzlich Rating-ID und Kommentar sowie Namen/IDs/Mitglieder. Ein Profilwechsel ohne veränderte Movies löst deshalb genauso eine neue Berechnung aus wie lokale Rating-Annahme oder Löschung. Alle Ergebnisberechnungen bleiben außerhalb des Renderpfads. Taskabbruch plus Buildgeneration verhindern die Anwendung alter Ergebnisse. Der Modell-Lesegate prüft den **angewendeten** Kontext und Filter, nicht nur den zuletzt angeforderten. Content blendet alte persönliche Zeilen/Labels bereits vor dem onChange-Callback aus; während des Wechsels erscheint ein gemeinsamer Ladezustand. Ein langsamer Snapshot aus altem Profil oder alter Gruppenaktivierung kann den aktuellen nicht ersetzen.
+
+Content erfasst geänderte Movie-Arrays nach ihrer Veröffentlichung über onChange. `updateMovieItemsModel` ist der einzige Input-Updatepfad, damit kein alternativer Aufrufer auf `.unavailable`/`.all` zurückfällt. Nur die entfernte Berechnung liegt im Modell; die separate bestehende Activity-Refreshkoordination bleibt bestehen. `ContentView+Filtering` delegiert Personenregeln an `ContentMovieFilterRules`, anstatt eine zweite „von mir“-Definition zu behalten.
+
+Jedes `ContentMovieItem` trägt die fertige Statusprojektion. Karten, kompakte Liste und Grid verwenden dieselbe Beschriftung getrennt vom Gruppenwert; ohne persönlichen Kontext wird keine falsche Kennzeichnung gezeigt. Gemeinsame Leerzustände gelten für alle Stile. Der zentrale `ContentRoute.movieRating`-Host wird weiterhin oberhalb der Zeilen/Zellen präsentiert. Eine erfolgreiche Abgabe im persönlichen Filter entfernt nur die Ergebniszeile. Editor, Speichertask, revisionsgeprüfte Bereinigung und sichtbares Feedback bleiben bestehen; kein automatisches Weiterschalten.
+
+Tests ergänzen reine Status-/Filterfälle, Profile-/Namens-/Mitglieder-/Aktivierungswechsel ohne Movieänderung und künstlich angehaltene alte Snapshot-Builds. Integration verwendet den echten PR-3-Store und gemeinsamen Flow für Offline-Abgabe/Löschung, lokale Fehler und Entwurfstrennung. Die DEBUG-UI-Fixture verwendet die produktiven Modell-/Filter-/Anzeige-Komponenten mit isolierten Stores, ohne echte Cloud-/TMDb-Zugriffe. Bestehende Berechnungs-, RatingDraft-, RatingSync- und UI-Tests bleiben erhalten. Keine Änderung an `.xcodeproj`, Deployment, Concurrency, Ratingformaten oder produktiven Sync-/Entwurfsschreibpfaden. Swift/Xcode fehlen hier; keine Builds oder Swift-Tests ausgeführt. Konkrete lokale Prüfung in `LOCAL_CHECKLIST.md`, tatsächlich ausgeführte Prüfungen in `VALIDATION.md` der Lieferung.
+
+## Compact rating editor – TMC-UX-PR 2 (aktueller Darstellungs-/Auswahlvertrag)
+
+| Komponente | Verantwortung |
+|---|---|
+| `MovieRatingsSheetView` | Ein Navigationsstack mit eigenem/Gruppenbereich gemäß Request-Einstieg und unverändert vollständiger Rezensionsnavigation. |
+| `MovieRatingCompactHeaderView` | Kleines Poster, Titel und Jahr statt wiederholtem großem Filmkopf. |
+| `MovieDetailRatingInputSection` | Fazit vor Kommentar vor optional aufgeklappten Kriterien; ausschließlich bestehende Inhaltsbindings. |
+| `MovieRatingCriteriaSectionView` | Sieben Kriterien und „X von 7 bewertet“, separat in injizierten UserDefaults gemerkte Darstellung. |
+| `MovieRatingMemberSelectionView` | Natives Menü und sichtbarer Checkpoint-/Fehlerzustand; schreibt selbst keine UserStore-Auswahl. |
+| `MovieRatingFlowSession+MemberSelection` | Expliziter Profilwechsel: vorheriger Flush, erneute Kontext-/Revisions-/Mitgliedsprüfung, danach bestehende UserStore-Auswahl und Editoraktivierung. |
+| `MovieRatingSaveBar` | Root-/Bereichsabhängiger Keyboard-Safe-Area-Speicherbereich mit bestehenden Editorzulässigkeiten und sichtbarem Ergebnis. |
+| `MovieRatingReviewDestinationView` | Vollständiger Reader im selben Stack; ohne Speicherleiste und ohne Entwurfsstatus über dem Reader. |
+
+Die Rating-Flow-Session bleibt alleinige Besitzerin genau eines `RatingDraftEditor`. Request, Store-ID-Auflösung, `beginSubmission`, PR-3-`upsertRating` und revisionsgeprüfter `completeSubmission` sind unverändert maßgeblich. Der UI-Umbau erzeugt keinen alternativen Speicherpfad und keine andere Berechnung. Das Formular hat keinen eigenen Inhalts-Snapshot. Eingeklappte Kriterien werden aus dem Editorinhalt gelesen; Änderungen an Fazit/Kommentar setzen sie nicht neu auf und entfernen sie nicht aus dem Submit-Payload.
+
+`MovieRatingCriteriaExpanded` ist ein Bool in lokalem UserDefaults, standardmäßig false. Nur die Disclosure-Bindung schreibt diese Präferenz. Sie gehört weder zum `RatingDraft`, Rating-Journal noch zu CloudKit und ruft keine Edit-/Submit-Methoden auf. `uiDefaults` wird über Host und optionalen Detailinitializer injiziert; die UI-Fixture nutzt ihre bestehende getrennte Defaults-Suite. Alle Kriterien bleiben 0 bis 3 (0 fehlt); Fazit-UI-0 bleibt `nil`, vergeben 1 bis 10.
+
+Die Speicherleiste wird am Root-Inhalt über `safeAreaInset(edge: .bottom)` angebracht. Bei „Gruppe“ oder einem aktiven Readerpfad wird sie nicht gerendert. Der Scrollbereich respektiert den verkleinerten Tastatur-/Leistenbereich und nutzt interaktives Tastaturschließen. Es gibt kein `ignoresSafeArea(.keyboard)`. Präsentation erfolgt direkt in `.large`, der Inhalt ist auf 660 Punkte begrenzt und zentriert. Rückmeldungstexte der Leiste sind auf drei Zeilen begrenzt; Accessibility behält den vollständigen Text, der Entwurfsstatus zeigt vollständige Editorfehler. Das ersetzt den alten Button am langen Formularende.
+
+Die Leiste prüft weiterhin `canSubmit`/`isSaving` und Kontextgültigkeit. Das Formular prüft `canEdit` und wird **nicht** allein wegen `isSaving` deaktiviert. Damit können während eines suspendierten Speicherabschlusses neue Entwurfsrevisionen entstehen. Der vorhandene Abschluss entfernt nur die erfasste Revision; eine neuere Fassung bleibt bearbeitbarer Entwurf ohne altes Erfolgsfeedback. Nach angenommener Abgabe bleibt das Sheet offen und zeigt `.saved` beziehungsweise `.savedPendingSync`. Entwurfs-Verwerfen/Konfliktaktionen werden während der Abgabe gezielt gesperrt, nicht das gesamte Formular.
+
+Ein vom Profilmenü ausgelöster Wechsel hat eine zusätzliche UI-Transaktionsgrenze. `selectMember` prüft aktuelle Gruppe/Aktivierung und Ziel-ID, erfasst bisherigen Auswahl-/Editorkontext und setzt `isSelectingMember`. Es wartet auf den bestehenden Lebenszyklus-Checkpoint, bevor es `UserStore.selectedUser` verändert. `draftRevision` ist ein neuer rein lesender Editorzugriff: Wenn während des Flushs noch eine Eingabe ankommt, wird auch diese Revision vor Auswahländerung gesichert. Nach Suspension werden ursprünglicher Kontext und Mitgliedsbestand erneut geprüft. Ein fehlgeschlagener Flush lässt alte Auswahl, alten Kontext und Inhalt bestehen; Fehler bleiben sichtbar und erneut versuchbar. Ein entfernter Zielnutzer oder ein zwischenzeitlich fremder Profilwechsel wird nicht überschrieben. Eine neue Gruppenaktivierung invalidiert weiterhin den alten Ablauf. Der gültige neue Nutzer wird nach dem Flush aus dem aktuellen Mitgliederbestand aufgelöst; danach übernimmt die vorhandene Aktivierung dessen Entwurf. Ohne Anfangsauswahl funktioniert derselbe Pfad.
+
+Nur während dieses ausdrücklich angeforderten Profilcheckpoints sind Eingabe, Save und Schließen kurz gesperrt. Der bisherige Host behandelt externe Profil-/Gruppenänderungen weiter mit seinen Lebenszyklusgarantien. Es wurden keine JSON-/CloudKit-Formate, Rating-Skalen, Berechnungsregeln, Deployment-/Concurrency-Einstellungen oder Xcode-Dateien geändert. Die folgenden UX-PR-1- und Rating-PR-Verträge gelten weiterhin; frühere Angaben zum linearen Formular und zum Gruppen-Scrollziel sind durch die zwei Bereiche ersetzt.
+
+Tests: Neue isolierte Session-/Persistenztests unter `filmfreaksTests/MovieDetail` decken Checkpointreihenfolge einschließlich letzter Eingabe, Fehlversuche, abgebrochene/stale Wechsel, Kriterienerhalt und spätes Save-Cleanup mit neuen Eingaben ab. Die DEBUG-UI-Fixture erweitert ihre injizierten Dateien um kontrollierte Schreib-/Bereinigungsverzögerung und Fehler. Dreizehn neue UI-Tests verwenden produktive Form-/Auswahl-/Save-Komponenten, isolierte Defaults und lokale Daten. Der alte Close-/Reopen-/Relaunch-Test bleibt unverändert erhalten; die bestehenden RatingDraft-/RatingSync-/Berechnungstests bleiben verfügbar. Swift und Xcode fehlen hier: keine Builds oder Swift-/UI-Testläufe. Konkrete lokale Prüfung in `LOCAL_CHECKLIST.md`, tatsächlich ausgeführte Paket-/Installerprüfungen in `VALIDATION.md` der Lieferung.
+
+## Shared rating flow – TMC-UX-PR 1 (aktueller UI-Vertrag)
+
+| Modul | Verantwortung |
+|---|---|
+| `MovieRatingFlowRequest` | Unveränderliche Präsentationsabsicht: Movie-ID, ursprüngliche Gruppe/Aktivierung und eigener oder Gruppen-Einstieg. Keine schreibbare Movie-Kopie. |
+| `MovieRatingFlowSession` | Genau ein Editor, Kontextauflösung, Verfügbarkeitsprüfung, Aktivierung und Namensaktualisierung. |
+| `MovieRatingFlowSession+Submission` | Unveränderliches Submission-Token, bestehender PR-3-Speicheraufruf, revisionsgeprüfter PR-4-Abschluss und Feedback. |
+| `MovieRatingFlowHost` / `MovieRatingFlowUnavailableView` | Sichtbare Präsentation, Store-/Scene-Beobachtung, vorhandenes Formular/Rezensionsnavigation, fehlender Film und Lebenszyklus-Checkpoints. |
+| `MovieRatingDraftStatusProjection` | Ausschließlich lesender Entwurfsstatus für Detail; keine Editierrechte und keine Abfrage pro Listenzeile. |
+| `OwnMovieRatingResolver` | Reine gemeinsame Auflösung gespeicherter eigener Beiträge, einschließlich Text/Fazit und eindeutiger Legacy-Zuordnung. |
+| `ContentRoute.movieRating` / Content-Aktionen | Root-Präsentation oberhalb von Zeilen/Zellen, getrennte Navigations- und Bewertungsaktionen sowie Swipe/Kontextmenü/Accessibility. |
+
+Die Session ist an den ursprünglichen `MovieRatingWriteContext` gebunden. Jede Store-Auflösung und jeder Speicherversuch prüft diese Aktivierung; auch A→B→A kann einen alten Ablauf nicht reaktivieren. Ein Wechsel der User-Gruppe schließt ebenfalls den alten Ablauf. Ein Profilwechsel innerhalb derselben Gruppe aktiviert denselben Editor für den neuen stabilen Schlüssel und schließt vorher vorgemerkte Eingaben ab. Kontextgleichheit ignoriert Anzeigenamen; Umbenennung aktualisiert nur den Namen und bewahrt Entwurfsrevision/Inhalt.
+
+Die neue Präsentation enthält den bisherigen Editorvertrag vollständig: `RatingDraftContextResolver`, nach der Ladung nochmals anhand `baselineRatingID` aufgelöster Legacy-Beitrag, Backlog-/Verfügbarkeitsprüfung, `beginSubmission`, `MovieStore.upsertRating`, `completeSubmission`, Fehler-/Konfliktstatus, vollständige Rezensionsnavigation und Checkpoints bei explizitem/interaktivem Schließen, Navigation, Kontext- und Szenenwechsel. Die bisher im Detail liegende Submission-Implementierung ist ersetzt. Es existiert kein alternativer Rating-Schreibpfad. Die vom Benutzer gestartete Speichertask hält ihre Session bis zum Abschluss, damit Entfernen/Filtern der Ausgangszeile die ursprüngliche Bereinigung nicht abbricht.
+
+Content verwendet seinen vorhandenen zentralen Sheet-Router für den gemeinsamen Host. Der Host ist weder an eine Listenzeile noch an eine Grid-Zelle gekoppelt. Das echte Filmobjekt wird immer über die erfasste ID aus dem aktuellen Store gelesen; Entfernung erzeugt die Nichtverfügbarkeitsansicht bei erhaltener Session und erhaltener Entwurfsdatei. Die normale Detailnavigation bleibt ein eigener NavigationLink. Die separaten Bewertungsbuttons sind dessen Geschwister. Direkte Einstiege erzeugen keinen versteckten Detail-View und lösen keine Detail-`onAppear`-/Metadatenwirkungen aus.
+
+Detail besitzt keinen bearbeitbaren Editor mehr. Die Statusprojektion liest ausschließlich den gewählten Entwurfskontext, schützt überlappende Reads durch Generationen und wird nach Sheet-Dismiss gezielt erneuert. Baseline-ID und Kennzeichen gelten nur für den aktuellen Kontext. Listen nutzen ausschließlich gespeicherte Rating-Beiträge für ihre Beschriftungen und lesen keine Entwurfsdateien. Der optionale `draftStore` wird von Content bzw. der isolierten Fixture bis Detail/Host durchgereicht.
+
+Eigene Beitragsauflösung priorisiert stabile Reviewer-IDs. Ein im Entwurf erfasster nil-ID-Baseline-Datensatz darf nach Umbenennung über seine Rating-ID wiedergefunden werden. Sonst muss der normalisierte Name genau einem Mitglied mit der ausgewählten ID und genau einem Beitrag ohne bekannte Reviewer-ID entsprechen. Bekannte fremde IDs und mehrdeutige Namen werden nicht übernommen. Zahlenwerte sind keine Voraussetzung für einen vorhandenen Beitrag. Die gleiche reine Hilfslogik steuert Aktionsbeschriftung sowie die Kennzeichnung eigener Gruppenbeiträge und steht für UX-PR 3 bereit.
+
+Die folgenden PR-4-/PR-3-/PR-1-Verträge für Persistenz, Sync, Entwurf und Berechnung bleiben unverändert gültig. Ihre historischen Verweise auf die UI-Verantwortung von `MovieDetailView+RatingDrafts` sind durch diese Session-/Host-Anbindung ersetzt. Formularaufbau, Club-Startseite und Hauptnavigation wurden in diesem PR nicht neu gestaltet.
+
+Neue Tests unter `filmfreaksTests/MovieDetail` prüfen Identität, Aktivierungen, Profil-/Gruppenwechsel, Legacy-Fortsetzung, Statusprojektion, entfernten Film, Sortierung/Refresh sowie lokalen Fehler und pending Erfolg. Die erweiterte DEBUG-Fixture nutzt produktive Zeilen/Grid/Host mit isoliertem Entwurfsstore und Fake-Transport. Neue UI-Tests ergänzen den vorhandenen Neustarttest. Swift/Xcode fehlen hier; diese Swift-Tests wurden nicht ausgeführt. Lokale Abnahme ist in `LOCAL_CHECKLIST.md` der Lieferung beschrieben; tatsächlich ausgeführte Prüfungen in `VALIDATION.md`.
+
+## Rating drafts – TMC-RATINGS-PR 4 (aktueller Editorvertrag)
+
+Entwürfe sind lokale, ausdrücklich noch nicht abgegebene Eingaben. Sie ergänzen den anschließenden weiterhin gültigen PR-3-Speichervertrag und werden weder als MovieRating synchronisiert noch in abgegebene Beiträge oder Auswertungen eingerechnet.
+
+### Komponenten und Identität
+
+| Modul | Verantwortung |
+|---|---|
+| `RatingDraftKey` / `RatingDraft` / `RatingDraftContent` | Kanonischer Gruppenkontext, Movie-ID, stabile Reviewer-ID; versionierter vollständiger Rohentwurf mit Änderungszeit, Ausgangsbewertung, Entwurfs- und Revisions-ID. |
+| `RatingDraftContextResolver` / `RatingDraftEditorContext` | Ausgewähltes Mitglied der passenden Gruppe prüfen; unveränderlichen PR-3-Schreibkontext erfassen; bestehende Reviewer-/Legacy-Zuordnung erhalten. |
+| `RatingDraftBaseline` | Inhalt und Vorhandensein einer abgegebenen Bewertung vergleichen, ohne Konflikte allein durch Namen, Record-ID, Identitätsnachfüllung oder Cloud-Zeitstempel zu erzeugen. |
+| `RatingDraftStore` | Auf dem MainActor angenommene Eingaben pro Schlüssel, zusammengefasste Writes, Fehlerzustand, expliziter Flush und revisionsgeprüfte Entfernung. |
+| `RatingDraftDiskStorage` / `RatingDraftFileAccess` | Injizierbarer Dateizugriff, JSON-Arbeit auf serieller Utility-Queue, atomarer Austausch und Generationenschutz für Writes/Deletes. |
+| `RatingDraftEditor` / `RatingDraftSubmission` | Sichtbare Aktivierung, Roh-Bindings, Restore-/Konfliktzustand und erfasster ausdrücklicher Speichervorgang mit generationstreuem Abschluss. |
+| `MovieRatingFlowSession` / `MovieRatingFlowHost` / `RatingDraftLifecycleCheckpoint` | Gemeinsame Kontext-/Verfügbarkeitsanbindung, Checkpoints bei Navigation/Szenenwechsel und kurze Hintergrundzeit für den Abschluss. |
+| `MovieRatingDraftStatusView` / `MovieRatingsSheetView` | Dezentes Entwurfskennzeichen, verständliche Konfliktwahl, Verwerfen, Fehler und kontrolliertes Schließen im vorhandenen Bewertungs-Sheet. |
+
+Der dauerhafte Schlüssel ist `(canonicalGroupId?, movieId, reviewerId)`. Leerzeichen um Gruppenwerte werden entfernt; leer und `nil` bezeichnen die Standardgruppe, UUID-Gruppen werden kanonisch kleingeschrieben. Namen sind keine Entwurfsidentität. `RatingDraftContextResolver` verlangt ein tatsächlich ausgewähltes Mitglied im aktuellen Mitgliederbestand und übereinstimmende Movie-/User-/Schreibgruppen. Eine fremde oder während eines Gruppenwechsels noch alte Auswahl liefert keinen Editor-Schlüssel. Vorhandene stabile Reviewer-ID hat bei der Bewertungssuche Vorrang. Ein Entwurf darf die Rating-ID seiner Legacy-Ausgangsbewertung zum Wiederfinden nach einer Umbenennung verwenden; der Namensfallback gilt nur für eindeutig passende Beiträge ohne bekannte Reviewer-ID.
+
+### Dateiformat und Schreibgarantien
+
+Schema 1 enthält vollständige Kriterienwerte, optionales Fazit, unbearbeiteten Kommentar einschließlich Leerzeichen/Absätzen, Änderungszeit, vollständige optionale Ausgangsbewertung sowie Entwurfs-ID und bei jeder Benutzeränderung neue Revision. Die Ausgangsbewertung kann ausdrücklich fehlen; das ist nicht dasselbe wie eine inzwischen entstandene Bewertung. Fehlende Kriterien werden im Inhaltsvergleich wie der vorhandene Wert 0 behandelt; tatsächliche Text- und Fazitänderungen bleiben erkennbar.
+
+Unter `GroupScopedStorage.applicationSupportRootURL()` liegen die Dateien getrennt von Movie-Caches und Sync-Journalen:
+
+```text
+groups/<safeGroupFolderName>/rating_drafts/local/<movie-uuid>/<reviewer-uuid>.json
+groups/<safeGroupFolderName>/rating_drafts/group/<movie-uuid>/<reviewer-uuid>.json
+```
+
+`local` gilt nur für den echten Standardkontext `nil`; `group` gilt für benannte Gruppen. Damit kollidiert die historische gemeinsame Gruppenordnerbezeichnung `default` nicht mit einer ausdrücklich so benannten Legacy-Gruppe. Der Pfad verändert kein CloudKit-Routing.
+
+`RatingDraftStore.stage` setzt eine erfolgreiche vorherige Ladung voraus und hält jede Benutzereingabe sofort unter ihrem bestehenden Schlüssel vor. JSON-Encoding und Datei-I/O laufen auf einer eigenen seriellen Queue außerhalb des MainActor. Der Standard-Debounce beträgt 0,3 Sekunden; injizierbare Uhr und Dateigrenze ermöglichen kurze deterministische Tests. Ein Flush erfasst die bei seinem Aufruf vorgemerkten Snapshots; zwischenzeitlich neuere Eingaben behalten ihren eigenen Schreibauftrag. Versions-, Zuordnungs-, Decode- und Schreibfehler bleiben sichtbar. Beschädigte oder fremde zukünftige Versionen werden auch nach einem früher erfolgreichen Read nicht stillschweigend überschrieben oder entfernt.
+
+Alle Writes/Deletes besitzen pro Schlüssel Generationen. Ältere Abschlüsse dürfen weder neuere Pending-Eingaben löschen noch nach einem Verwerfen wieder eine Datei herstellen. `remove(key:matchingRevision:)` entfernt ausschließlich die erfasste Revision; ein Fehler erhält den Entwurf und seine Wiederholungsmöglichkeit. Entwürfe werden nicht in `PersistenceManager`, Movie-Diffs oder Rating-Cloud-Journale eingeschleust.
+
+### Editor, Wechsel und Lebenszyklus
+
+Programmgesteuertes Laden setzt keinen Bearbeitungszustand. Ohne Entwurf öffnet der Editor die zuletzt abgegebene Bewertung; bloßes Öffnen legt keine Datei an. Ausschließlich die Benutzersetter für Kriterien, Fazit und Kommentar erzeugen eine neue Entwurfsrevision. Alle sieben Kriterien und die vorhandene Fazit-Skala bleiben in den bestehenden Eingabekomponenten. Normalisierung des Kommentaraußenraums erfolgt erst beim ausdrücklichen `beginSubmission`; der Rohentwurf wird dafür nicht umgeschrieben.
+
+Jede Änderung wird bereits synchron unter dem bisherigen Schlüssel vorgemerkt. Eine neue Aktivierung schließt ausstehende Writes ab, bevor sie den passenden neuen Entwurf lädt. Aktivierungsgeneration und erfasster Kontext verhindern, dass verspätete Ladungen oder Speicherabschlüsse Eingaben nach Profil-/Gruppen-/Filmwechsel ersetzen. Umbenennung aktualisiert nur den Anzeigenamen. Detail-Verlassen, Sheet-Dismiss und inaktive/Hintergrund-Szenen lösen explizite Checkpoints aus, deren Task den View überlebt; eine kurze iOS-Hintergrundzeit beginnt noch im Lebenszyklusaufruf. Der Schließen-Button wartet auf den Flush und bleibt bei Fehler im Sheet. Ein App-Beenden-Callback ist nicht Teil der Sicherungsstrategie.
+
+Bei inhaltlich veränderter oder inzwischen gelöschter Ausgangsbewertung sind Bearbeiten und Abgeben bis zur Wahl gesperrt. „Entwurf fortsetzen“ bezieht den erhaltenen Rohentwurf ausdrücklich auf den aktuellen abgegebenen Stand. „Aktuelle Bewertung laden“ erläutert das Verwerfen des Entwurfs und stellt den aktuellen Stand her. „Entwurf verwerfen“ verwendet ebenfalls die Revisionsprüfung und ändert keine abgegebene Bewertung. Fehlt der Movie inzwischen, bleibt der Entwurf lokal erhalten, die Oberfläche zeigt dessen fehlende Verfügbarkeit und ein Save darf den Film nicht wiederherstellen. Die Backlog-Sperre gilt unverändert.
+
+### Anschluss an PR 3 und verspätete Abschlüsse
+
+`RatingDraftSubmission` erfasst vor dem Speichertask Gruppe/Aktivierung, Film, Reviewer, Entwurfslinie, Revision, Rohinhalt, Ausgangsbewertung und den ausdrücklich abzugebenden normalisierten Rating-Payload. Ein zweiter Save derselben sichtbaren Aktivierung läuft nicht parallel. Der PR-3-Vertrag bleibt maßgeblich: `.saved` und `.savedPendingSync` sind dauerhaft lokal angenommen; ausstehender Cloud-Sync ist kein lokaler Speicherfehler.
+
+Bei beiden Erfolgsfällen entfernt der Abschluss ausschließlich die übergebene Entwurfsrevision unter dem ursprünglichen Schlüssel, auch wenn die Ansicht inzwischen gewechselt hat. Neuere Eingaben bleiben roh und ungespeichert erhalten; stammen sie weiter aus derselben Entwurfslinie und Ausgangsfassung, werden sie auf den angenommenen Rating-Stand bezogen, ohne ihre Revision als gespeichert zu markieren. Lokaler Annahmefehler oder fachliche Ablehnung erhält den Entwurf. Fehler bei der anschließenden Entwurfsbereinigung werden gesondert angezeigt und setzen die bereits angenommene Bewertung nicht zurück; der verbliebene Entwurf darf nicht als erfolgreich bereinigt gelten. Sichtbare Erfolgsrückmeldungen gelten nur für die noch passende Aktivierung und Eingaberevision.
+
+Entwürfe ändern keine `Movie.ratings`, Durchschnitte, Beitragszahlen, Statistiken, Aktivitäts-Snapshots oder Benachrichtigungen. Erst der ausdrückliche PR-3-Aufruf gibt einen Rating-Beitrag ab. Der bestehende Rating-Sync einschließlich Offline-Annahme und Wiederherstellung ist unabhängig von der lokalen Entwurfsdatei.
+
+### Tests und lokale Abnahme
+
+`filmfreaksTests/RatingDrafts` verwendet temporäre Persistenz, kontrollierte Zeit, injizierte Schreib-/Löschfehler und angehaltene Fortsetzungen. Abgedeckt werden Close-/Restart-Restore, alle Schlüsselachsen einschließlich Standard-/Legacy-default-Gruppe, Umbenennung, offene Writes beim Wechsel, bloßes Öffnen, Konfliktwahl, Verwerfen, beschädigte Dateien und Revisionsrennen. Integrationstests verbinden den echten Editor mit PR-3-MovieStore und Fake-Cloud für pending/offline Erfolg, lokalen Speicherfehler, weitere Eingaben, verspätete Ergebnisse und fehlende Auswirkungen auf Ratings/Auswertungen.
+
+`RatingDraftUITests.testWriteCloseReopenAndContinueDraftAfterRelaunch` nutzt den echten Detail-/Sheet-Editor mit einem festen lokalen Mitglied, separatem Application-Support-Verzeichnis und isolierten Defaults. Der ausdrückliche DEBUG-Startparameter `-rating-draft-ui-test` aktiviert diese Fixture; eine Session-ID ermöglicht Neustartwiederherstellung. Es entstehen keine echten iCloud-/TMDb-Anfragen oder abgegebenen Testbewertungen. `FilmfreaksAppState` bewahrt außerhalb dieses Testpfads die gemeinsame App-weite Besitzstruktur der Live-Stores; `FilmfreaksLiveAppRoot` enthält deren bisherigen UI-/Refresh-Lebenszyklus.
+
+Hier fehlen Swift und Xcode: kein iOS-Build, Unit-Test oder UI-Test wurde ausgeführt. Lokal sind Debug-/Release-Build, die vollständigen bestehenden und neuen Unit-Tests und der neue UI-Test erforderlich. Manuell zusätzlich Rohtext mit Absätzen, Profil-/Gruppenwechsel während Eingabe, Sheet-Swipe, Zurücknavigation, Hintergrund, spätere Wiederöffnung, Konfliktwahl, Verwerfen, Offline-Abgabe mit pending Sync sowie simulierten lokalen Speicherfehler prüfen. Projektdatei, Deployment Target, Concurrency-Einstellungen und DEBUG-/Release-Push-Aktivierung sind unverändert; neue Quellen verwenden vorhandene `PBXFileSystemSynchronizedRootGroup`-Strukturen.
+
+## Rating sync integration – TMC-RATINGS-PR 3 (weiterhin gültiger Speichervertrag)
+
+Die folgenden Garantien beschreiben die produktive Anbindung. Der anschließende PR-2-Abschnitt dokumentiert den historischen Grundlagenstand; dessen damaliger Anschlussplan ist mit diesem Abschnitt umgesetzt und ersetzt.
+
+### Module und Schnittstellen
+
+| Modul | Verantwortung |
+|---|---|
+| `MovieStoreDependencies` | Injizierbare Persistenz, UserDefaults, Rating-Journal, Transport, Uhr, Netzwerkzustand und Cloud-Lader; Tests können automatische Beobachter und Cloud-Starts ausschalten. |
+| `MovieStore+RatingMutations` | Fachliche Zulässigkeit, unveränderlicher Zielkontext, neue Bearbeitungszeit, dauerhafte Annahme und lokale Aktualisierung ohne Movie-Cloud-Diff. |
+| `MovieStore+RatingSync` | Ein Coordinator, Journal-Erkennung und Wiederherstellung aller Gruppen, Ereignisse, Wiederaufnahme und kontrollierte Konfliktauflösung. |
+| `MovieStore+RatingCheckpoint` | Dauerhafter maßgeblicher Rating-Stand vor ACK, Initialmigration und generationstreue Bereinigung verwaister Aufträge. |
+| `PersistenceFileAccess` / `PersistenceWriteCoordinator` | Injizierbare atomare Dateigrenze; serialisierte verzögerte Writes, unmittelbare Checkpoints und strikte Reads des neuesten lokalen Standes. |
+| `MovieStoreCloudLoading` / `LiveMovieStoreCloudLoader` | Injizierbare Full-/Delta-Abfragen, Initialupload, Routing und erst nach dauerhaftem Merge bestätigte Zone-Tokens. |
+| `MovieRatingCloudMerge` | Rating-Baseline, Remote-Änderungen und Löschungen sowie identitätsbasierte lokale Overlays; erzeugt niemals einen fehlenden Movie. |
+| `MovieRatingRefreshState` / `MoviePresenceRefreshState` | Gezielte sitzungsinterne Revisionen für Änderungen seit Beginn einer Abfrage, unabhängig von inzwischen erfolgten Journal-ACKs. |
+| `MovieRatingSaveResult` / `RatingDraftSubmission` | Eindeutige lokale Speicherergebnisse; die seit PR 4 produktive Entwurfsanbindung ordnet Abschlüsse Gruppe, Aktivierung, Film, Profil und Entwurfsrevision zu. |
+| `CloudSyncStatusSummary` | Gemeinsame Content-/Settings-Darstellung der Movie/Ratings-Summe plus unabhängigem Mitgliederstatus ohne doppelte Zählung. |
+
+`MovieStore.upsertRating(for:rating:context:)` und beide `deleteRating`-Varianten liefern `MovieRatingSaveResult`. `.saved` und `.savedPendingSync` sind dauerhaft lokal angenommen. `.localFailure(message:)` bezeichnet eine fehlgeschlagene Annahme als abgegebene Bewertung; ein vorhandener lokaler Entwurf bleibt dabei erhalten. `.notAllowed(message:)` bezeichnet insbesondere Backlog, fehlenden Film oder einen überholten Gruppenkontext. `ratingWriteContext` liefert Gruppe plus Aktivierungs-ID. Die Methoden verändern den Zielkontext nach einem Gruppenwechsel nicht; der Editor erfasst zusätzlich Movie-ID und Profil vor dem Start seines Tasks.
+
+### Dauerhafte lokale Annahme und Bestätigung
+
+Cloud-Speichern hat ohne Suspension folgende Reihenfolge: lesbaren Cache sicherstellen, bisherigen Movie-Stand unmittelbar atomar sichern, vollständige neue Mutation dauerhaft ins Journal schreiben, dann vorbereiteten Payload lokal anzeigen. Der vorherige Movie-Snapshot und das Journal bilden gemeinsam den wiederherstellbaren Stand. Ein Journal-Schreibfehler lässt weder einen Erfolg noch einen Cloud-Versand zu. Eine nach Annahme ausstehende Cache-Aktualisierung ist durch Baseline plus Journal abgesichert. Bei `useCloud: false` wird stattdessen der neue Movie-Snapshot unmittelbar geschrieben; es gibt keinen Rating-Cloud-Auftrag.
+
+Vor Entfernung der aktuellen Journalgeneration ruft der Coordinator den werfenden `beforeAcknowledgement`-Hook auf. Dieser schreibt den maßgeblichen Rating-Payload beziehungsweise die Löschung in die eigenen Watched-/Backlog-Caches der Mutation. Erst erfolgreicher Checkpoint erlaubt die Journalbereinigung. Ein Fehler hält den Auftrag mit `journalFailure` fest. Der spätere Offline-Neustart benötigt daher auch nach erfolgreichem Upload und leerem Journal keinen Cloud-Fetch für den bestätigten Stand. Für inaktive Gruppen werden deren Caches strikt gelesen; diese Reads schreiben zuerst eventuell neuere verzögerte Snapshots aus. Bereits laufende ältere Writes werden auf derselben seriellen Queue abgeschlossen und können einen unmittelbaren Checkpoint nicht nachträglich überschreiben.
+
+`loadMoviesStrict` / `loadBacklogMoviesStrict` behandeln eine fehlende Datei als leer, melden aber beschädigte oder unlesbare Dateien als Fehler. MovieStore merkt diesen Fehler pro Gruppe und überschreibt ihn beim Rating-Speichern, ACK oder Refresh nicht mit einer vermeintlich leeren Bibliothek. Journale werden ebenfalls niemals automatisch zurückgesetzt. `storedGroupIDs()` entdeckt Journale auch außerhalb der aktuellen Liste bekannter Gruppen; beschädigte Einzeljournale bleiben unabhängige Restore-Kandidaten. Der Standardkontext ist weiterhin echtes `nil`, auch in späten Rückmeldungen nach einem Gruppenwechsel.
+
+### Refresh, Lebenszyklus und Filmabwesenheit
+
+Startup und Gruppenaktivierung laden Movie-Cache, vorhandenes Movie-Journal und Rating-Journal vor dem ersten Cloud-Abgleich. Vordergrund, Wiederverbindung und nachträglich verfügbarer GroupContext stoßen die zuständigen gespeicherten Absichten erneut an. Andere Gruppen behalten ihren ursprünglichen Kontext; ihre ACKs verwenden niemals die gerade sichtbaren Arrays. Eine Aktivierungs-ID verhindert auch das Anwenden einer alten A-Abfrage nach einem A→B→A-Wechsel.
+
+Ein Refresh erfasst Rating- und Movie-Presence-Revision vor seiner ersten Suspension. Aktuelle Pending-Upserts/-Deletes überlagern die Cloud-Baseline immer. Zusätzlich schützen Revisionen nach Abfragestart lokale Änderungen und Löschungen auch dann, wenn ihr Upload inzwischen bereits bestätigt und das Journal bereinigt wurde. Die nächste neu gestartete Abfrage darf anschließend den maßgeblichen Serverstand übernehmen. Full-Abfragen aus Legacy/Public und initialen Zone-Reads sind autoritativ; fehlende Ratings bedeuten tatsächliche Remote-Löschung. Deltas wenden gezielte Delete-Keys über den bestehenden `RatingDeleteKeyIndex` an. Einzelrecord-, Seiten-, Decode- oder Persistenzfehler werden nicht als Vollerfolg behandelt.
+
+Die Live-Abfragen liefern neue Zone-Tokens zunächst nur als vorgemerkten Checkpoint. MovieStore bestätigt diese erst nach dauerhaftem Speichern beider gemergter Listen. Fehler oder verworfene Gruppenaktivierungen verwerfen diese Vormerkung und invalidieren die Baseline. Damit kann ein Prozessabbruch vor dem Cache-Checkpoint keine noch nicht gespeicherten Änderungen hinter einem bereits fortgeschrittenen Token verlieren.
+
+Initialupload ist nur für eine noch nicht bekannte leere Cloud-Baseline zulässig. Ein schon vor PR 3 vorhandenes Movie-`lastSyncAt` übernimmt diese Baseline-Kenntnis einmalig. Der Upload verwendet nach einer Suspension den aktuellen lokalen Stand, entfernt Ratings aus Movie-Cloud-Payloads und migriert eingebettete Beiträge durch dieselbe Rating-Queue. Ein schon vorhandener Schlüssel, insbesondere eine vorgemerkte Löschung, wird nicht neu angelegt. Eine spätere leere Vollabfrage ist echte Remote-Abwesenheit. Movie-Journal und Presence-Revision schützen lokale Film-Löschungen; Rating-Overlays ändern ausschließlich vorhandene Filme. Erst nachdem Filmabwesenheit dauerhaft gespeichert ist, werden verbleibende Rating-Aufträge generationstreu verworfen. Auch ein verspäteter Uploadabschluss kann dadurch keinen Movie wiederherstellen.
+
+### Wiederholung, Konflikte und Status
+
+Die PR-2-Regel mit höchstens drei parallelen Übertragungen und maximal fünf gespeicherten Versuchen bleibt bestehen. Normale Wiederverbindung umgeht keinen Backoff. GroupContext- und Journalfehler werden gezielt wieder freigegeben; Berechtigungs-/Konfigurationsfehler und ausgeschöpftes Budget benötigen den ausdrücklichen Wiederholungsaufruf aus den Einstellungen. Unabhängige Aufträge laufen weiter. `retryPendingRatings(groupId:)` verwirft keine Konflikte.
+
+Ein Konflikt mit einem nach `Rating.updatedAt` eindeutig neueren Server-Payload wird durch den Store automatisch über den dauerhaften ACK-Checkpoint übernommen. Gleiche oder unbekannte Zeitpunkte bleiben mit Server-Payload blockiert. `acceptServerRating(key:matchingMutationID:)` erlaubt eine ausdrücklich generationstreue Serverübernahme; eine neue lokale Bearbeitung erzeugt eine neue Mutation. Weder alte Upload-Ergebnisse noch pauschales Retry dürfen die neuere Absicht entfernen. Die in PR 2 dokumentierte CloudKit-Compare-and-Delete-Grenze bleibt unverändert.
+
+`pendingCloudChangesCount` ist bereits die Summe von Movie- und Rating-Aufträgen. `pendingRatingChangesCount` ist nur der Rating-Anteil und darf nicht zusätzlich addiert werden. `lastCloudSyncError` enthält Movie- und Rating-Fehler; `lastRatingSyncError` liefert den Rating-Anteil. Ein erfolgreicher Movie-Fetch beseitigt keinen offenen Rating-Fehler. Content und Einstellungen addieren über `CloudSyncStatusSummary` ausschließlich den separaten Mitgliederstatus. Textbeiträge bleiben unabhängig von vorhandenen Zahlenwerten vollständige Beiträge; die PR-1-Berechnungsgewichtung bleibt unverändert.
+
+Der Editor meldet „Bewertung gespeichert“ beziehungsweise „Bewertung gespeichert – Synchronisierung ausstehend“. Jede Eingabe erneuert ihre Entwurfsrevision, auch bei einer Änderung zurück auf einen früheren Wert. Ein später Abschluss darf nur den exakt passenden Entwurf als gespeichert markieren; Fehler erhalten die Eingaben und ein Gruppen-/Profilwechsel unterdrückt überholte Rückmeldungen.
+
+### Validierungsgrenze und lokale Abnahme
+
+Neue Integrationstests verwenden temporäre Verzeichnisse, Fake-Transport/-Lader, injizierte Dateifehler, künstliche Zeit und kontrollierte Fortsetzungen. Sie betreffen Offline-Annahme und Neustart, ACK-Checkpoint, Delete-Overlays, veraltete Refreshs und Uploads, Gruppenwechsel, Full-/Delta-Remote-Löschungen, nachgelieferten GroupContext, Initialmigration, beschädigte Caches/Journale und Status-/Editorverträge. Vorhandene PR-1-/PR-2-, Routing-, Persistenz- und Delete-Key-Tests bleiben erhalten.
+
+Diese Linux-Umgebung enthält keinen Swift-Compiler und kein Xcode. Es wurden hier kein iOS-Build und keine Swift-Tests ausgeführt. Lokal sind Debug- und Release-Build, die vollständige `filmfreaksTests`-Suite sowie Offline-Speichern/Löschen mit erzwungenem Neustart und Wiederverbindung zu prüfen. Reale Geräteprüfungen müssen zusätzlich Private-/Shared-Routing, Share-Berechtigungen, verspäteten GroupContext, Account-/Netzwechsel und konkurrierende Bearbeitung auf zwei Geräten abdecken. Projektdatei, Deployment Target, Concurrency-Einstellungen und Push-Aktivierung sind unverändert; neue Dateien werden von den vorhandenen `PBXFileSystemSynchronizedRootGroup`-Strukturen aufgenommen.
+
+### PR-3-Buildfix 1: fehlende Payload-Fehlerdeklaration
+
+`CloudKitMovieStore+Schema.swift` deklariert `nonisolated enum CloudKitMoviePayloadError: Error` mit `malformedRecord`. Die drei bereits vorhandenen Verwendungen in Routing/Legacy-Abfrage und Zone-Changes lösen damit denselben zentralen Fehlertyp auf. Die Deklaration fehlte im ursprünglichen PR-3-Paket. Unvollständige Movie-Abfragen brechen weiterhin ab und dürfen keine lokalen Daten als vermeintlich remote gelöscht ersetzen. Die Korrektur ändert weder Projekteinstellungen noch Sync-Verhalten oder persistierte Daten. Prüfung hier ausschließlich statisch und über Paket-/Installer-Checks; kein Swift-/Xcode-Build ausgeführt.
+
+## Rating sync foundation – TMC-RATINGS-PR 2 (historischer Grundlagenstand)
+
+### Komponenten und Verantwortungen
+
+| Komponente | Vertrag |
+|---|---|
+| `RatingMutationKey` / `RatingCloudMutation` | Normalisierte Gruppe, Movie-ID, stabile Reviewer-ID; eindeutige Mutations-ID, Operation, vollständiger Upsert-Payload und lokaler Auftragszeitpunkt. Löschungen benötigen keinen Rating-Payload. |
+| `RatingMutationFactory` | Übernimmt vorhandene Reviewer-ID und `Rating.id`; löst fehlende Legacy-ID einmalig über `StableID` auf; ergänzt ausschließlich fehlendes `updatedAt`. Der Rückgabepayload enthält die aufgelöste Identität. |
+| `RatingCloudDirtyJournal` / `RatingJournalFileSystem` | Injizierbarer, synchroner MainActor-Read-Modify-Write; versioniertes JSON, atomarer Dateiaustausch und Fehlerweitergabe. Keine Suspension zwischen den Generationen und kein stilles Leeren fehlerhafter Dateien. |
+| `RatingMutationQueue` | Reine Projektion der dauerhaft angenommenen Aufträge; neueste lokale Absicht pro Schlüssel, generationstreue Entfernung und Auswahl fälliger, nicht blockierter Einträge. |
+| `RatingCloudSyncCoordinator` | Durable enqueue, Wiederherstellung, gespeicherte Versandversuche, begrenzte Parallelität, Flush-Zusammenfassung, tokengeprüfte Bestätigung und auswertbare Ereignisse. |
+| `RatingSyncTiming` / `RatingRetryPolicy` | Injizierbare Uhr und abbrechbares Warten; begrenzter exponentieller Backoff, CloudKit-Mindestwartezeiten, getrennte Blockgründe. |
+| `RatingCloudTransport` / `CloudKitRatingTransport` | Einzelmutation hinein; `applied(serverRating:)`, `deleted` oder `conflict(serverRating:)` heraus. Infrastrukturfehler werden geworfen. |
+| `RatingCloudRecordAccess` / Codec | Injizierbares Routing sowie Record-Fetch/Save/Delete; echtes CloudKit nur in der Live-Implementierung. Bestehendes Schema, Record-ID-Format und Parent-Zuordnung. |
+
+Eine Coordinator-/Journal-Instanz besitzt den Schreibzugriff auf einen Application-Support-Root innerhalb eines Prozesses. Mehrere unabhängige Coordinatoren dürfen denselben Root nicht gleichzeitig beschreiben. Kleine Journaldateien werden hier bewusst synchron auf dem MainActor atomar ersetzt, damit Annahme und In-Memory-Projektion ohne asynchrone Reentranz übereinstimmen. Dieses PR stellt keinen allgemeinen prozessübergreifenden Dateidienst bereit.
+
+### Dauerhafte Daten und Bestätigungen
+
+JSON-Schema Version 1 enthält die optionale echte `groupId` und `RatingJournalEntry` mit Mutation, Anzahl der Versuche, frühestem Folgetermin, Blockgrund, letzter Fehlerbeschreibung und gegebenenfalls maßgeblichem Server-Payload. Dateien:
+
+- Benannte Gruppe: `FilmFreaks/groups/<safeGroupFolderName>/rating_cloud_dirty_journal.json`.
+- Standardkontext: `FilmFreaks/groups/default/rating_cloud_dirty_journal.default.json`.
+
+`nil`, leere und ausschließlich aus Leerzeichen bestehende Gruppen-IDs bezeichnen denselben Standardkontext. Der zusätzliche Dateiname verhindert die bestehende Ordnerkollision mit einer tatsächlich `default` genannten Legacy-Gruppe. `__default__` ist nur der Legacy-Identitätsseed; er wird nicht als künstliche Cloud-Gruppe versendet. Cloud-Record-Namen verwenden für den Standardkontext weiterhin das bestehende Präfix `nogroup`.
+
+Jeder neue Auftrag wird zunächst vollständig gespeichert; erst danach darf der Coordinator ihn im Speicher annehmen und einen Flush auslösen. Auch der jeweilige Versandversuch wird vor dem Cloud-Aufruf gespeichert. `upsert` ersetzt die Absicht für denselben Schlüssel einschließlich des Retry-Zustands. Upsert→Upsert, Upsert→Delete, Delete→Upsert und Delete→Delete sind abgedeckt.
+
+`remove(key:matchingMutationID:)` bestätigt nur die aktuelle Generation. Eine erfolgreiche alte Übertragung entfernt niemals einen neueren lokalen Auftrag. Nicht bestätigte, fehlgeschlagene und nicht aufgelöste Aufträge bleiben erhalten. Bestätigungen schreiben auch eine leere Journalliste atomar. Ein ACK-Schreibfehler hält den Auftrag auf der Platte und blockiert ihn im Speicher mit `journalFailure`; dieser Block kann bei defektem Dateisystem selbst nicht verlässlich mitgespeichert werden. Nach Neustart bleibt deshalb ein erneuter idempotenter Übertragungsversuch möglich.
+
+Beschädigte Dateien, falsche Gruppen, unbekannte Versionen, doppelte Schlüssel/aktive Mutationskennungen und ungültige Payloads werfen Fehler. Es gibt keinen automatischen Datenreset. Diagnose und gegebenenfalls manuelle Reparatur gehören in PR 3; ein fehlerhafter Gruppenbestand darf andere Gruppen weiterhin unabhängig laden lassen.
+
+### Versand, Wiederholung und Konflikte
+
+Standardmäßig höchstens drei gleichzeitige Einzelübertragungen; ein Schlüssel ist nie zweimal gleichzeitig aktiv. Flush-Auslöser werden zusammengefasst, ohne einen bereits früher geplanten Lauf ständig nach hinten zu verschieben. Temporäre Fehler erhalten exponentiellen Backoff mit maximal fünf gespeicherten Sendeversuchen. Ein CloudKit-Retry-Hinweis ist eine Mindestwartezeit und kann über dem lokalen Backoff-Limit liegen. Ein manueller `flushNow()` umgeht einen gespeicherten Folgetermin nicht. Nach einem Neustart zählen bereits begonnene Versuche weiterhin zum Limit.
+
+Fehlender GroupContext, dauerhafte Berechtigungs-/Konfigurationsfehler, ausgeschöpftes Retry-Budget, ungelöste Konflikte und Journalfehler werden getrennt blockiert. Es läuft dafür kein automatischer Timer weiter. Bei Offline-Zustand bleiben Aufträge liegen; PR 3 muss nach wiederhergestelltem Netz `requestFlush()` auslösen. Für Kontext-/Berechtigungswiederherstellung dient die ausdrücklich generationstreue Methode `retryBlocked`. Unabhängige Einträge werden nach einem Einzelfehler weiter verarbeitet.
+
+Konfliktregel für Upserts: Der Record wird zuerst gelesen. Gleicher Payload und korrekter Parent gelten als bereits angewendet. Eine fehlende/falsche Parent-Referenz wird über denselben versionsgeprüften Schreibpfad repariert. Nur ein nach Zeitstempelregel älterer Server-Payload darf überschrieben werden. Neuerer Serverstand, gleicher Zeitstempel mit anderem Payload oder unbekannter Serverzeitpunkt liefern einen Konflikt. Als Serverzeitpunkt gilt das Record-Feld `updatedAt`, ersatzweise der Payload-Zeitstempel oder `modificationDate`. Zeitstempel sind keine globale Versionsuhr; die Regel löst keine Geräte-Uhrabweichungen auf. Der eigentliche Save verwendet zusätzlich `.ifServerRecordUnchanged`. Eine zwischen Fetch und Save auftretende Änderung wird als maßgeblicher Serverstand zurückgegeben und nicht blind erneut überschrieben.
+
+Löschungen prüfen ebenfalls den Serverstand gegen den unveränderlichen lokalen Auftragszeitpunkt. Ein bereits fehlender Record sowie `unknownItem` während der Löschung gelten als Erfolg. **SDK-Grenze:** CloudKit-Löschungen akzeptieren nur Record-IDs, keine Change-Tag-Vorbedingung. Die Vorprüfung verhindert eine Löschung bereits erkennbar neuerer Daten, bietet aber keine atomare Compare-and-Delete-Garantie für eine gleichzeitige Änderung zwischen Fetch und Delete. Eine stärkere Garantie würde ein gesondertes Tombstone-/Versionsprotokoll erfordern; dieses PR ändert das bestehende Record-Protokoll dafür nicht.
+
+Die bestehende Batch-Komfortmethode verarbeitet Elemente einzeln und meldet erfolgreiche Indizes sowie Fehler je Element in `RatingCloudBatchError`. Damit werden Teilerfolge eindeutig ausgewertet und unabhängige Elemente weiter versucht. Gegenüber dem bisherigen 200-Record-Batch entstehen bei Migration/Initial-Upload mehr Einzelanfragen; dies ist die bewusste Abwägung zugunsten versionsgeprüfter, einzeln bestätigter Schreibpfade. Der neue Coordinator begrenzt die parallelen Einzelanfragen separat.
+
+### Historischer Anschlussplan für PR 3 (durch obigen aktuellen Vertrag umgesetzt)
+
+1. Genau einen Coordinator mit Live-Transport, Journal-Root, Netzwerkstatus und Ereignisbehandlung für den Store anlegen. Hier in PR 2 wird er noch nicht von der App instanziiert.
+2. Bei einer neuen Bearbeitung `Rating.updatedAt` einmal auf den Bearbeitungszeitpunkt setzen. `queueUpsert(rating:movieId:groupId:)` aufrufen und erst nach dessen Erfolg die zurückgegebene vorbereitete `mutation.rating` in den lokalen Store übernehmen. Dadurch bleibt auch eine einmalig aufgelöste Legacy-Reviewer-ID bei Umbenennung erhalten. Für neue Löschabsichten `queueDelete(movieId:groupId:reviewerId:)` verwenden. Fehlende Identitäten für Legacy-Löschungen zuvor über dieselbe vorhandene Auflösung klären.
+3. Für Startup und Gruppenwechsel `restore(groupId:)` pro relevanter Gruppe aufrufen, einschließlich `nil`. Ein Restore-Fehler darf weder die Journaldatei noch den lokalen Beitrag löschen. Nie beim Retry erneut Factory oder Enqueue für dieselbe Absicht aufrufen.
+4. `pendingEntries(groupId:)` liefert vollständige lokale Absichten samt Block-/Retryzustand. PR 3 muss sie beim Refresh über Cloud-Ergebnisse legen, damit pending Upserts erhalten und pending Deletes nicht wieder eingeblendet werden. Diese Merge-Anbindung ist noch nicht implementiert.
+5. `RatingSyncEvent.completed` liefert Mutation, Ergebnis und `isCurrent`; verspätete Ereignisse mit `false` dürfen den neueren lokalen Stand nicht ersetzen. Zusätzlich Gruppenbezug und Mutations-ID beim Anwenden beachten; `isCurrent` bezeichnet die aktuelle Absicht für diesen Schlüssel, nicht die gerade geöffnete UI-Gruppe. `pendingChanged`, `failed` und `persistenceFailed` sind getrennt auswertbar. Die numerische Beitragsanzeige aus PR 1 bleibt hiervon unabhängig.
+6. Bei `.conflict(serverRating:)` bleibt der Auftrag blockiert und dauerhaft erhalten. Den Serverstand kontrolliert anwenden und erst anschließend `acceptServer(key:matchingMutationID:)` bestätigen. Eine neue bewusste lokale Bearbeitung wird als neue Mutation mit neuem Bearbeitungszeitpunkt angenommen. Ein älteres Ergebnis darf keinen aktuellen Konflikt lösen.
+7. Nach Kontext-/Account-/Berechtigungsänderungen den passenden blockierten Auftrag ausdrücklich über `retryBlocked(key:matchingMutationID:)` freigeben; Konflikte werden damit nicht pauschal verworfen. Für normale Netzwerk-/Refresh-Auslöser `requestFlush()` verwenden, für einen angeforderten sofortigen Lauf `await flushNow()`. Beim Beenden eines Besitzers `cancelScheduledFlush()` aufrufen.
+
+Tests liegen unter `filmfreaksTests/RatingSync`. Sie verwenden temporäre Verzeichnisse, injizierte Dateifehler, Fake-Cloud-Zugriffe, kontrollierte Continuations und künstliche Zeit. Routingtests erzeugen lokale CloudKit-Werte, führen aber keine iCloud-Netzwerkoperationen aus. Builds und Swift-Tests wurden hier mangels Xcode/Swift nicht ausgeführt; die Lieferung enthält eine konkrete lokale Prüfliste.
+
+## Rating calculation contract – TMC-RATINGS-PR 1 (unverändert gültig)
+
+Die Hinweise dieses Abschnitts wurden am aktuellen Code geprüft. Zentrale reine Arithmetik liegt in `filmfreaks/Ratings/RatingCalculation.swift` (`nonisolated`). Ein Kriterium mit 0 ist nicht vergeben. Ohne positive Kriterien liefern beide berechneten Rating-Eigenschaften `nil`. Gespeicherte Fazitwerte werden wie bisher über ihre optionale Anwesenheit berücksichtigt; dieser PR validiert oder verändert keine gespeicherten Werte.
+
+| Auswertung | Einheit und Gewichtung | Verhalten ohne Zahl |
+|---|---|---|
+| Personen-Kriterienwert | Mittel der positiven Kriterien einer Person, normalisiert von 3 auf 10 | `nil` |
+| Film-Kriterienwert und Gruppenübersicht | Mittel der vorhandenen Personen-Kriterienwerte; jede Person zählt einmal | Beiträge ohne Kriterien bleiben im Beitragszähler, fehlen im numerischen Nenner |
+| Film-Fazitwert | Mittel der vorhandenen Fazitwerte | `nil`; Fazit-Anzeigemodus fällt dann auf Film-Kriterienwert zurück |
+| Listen, Timeline und Ziele | Film-Gruppenwert nach Anzeigemodus | TMDb nur über den bestehenden einstellbaren Anzeigepfad; ohne Wert leere Anzeige |
+| Statistik-Gesamtschnitt, Monatstrend und Mitgliederschnitt | Je vorhandener numerischer Beitrag; im Fazitmodus pro Beitrag Fazit, sonst Kriterien-Fallback | Kein numerischer Stichprobenwert; Beitrag, Film und aktive Person bleiben zählbar |
+| Top-Filme, Vorschlagsqualität und TMDb-Abstand | Je Film ein Gruppenwert nach Anzeigemodus | Film ohne Gruppenwert entfällt in dieser numerischen Auswertung; TMDb ersetzt ihn dort nicht |
+| Pick-Insights und Streuung/Kontroverse | Vorhandene einzelne Personenwerte nach Anzeigemodus und dessen individuellem Fazit-Fallback | Kein künstlicher Nullwert und keine zusätzliche Streuung |
+| Kriterien-Dimensionen | Je vergebenes Kriterium eine Beobachtung, auf ursprünglicher Sternskala | Fehlende/0-Kriterien entfallen; keine Änderung zu einem Gesamtmittel aller Kriterien |
+| Geschmacksvergleiche | Je Film und Reviewer der zeitlich maßgebliche Beitrag; nur vergleichbare numerische Paare | Neuerer Textbeitrag reaktiviert keine ältere Zahlenwertung desselben Reviewers |
+| Aktivitäten und Vorschau | Einzelbeitrag nach Anzeigemodus, Fazit-Fallback auf eigene Kriterien | Ereignis bleibt vorhanden, `ratingValue` ist `nil` |
+| Benachrichtigungstext | Wie bisher eigenes Fazit bevorzugt, sonst gerundete Kriterienwertung | Text ohne Wertungszusatz; Push-Verarbeitung bleibt unverändert unter ihren Build-Bedingungen |
+| Discovery-Seeds | Film-Fazitwert bevorzugt, sonst Film-Kriterienwert, kein TMDb-Ersatz | Kein numerischer Seed-Rang; jüngste Filme dürfen weiterhin Textbeiträge enthalten |
+
+Die Unterschiede zwischen Gruppen-Fazit-Fallback (erst auf Filmebene) und individuellem Fazit-Fallback in Statistiken/Aktivitäten sind beabsichtigt und durch Regressionstests geschützt. Beispielsweise ergibt eine Personen-Kriterienwertung von 10 plus ein zusätzlicher reiner Textbeitrag weiterhin einen Film-Kriterienwert von 10.
+
+`MovieRatingGroupSummary.ratingsCount`, `StatsSnapshot.totalRatingsCount` und `StatsUserStats.ratingsCount` zählen Beiträge. `criteriaRatingsCount`, `fazitRatingsCount` und die modusabhängigen `numericRatingsCount` zählen die tatsächlich einbezogenen Zahlenwerte. Diese abgeleiteten Werte werden nicht persistiert.
+
+Der PR ändert keine Codable-Felder, IDs, Kommentare, JSON-/CloudKit-Payloads, Sync-Routen, Backlog-Schreibsperren oder Projekteinstellungen. Neue Dateien werden über die vorhandenen synchronisierten App-/Testgruppen aufgenommen; `project.pbxproj` bleibt bytegleich.
+
+Validierung: statische Aufruferprüfung und Installer-Prüfungen in dieser Umgebung; kein Xcode-/Swift-Build oder Testlauf, weil beide Werkzeuge fehlen. Lokal sind Debug- und Release-Build, die vollständigen Unit-Tests einschließlich neuer Rating-Regressionen und die Anzeigeprüfungen aus der beiliegenden Prüfliste erforderlich.
+
+## Big Files List: Top 15 by Lines (historische Ausgangsanalyse vor PR 3)
+
+Diese Größenrangliste und die daraus abgeleiteten allgemeinen Refactor-Ideen sind eine historische Ausgangsanalyse. Die aktuellen Rating-/Refresh-Module und ihre Garantien stehen im PR-3-Vertrag oben; die damaligen Zeilenzahlen sind keine neu erhobene Messung.
+
+| Rank | Lines | Path | Grober Zweck | Warum riskant |
+|---:|---:|---|---|---|
+| 1 | 648 | `filmfreaks/MovieNights/MovieNightCloudSyncCoordinator.swift` | Debounced CloudKit writer for MovieNight events, responses, activity and presets | One MainActor class owns queue state, journal restore, batching, routing readiness, pending counts and retry. High change risk and hard to reason about partial failures. |
+| 2 | 432 | `filmfreaks/Settings/GroupSettingsSections.swift` | UI sections for group settings | Large SwiftUI surface with many conditional sections. Risk is maintenance and view invalidation when EnvironmentObjects change. |
+| 3 | 414 | `filmfreaks/MovieStore/MovieStore+CloudSync.swift` | Movie and rating CloudKit refresh, initial upload, diff enqueue, group context retry | Central sync path. Mixes routing guards, fetch modes, rating merge, local persistence, cast migration trigger and UI sync state. |
+| 4 | 413 | `filmfreaks/Stats/StatsSnapshotBuilder+TasteDynamics.swift` | Taste and dynamics aggregation for stats | CPU-heavy aggregation and sorting. Pure builder is testable, but still likely expensive on large libraries. |
+| 5 | 405 | `filmfreaks/Stats/StatsSnapshotBuilder.swift` | Base stats snapshot aggregation | Many passes over movies, users and ratings. Off-main through `StatsViewModel`, but invalidation currently compares full inputs. |
+| 6 | 375 | `filmfreaks/Settings/GroupSettingsView.swift` | Create, select, share, delete and leave CloudKit groups | Multiple Tasks and CloudKit calls directly triggered from a large View. Hard to test, cancellation and error presentation are scattered. |
+| 7 | 372 | `filmfreaks/MovieNights/MovieNightCloudDirtyJournal.swift` | Durable journal for MovieNight cloud writes | Broad payload surface for four record types. Restore scans group dirs and is tightly coupled to coordinator shape. |
+| 8 | 369 | `filmfreaks/ViewingCustomGoal.swift` | Custom goal types, rules, Codable migration, presentation helpers | Domain, persistence compatibility and UI labels in one file. High accidental-breakage risk during schema evolution. |
+| 9 | 366 | `filmfreaks/Movie.swift` | Movie, Rating, CastMember, sample data and Codable migration | Core model with embedded migration and sample data. Any change affects persistence, CloudKit payloads, stats and tests. |
+| 10 | 355 | `filmfreaks/Stats/StatsView+Cards.Leaderboards.swift` | SwiftUI leaderboard cards | Large card file. Risk is maintainability and expensive body recomputation if input is not already precomputed. |
+| 11 | 341 | `filmfreaks/MovieDetail/MovieDetailView.swift` | Movie detail UI and sheet orchestration | Large stateful View with metadata loading and ratings flows. Risk is view invalidation and task lifecycle coupling. |
+| 12 | 335 | `filmfreaks/CloudKitUserStore.swift` | CloudKit GroupMember fetch, migration, upsert and delete | Querying, legacy migration, record name policy and batch APIs are combined. Easy to diverge from UserStore behavior. |
+| 13 | 332 | `filmfreaks/CloudKitMovieStore/CloudKitMovieStore+Modify.swift` | Movie CloudKit save, batch modify, delete and conflicts | Complex route bucketing and conflict fallback. Partial failure can degrade to individual saves. |
+| 14 | 327 | `filmfreaks/Stats/StatsSnapshotBuilder+RatingDimensions.swift` | Rating dimension stats | CPU-heavy rating aggregation. Risk grows with number of ratings per movie and users. |
+| 15 | 326 | `filmfreaks/MovieNights/Roulette/MovieRouletteViewModel.swift` | Roulette state, candidate selection and spin animation state | MainActor view model with multiple published properties and tasks. Animation tasks need careful cancellation. |
+
+Near-misses worth watching: `filmfreaks/Content/ContentMainAreaView.swift` with 319 lines, `filmfreaks/MovieStore/MovieStore+Mutations.swift` with 318 lines, `filmfreaks/PersistenceManager.swift` with 314 lines, and `filmfreaks/MovieSearch/MovieSearchView/MovieSearchView.swift` with 314 lines.
+
+## Hot Path Analyse
+
+### Rendering and Scrolling
+
+#### Content list and grid
+
+Files:
+
+- `filmfreaks/Content/ContentView.swift`
+- `filmfreaks/Content/ContentView+Lifecycle.swift`
+- `filmfreaks/Content/ContentMovieItemsModel.swift`
+- `filmfreaks/Content/ContentMainAreaView.swift`
+- `filmfreaks/Content/MovieSearchIndexCache.swift`
+
+Positive:
+
+- Filtering, searching, sorting and item building are not done directly in `ContentView.body`.
+- `ContentMovieItemsModel` cancels stale work and builds snapshots in a detached task.
+- `MovieSearchIndexCache` avoids rebuilding normalized haystack strings on every search.
+
+Hotspot reason:
+
+- `ContentMovieItemsInputSignature` maps full watched and backlog arrays on the MainActor and includes fields such as ratings, cast, directors, genres and keywords. This is O(n) per input refresh before detached computation begins.
+- `ContentView+Lifecycle.swift` schedules refreshes on many triggers: movies, backlog, search text, filter, sort, rating mode, TMDb display setting and group change. The computation is off render path, but the trigger/signature work still scales with library size.
+- `ContentActivityPreviewModel.Inputs.isEquivalent` compares entire movie arrays and activity arrays before scheduling. This avoids unnecessary detached work but can still be O(n) on the MainActor.
+
+Refactor lever:
+
+- Introduce store-level revisions, for example `moviesRevision`, `backlogRevision`, `ratingsRevision`, `activityRevision`.
+- Make input signatures revision-based plus search/filter/sort settings.
+- Keep `MovieSearchIndexCache`, but invalidate by per-movie revision rather than recomputing a full fingerprint from many fields each time.
+
+#### Stats
+
+Files:
+
+- `filmfreaks/Stats/StatsViewModel.swift`
+- `filmfreaks/Stats/StatsSnapshotBuilder.swift`
+- `filmfreaks/Stats/StatsSnapshotBuilder+TasteDynamics.swift`
+- `filmfreaks/Stats/StatsSnapshotBuilder+RatingDimensions.swift`
+- `filmfreaks/Stats/StatsSnapshotBuilder+SuggestionQuality.swift`
+
+Positive:
+
+- `StatsViewModel` debounces updates by 200 ms.
+- Snapshot building runs in a detached task.
+- Actor popularity is preloaded outside the snapshot builder, then actor sorting runs detached.
+
+Hotspot reason:
+
+- `StatsViewModel.Inputs` is `Equatable` and contains full `[Movie]` and `[User]`. `shouldScheduleUpdate` compares entire arrays on the MainActor.
+- Snapshot builders perform many aggregations and sorts. This is fine for small libraries, but stats is the largest pure computation area.
+- `PersonPopularityStore.shared.preloadPopularity` plus actor sorting can add secondary work after the base snapshot.
+
+Refactor lever:
+
+- Use revision-based invalidation.
+- Split stats into smaller snapshots by tab/card group and compute only visible sections.
+- Cache stable sub-aggregates keyed by groupId, selected range, location filter and movie revision.
+
+#### Movie detail
+
+Files:
+
+- `filmfreaks/MovieDetail/MovieDetailView.swift`
+- `filmfreaks/MovieDetail/MovieDetailLoadCoordinator.swift`
+- `filmfreaks/MovieDetail/MovieDetailView+RatingDrafts.swift`
+- `filmfreaks/RatingDrafts/RatingDraftEditor.swift`
+- `filmfreaks/SearchResultDetail/SearchResultDetailView.swift`
+
+Hotspot reason:
+
+- `MovieDetailView.swift` is a large stateful View that coordinates metadata loading and ratings UI.
+- The detail loader can trigger TMDb network fetches and then patch `MovieStore` via `applyLoadedMoviePatch` in `MovieStore+Mutations.swift`.
+- PR 4 separates unsubmitted rating state and lifecycle checkpoints into `RatingDraftEditor` and the draft persistence modules; metadata loading and submitted-rating sync remain independent.
+- **UNKNOWN**: Exact body recomputation profile was not measured. Risk is based on file size, stateful View orchestration and metadata tasks.
+
+Refactor lever:
+
+- Preserve `MovieDetailLoadCoordinator` and `RatingDraftEditor` as separate responsibilities when considering any further detail state extraction.
+- Keep subviews stateless and pass precomputed presentation models.
+
+#### Movie roulette
+
+Files:
+
+- `filmfreaks/MovieNights/Roulette/MovieRouletteViewModel.swift`
+- `filmfreaks/MovieNights/Roulette/MovieRouletteBacklogIndex.swift`
+- `filmfreaks/MovieNights/Roulette/MovieRouletteSpinStripView.swift`
+
+Positive:
+
+- `MovieRouletteBacklogIndex` builds a group-filtered snapshot and dictionary once per update.
+- `MovieRouletteViewModel` cancels spin tasks when resetting.
+
+Hotspot reason:
+
+- Spin state is represented by several `@Published` properties: candidates, displayCandidates, active index, winner and spinning state. Each change can invalidate dependent views.
+- Animation uses delayed tasks in `spin()` and is sensitive to cancellation.
+
+Refactor lever:
+
+- Collapse spin state into one published `State` struct to reduce multiple invalidations.
+- Keep candidate indexing separate from animation state.
+
+### Sync and Storage
+
+#### Local persistence
+
+Files:
+
+- `filmfreaks/PersistenceManager.swift`
+- `filmfreaks/GroupScopedStorage.swift`
+- `filmfreaks/MovieNights/MovieNightLocalPersistence.swift`
+
+Positive:
+
+- Large arrays moved out of UserDefaults into Application Support JSON.
+- Writes are atomic and debounced.
+- Group-scoped file paths are centralized.
+
+Hotspot reason:
+
+- `MovieStore+Persistence.swift` does `oldValue == movies` and diff enqueue on MainActor in `didSet`.
+- For big arrays, equality, dictionary construction and filtering are MainActor CPU work.
+- MovieNight local persistence writes an all-groups snapshot. A change in one group writes the whole MovieNight snapshot.
+
+Refactor lever:
+
+- Use explicit mutation APIs that know the changed item and avoid full-array old/new diffs.
+- Move persistence encoding to actors or services with immutable payload snapshots.
+- Consider per-group MovieNight files instead of one global snapshot.
+
+#### CloudKit routing
+
+Files:
+
+- `filmfreaks/CloudKitRouting.swift`
+- `filmfreaks/GroupContext.swift`
+- `filmfreaks/CloudKitGroupStore/CloudKitGroupStore.swift`
+
+Positive:
+
+- UUID-like group IDs are protected from unsafe public DB fallback.
+- `GroupContextStore` decouples route lookup from group list UI.
+
+Hotspot reason:
+
+- Many stores independently need GroupContext readiness and retry behavior.
+- GroupContext arrival triggers flush and refresh in MovieStore and MovieNightStore.
+
+Refactor lever:
+
+- Add a small `CloudRouteResolver` service with typed route result and readiness status.
+- Centralize retry/backoff for `groupContextNotReady`.
+
+#### Movie sync
+
+Files:
+
+- `filmfreaks/MovieStore/MovieStore+CloudSync.swift`
+- `filmfreaks/MovieCloudSyncCoordinator.swift`
+- `filmfreaks/MovieCloudDirtyJournal.swift`
+- `filmfreaks/CloudKitMovieStore/CloudKitMovieStore+Modify.swift`
+- `filmfreaks/CloudKitMovieStore/CloudKitMovieStore+ZoneChanges.swift`
+- `filmfreaks/CloudKitRatingStore/CloudKitRatingStore+ZoneChanges.swift`
+
+Positive:
+
+- Dirty journal preserves pending movie changes across launches.
+- Batched movie modifications use 200-record chunks.
+- Zone groups use `CKFetchRecordZoneChangesOperation` with token recovery.
+- Ratings are separated from Movie payloads in CloudKit.
+
+Hotspot reason:
+
+- Zone-change apply loops through changed movies and calls `removeAll` on watched and backlog for each entry. This is O(k*n) when many changed records arrive.
+- `enqueueCloudSync` builds dictionaries and filters full arrays on MainActor for each list mutation.
+- PR 3 separates refresh, rating merge/checkpoints and injected cloud loading into small modules. Existing Movie diff work still runs on the MainActor.
+- `CloudKitMovieStore+Modify.swift` has complex partial-failure and conflict behavior. Some conflicts fall back to individual `save(movie:isBacklog:)` calls.
+
+Refactor lever:
+
+- Apply changes through dictionaries keyed by movie ID, then rebuild sorted arrays once.
+- Introduce `MovieCloudDiffEngine` and `MovieCloudMergeEngine` as pure, testable helpers.
+- Keep CloudKit operations in service types and have `MovieStore` apply final snapshots only.
+
+#### Rating sync
+
+Files:
+
+- `filmfreaks/MovieStore/MovieStore+Mutations.swift`
+- `filmfreaks/CloudKitRatingStore/CloudKitRatingStore+Modify.swift`
+- `filmfreaks/CloudKitRatingStore/CloudKitRatingStore+Query.swift`
+
+Positive:
+
+- Rating records are keyed by stable reviewer identity.
+- Rating deletes can be reconstructed from encoded record names during zone changes.
+- Local UI updates happen before CloudKit writes.
+- Productive upserts/deletes use the durable rating journal; the current PR 3 contract above specifies admission, acknowledgements, stale-refresh protection and offline recovery.
+- Single and batch rating writes both set or repair the group-root parent through the same checked record path.
+
+Hotspot reason:
+
+- `CloudKitRatingStore+Query.swift` chunks by 100 movie IDs and queries all pages into memory. This is acceptable for moderate libraries but should be watched.
+- Timestamp conflict decisions still depend on device clocks, and CloudKit deletes have no atomic change-tag precondition; see the retained PR 2 conflict limitation.
+
+Refactor lever:
+
+- Preserve separate MovieRating mutations and generation-checked acknowledgements when changing the Store.
+- Keep parent/routing tests and validate private/shared behavior on real devices.
+
+#### User sync
+
+Files:
+
+- `filmfreaks/Users+Store/UserStore+CloudRefresh.swift`
+- `filmfreaks/Users+Store/UserStore+Mutations.swift`
+- `filmfreaks/CloudKitUserStore.swift`
+
+Positive:
+
+- `CloudKitUserStore` has batch upsert support and legacy memberId migration.
+- Local users are persisted to group-scoped JSON.
+
+Hotspot reason:
+
+- Initial seeding in `UserStore+CloudRefresh.swift` loops over local users and calls `upsertMember` once per user, although `upsertMembersBatch` exists.
+- Member mutations already use `MemberCloudDirtyJournal` and `UserCloudSyncCoordinator`; preserve their existing retry and status behavior.
+
+Refactor lever:
+
+- Use `upsertMembersBatch` for bootstrap.
+- Reuse the existing member mutation queue for add, rename and delete.
+- Split `CloudKitUserStore.swift` into schema, query, modify and legacy migration files.
+
+#### Goals sync
+
+Files:
+
+- `filmfreaks/Goals/GoalsStore.swift`
+- `filmfreaks/CloudKitGoalStore.swift`
+- `filmfreaks/ViewingCustomGoal.swift`
+
+Positive:
+
+- Custom Goals use a versioned payload, which allows new goal types without CloudKit schema churn.
+- Legacy yearly goal migration exists.
+
+Hotspot reason:
+
+- Custom Goals are one payload record per group. Concurrent edits from two devices can overwrite each other unless merge is added above the payload level.
+- `syncFromCloud` overwrites local goals with remote values.
+- Goal writes are direct Tasks with no durable retry journal found.
+
+Refactor lever:
+
+- Add `updatedAt` or per-goal logical clocks inside `ViewingCustomGoalsPayload` and merge per goal.
+- Add sync conflict tests for concurrent custom-goal edits.
+
+#### MovieNight sync
+
+Files:
+
+- `filmfreaks/MovieNights/MovieNightCloudSyncCoordinator.swift`
+- `filmfreaks/MovieNights/MovieNightCloudDirtyJournal.swift`
+- `filmfreaks/MovieNights/MovieNightStore/MovieNightStore+CloudRefresh.swift`
+- `filmfreaks/CloudKitMovieNightStore/CloudKitMovieNightStore+Modify.swift`
+
+Positive:
+
+- Local writes are journaled and debounced.
+- Multiple record types are batched through `MovieNightCloudKitModificationBatcher`.
+- Routing readiness prevents UUID groups from falling back to Public DB.
+- Activity is capped to 200 entries in merge.
+
+Hotspot reason:
+
+- The coordinator is 648 lines and handles eight pending dictionaries plus restore, batching, routing, retries and pending counts.
+- `publishPendingCount` filters all pending dictionaries by group each time. This is fine for small queues, but grows with offline usage.
+- `MovieNightLocalPersistence` writes a single all-groups snapshot.
+- `CloudKitGroupStore+Sharing.swift` share hierarchy repair does not include `MovieNightEvent`, `MovieNightResponse`, `MovieNightActivity` or `MovieRoulettePreset`, although current modify code sets parent for new records.
+
+Refactor lever:
+
+- Split queue state, journal restore, flush planning and CloudKit execution.
+- Maintain pending counts incrementally by group.
+- Add MovieNight record types to one-time share hierarchy repair if existing records may lack parents.
+
+#### Push and subscriptions
+
+Files:
+
+- `filmfreaks/CloudKit/CloudKitActivitySubscriptionManager.swift`
+- `filmfreaks/CloudKit/CloudKitActivityPushFetchCoordinator.swift`
+- `filmfreaks/CloudKitShareAppDelegate.swift`
+- `filmfreaks/Notifications/PushDeepLinkRouter.swift`
+
+Positive:
+
+- Subscriptions are deterministic per group and record kind.
+- Push taps route to `ContentView+DeepLink.swift`, switch group and open activity.
+
+Hotspot reason:
+
+- `CloudKitActivityPushFetchCoordinator.fetchAndHandle` is guarded by `#if DEBUG`; in non-debug builds it returns false. Production local notification enrichment and fetch handling may not run.
+- Entitlement has `aps-environment = development`. Production push readiness is **UNKNOWN**.
+
+Refactor lever:
+
+- Decide production push behavior explicitly.
+- Move only verbose debug logging behind `#if DEBUG`, not the entire fetch-and-handle path, if the feature should ship.
+
+### Concurrency
+
+#### MainActor isolation
+
+Files:
+
+- `filmfreaks.xcodeproj/project.pbxproj`
+- `filmfreaks/MovieStore/MovieStore.swift`
+- `filmfreaks/MovieNights/MovieNightStore/MovieNightStore.swift`
+- `filmfreaks/Users+Store/UserStore.swift`
+- `filmfreaks/Goals/GoalsStore.swift`
+
+Hotspot reason:
+
+- Project default actor isolation is `MainActor`.
+- Most stores are `@MainActor`, which simplifies UI state but can concentrate CPU work on the UI actor.
+- Equality checks, diffing, signature creation and some sorting happen before detached tasks.
+
+Refactor lever:
+
+- Keep UI state mutation on MainActor.
+- Move pure diffing, merging and snapshot preparation into nonisolated structs or actors.
+- Apply only final result arrays on MainActor.
+
+#### Task lifetimes
+
+Files:
+
+- `filmfreaks/AppRefreshCoordinator.swift`
+- `filmfreaks/MovieSearch/MovieSearchView/MovieSearchViewModel+Search.swift`
+- `filmfreaks/MovieNights/Roulette/MovieRouletteViewModel.swift`
+- `filmfreaks/MovieStore/MovieStore+Mutations.swift`
+- `filmfreaks/Settings/GroupSettingsView.swift`
+
+Positive:
+
+- `AppRefreshCoordinator` coalesces app-active refreshes and prevents parallel cascades.
+- Movie search cancels search and pagination tasks with tokens.
+- Roulette cancels spin tasks on reset.
+
+Hotspot reason:
+
+- `MovieStore+Mutations.migrateCastDataIfNeeded` uses an unbounded `withTaskGroup` over all target movies. This can create many concurrent TMDb requests.
+- Several UI actions in `GroupSettingsView.swift` start `Task` directly from the View. Long CloudKit tasks may outlive the visible UI if the sheet is dismissed.
+- Store initializers start Tasks, for example MovieStore cast migration and cloud load, UserStore initial refresh and MovieNight initial local load.
+
+Refactor lever:
+
+- Add bounded concurrency helpers.
+- Centralize view-launched async actions in ViewModels or stores with explicit cancellation.
+- Track long-running Task handles where the lifetime matters.
+
+## Refactor Map
+
+### Concrete Splits
+
+#### `filmfreaks/MovieNights/MovieNightCloudSyncCoordinator.swift`
+
+Split into:
+
+- `MovieNightPendingQueue.swift`
+  - Owns pending saves/deletes by record type.
+  - Maintains counts by group incrementally.
+- `MovieNightJournalRestorer.swift`
+  - Converts `MovieNightCloudDirtyJournal.Entry` to pending queue operations.
+- `MovieNightFlushPlanner.swift`
+  - Produces per-group flush snapshots and batches.
+- `MovieNightCloudFlushExecutor.swift`
+  - Calls `CloudKitMovieNightStore.modifyBatch` and handles batch result.
+- `MovieNightSyncCoordinator.swift`
+  - Keeps debounce, network check, routing readiness and callbacks.
+
+Expected benefit:
+
+- Easier tests for each failure mode.
+- Less chance of corrupting pending state during partial failure.
+- Smaller MainActor surface.
+
+#### `filmfreaks/MovieStore/MovieStore+CloudSync.swift`
+
+Partly implemented in PR 3 through `MovieStore+CloudRefresh`, `MovieStoreCloudLoading`, `MovieRatingCloudMerge` and the rating checkpoint/sync modules. Further optional splits for the existing Movie path:
+
+- `MovieCloudRefreshService.swift`
+  - Chooses zone changes versus public snapshot.
+- `MovieCloudMergeEngine.swift`
+  - Applies changed and deleted movies using dictionaries.
+- `MovieRatingMergeEngine.swift`
+  - Already covered by `MovieRatingCloudMerge`, pending overlays and the refresh revision ledger; preserve their full/delta deletion contract.
+- `MovieInitialUploadService.swift`
+  - Handles empty cloud bootstrap.
+- `MovieCloudDiffEngine.swift`
+  - Calculates save and delete intents from old and new snapshots.
+
+Expected benefit:
+
+- Smaller store extension.
+- Pure functions for merge and diff tests.
+- Less MainActor CPU work.
+
+#### `filmfreaks/MovieStore/MovieStore+Mutations.swift`
+
+PR 3 moved productive rating mutations into `MovieStore+RatingMutations.swift`; further optional splits:
+
+- `MovieRatingMutations.swift`
+  - Implemented as `MovieStore+RatingMutations.swift` with separate sync and checkpoint modules.
+- `MoviePatchMutations.swift`
+- `MovieCastMigrationService.swift`
+
+Expected benefit:
+
+- Rating sync reliability can be changed without touching cast migration.
+- Cast migration can get bounded concurrency and retry policy.
+
+#### `filmfreaks/CloudKitUserStore.swift`
+
+Split into:
+
+- `CloudKitUserStore+Schema.swift`
+- `CloudKitUserStore+Query.swift`
+- `CloudKitUserStore+Modify.swift`
+- `CloudKitUserStore+LegacyMigration.swift`
+
+Expected benefit:
+
+- Mirrors existing Movie and Rating store style.
+- Easier to add batch bootstrap and tests.
+
+#### `filmfreaks/Movie.swift`
+
+Split into:
+
+- `Movie.swift`
+- `Rating.swift`
+- `CastMember.swift`
+- `MovieCodableMigration.swift`
+- `SampleMovies.swift`
+
+Expected benefit:
+
+- Model evolution is safer.
+- Test fixtures and sample data stop bloating the core model file.
+
+#### `filmfreaks/ViewingCustomGoal.swift`
+
+Split into:
+
+- `ViewingCustomGoalType.swift`
+- `ViewingCustomGoalRule.swift`
+- `ViewingCustomGoal.swift`
+- `ViewingCustomGoal+Codable.swift`
+- `ViewingCustomGoal+Presentation.swift`
+- `ViewingCustomGoal+LegacyCompatibility.swift`
+
+Expected benefit:
+
+- Custom goal schema changes are less risky.
+- Presentation text changes do not touch persistence code.
+
+#### Stats files
+
+Split and standardize:
+
+- Keep `StatsSnapshotBuilder.swift` as coordinator.
+- Move each domain into small builders: ratings, genres, people, timeline, suggestions, taste dynamics.
+- Ensure each builder has narrow tests and uses immutable input snapshots.
+
+#### Settings group UI
+
+Files:
+
+- `filmfreaks/Settings/GroupSettingsView.swift`
+- `filmfreaks/Settings/GroupSettingsSections.swift`
+
+Split into:
+
+- `GroupSettingsViewModel.swift`
+- `GroupSettingsOwnedSection.swift`
+- `GroupSettingsSharedSection.swift`
+- `GroupSettingsActiveGroupCard.swift`
+- `GroupSettingsDangerZone.swift`
+
+Expected benefit:
+
+- Fewer Tasks directly inside the View.
+- Better error and loading-state testing.
+
+### Cache and Index Ideas
+
+- **Movie revision keys**
+  - Store `moviesRevision`, `backlogRevision`, `ratingsRevision`, `metadataRevision` in `MovieStore`.
+  - Key Content and Stats invalidation by revisions instead of full arrays.
+- **Movie dictionaries**
+  - Maintain transient `[UUID: Movie]` for watched and backlog during sync merge.
+  - Use this for zone-change apply and detail patching.
+- **Rating index**
+  - Maintain `[movieId: [reviewerKey: Rating]]` during rating merges to avoid repeated linear scans.
+- **MovieNight response index**
+  - Add `[eventId: [userId: MovieNightResponse]]` inside merge helpers or snapshots.
+- **Stats sub-cache**
+  - Key by groupId, selected range, location filter, moviesRevision and ratingDisplayMode.
+  - Cache people, genre and rating-dimension sub-aggregates separately.
+- **CloudKit route cache**
+  - Cache successful route resolution per groupId and invalidate on `groupContextDidUpsert` and `groupContextDidRemove`.
+- **Actor popularity cache TTL**
+  - `PersonPopularityStore` already acts as a cache. Document TTL and invalidation policy.
+- **Recommendations cache key**
+  - Include groupId and watched/backlog revision. Current cache is max-age based.
+- **Search index cache**
+  - Keep `MovieSearchIndexCache`, but feed it a per-movie search revision instead of hashing many fields each time.
+
+### Vereinheitlichungen
+
+- Define a common `SyncStatus` model across MovieStore, MovieNightStore, UserStore and GoalsStore.
+- Define a `CloudWriteQueue` protocol for queue, flush, pending count and journal restore.
+- Use one `CloudKitOperationBatcher` pattern for Movie, Rating, User, Goal and MovieNight writes.
+- Standardize CloudKit error presentation through a small formatter, similar to existing UserStore sync status tests.
+- Replace scattered `print` with `Logger(subsystem: "filmfreaks", category: ...)`.
+- Use dependency injection for CloudKit stores in production stores where tests need to simulate errors.
+- Keep all group-routing checks in `CloudKitRouting` or a resolver. Avoid local duplicate heuristics like separate UUID checks in multiple stores.
+
+## Risiken & Edge Cases
+
+### Data Loss and Sync Conflicts
+
+- Ratings:
+  - Durable admission, retries and pending/error feedback are implemented by PR 3. Corrupt files and unresolved conflicts remain retained and visible rather than silently dropped.
+  - Timestamp ordering cannot resolve arbitrary device-clock skew; a concurrent change between delete preflight and CloudKit deletion has no atomic compare-and-delete guarantee.
+- Custom Goals:
+  - One payload record per group can lose concurrent edits. Last writer wins at record level.
+- Users:
+  - Member mutations have their own durable journal/coordinator. Their pending/error state is combined independently with Movie/Rating status.
+- Movie changes:
+  - Dirty journal protects offline writes, but MainActor diffing could be expensive during bulk changes.
+- MovieNight changes:
+  - Durable journal exists, but coordinator complexity increases partial-failure risk.
+- Group switch mid-flight:
+  - MovieStore guards against applying fetched movies to the wrong active group.
+  - Equivalent guards in every store and every view-launched Task should be audited.
+
+### CloudKit Sharing
+
+- `CloudKitGroupStore+Sharing.swift` repair list excludes MovieNight record types.
+- `CloudKitRatingStore+Modify.swift` single and batch paths both attach or repair the group-root parent; old shared data still needs real-device verification.
+- Shared database write permissions can fail for participants, especially for migration or repair operations.
+- Existing records without parent may be invisible to CKShare participants.
+
+### Legacy and Migration
+
+- `PersistenceManager` migrates legacy UserDefaults to files and intentionally leaves old keys.
+- `Movie` decodes legacy cast strings to negative person IDs and later migrates through TMDb credits.
+- `CloudKitUserStore` migrates legacy member records missing `memberId` best-effort.
+- `MovieNightLocalPersistence` decodes old snapshot shapes and multiple date formats.
+- `CloudKitTokenRecovery` handles stale zone tokens, but token corruption and partial state should remain covered by tests.
+
+### Offline and Multi-Device
+
+- Movies, Ratings, Users and MovieNights have queued retry. Rating persistence, conflicts and explicit retry are specified by the current PR 3 contract.
+- Goals still need an explicit policy: durable retry, manual retry, or clear local-only status.
+- Goals need clear conflict semantics on multi-device edits; rating timestamp and CloudKit-delete limitations remain documented above.
+- Public legacy groups and zone-based groups behave differently. Bugs can hide if only one route is tested.
+
+### Secrets and Configuration
+
+- `filmfreaks/Secrets.xcconfig` in the uploaded project contains a concrete TMDb key.
+- Client-side API keys are extractable from the app bundle. The immediate risk is source/archive leakage, not absolute secrecy.
+- Production push readiness is **UNKNOWN** because entitlements show development APNs.
+
+### Push and Notifications
+
+- `CloudKitActivityPushFetchCoordinator.swift` only fetches and handles records under `#if DEBUG`.
+- CloudKit visible notifications may still appear due to subscription notificationInfo, but local notification enrichment and background result will not run in non-debug.
+- Tapping CloudKit notification can still parse subscriptionID through `PushDeepLinkRouter`, but payload shape should be tested in production.
+
+### Performance at Scale
+
+- Full-array equality in `StatsViewModel`, `ContentActivityPreviewModel` and `MovieStore+Persistence` is the main MainActor CPU risk.
+- Zone-change apply using repeated `removeAll` is inefficient for many changes.
+- Unbounded cast migration can create too many TMDb requests.
+- Stats builders are pure and off-main but still heavy.
+
+## Observability and Debuggability
+
+### Existing
+
+- `PersistenceManager` uses `os.Logger` with subsystem `filmfreaks`, category `Persistence`.
+- Many CloudKit paths use `print`.
+- Sync state is exposed in stores, for example pending counts, last sync date and last error.
+- `CloudKitRemoteNotificationDebugger` exists for push logs.
+- Tests cover routing, token recovery, dirty journals, local persistence, content builders, stats builders, movie-night merge and user-store error formatting.
+
+### Recommended
+
+- Add `Logger` categories:
+  - `Sync.Movie`
+  - `Sync.Rating`
+  - `Sync.User`
+  - `Sync.Goals`
+  - `Sync.MovieNight`
+  - `CloudKit.Routing`
+  - `CloudKit.Push`
+- Log sync events with groupId, route scope, zone name, operation count, changed count, deleted count, token reset and elapsed time.
+- Add a hidden debug screen for:
+  - Current group context.
+  - Database scope and zone.
+  - Pending journal counts by record type.
+  - Last CloudKit error by store.
+  - Zone token presence by namespace.
+- Add reproducible sync fixtures:
+  - Empty cloud bootstrap.
+  - Offline movie edit then reconnect.
+  - Rating write failure then app restart.
+  - Shared group record without parent.
+  - Stale zone token recovery.
+  - Concurrent custom-goal edits.
+- Add performance signposts around:
+  - Content item snapshot build.
+  - Stats snapshot build.
+  - MovieStore diff enqueue.
+  - Zone-change apply.
+  - MovieNight journal restore and flush.
+
+## Open Questions
+
+- **UNKNOWN**: Is iOS 26.0 the intended minimum deployment target for users?
+- **UNKNOWN**: Are public legacy groups still a supported product feature, or only migration compatibility?
+- **UNKNOWN**: What exact offline guarantee is expected for goals? Rating guarantees are specified in the PR 3 contract; members already have a durable queue.
+- **UNKNOWN**: Are CloudKit Dashboard indexes configured for all queried fields?
+- **UNKNOWN**: Does production use APNs production entitlement, and should push fetch handling run outside DEBUG?
+- **UNKNOWN**: Should MovieNight records created before parent-root assignment be repaired for existing shared groups?
+- **UNKNOWN**: What is the expected maximum library size, rating count and group count?
+- **UNKNOWN**: Should custom goals merge per goal or remain last-writer-wins by payload?
+- **UNKNOWN**: Which conflict policy should other record types use? The Rating timestamp/CAS policy and its limits are specified above.
+- **UNKNOWN**: How are CloudKit schema migrations managed between development and production containers?
+- **UNKNOWN**: Are TMDb rate limits a practical concern for cast migration on large local libraries?
+
+## First 3 Refactors I would do
+
+### P0.1: Move Movie diff and merge off the MainActor
+
+- Ziel:
+  - Reduce UI stalls from full-array diffing and zone-change apply.
+  - Make Movie/Ratings merge behavior testable as pure logic.
+- Betroffene Dateien:
+  - `filmfreaks/MovieStore/MovieStore+CloudSync.swift`
+  - `filmfreaks/MovieStore/MovieStore+Persistence.swift`
+  - `filmfreaks/MovieStore/MovieStore+Mutations.swift`
+  - New: `MovieCloudDiffEngine.swift`, `MovieCloudMergeEngine.swift`, `MovieRatingMergeEngine.swift`
+- Risiko:
+  - Medium. This touches core sync and persistence behavior. Needs tests for watched to backlog moves, deletes, rating preservation, group switch mid-flight and initial upload.
+- Erwarteter Nutzen:
+  - Less MainActor contention.
+  - Faster large-library sync.
+  - Smaller `MovieStore+CloudSync.swift`.
+  - Safer future changes to rating and movie merge rules.
+
+### P0.2: Split MovieNightCloudSyncCoordinator into queue, journal restore and flush executor
+
+- Ziel:
+  - Make MovieNight offline sync reliable and maintainable before more record types or conflict rules are added.
+- Betroffene Dateien:
+  - `filmfreaks/MovieNights/MovieNightCloudSyncCoordinator.swift`
+  - `filmfreaks/MovieNights/MovieNightCloudDirtyJournal.swift`
+  - `filmfreaks/MovieNights/MovieNightStore/MovieNightStore+CloudFlush.swift`
+  - New: `MovieNightPendingQueue.swift`, `MovieNightJournalRestorer.swift`, `MovieNightFlushPlanner.swift`, `MovieNightCloudFlushExecutor.swift`
+- Risiko:
+  - Medium to high. The code is central to offline MovieNight writes. Migration must keep existing journal files readable.
+- Erwarteter Nutzen:
+  - Easier partial-failure testing.
+  - Cleaner retry behavior.
+  - Lower chance of pending-count drift.
+  - Smaller files and more targeted responsibilities.
+
+### P0.3: Close CloudKit reliability gaps for ratings, users, goals and sharing parents
+
+Historical recommendation, partly completed: Ratings now have the PR-2/PR-3 queue, checked parent assignment and explicit status; members already have their own journal/coordinator. Remaining work concerns goals and any required MovieNight share-hierarchy repair, plus real-device validation of the existing paths.
+
+- Ziel:
+  - Make sync guarantees explicit and prevent records from being local-only or invisible in shared zones.
+- Betroffene Dateien:
+  - `filmfreaks/MovieStore/MovieStore+Mutations.swift`
+  - `filmfreaks/CloudKitRatingStore/CloudKitRatingStore+Modify.swift`
+  - `filmfreaks/Users+Store/UserStore+CloudRefresh.swift`
+  - `filmfreaks/Users+Store/UserStore+Mutations.swift`
+  - `filmfreaks/Goals/GoalsStore.swift`
+  - `filmfreaks/CloudKitGroupStore/CloudKitGroupStore+Sharing.swift`
+- Risiko:
+  - Medium. Adding retry queues changes user-visible sync status and can duplicate writes if record IDs are not deterministic. Parent repair needs careful CloudKit testing.
+- Erwarteter Nutzen:
+  - Fewer silent sync failures.
+  - Better multi-device consistency.
+  - Clear offline semantics.
+  - Existing shared groups have a path to repair invisible records.

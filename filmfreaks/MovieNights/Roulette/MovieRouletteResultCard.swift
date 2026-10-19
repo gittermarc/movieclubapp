@@ -17,10 +17,13 @@ struct MovieRouletteResultCard: View {
     let onRemoveWinnerAndSpinAgain: (() -> Void)?
 
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.layoutDirection) private var direction
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
+            MovieNightAdaptiveRow(primaryMinimum: 150, spacing: displaySettings.metrics.rowHStackSpacing,
+                forceVertical: textSize.isAccessibilitySize, direction: direction) {
                 Label {
                     Text("Gewinnerfilm")
                         .font(.headline)
@@ -29,8 +32,6 @@ struct MovieRouletteResultCard: View {
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(displaySettings.tintColor)
                 }
-
-                Spacer(minLength: 12)
 
                 Text(sourceTitle)
                     .font(.caption.weight(.semibold))
@@ -43,25 +44,33 @@ struct MovieRouletteResultCard: View {
                     )
             }
 
-            HStack(alignment: .top, spacing: 14) {
+            MovieNightAdaptiveRow(primaryMinimum: 82, spacing: displaySettings.metrics.rowHStackSpacing,
+                forceVertical: textSize.isAccessibilitySize, direction: direction) {
                 GoalPosterTileView(
                     posterURL: candidate.posterURL,
                     size: .init(width: 82, height: 122),
                     cornerRadius: displaySettings.cardCornerRadius
                 )
                 .overlay(alignment: .bottomTrailing) {
-                    Text(candidate.year)
-                        .font(.caption2.weight(.semibold))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(.ultraThinMaterial, in: Capsule(style: .circular))
-                        .padding(8)
+                    if !textSize.isAccessibilitySize {
+                        Text(candidate.year)
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 5)
+                            .movieNightInsetSurface()
+                            .padding(8)
+                    }
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(candidate.title)
                         .font(.title3.weight(.semibold))
-                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("movieNight.roulette.result.title")
+
+                    if textSize.isAccessibilitySize {
+                        Text(candidate.year).font(.subheadline).foregroundStyle(.secondary)
+                    }
 
                     Text(message)
                         .font(.subheadline)
@@ -69,7 +78,6 @@ struct MovieRouletteResultCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Spacer(minLength: 0)
             }
 
             Button {
@@ -77,39 +85,38 @@ struct MovieRouletteResultCard: View {
             } label: {
                 Label("Als Filmabend vorschlagen", systemImage: "calendar.badge.plus")
                     .font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
             .tint(displaySettings.tintColor)
+            .accessibilityIdentifier("movieNight.roulette.propose")
 
-            HStack(spacing: 10) {
+            MovieNightAdaptiveRow(primaryMinimum: 140, spacing: displaySettings.metrics.rowHStackSpacing,
+                forceVertical: textSize.isAccessibilitySize, direction: direction) {
                 Button {
                     onSpinAgain()
                 } label: {
                     Label("Nochmal drehen", systemImage: "arrow.clockwise.circle")
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
+                .accessibilityIdentifier("movieNight.roulette.again")
 
                 if let onRemoveWinnerAndSpinAgain {
                     Button(role: .destructive) {
                         onRemoveWinnerAndSpinAgain()
                     } label: {
                         Label("Gewinner raus", systemImage: "minus.circle")
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.bordered)
+                    .accessibilityIdentifier("movieNight.roulette.removeWinner")
                 }
             }
         }
         .padding(displaySettings.metrics.cardPadding + 2)
-        .background(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
-                .fill(.thinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
-                        .stroke(displaySettings.tintColor.opacity(0.16), lineWidth: 1)
-                }
-        )
+        .movieNightCardSurface()
+        .accessibilityIdentifier("movieNight.roulette.result")
+        .accessibilityValue(candidate.id.uuidString)
     }
 }

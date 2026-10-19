@@ -17,12 +17,12 @@ struct DayEventListView: View {
 
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.layoutDirection) private var direction
 
     private var m: DisplaySettings.LayoutMetrics { displaySettings.metrics }
 
-    private var dayTitle: String {
-        Self.dayTitleFormatter.string(from: day)
-    }
+    private var dayTitle: String { MovieNightCalendarDateLabel.full(day) }
 
     init(
         day: Date,
@@ -38,11 +38,10 @@ struct DayEventListView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
+            MovieNightAdaptiveRow(primaryMinimum: 170, spacing: m.rowHStackSpacing,
+                forceVertical: textSize.isAccessibilitySize, direction: direction) {
                 Text(dayTitle)
                     .font(.headline)
-
-                Spacer(minLength: 10)
 
                 if events.count > 0 {
                     Text(events.count == 1 ? "1 Eintrag" : "\(events.count) Einträge")
@@ -73,14 +72,8 @@ struct DayEventListView: View {
             }
         }
         .padding(m.cardPadding)
-        .background(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .fill(.thinMaterial)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-        )
+        .movieNightCardSurface()
+        .accessibilityIdentifier("movieNight.calendar.dayEvents")
     }
 
     @ViewBuilder
@@ -94,9 +87,10 @@ struct DayEventListView: View {
             Button {
                 onSelectEvent(event)
             } label: {
-                row
+                row.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("movieNight.calendar.event.\(event.id.uuidString)")
         } else {
             row
         }
@@ -121,10 +115,4 @@ struct DayEventListView: View {
         .padding(.top, 4)
     }
 
-    private static let dayTitleFormatter: DateFormatter = {
-        let df = DateFormatter()
-        df.locale = .current
-        df.setLocalizedDateFormatFromTemplate("EEE, d. MMM")
-        return df
-    }()
 }

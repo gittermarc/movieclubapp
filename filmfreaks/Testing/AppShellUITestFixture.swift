@@ -50,6 +50,11 @@ final class AppShellUITestFixture: ObservableObject {
     var clubReadBaseline: AppShellUITestClubReadEvidence?
     @Published var clubReadState = "not-captured"
 
+    @Published var planningUsesLargeText = ProcessInfo.processInfo.arguments.contains("-planning-large-text")
+    @Published var planningReducesMotion = ProcessInfo.processInfo.arguments.contains("-planning-reduce-motion")
+    @Published var planningReducesTransparency = ProcessInfo.processInfo.arguments.contains("-planning-reduce-transparency")
+    @Published var planningIncreasesContrast = ProcessInfo.processInfo.arguments.contains("-planning-increase-contrast")
+
     init() {
         let defaults = AppShellUITestConfiguration.defaults
         let root = AppShellUITestConfiguration.rootURL
@@ -74,7 +79,8 @@ final class AppShellUITestFixture: ObservableObject {
                 if try persistence.loadBacklogMoviesStrict(groupId: groupID).isEmpty {
                     var movie = Movie(id: Self.backlogID, title: "Lokaler Backlogfilm", year: "2025")
                     movie.groupId = groupID
-                    try persistence.saveBacklogMoviesImmediately([movie], groupId: groupID)
+                    try persistence.saveBacklogMoviesImmediately(AppShellUITestPlanningData.isEnabled
+                        ? AppShellUITestPlanningData.movies(groupID: groupID) : [movie], groupId: groupID)
                 }
                 persistence.saveUsers(Self.members, groupId: groupID)
                 if let context = discoveryReader?.cachedContexts.first(where: { $0.id == groupID }) {
@@ -112,6 +118,11 @@ final class AppShellUITestFixture: ObservableObject {
         let statsClient = stats?.client ?? StatsPopularityClient(snapshot: { [:] }, preload: { _ in .available })
         statsViewModel = StatsViewModel(debounceNanos: 0, popularityClient: statsClient)
         statsPersonDetailsModel = AppShellUITestStatsProgress.makeDetailsModel()
+        if AppShellUITestPlanningData.isEnabled {
+            for groupID in [Self.groupA, Self.groupB] {
+                movieNightStore.eventsByGroup[groupID] = AppShellUITestPlanningData.events(groupID: groupID)
+            }
+        }
         prepareSettingsErrorData()
         if AppShellUITestConfiguration.usesLongLayoutContext {
             movieStore.currentGroupName = "Unsere Filmgruppe mit einem besonders langen Gruppennamen"

@@ -14,6 +14,8 @@ struct MovieNightEventRow: View {
     let responses: [MovieNightResponse]
 
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.layoutDirection) private var direction
 
     private var timeLabel: String {
         Self.timeFormatter.string(from: event.proposedStart)
@@ -48,16 +50,18 @@ struct MovieNightEventRow: View {
             metaLine
             responseLine
         }
+        .fixedSize(horizontal: false, vertical: true)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilitySummary)
     }
 
     private var topLine: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        MovieNightAdaptiveRow(primaryMinimum: 80, spacing: displaySettings.metrics.rowHStackSpacing,
+            forceVertical: textSize.isAccessibilitySize, direction: direction) {
             Text(timeLabel)
                 .font(.headline)
                 .monospacedDigit()
-
-            Spacer(minLength: 10)
 
             HStack(spacing: 6) {
                 Image(systemName: statusMeta.symbol)
@@ -68,49 +72,30 @@ struct MovieNightEventRow: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(
-                Capsule(style: .circular)
-                    .fill(.ultraThinMaterial)
-            )
-            .overlay(
-                Capsule(style: .circular)
-                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-            )
+            .movieNightInsetSurface()
             .foregroundStyle(.secondary)
         }
     }
 
     @ViewBuilder
     private var metaLine: some View {
-        HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
             Label(event.proposerName, systemImage: "person.fill")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
 
             if let m = event.suggestedMovie {
-                Text("•")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.secondary)
-
                 Label(m.title, systemImage: "film")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
 
             if hasNote, let note = event.note?.trimmingCharacters(in: .whitespacesAndNewlines) {
-                Text("•")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.secondary)
-
                 Text(note)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
             }
 
-            Spacer(minLength: 0)
         }
     }
 
@@ -122,12 +107,11 @@ struct MovieNightEventRow: View {
                 .foregroundStyle(.secondary)
                 .padding(.top, 2)
         } else {
-            HStack(spacing: 12) {
+            MovieNightWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: direction) {
                 responseChip(value: counts.accepted, symbol: "checkmark.circle.fill", label: "Zusagen")
                 responseChip(value: counts.declined, symbol: "xmark.circle.fill", label: "Absagen")
                 responseChip(value: counts.pending, symbol: "questionmark.circle.fill", label: "Offen")
 
-                Spacer(minLength: 0)
             }
             .padding(.top, 2)
             .foregroundStyle(.secondary)
@@ -142,6 +126,16 @@ struct MovieNightEventRow: View {
                 .font(.caption.weight(.semibold))
         }
         .accessibilityLabel("\(label): \(value)")
+    }
+
+    private var accessibilitySummary: String {
+        var parts = [MovieNightCalendarDateLabel.full(event.proposedStart), timeLabel,
+            statusMeta.title, "Vorgeschlagen von \(event.proposerName)"]
+        if let movie = event.suggestedMovie { parts.append(movie.title) }
+        if hasNote, let note = event.note { parts.append(note) }
+        parts.append(responses.isEmpty ? "Noch keine Antworten"
+            : "Zusagen: \(counts.accepted), Absagen: \(counts.declined), Offen: \(counts.pending)")
+        return parts.joined(separator: ", ")
     }
 
     private static let timeFormatter: DateFormatter = {

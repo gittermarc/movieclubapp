@@ -10,6 +10,8 @@ internal import SwiftUI
 
 struct MovieRouletteCandidatesCard: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.layoutDirection) private var direction
     @ObservedObject var viewModel: MovieRouletteViewModel
 
     let onManagePresets: () -> Void
@@ -35,30 +37,45 @@ struct MovieRouletteCandidatesCard: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             if viewModel.selectedSource == .preset, viewModel.canManagePresets {
-                Button("Auswahlen verwalten") {
+                Button {
                     onManagePresets()
+                } label: {
+                    Text("Auswahlen verwalten").frame(minHeight: 44)
                 }
                 .buttonStyle(.bordered)
             }
         }
         .padding(m.cardPadding + 2)
-        .background(cardBackground)
+        .movieNightCardSurface()
     }
 
     private var populatedCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            MovieNightAdaptiveRow(primaryMinimum: 120, spacing: m.rowHStackSpacing,
+                forceVertical: textSize.isAccessibilitySize, direction: direction) {
                 Label(viewModel.selectedSource == .preset ? "In Auswahl" : "Im Topf", systemImage: "movieclapper")
                     .font(.headline)
-
-                Spacer(minLength: 12)
 
                 Text(viewModel.candidateCountText)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
 
-            candidatePosterRow
+            if textSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: m.rowHStackSpacing) {
+                    ForEach(Array(viewModel.candidates.prefix(10))) { candidate in
+                        HStack(alignment: .top, spacing: m.rowHStackSpacing) {
+                            GoalPosterTileView(posterURL: candidate.posterURL, size: CGSize(width: 58, height: 87),
+                                cornerRadius: displaySettings.cardCornerRadius)
+                            Text("\(candidate.title) · \(candidate.year)")
+                                .font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            } else { candidatePosterRow }
 
             let previewTitles = candidatePreviewText(from: viewModel.candidates)
             if previewTitles.isEmpty == false {
@@ -69,7 +86,7 @@ struct MovieRouletteCandidatesCard: View {
             }
         }
         .padding(m.cardPadding + 2)
-        .background(cardBackground)
+        .movieNightCardSurface()
     }
 
     private var candidatePosterRow: some View {
@@ -106,12 +123,4 @@ struct MovieRouletteCandidatesCard: View {
         return "Im Rennen: \(joined)."
     }
 
-    private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
-            .fill(.thinMaterial)
-            .overlay {
-                RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
-                    .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-            }
-    }
 }
