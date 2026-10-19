@@ -3,6 +3,17 @@ import XCTest
 /// Common assertions for the native settings tab hosted by the isolated shell.
 class AppShellSettingsUITestCase: AppShellUITestCase {
     @MainActor
+    func openSyncDetails(in app: XCUIApplication, viaGroups: Bool = false,
+                         file: StaticString = #filePath, line: UInt = #line) {
+        let identifier = viaGroups ? "settings.discovery.details" : "settings.sync.details"
+        let link = app.buttons[identifier]
+        reveal(link, in: app)
+        link.tap()
+        XCTAssertTrue(app.navigationBars["iCloud & Gruppen"].waitForExistence(timeout: 5), file: file, line: line)
+        waitLabel("shell.fixture.settingsPathCount", equals: "1", in: app, file: file, line: line)
+    }
+
+    @MainActor
     func openDirectSettings(in app: XCUIApplication,
                             file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertFalse(app.buttons["shell.global.settings"].exists, file: file, line: line)

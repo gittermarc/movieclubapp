@@ -75,6 +75,12 @@ final class AppShellSettingsAccessUITests: AppShellSettingsUITestCase {
     func testSettingsShowsTheCompleteExistingStoreErrorsAndTheCurrentGroup() {
         let app = launchShell(arguments: ["-shell-ui-settings-errors"])
         openDirectSettings(in: app)
+        let summary = app.buttons["settings.sync.details"]
+        reveal(summary, in: app)
+        XCTAssertTrue(summary.label.contains("Sync-Problem"))
+        XCTAssertTrue(summary.label.contains("Ausstehende Änderungen: 2"))
+        XCTAssertFalse(app.staticTexts["settings.sync.error"].exists)
+        openSyncDetails(in: app)
         let group = app.staticTexts["settings.sync.group"]
         XCTAssertTrue(group.waitForExistence(timeout: 5))
         XCTAssertEqual(group.label, "Aktuelle Gruppe: Shell-Gruppe A")

@@ -6,6 +6,7 @@ extension AppShellUITestFixture {
     func prepareSettingsErrorData() {
         guard AppShellUITestConfiguration.usesSettingsErrorData else { return }
         movieStore.currentGroupName = "Shell-Gruppe A"
+        movieStore.pendingCloudChangesCount = 2
         movieStore.lastCloudSyncError = [
             "Sammlung: isolierter Testfehler.",
             "Routingdetails der aktuellen Gruppe.",

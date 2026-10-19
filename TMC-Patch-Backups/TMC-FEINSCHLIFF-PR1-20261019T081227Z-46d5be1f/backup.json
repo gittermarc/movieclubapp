@@ -1,0 +1,163 @@
+{
+  "patch_id": "TMC-FEINSCHLIFF-PR1",
+  "project_root": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "completed",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "e600d0d327e87919e72c136d25b1c02b3b61f5ae1dcd66c55666b9690244717b",
+      "sha256": "ea8537caa240c44611ff12cef82ace5df45b4398117529299b9d12c2a9dfe664",
+      "original_mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "5f921aee33705e8767b66f31f83ee60b6da7c070153e3395446114514482762a",
+      "sha256": "489a0801687e70e072411b6526c3cb93d5e719daedf22fd2951a837232ee2afb",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaks/AppearancePresetPickerRow.swift",
+      "before_sha256": "4eb8bccba8585cf09db50c9574351ae845b3d0e9c1d6e79a2c6a619f73b77fb5",
+      "sha256": "f50413e36523b17fbcfb3282546d3afc4e67eb4056f9142a89b7f7bb9d1290b4",
+      "original_mode": 384
+    },
+    {
+      "path": "filmfreaks/AppearancePreviewCard.swift",
+      "before_sha256": "64b1049c4eb0a4f58fad3411c48e339257e4a930f3fa1a141a78d1ba13aed108",
+      "sha256": "36961e978039aba9f2b84d7c0416fd1bd39216089bcc3339abcb2b994bea12ac",
+      "original_mode": 384
+    },
+    {
+      "path": "filmfreaks/Settings/AppearanceSettingsView.swift",
+      "before_sha256": "25b9b72ccb950ddcbca0837d978d5924cb16402d69829543e5037dd002775347",
+      "sha256": "12adceb6050bd86464e6514c640c11d7c38c93a5d7f0b62bfb34e416a98ad729",
+      "original_mode": 384
+    },
+    {
+      "path": "filmfreaks/Settings/DisplaySettings/DisplaySettings+Presets.swift",
+      "before_sha256": "7e2db91cadffd4502191ddcd7afeacd95c07c93a0f5ab76b67e49eac2ddbb525",
+      "sha256": "0a2302794e3f06e722d6ac15d962872be6cbf171603b3a6dfd6ab426a0e3c985",
+      "original_mode": 384
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsDestination.swift",
+      "before_sha256": "55acb9d1a612fe6a63c81042245a758185703ae88cc5f22d8e8b28b629a6236b",
+      "sha256": "70fcf76ab432f8834f3e6f25a4e93fa167c6c1c22f7662bb2de59d511cb26a00",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsGroupDiscoverySectionView.swift",
+      "before_sha256": "4cdbdd983bc487c1e610e918ce6ba5c71b9fec61b75aa8d08400ed647d9b812a",
+      "sha256": "97a3aa10d1c51914c1582622e5f03cd5e0aaa0ee7cf35b9e9050fe7dae5a5b14",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsRecoverySectionView.swift",
+      "before_sha256": null,
+      "sha256": "3ca4ac8d14be7d1b06adf469817b46b2bdc946360fe58e9035519e32f2b74e1c",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsSearchSection.swift",
+      "before_sha256": "4fee7b0c3b927f2457eb3c1440bc79e21e38e2c0c4ef38ca990b2a8e52dc8e19",
+      "sha256": "35f983d212bee4f9ae264ef5a91a3325b26220c8bb920a1db38ada1957908422",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsSections.swift",
+      "before_sha256": "004bcb91dd66ae52b4be6618d5285dd8616a4a130587ad8d727d803a67ebaa60",
+      "sha256": "dbb9e363e67961cb962ac2f1bfe3f2f6f5a740c8506ec564445c43aac19b5049",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsSyncContentView.swift",
+      "before_sha256": null,
+      "sha256": "24f4b51f79ff2881abd844f5d8dcc98bcbe07f85dd9a22b0532a432c60ea194a",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsSyncDetailsView.swift",
+      "before_sha256": null,
+      "sha256": "beaac6fa110b8292eb2ce7ec7200b2b9fa7cf185c9e17b37abac23b5ff1004f9",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsSyncSummaryView.swift",
+      "before_sha256": null,
+      "sha256": "eafbea395b70cacb6d1697ad2e11f172b8418b5e22ff4ed4922a4635454e2419",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsView.swift",
+      "before_sha256": "deec798656587d11f9fc6e220e8545099fcd43c48412b0f1f627913721397281",
+      "sha256": "f932b4ed2ada28776a9cc5ab500bd35f8f2764f6ca821bc83fde35972100309a",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixture+Settings.swift",
+      "before_sha256": "f25948ade13a23255e1728612385229f720eca736741e7268b7ad58db2f48137",
+      "sha256": "523bf9c4cb099f71db8031d9a68314fbac1902580dae25ad38a86fcdf08a144c",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaksTests/AppShell/AppSettingsNavigationTests.swift",
+      "before_sha256": "ea71d4ba28307dc666201f0b684b9aa1e1dd212a99c1b7e0b05da7930779619d",
+      "sha256": "4b27581f6155937a98a96f2f40827e675baabfcddadc8941786430e6d197e16a",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Settings/AppearancePresetRatingModeTests.swift",
+      "before_sha256": null,
+      "sha256": "f061375a3472848ef0a6266e05c3c457c6d7da52beeaf0cd9a914620e9fdc6dc",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Settings/SettingsSearchSectionTests.swift",
+      "before_sha256": "5c110507e0b5323d2e46a9624d6d43c6feac02e4007b047699bffc78f8d27a93",
+      "sha256": "8ebfb6841ce9c9d793996f569bad73a4115d16cd807248cc257215e1ade58e8d",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AppShellContextVisibilityUITests.swift",
+      "before_sha256": "b25d47d7566d37c5707dd0748190634e13ecef4aeeb57fb27fbb0b5f5757b1ca",
+      "sha256": "569eb5894dc60d0954713b2048c3a27dc50b695952177ed2bf1bf524b36d3b34",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AppShellGroupDiscoveryUITests.swift",
+      "before_sha256": "5ddc228725d36a62f55f2052ca7992e1bb75f82671196ab7f853b7dfd46df4ee",
+      "sha256": "bdc2dbf417da663ed875cf72e23b754654dc76dfcdf0d78a9f700cd44aab1817",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AppShellRefreshRecoveryUITests.swift",
+      "before_sha256": "f15ab6a1797b74cf387f2fc66834bff01873832e638dee5281e14ebd5a165f04",
+      "sha256": "cc848ae7bcbb959364fee707fd338845a7b6049fe241b360a9ee07bc5fe0234c",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AppShellSettingsAccessUITests.swift",
+      "before_sha256": "3cd534c0f86bbededab4c94a51e36c4f8e5128881d726b2f7622a83b564e8684",
+      "sha256": "a91bdf4fdca2978a05081762ae5ffc019fd219146402470f1b49911ef54e1f83",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AppShellSettingsRefinementUITests.swift",
+      "before_sha256": null,
+      "sha256": "f546862e606c39e397409d3b0a617114b2e314416f5d885beb91bbf1a4162079",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AppShellSettingsTabUITests.swift",
+      "before_sha256": "07e3daa1f8614040ab0cc552d799529556a1523289f7ecfb17bbcd2876219e14",
+      "sha256": "4542d74943d538e2de62c141b5d06498aa12514c769bba6e870d0a63a4286acd",
+      "original_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AppShellSettingsUITestCase.swift",
+      "before_sha256": "6f866d80339ca8db81eaafca39af37813389b634c0fa647ca344fa39a9354eff",
+      "sha256": "4260cee19d405b3c6235b73bd94c31372766a52320d5654c5f999664f3c83919",
+      "original_mode": 420
+    }
+  ]
+}

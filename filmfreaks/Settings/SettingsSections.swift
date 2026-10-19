@@ -8,7 +8,7 @@ struct SettingsSyncSectionView: View {
     var isRetryDisabled = false
 
     var body: some View {
-        Section("iCloud & Sync") {
+        Section {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Aktuelle Gruppe: \(groupName)")
                     .font(.subheadline.weight(.semibold))
@@ -62,6 +62,10 @@ struct SettingsSyncSectionView: View {
                 .disabled(isRetryDisabled)
                 .accessibilityIdentifier("settings.sync.retry")
             }
+        } header: {
+            Text("Sammlung & Mitglieder")
+        } footer: {
+            Text("Synchronisierung von Filmen, Bewertungen und Mitgliedern in der aktuellen Sammlung.")
         }
     }
 }

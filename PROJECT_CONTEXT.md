@@ -1,5 +1,17 @@
 # PROJECT_CONTEXT.md
 
+## TMC-FEINSCHLIFF-PR 1/7 – Alltagseinstellungen und unabhängiger Bewertungsmaßstab
+
+Dieser Abschnitt aktualisiert den Einstellungsvertrag; fünf Tabs, der native Fensterpfad und die bestehenden Domain-/Refreshregeln bleiben erhalten.
+
+- Der Einstieg beginnt mit Darstellung und Streaming. Danach zeigen zwei getrennte kompakte Zugänge den Status von Sammlung/Mitgliedern und die Gruppenprüfung. Offlinezustand, ausstehende Änderungen und vorhandene Fehler bleiben am Einstieg erkennbar. Ein Sammlungserfolg bestätigt weiterhin keine Gruppenberechtigung und keinen Gesamterfolg aller Domain-Stores.
+- `SettingsDestination.syncDetails` öffnet „iCloud & Gruppen“ im vorhandenen `settingsPath`. Vollständige Movie-/Rating-/Mitgliederfehler, Gruppen-ID, Gruppendiagnose und die bisherigen Retry-Aktionen stehen dort unverändert zur Verfügung. `SettingsRecoverySectionView` führt von dort zum bisherigen `collectionRecovery`; eine ausdrückliche Suche nach Wiederherstellung bietet weiterhin den direkten Einstieg. Die native Suche bleibt eine lokale Abschnittssuche und löst keine Aktion aus.
+- `SettingsSyncContentView` liest dieselben appweit vorhandenen Stores und verwendet unverändert `SettingsSyncSnapshot` und `SettingsSyncStatusPresentation`. Weder Summary noch Detail besitzen einen Cloud-/Gruppen-Ladelebenszyklus. Der verschobene Sync-Retry erfasst den ursprünglichen `MovieRatingWriteContext` vor seinem Task und ruft weiterhin `appRefresh(.settingsRetry, context)` auf. Der Gruppen-Retry erfasst ebenso den ursprünglichen Kontext und verwendet ausschließlich `.groupsRetry`.
+- Der neutrale Suchtext und Unterseiten bleiben bei Tabwechseln erhalten; tatsächliche Gruppenaktivierungen verwerfen weiterhin den fensterbezogenen Pfad. Die kompatible `SettingsSheetView` verwendet dieselben typisierten Ziele. Es gibt weder einen zweiten Navigationsstack in der Detailseite noch neue Domain-Stores oder Statusaggregation.
+- `AppearancePreset.PresetConfiguration`, Anwendung und Preseterkennung enthalten keinen `ratingDisplayMode` mehr. Alle vier Presets erhalten beide möglichen manuellen Modi. Die vorhandenen Defaults und deren Ladeweg bleiben bytegleich; der ausdrückliche vollständige Reset setzt den Bewertungsmodus weiterhin auf den bisherigen Standard zurück. Die Vorschau benennt den aktuellen Gruppenmaßstab; ihr TMDb-Beispiel hängt nicht mehr vom Gruppenmaßstab ab.
+- Vier neue Swift-Testing-Methoden prüfen alle Preset-/Moduskombinationen, Wiederladen, unabhängige manuelle Wahl und Reset; Such-/Navigationsregressionen ergänzen den Bestand. Bestehende Fehler-/Discovery-/Refresh-UI-Tests öffnen die neue Detailseite tatsächlich. Vier neue Settings-UI-Methoden sowie eine zusätzliche Refresh-UI-Methode sichern Zugänge, Wiederherstellung, Zustandserhalt, große Schrift und den fehlenden zusätzlichen Abruf ab.
+- Xcode, Swift-Compiler, Simulator und Instruments fehlen hier. Native Build-/Swift-/UI-Tests und visuelle Geräteabnahme sind deshalb offen. Tatsächlich ausgeführte Bestands-/Struktur-, Paket- und Installerprüfungen werden im Änderungspaket getrennt dokumentiert. `.xcodeproj`, Deployment, Signing, Entitlements, Concurrency, Laufzeit-/Refreshverträge, Bewertung, Entwürfe und Domain-Persistenz bleiben unverändert.
+
 ## TMC-LIBRARY-NAV-FIX 1/1 – Filmauswahl und sichtbare Kompaktspalte
 
 Dieser Abschnitt ersetzt die frühere absichtlich schreibgeschützte Bindung der Kompaktspalte, nicht den dauerhaften Split- oder Fensterbesitz.

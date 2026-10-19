@@ -11,7 +11,7 @@ extension DisplaySettings {
 
     // MARK: - Presets
 
-    /// Thematische Presets für die App. Ein Preset setzt mehrere Einstellungen in einem Tap.
+    /// Thematische Darstellung ohne Änderung des ausdrücklich gewählten Bewertungsmaßstabs.
     enum AppearancePreset: String, CaseIterable, Identifiable {
         case blockbuster
         case filmNoir
@@ -61,7 +61,6 @@ extension DisplaySettings {
                     posterGridDensity: .large,
                     showRatings: true,
                     showTMDbRatingsInLists: true,
-                    ratingDisplayMode: .ratingAverage,
                     ratingBadgeStyle: .pill,
                     showMovieYearInLists: true,
                     showWatchedDate: true,
@@ -81,7 +80,6 @@ extension DisplaySettings {
                     posterGridDensity: .normal,
                     showRatings: true,
                     showTMDbRatingsInLists: false,
-                    ratingDisplayMode: .fazitAverage,
                     ratingBadgeStyle: .pill,
                     showMovieYearInLists: true,
                     showWatchedDate: true,
@@ -101,7 +99,6 @@ extension DisplaySettings {
                     posterGridDensity: .normal,
                     showRatings: true,
                     showTMDbRatingsInLists: true,
-                    ratingDisplayMode: .fazitAverage,
                     ratingBadgeStyle: .pill,
                     showMovieYearInLists: true,
                     showWatchedDate: true,
@@ -121,7 +118,6 @@ extension DisplaySettings {
                     posterGridDensity: .small,
                     showRatings: true,
                     showTMDbRatingsInLists: true,
-                    ratingDisplayMode: .ratingAverage,
                     ratingBadgeStyle: .pill,
                     showMovieYearInLists: true,
                     showWatchedDate: true,
@@ -133,9 +129,8 @@ extension DisplaySettings {
         }
     }
 
-    /// Ein Snapshot aller Appearance-relevanten Einstellungen.
-    /// Wichtig: Wenn wir neue Settings hinzufügen, sollten sie auch hier landen,
-    /// damit Presets konsistent bleiben.
+    /// Nur die von einem Preset angewandten Darstellungswerte.
+    /// Der Bewertungsmaßstab ist eine unabhängige Auswahl und gehört nicht zur Erkennung.
     struct PresetConfiguration: Equatable {
         let colorScheme: ColorSchemePreference
         let accentColor: AccentColorPreference
@@ -149,7 +144,6 @@ extension DisplaySettings {
 
         let showRatings: Bool
         let showTMDbRatingsInLists: Bool
-        let ratingDisplayMode: RatingDisplayMode
         let ratingBadgeStyle: RatingBadgeStyle
         let showMovieYearInLists: Bool
         let showWatchedDate: Bool
@@ -179,7 +173,6 @@ extension DisplaySettings {
 
         showRatings = c.showRatings
         showTMDbRatingsInLists = c.showTMDbRatingsInLists
-        ratingDisplayMode = c.ratingDisplayMode
         ratingBadgeStyle = c.ratingBadgeStyle
         showMovieYearInLists = c.showMovieYearInLists
         showWatchedDate = c.showWatchedDate
@@ -199,7 +192,6 @@ extension DisplaySettings {
             posterGridDensity: posterGridDensity,
             showRatings: showRatings,
             showTMDbRatingsInLists: showTMDbRatingsInLists,
-            ratingDisplayMode: ratingDisplayMode,
             ratingBadgeStyle: ratingBadgeStyle,
             showMovieYearInLists: showMovieYearInLists,
             showWatchedDate: showWatchedDate,

@@ -35,7 +35,7 @@ struct AppearanceSettingsView: View {
             } header: {
                 Text("Presets")
             } footer: {
-                Text("Ein Tap setzt mehrere Optionen. Danach kannst du natürlich weiter feinjustieren – wie ein Director’s Cut, nur ohne 3 Stunden Laufzeit.")
+                Text("Presets ändern Farben, Schrift, Layout und sichtbare Listenangaben. Dein gewählter Durchschnitt bleibt erhalten und lässt sich unter „Listen & Inhalte“ separat ändern.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -130,6 +130,7 @@ struct AppearanceSettingsView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .accessibilityIdentifier("appearance.ratingDisplayMode")
 
                     Text(displaySettings.ratingDisplayMode.helpText)
                         .font(.footnote)

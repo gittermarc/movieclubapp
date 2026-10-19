@@ -5,6 +5,7 @@ struct SettingsSearchSectionTests {
     @Test(arguments: ["", "   ", "\n\t", " - "])
     func emptyQueryShowsEveryExistingSection(query: String) {
         #expect(SettingsSearchSection.matching(query) == SettingsSearchSection.allCases)
+        #expect(!SettingsSearchSection.isFiltering(query))
     }
 
     @Test(arguments: ["Schrift", "dark mode", "AKZENTFARBE", "Darstellung"])
@@ -34,5 +35,15 @@ struct SettingsSearchSectionTests {
         #expect(SettingsSearchSection.matching("Schrift Anbieter").isEmpty)
         #expect(SettingsSearchSection.matching("nichtvorhandeneinstellung").isEmpty)
         #expect(SettingsSearchSection.matching("iCloud") == [.sync, .groups, .recovery])
+    }
+
+    @Test func relocatedDetailsAndIndependentRatingModeRemainDiscoverable() {
+        #expect(SettingsSearchSection.matching("Syncdetails") == [.sync])
+        #expect(SettingsSearchSection.matching("Gruppendiagnose") == [.groups])
+        #expect(SettingsSearchSection.matching("Gruppen-ID") == [.groups])
+        #expect(SettingsSearchSection.matching("Bewertungsmaßstab") == [.display])
+        #expect(SettingsSearchSection.matching("Fazit") == [.display])
+        #expect(SettingsSearchSection.isFiltering("Wiederherstellung"))
+        #expect(SettingsSearchSection.matching("Wiederherstellung") == [.recovery])
     }
 }

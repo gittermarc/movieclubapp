@@ -10,11 +10,7 @@ internal import UIKit
 
 struct SettingsView: View {
 
-    @EnvironmentObject private var movieStore: MovieStore
-    @EnvironmentObject private var userStore: UserStore
-    @EnvironmentObject private var networkMonitor: NetworkMonitor
     @EnvironmentObject private var displaySettings: DisplaySettings
-    @Environment(\.appRefreshAction) private var appRefresh
 
     @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
     private var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
@@ -27,7 +23,6 @@ struct SettingsView: View {
 
     @State private var showToast = false
     @State private var toastMessage: String = ""
-    @State private var isRetryingSynchronization = false
     @State private var searchText = ""
 
     private var visibleSections: Set<SettingsSearchSection> {
@@ -62,64 +57,22 @@ struct SettingsView: View {
         return "\(flag) \(name) (\(effective))"
     }
 
-    private var syncSnapshot: SettingsSyncSnapshot {
-        SettingsSyncSnapshot.make(
-            groupID: movieStore.currentGroupId,
-            groupName: movieStore.currentGroupName,
-            memberGroupID: userStore.currentGroupId,
-            isMovieSyncing: movieStore.isSyncing,
-            moviePendingCount: movieStore.pendingCloudChangesCount,
-            movieError: movieStore.lastCloudSyncError,
-            movieLastSyncAt: movieStore.lastCloudSyncAt,
-            isMemberSyncing: userStore.isSyncing,
-            memberPendingCount: userStore.pendingCloudChangesCount,
-            memberError: userStore.lastCloudSyncErrorMessage,
-            memberLastSyncAt: userStore.lastCloudSyncSuccessAt
-        )
-    }
-
-    private var syncPresentation: SettingsSyncStatusPresentation {
-        let status = syncSnapshot.status
-        return SettingsSyncStatusPresentation.make(
-            isOffline: !networkMonitor.isConnected,
-            isSyncingNow: status.isSyncing,
-            lastCloudSyncError: status.lastError,
-            pendingCloudChangesCount: status.pendingChangesCount,
-            lastCloudSyncAt: status.lastSyncAt
-        )
-    }
-
     var body: some View {
         ZStack {
             List {
-                if visibleSections.contains(.sync) {
-                    SettingsSyncSectionView(
-                        presentation: syncPresentation,
-                        groupName: syncSnapshot.groupName,
-                        groupID: syncSnapshot.groupID,
-                        onRetry: retrySynchronization,
-                        isRetryDisabled: !networkMonitor.isConnected || isRetryingSynchronization
-                    )
-                }
-                if visibleSections.contains(.groups) {
-                    SettingsGroupDiscoverySectionView(
-                        groupName: syncSnapshot.groupName,
-                        groupID: syncSnapshot.groupID
-                    )
-                }
-                if visibleSections.contains(.recovery) {
-                    Section {
-                        NavigationLink(value: SettingsDestination.collectionRecovery) {
-                            Label("Sammlung wiederherstellen", systemImage: "arrow.clockwise.icloud")
-                        }
-                        .accessibilityIdentifier("settings.recovery")
-                    }
-                }
                 if visibleSections.contains(.display) {
                     SettingsDisplaySectionView()
                 }
                 if visibleSections.contains(.streaming) {
                     SettingsStreamingSectionView(watchProvidersRegionLabel: watchProvidersRegionLabel)
+                }
+                if visibleSections.contains(.sync) || visibleSections.contains(.groups) {
+                    SettingsSyncContentView(style: .summary,
+                        showsSync: visibleSections.contains(.sync),
+                        showsGroups: visibleSections.contains(.groups))
+                }
+                if SettingsSearchSection.isFiltering(searchText), visibleSections.contains(.recovery) {
+                    SettingsRecoverySectionView()
                 }
                 if visibleSections.contains(.cache) {
                     SettingsCacheSectionView(
@@ -169,20 +122,6 @@ struct SettingsView: View {
         .preferredColorScheme(displaySettings.preferredColorScheme)
         .tint(displaySettings.tintColor)
         .appShellUITestRefreshControls()
-    }
-
-    private func retrySynchronization() {
-        guard !isRetryingSynchronization else { return }
-        isRetryingSynchronization = true
-        let context = movieStore.ratingWriteContext
-
-        Task { @MainActor in
-            defer { isRetryingSynchronization = false }
-            guard movieStore.ratingWriteContext == context else { return }
-            // The app-owned settingsRetry reason restores rating retries and
-            // flushes all existing writers once before awaiting the real reads.
-            _ = await appRefresh?(.settingsRetry, context)
-        }
     }
 
     private func clearCache() {

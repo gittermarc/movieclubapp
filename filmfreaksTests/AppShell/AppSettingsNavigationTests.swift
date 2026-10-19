@@ -52,4 +52,21 @@ struct AppSettingsNavigationTests {
         #expect(second.settingsPath.isEmpty)
         #expect(second.presentation == nil)
     }
+
+    @Test func syncDetailsAndRecoveryUseTheSameRetainedPathAndRejectAnOldActivation() {
+        let state = AppShellState()
+        let context = MovieRatingWriteContext(groupId: "a", activationID: UUID())
+        state.activate(context: context)
+        state.apply(.settings, context: context)
+        state.settingsPath = [.syncDetails, .collectionRecovery]
+
+        state.activate(context: context)
+        state.apply(.discover(focusSearch: false), context: context)
+        state.apply(.settings, context: context)
+        #expect(state.settingsPath == [.syncDetails, .collectionRecovery])
+
+        state.activate(context: MovieRatingWriteContext(groupId: "a", activationID: UUID()))
+        #expect(state.settingsPath.isEmpty)
+        #expect(!state.apply(.settings, context: context))
+    }
 }

@@ -43,10 +43,12 @@ struct SettingsGroupDiscoverySectionView: View {
 
     private func retryDiscovery() {
         guard !isRetrying else { return }
+        let context = movieStore.ratingWriteContext
         isRetrying = true
         Task { @MainActor in
             defer { isRetrying = false }
-            _ = await appRefresh?(.groupsRetry, movieStore.ratingWriteContext)
+            guard movieStore.ratingWriteContext == context else { return }
+            _ = await appRefresh?(.groupsRetry, context)
         }
     }
 }

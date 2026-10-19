@@ -2,6 +2,19 @@ import XCTest
 
 final class AppShellRefreshRecoveryUITests: AppShellRefreshUITestCase {
     @MainActor
+    func testOpeningSettingsAndItsDetailsDoesNotStartAnotherRefresh() {
+        let app = launchRefresh()
+        waitLabel("shell.fixture.refresh.status", equals: "succeeded", in: app)
+        let discoveryCount = app.staticTexts["shell.fixture.refresh.discoveryCount"].label
+        let completedCount = app.staticTexts["shell.fixture.refresh.completedCount"].label
+        openDirectSettings(in: app)
+        openSyncDetails(in: app)
+        XCTAssertEqual(app.staticTexts["shell.fixture.refresh.discoveryCount"].label, discoveryCount)
+        XCTAssertEqual(app.staticTexts["shell.fixture.refresh.completedCount"].label, completedCount)
+        assertNoParallelReads(in: app)
+    }
+
+    @MainActor
     func testOfflineColdStartPreservesGroupAndProfileAndReconnectCompletesInSameRun() {
         let app = launchRefresh("offline")
         waitForStartupFailure(in: app)
@@ -39,6 +52,7 @@ final class AppShellRefreshRecoveryUITests: AppShellRefreshUITestCase {
         waitLabel("shell.fixture.refresh.status", equals: "succeeded", in: app)
         fixtureAction("refresh.hold", in: app)
         openDirectSettings(in: app)
+        openSyncDetails(in: app)
         let retry = app.buttons["settings.sync.retry"]
         reveal(retry, in: app)
         XCTAssertTrue(retry.isEnabled)

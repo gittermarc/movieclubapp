@@ -1,5 +1,26 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-FEINSCHLIFF-PR 1/7 – Lesende Settings-Komposition und neutrale Design-Presets
+
+Der ältere Abschnitt „TMC-SETTINGS-TAB“ bleibt für Besitz, Navigation und Handoffs gültig. Sein bisheriger ausführlicher Status im Root und seine fünf Unterziele werden durch diese Komposition mit dem zusätzlichen Ziel `syncDetails` ersetzt.
+
+| Modul | Verantwortung |
+|---|---|
+| `SettingsView` | Darstellung/Streaming zuerst, lokale Suche und unveränderte Cache-/Infobereiche. Statuszugänge filtern nach bestehenden Suchabschnitten; Wiederherstellung bei ausdrücklichem Suchtreffer direkt anbieten. |
+| `SettingsSyncContentView` | Dieselben vorhandenen Live-Eingaben mit unveränderten Snapshot-/Presentation-Buildern lesen. Zwischen rein lesender Summary und bestehenden Detailsektionen komponieren; ausschließlich ausdrücklicher `.settingsRetry` mit erfasstem Kontext. |
+| `SettingsSyncSummaryView` | Getrennte, natürlich hohe native Links für Sammlung/Mitglieder und Gruppenprüfung. Fehlerhinweis und Pending-Zahl neben Offline-/Aktualisierungszustand erhalten; keine neue fachliche Aggregation. |
+| `SettingsSyncDetailsView` | Native Liste innerhalb des vorhandenen Fensterpfads; volle Status-/Gruppeninformationen, bestehende Retry-Aktionen und Wiederherstellung. Kein eigener Stack, Store oder automatischer Read. |
+| `SettingsRecoverySectionView` | Derselbe `collectionRecovery`-Link für Detail und ausdrücklichen Suchtreffer, keine neue Reparatur-/Ladelogik. |
+| `SettingsDestination` / `SettingsSearchSection` | Ein zusätzlicher flüchtiger typisierter Pfadwert; lokale Suchstichworte und gemeinsame Tokenisierung unterscheiden echte Filter von leerem/punktuiertem Suchtext. |
+
+`SettingsSyncSnapshot` und `SettingsSyncStatusPresentation` bleiben bytegleich. Die Summary erhält den passenden Pending-Zähler derselben Projektion; ein Fehler bleibt auch bei vorrangigem Offline-/Aktualisierungsstatus als Hinweis sichtbar. Vollständige Texte bleiben ausschließlich in den bestehenden Detailkomponenten ohne neue Kürzung. Gruppenerkennung bleibt davon getrennt und bestätigt keine Domain-Syncgarantie.
+
+`retrySynchronization` ist aus dem Root in die lesende Statuskomposition verschoben. Die Aktion speichert die ursprüngliche vollständige Aktivierung vor dem Task, prüft sie vor dem Appauftrag und wartet weiterhin auf den vorhandenen tatsächlichen Abschluss. Ihr Busy-Zustand endet durch `defer`; es gibt keinen neuen Retrykoordinator. `SettingsGroupDiscoverySectionView` erfasst denselben Kontext vor ihrem Task für `.groupsRetry`. Keine Navigation/Suche startet diese Aktionen automatisch. Die Fenster-, Bewertungscheckpoint-, Close- und Aktivierungsgrenzen der Shell bleiben unverändert.
+
+Die Presetkonfiguration umfasst nur noch tatsächlich angewandte Darstellungswerte. `ratingDisplayMode` ist weder Konfigurationsfeld noch Teil der abgeleiteten Gleichheit; `currentPreset` bleibt daher nach rein manuellem Moduswechsel gültig. Alle bisherigen sichtbaren Presetoptionen bleiben enthalten. Defaults-Schlüssel, Initialisierung, Persistenz, Reset und Bewertungsarithmetik werden nicht geändert. Vorschau und Hilfetext erklären die unabhängige Wahl; das öffentliche TMDb-Beispiel ist vom Gruppenmodus unabhängig.
+
+Neue Tests verwenden die vorhandene isolierte Defaults-Suite und die echte opt-in Shell mit lokal injizierten Store-/Refreshdaten. UI-Tests für Gruppen-ID und lange Fehler navigieren ausdrücklich zu den Details; der gehaltene Settings-Retry-Test prüft weiter Busy bis zum realen Domainabschluss und denselben Rating-Retryzähler. Der Testdatensatz mit Settingsfehlern enthält zusätzlich zwei ausstehende Änderungen. Apple-Builds, Swift-/UI-Testläufe und visuelle Abnahme sind hier mangels Toolchain weiterhin offen; verfügbare Prüfungen und ihre Grenzen stehen im Änderungspaket.
+
 ## TMC-LIBRARY-NAV-FIX 1/1 – Native Spaltenrückmeldung ohne erneute Filmnavigation
 
 Der frühere Splitvertrag hat Filmauswahl und Kompaktpräsentation gekoppelt: Der Getter lieferte für jede behaltene Auswahl immer `.detail`, während der Setter native Rückmeldungen vollständig verwarf. Ein nativ zur Sammlung zurückgekehrter Split konnte dadurch bei einer Aktualisierung oder Tabreaktivierung erneut die alte Detailanforderung erhalten. Dieser nachvollziehbare Zustandsfehler wurde korrigiert; der konkrete iPhone-Auslöser ist hier mangels Apple-Laufzeit nicht reproduziert.

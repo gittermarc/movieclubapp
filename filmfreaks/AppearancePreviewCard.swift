@@ -33,6 +33,12 @@ struct AppearancePreviewCard: View {
                 Divider().opacity(0.4)
                 previewCompactRow
             }
+
+            Text("Beispielwerte. Gruppen-Durchschnitt: \(displaySettings.ratingDisplayMode.label).")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("appearance.preview.ratingMode")
         }
         .padding(m.cardPadding + 4)
         .background(
@@ -115,7 +121,7 @@ struct AppearancePreviewCard: View {
             if displaySettings.showRatings {
                 if displaySettings.showTMDbRatingsInLists {
                     // Preview: als ob hier kein Gruppenwert vorhanden ist und TMDb als Fallback greift
-                    let value: Double = displaySettings.ratingDisplayMode == .ratingAverage ? 9.1 : 8.7
+                    let value: Double = 9.1
                     RatingBadgeView(
                         value: value,
                         font: .subheadline.weight(.semibold),

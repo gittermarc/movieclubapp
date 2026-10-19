@@ -28,7 +28,7 @@ final class AppShellContextVisibilityUITests: AppShellLayoutUITestCase {
                 assertBelowContext(app.buttons["shell.stats.timeline"], in: app)
                 assertBelowContext(app.buttons["shell.stats.goals"], in: app)
             case "settings":
-                assertBelowContext(app.staticTexts["settings.sync.group"], in: app)
+                assertBelowContext(app.buttons["settings.display"], in: app)
                 let search = app.searchFields.firstMatch
                 XCTAssertTrue(search.exists && search.isHittable)
                 XCTAssertFalse(search.frame.intersects(element("shell.header", in: app).frame))

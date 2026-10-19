@@ -5,6 +5,10 @@ final class AppShellGroupDiscoveryUITests: AppShellGroupDiscoveryUITestCase {
     func testSettingsShowsUncheckedGroupsWithoutStartingASecondRefresh() {
         let app = launchDiscovery("offline")
         openDirectSettings(in: app)
+        let summary = app.buttons["settings.discovery.details"]
+        reveal(summary, in: app)
+        XCTAssertTrue(summary.label.contains("Gruppen noch nicht geprüft"))
+        openSyncDetails(in: app, viaGroups: true)
         assertDiscoveryStatus("Gruppen noch nicht geprüft", prefix: "settings.discovery", in: app)
         XCTAssertFalse(app.staticTexts["Noch keine Cloud-Gruppen"].exists)
         leaveSettings(in: app)
@@ -114,6 +118,10 @@ final class AppShellGroupDiscoveryUITests: AppShellGroupDiscoveryUITestCase {
         assertDiscoveryStatus("Gruppenprüfung fehlgeschlagen", in: app)
         closeGroups(in: app)
         openDirectSettings(in: app)
+        let summary = app.buttons["settings.discovery.details"]
+        reveal(summary, in: app)
+        XCTAssertTrue(summary.label.contains("Gruppenprüfung fehlgeschlagen"))
+        openSyncDetails(in: app, viaGroups: true)
         XCTAssertEqual(app.staticTexts["settings.sync.groupID"].label, "Gruppen-ID: \(ownedGroupID)")
         let syncError = app.staticTexts["settings.sync.error"]
         reveal(syncError, in: app)

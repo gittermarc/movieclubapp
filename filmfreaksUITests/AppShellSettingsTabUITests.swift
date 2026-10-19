@@ -61,7 +61,7 @@ final class AppShellSettingsTabUITests: AppShellSettingsUITestCase {
         search.typeText("zzzzq")
         XCTAssertTrue(app.staticTexts["Keine Einstellung gefunden"].waitForExistence(timeout: 5))
         search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5))
-        XCTAssertTrue(app.staticTexts["settings.sync.group"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.display"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Keine Einstellung gefunden"].exists)
     }
 }

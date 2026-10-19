@@ -44,35 +44,23 @@ struct AppearancePresetPickerRow: View {
     }
 
     private var activeHintRow: some View {
-        HStack(spacing: 8) {
-            Text("Aktiv:")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-
+        VStack(alignment: .leading, spacing: 4) {
             if let active = displaySettings.currentPreset {
-                Text(active.title)
+                Text("Aktiv: \(active.title)")
                     .font(.footnote.weight(.semibold))
-                Text("•")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
                 Text(active.subtitle)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
             } else {
-                Text("Individuell")
+                Text("Aktiv: Individuell")
                     .font(.footnote.weight(.semibold))
-                Text("•")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
                 Text("Du hast dein eigenes Setup zusammengestellt.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
-
-            Spacer(minLength: 0)
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityHintText)
     }
 
@@ -142,7 +130,9 @@ private struct AppearancePresetCard: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(preset.title). \(preset.subtitle)")
-        .accessibilityHint("Doppeltippen, um dieses Preset anzuwenden.")
+        .accessibilityHint("Wendet dieses Design an und behält den gewählten Bewertungsmaßstab bei.")
+        .accessibilityValue(isSelected ? "Ausgewählt" : "Nicht ausgewählt")
+        .accessibilityIdentifier("appearance.preset.\(preset.rawValue)")
     }
 
     private var borderColor: Color {
