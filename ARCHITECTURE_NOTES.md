@@ -1,5 +1,15 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-WARNINGS-PR 1/2 – Explizite Grenzen ohne neuen Besitzer
+
+Die Inbox bleibt prozessweit MainActor-isoliert. Nur die Auflösung der Live-Standardabhängigkeit wechselt aus dem Standardargument in einen isolierten Funktionskörper: `AppShellView` verwendet `pushInbox ?? .shared`, der Router einen kleinen delegierenden Einstieg ohne Inbox-Argument. Der ausdrücklich injizierte Router-Einstieg bleibt nichtoptional; sein Parsing-/Enqueue-/Notification-Körper bleibt bytegleich. Isolierte Shells behalten ihre eigene Inbox und sämtliche bisherigen Besitzer.
+
+`ratingDraftURL(root:key:)` erhält an seiner Extension-Definitionsstelle ausdrücklich `nonisolated`. Der vorhandene nonisolated Basistyp, Sendable-Schlüssel und die reinen URL-Helfer ermöglichen denselben synchronen Pfadaufbau auf der seriellen Entwurfs-Queue. Es ändern sich weder Pfadkomponenten noch Format, Generationen, Dateiarbeit oder Fehlervertrag. Entsprechend wird ausschließlich der unveränderliche Notification-Name für Anbieterpräferenzen ausdrücklich `nonisolated`; Store, Speicherkeys und synchrone Posts bleiben erhalten.
+
+Der eigene Avatar-Reader-Actor deklariert seinen Lesezugang ausdrücklich `async throws`. Der vorhandene asynchrone Sendable-Adapter behält sein `try await`; der Readerkörper bleibt bytegleich und enthält keine neue Suspension. Cacheactor, lokale Dateiquelle, ImagePreparationWorker, Flights und Consumer-/Epochengates bleiben unverändert.
+
+Alle bestehenden Testquelldateien bleiben bytegleich; die direkt betroffenen Inbox-, Entwurfs-, Preferences- und Avatarprüfungen sind der lokalen Abnahme zugeordnet. Es gibt keine neuen ungeprüften Sendable-Grenzen oder geänderten Compileroptionen. Native Swift-/Apple-Typprüfung und die Entfernung der sechs konkreten Diagnosen sind hier mangels Toolchain nicht bestätigt. Die vier Callback-/Capture-Positionen bleiben für PR 2 erhalten; der aktuelle Library-Navigationsfix und die separaten Runtime-/Refresh-/Discoveryverträge gelten unverändert.
+
 ## TMC-FEINSCHLIFF-PR 7 – Breitenangepasste Agenda und Datumsauswahl
 
 Die Nutzermessung von 339,333 statt maximal 281 Punkten präzisiert die vorherige Assertion: Es liegt ein Breitenüberstand vor. Der neue Upload enthält den vorherigen Rasterfix. Seine Vermutung zur Ursache ist für diese Meldung überholt; Raster und ursprünglicher Regressionstest werden in dieser Korrektur nicht erneut geändert. Der kleinste Raster-Mindestwert beträgt 342 Punkte, sodass das schmale Angebot die Agenda betrifft. Hier werden die Mindestbreitenrisiken des eingebetteten nativen Datumsfeldes und langer horizontaler Beschriftungen beseitigt; ein isolierter SDK-Messwert allein für den DatePicker wird nicht behauptet.

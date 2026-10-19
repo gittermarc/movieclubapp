@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## TMC-WARNINGS-PR 1/2 – Standardabhängigkeiten und lokale Actor-Grenzen
+
+- `AppShellView` verwendet einen neutralen optionalen Inbox-Standard und löst die gemeinsame Inbox erst im MainActor-Initialisierer auf. `PushDeepLinkRouter.route(userInfo:)` delegiert innerhalb desselben Actors an den bestehenden Einstieg mit ausdrücklich übergebener Inbox. Alle Fixture-Injektionen, Ziel-IDs, Pufferungen und Handoffs bleiben erhalten.
+- Die reine Pfadfunktion `GroupScopedStorage.ratingDraftURL(root:key:)` und der unveränderliche Notification-Name `watchProviderPreferencesDidChange` sind ausdrücklich `nonisolated`. Dateipfade einschließlich lokalem Kontext und benannter `default`-Gruppe, Notification-Wert, regionale Preferences und Veröffentlichungszeitpunkte bleiben gleich. Die Entwurfs-Queue und ihre Generationen bleiben unverändert außerhalb des MainActor.
+- `MemberAvatarFileReader.read` ist ausdrücklich `async throws`; der Standardleser in `MemberAvatarImageCache` wartet den Actor-Aufruf weiterhin ab. URL-/Cancellation-Prüfung, lokales Dateilesen, injizierte Quellen, gemeinsame Flights, Epochen und Budgets bleiben gleich. Es entstehen keine zusätzlichen Tasks oder Suspensionen im Readerkörper.
+- Die Änderung umfasst fünf bestehende Swift-Dateien. Alle 301 Unit-Test- und 61 UI-Test-Swift-Dateien bleiben bytegleich; die vorhandenen Aufrufe bleiben kompatibel. Projektdatei, Scheme, Deployment, Signing, Entitlements, Sprach-/Concurrency-Einstellungen sowie die separaten Runtime-/Refresh-/Discoveryverträge werden nicht verändert.
+- Swift und Xcode sind hier nicht verfügbar. Tatsächliche statische Quellprüfungen und Installerprüfungen sind im Änderungspaket dokumentiert; Debug-/Release-Build, Warnungsprüfung und vollständige Swift-/UI-Testläufe bleiben lokal offen. PR 2 behandelt die vier übrigen Diagnosepositionen in `AppRefreshCoordinator+Requests`, `AppMoviesSplitView`, `AppShellUITestDiscoveryProgress` und `CachedAsyncImage`.
+
 ## TMC-FEINSCHLIFF-PR 7 – Agenda innerhalb der angebotenen Breite
 
 Die erneute lokale Xcode-Abnahme meldet konkret 339,333 Punkte Breite bei einem Angebot von 280 Punkten. Der aktuelle Upload enthält die vorige Kalenderkorrektur vollständig; außer Xcodes Benutzeroberflächenzustand stimmt er mit deren Stand überein. Die frühere Vermutung eines reinen Lazy-/Höhenproblems erklärt diesen Überstand nicht. Der Fehler betrifft den schmalen Agenda-Zweig; das Raster benötigt bereits mindestens 342 Punkte in der kleinsten Dichte. Der Kalender-Rasterfix bleibt erhalten, ist aber kein Nachweis für die Agenda-Breite.

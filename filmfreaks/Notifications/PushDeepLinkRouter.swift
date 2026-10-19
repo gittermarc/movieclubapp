@@ -23,7 +23,11 @@ enum PushDeepLinkRouter {
         let reviewerID: UUID?
     }
 
-    static func route(userInfo: [AnyHashable: Any], inbox: AppPushInbox = .shared) {
+    static func route(userInfo: [AnyHashable: Any]) {
+        route(userInfo: userInfo, inbox: .shared)
+    }
+
+    static func route(userInfo: [AnyHashable: Any], inbox: AppPushInbox) {
         guard let link = parse(userInfo: userInfo) else { return }
         guard let request = inbox.enqueue(groupID: link.groupId, kind: link.kind,
             movieID: link.movieID, eventID: link.eventID, reviewerID: link.reviewerID) else { return }

@@ -1,7 +1,7 @@
 import Foundation
 
 extension GroupScopedStorage {
-    static func ratingDraftURL(root: URL, key: RatingDraftKey) -> URL {
+    nonisolated static func ratingDraftURL(root: URL, key: RatingDraftKey) -> URL {
         // nil and a named legacy group called "default" share the historical group
         // directory, so drafts explicitly distinguish these two routing contexts.
         groupDirectoryURL(root: root, groupId: key.groupId)

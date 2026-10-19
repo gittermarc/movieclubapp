@@ -6,7 +6,7 @@
 import Foundation
 
 extension Notification.Name {
-    static let watchProviderPreferencesDidChange = Notification.Name("WatchProviderPreferencesDidChange")
+    nonisolated static let watchProviderPreferencesDidChange = Notification.Name("WatchProviderPreferencesDidChange")
 }
 
 nonisolated struct WatchProviderPreferencesStore {

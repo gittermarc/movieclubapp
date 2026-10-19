@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "patch_id": "TMC-WARNINGS-PR1",
+  "project": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "original_sha256": "b6426a015fe3a95d3529cae3a0735e0168b3b9d8b2dc951a224ec85d3b61c065",
+      "patched_sha256": "0ab34b07109c80c1b0b6bc2ad7d36786bf398369c73209be2935859b228ccce3",
+      "original_mode": 420,
+      "patched_mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "original_sha256": "3130e4a7ff1ac8babdfff535f3e741c6d19e04200b56e2d53b1b571507638a96",
+      "patched_sha256": "93e4a9f9f512577e9f2f422eca1f094213dd0a0b334dafaabbdf3bd0ab918ae2",
+      "original_mode": 420,
+      "patched_mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView.swift",
+      "original_sha256": "51ed43e69f2d00f565ec4f44994c32611825700424fd2e24ef4b93a6f6582ed5",
+      "patched_sha256": "23e5e5b362c820796e605a9f14e5e48f41f1e1e7bb3e018fc5ab5818568ae6dd",
+      "original_mode": 420,
+      "patched_mode": 420
+    },
+    {
+      "path": "filmfreaks/Images/MemberAvatarImageRequest.swift",
+      "original_sha256": "ca32efd4f7baff116db6ec8a52f1606bd03faa55c757d4929b2b6a5c79e28565",
+      "patched_sha256": "c9dbc9a41880a41de6766721b374dad3e06785dc3b9ecbaacc56d1ef252cd173",
+      "original_mode": 420,
+      "patched_mode": 420
+    },
+    {
+      "path": "filmfreaks/Notifications/PushDeepLinkRouter.swift",
+      "original_sha256": "36d75d974739f4a610b29717387f3a1f2b6dea655f0034bccd4cc50605e0a7f3",
+      "patched_sha256": "b7ab983ab53f199399d49445679b8169412a9edd91e0440d5e059db083efed10",
+      "original_mode": 420,
+      "patched_mode": 420
+    },
+    {
+      "path": "filmfreaks/RatingDrafts/GroupScopedStorage+RatingDrafts.swift",
+      "original_sha256": "e01a3ae320d12ac203cc78292236199e2275348913b4a35d2fec3f5e220fb865",
+      "patched_sha256": "e546c35a9c135736e345e5a173a2d036037c23d4c0dbcd69ff607ea5e032a617",
+      "original_mode": 420,
+      "patched_mode": 420
+    },
+    {
+      "path": "filmfreaks/WatchProviderPreferencesStore.swift",
+      "original_sha256": "c1f64737bb86c12da5e204bea9f8e64a1560009d169cd3243e28fecfca2e06fa",
+      "patched_sha256": "52eb58f34f51bd378a17b7484f2b668bec4eec36dbd4151d9e73b1c0e8286f56",
+      "original_mode": 420,
+      "patched_mode": 420
+    }
+  ]
+}

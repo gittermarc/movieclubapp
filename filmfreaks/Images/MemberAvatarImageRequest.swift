@@ -28,7 +28,7 @@ nonisolated enum MemberAvatarImageRequest {
 actor MemberAvatarFileReader {
     static let shared = MemberAvatarFileReader()
 
-    func read(_ requestURL: URL) throws -> Data {
+    func read(_ requestURL: URL) async throws -> Data {
         try Task.checkCancellation()
         guard let file = MemberAvatarImageRequest.fileURL(from: requestURL) else {
             throw URLError(.badURL)

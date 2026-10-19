@@ -35,7 +35,7 @@ struct AppShellView: View {
     let statsPersonDetailsModel: StatsPersonDetailsModel?
 
     init(shellState: AppShellState? = nil, draftStore: RatingDraftStore? = nil,
-         pushInbox: AppPushInbox = .shared, isReady: Bool = true,
+         pushInbox: AppPushInbox? = nil, isReady: Bool = true,
          searchViewModel: MovieSearchViewModel? = nil,
          clubHomeModel: ClubHomeModel? = nil,
          statsViewModel: StatsViewModel? = nil,
@@ -46,7 +46,7 @@ struct AppShellView: View {
         _clubHomeModel = StateObject(wrappedValue: clubHomeModel ?? ClubHomeModel())
         _searchViewModel = StateObject(wrappedValue: searchViewModel ?? MovieSearchViewModel(existingWatched: []))
         self.draftStore = draftStore
-        self.pushInbox = pushInbox
+        self.pushInbox = pushInbox ?? .shared
         self.isReady = isReady
         self.onRefresh = onRefresh
         self.pushServices = pushServices
