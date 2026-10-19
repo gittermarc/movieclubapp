@@ -14,7 +14,35 @@ struct MovieNightAdaptivePresentationTests {
         let day = Calendar.current.startOfDay(for: .now)
         let content = MovieNightCalendarMonthView(monthAnchor: day, selectedDay: .constant(day), events: [])
         let size = measure(content, width: width, large: large, reduced: true, settings: settings)
-        #expect(size.width <= width + 1 && size.height > 44 && size.height.isFinite)
+        #expect(size.width.isFinite)
+        #expect(size.height.isFinite)
+        #expect(size.width > 0)
+        #expect(size.width <= width + 1)
+        #expect(size.height > 44)
+    }
+
+    @Test(arguments: [8, 9])
+    func calendarGridMeasuresAllFiveOrSixWeeksBeforePresentation(monthNumber: Int) throws {
+        let resources = DataSafetyResources(component: "planning-calendar-eager-layout")
+        defer { try? resources.dispose() }
+        let settings = DisplaySettings(defaults: resources.defaults)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "de_DE")
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        calendar.firstWeekday = 2
+        let day = try #require(calendar.date(from: DateComponents(year: 2026, month: monthNumber, day: 1)))
+        let month = MovieNightCalendarMonthPresentation(monthAnchor: day, events: [], calendar: calendar)
+        let weeks = month.items.count / 7
+        #expect(weeks == (monthNumber == 8 ? 6 : 5))
+        let content = MonthGridView(month: month, selectedDay: .constant(day))
+        let size = measure(content, width: 540, large: false, reduced: true, settings: settings)
+        let minimumWeeksHeight = CGFloat(weeks) * (44 + settings.metrics.compactRowVerticalPadding)
+        #expect(size.width.isFinite && size.height.isFinite)
+        #expect(size.width > 0 && size.width <= 541)
+        #expect(size.height >= minimumWeeksHeight)
+        let tallerProposal = measure(content, width: 540, large: false, reduced: true,
+            settings: settings, proposedHeight: 200_000)
+        #expect(abs(tallerProposal.height - size.height) <= 1)
     }
 
     @Test func longRouletteTitlesHaveNaturalStageAndResultHeights() throws {
@@ -77,12 +105,12 @@ struct MovieNightAdaptivePresentationTests {
     }
 
     private func measure<Content: View>(_ content: Content, width: CGFloat, large: Bool, reduced: Bool,
-                                       settings: DisplaySettings) -> CGSize {
+                                       settings: DisplaySettings, proposedHeight: CGFloat = 100_000) -> CGSize {
         let host = UIHostingController(rootView: content.environmentObject(settings)
             .environment(\.dynamicTypeSize, large ? .accessibility5 : .large)
             .environment(\.movieDetailAccessibilityOverride, MovieDetailAccessibilitySettings(
                 reduceMotion: reduced, reduceTransparency: reduced, increasedContrast: reduced)))
-        return host.sizeThatFits(in: CGSize(width: width, height: 100_000))
+        return host.sizeThatFits(in: CGSize(width: width, height: proposedHeight))
     }
 
     private func makeCandidate() -> MovieRouletteCandidate {

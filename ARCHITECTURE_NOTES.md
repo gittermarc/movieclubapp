@@ -1,5 +1,13 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-FEINSCHLIFF-PR 7 – Vollständig vermessenes Monatsraster
+
+Nach der lokalen Xcode-Abnahme wird ausschließlich das kleine Monatsraster samt gezielter Messregression korrigiert. `MonthGridView` verwendet ein reguläres SwiftUI-`Grid`: eine Kopfzeile, anschließend je sieben vorhandene `MovieNightCalendarDayItem` pro Wochenzeile. Alle Zellen werden vor der Darstellung vermessen, ohne Lazy-Viewport oder feste Höhe. Führende/folgende Leerslots nehmen mit `gridCellUnsizedAxes` an keiner zusätzlichen Achsenexpansion teil; Tageszellen bestimmen weiterhin die natürliche Wochenhöhe. Die bisherigen sieben Mindestbreiten, Abstände, Innenabstände und Flächen bleiben aus dem vorhandenen Vertrag erhalten.
+
+Die stabilen `.day(Date)`-/`.blank(month:slot:)`-IDs bleiben für die Datums-/Leerslots maßgeblich. Wochenzeilen verwenden ihren stabilen Index innerhalb desselben Monats. Die vorhandene Wochentagsreihenfolge und der komplette Tageszellenkörper bleiben bytegleich. Auswahl, Datumsermittlung, Snapshotbuilder, Monat/Agenda-Umschaltung, volle Aktivierungsgates sowie Kalender-/Roulettebesitzer und deren Aufgaben ändern sich nicht.
+
+`MovieNightAdaptivePresentationTests` behält sämtliche ursprünglichen Breiten-/Höhenbedingungen. Die bisher verschachtelte Kalenderassertion wird getrennt, damit die tatsächlich fehlgeschlagene Dimension sichtbar wird. Zwei zusätzliche Fälle für fünf/sechs Kalenderwochen prüfen die vollständige natürliche Höhe vor Präsentation; ein verdoppeltes vertikales Angebot darf sie nicht vergrößern. Alle bisherigen Roulette-Testkörper und Standard-Messparameter bleiben erhalten. Es gibt keinen Testframe, der einen Überstand verbergen würde. Native Tests konnten hier mangels Swift-/Apple-Toolchain nicht wiederholt werden. Die Verbindung zwischen Lazy-Messung und gemeldeter Assertion ist ein Codebefund, kein hier erhobener SDK-Messwert; der neue lokale Regressionstest prüft genau diesen Vertrag.
+
 ## TMC-FEINSCHLIFF-PR 7/7 – Adaptive Planung ohne neue Domainbesitzer
 
 Der Abschluss ändert die Präsentation des vorhandenen Kalender-/Roulette-Features. Snapshotbuilder, Roulette-ViewModel, Engine, Stores und Cloud-Pipelines bleiben unverändert. Die vorherigen Daten-/Aktivierungsverträge und die Vertragsdateien bleiben maßgeblich; ältere Angaben zu zufälligen Kalenderidentitäten oder fixer Bühnenhöhe gelten nur historisch.

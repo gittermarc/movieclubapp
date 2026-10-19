@@ -8,7 +8,6 @@ struct MonthGridView: View {
     @MovieDetailAccessibility private var accessibility
 
     private var gap: CGFloat { displaySettings.metrics.cardInnerSpacing / 2 }
-    private var columns: [GridItem] { Array(repeating: GridItem(.flexible(minimum: 44), spacing: gap), count: 7) }
     private var weekdaySymbols: [String] {
         let symbols = month.calendar.shortWeekdaySymbols
         let first = month.calendar.firstWeekday - 1
@@ -16,21 +15,33 @@ struct MonthGridView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
-            LazyVGrid(columns: columns, spacing: gap) {
+        // A month has at most six weeks. Measure all of its cells immediately,
+        // including before presentation; a lazy viewport must not determine height.
+        Grid(horizontalSpacing: gap, verticalSpacing: gap) {
+            GridRow {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { index, symbol in
                     Text(symbol).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
+                        .frame(minWidth: 44, maxWidth: .infinity)
+                        .padding(.bottom, gap)
                         .accessibilityLabel(month.calendar.weekdaySymbols[(month.calendar.firstWeekday - 1 + index) % 7])
                 }
             }
-            LazyVGrid(columns: columns, spacing: gap) {
-                ForEach(month.items) { item in
-                    if let date = item.date { dayCell(date) }
-                    else { Color.clear.frame(minHeight: 44).accessibilityHidden(true) }
+            ForEach(0..<(month.items.count / 7), id: \.self) { week in
+                GridRow {
+                    ForEach(Array(month.items[(week * 7)..<(week * 7 + 7)])) { item in
+                        Group {
+                            if let date = item.date { dayCell(date) }
+                            else {
+                                Color.clear.frame(minHeight: 44).accessibilityHidden(true)
+                            }
+                        }
+                        .frame(minWidth: 44, maxWidth: .infinity)
+                        .gridCellUnsizedAxes(item.date == nil ? [.horizontal, .vertical] : [])
+                    }
                 }
             }
         }
+        .frame(maxWidth: .infinity)
         .padding(displaySettings.metrics.cardPadding)
         .movieNightCardSurface()
         .accessibilityIdentifier("movieNight.calendar.grid")

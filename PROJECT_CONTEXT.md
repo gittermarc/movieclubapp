@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## TMC-FEINSCHLIFF-PR 7 – Kalender-Messkorrektur nach lokaler Xcode-Abnahme
+
+Die lokale Xcode-Ausführung meldet eine fehlgeschlagene Größenassertion in `calendarHasNaturalHeightAtActualWidthsAndTextSizes`. Der zuvor verwendete Kalender bestand aus zwei `LazyVGrid`-Containern, während der Hostingtest die natürliche Größe vor der Darstellung abfragt. Für dieses begrenzte Monatsraster wird die verzögerte Erzeugung durch ein reguläres `Grid` mit einer Wochentagszeile und vollständigen Wochenzeilen ersetzt. Alle höchstens 42 Datum-/Leerslots werden unmittelbar vermessen. Transparente Leerslots sind in beiden Achsen `gridCellUnsizedAxes`, damit sie kein zusätzliches Breiten-/Höhenangebot aufsaugen. Keine feste Kalenderhöhe und kein Abschneiden als Ersatz.
+
+Die bestehenden Datum-/Leerslot-IDs, Monats-/Wochentags-/Zeitzonenarithmetik, Snapshotprojektion, ausgewählte Tagesbindung und der gesamte Tageszellenkörper einschließlich Accessibility und Kontextschutz bleiben erhalten. Die Agendaalternative und ihre Breiten-/Schriftentscheidung sind unverändert; ebenso Stores, Refreshes und Roulette.
+
+Die sechs bestehenden Breiten-/Schriftfälle prüfen weiterhin die ursprünglichen Grenzen, jetzt in getrennten Assertions mit lesbaren Messwerten. Ein neuer parametrisierter Test mit August und September 2026 prüft vor der Darstellung die volle Mindesthöhe aller sechs beziehungsweise fünf Wochen und eine unveränderte natürliche Höhe bei verdoppeltem vertikalen Angebot. Der Hostinghelfer begrenzt weder die gemessene Breite noch die natürliche Inhaltshöhe künstlich. Keine fachliche Erwartung wird abgeschwächt. Die drei Planungs-Testdateien umfassen nun elf Unit-Testfunktionen mit insgesamt 24 Fällen. Apple-Typprüfung und native Wiederholung bleiben hier mangels Toolchain offen; das Fixpaket dokumentiert Quell-/Grammatik-/Installerprüfungen und die konkrete lokale Abnahme.
+
 ## TMC-FEINSCHLIFF-PR 7/7 – Adaptiver Kalender, ruhiges Roulette und Serienabschluss
 
 Dieser Abschnitt beschreibt den endgültigen Stand der siebenteiligen Serie. Die aktuellen Verträge `APP_REFRESH_CONTRACT.md`, `GROUP_DISCOVERY_CONTRACT.md` und `RUNTIME_ISOLATION_CONTRACT.md` sowie die Datenverträge aus PR 3–6 gelten weiter. Frühere Beschreibungen der UUID-Kalenderslots und der starren Roulette-Bühne sind historisch.
