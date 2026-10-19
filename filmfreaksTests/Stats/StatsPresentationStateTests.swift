@@ -7,7 +7,8 @@ struct StatsPresentationStateTests {
         let context = makeContext("A")
         let request = AppStatisticsScrollRequest(target: .tasteDynamics, context: context)
         var state = StatsPresentationState()
-        #expect(state.receive(request, in: context))
+        let requestWasAccepted = state.receive(request, in: context)
+        #expect(requestWasAccepted)
         #expect(state.expandedSections == [.taste])
         #expect(state.scrollTarget(for: request, in: context, localSnapshotIsReady: false) == nil)
         #expect(state.scrollTarget(for: request, in: context, localSnapshotIsReady: true) == nil)
@@ -16,7 +17,8 @@ struct StatsPresentationStateTests {
         #expect(state.scrollTarget(for: request, in: context, localSnapshotIsReady: true) == .tasteDynamics)
         state.didScroll(request, in: context)
         #expect(state.pendingScrollRequest == nil)
-        #expect(!state.receive(request, in: context))
+        let consumedWasAccepted = state.receive(request, in: context)
+        #expect(!consumedWasAccepted)
     }
 
     @Test func repeatedNewCommandsReopenAClosedSectionWithoutReplayingTheConsumedCommand() {
@@ -29,9 +31,11 @@ struct StatsPresentationStateTests {
         state.didScroll(first, in: context)
         state.expandedSections.remove(.taste)
         state.setTasteAnchorMounted(false, in: context)
-        #expect(!state.receive(first, in: context))
+        let consumedWasAccepted = state.receive(first, in: context)
+        #expect(!consumedWasAccepted)
         #expect(state.expandedSections.isEmpty)
-        #expect(state.receive(second, in: context))
+        let nextWasAccepted = state.receive(second, in: context)
+        #expect(nextWasAccepted)
         #expect(state.expandedSections == [.taste])
         #expect(state.scrollTarget(for: second, in: context, localSnapshotIsReady: true) == nil)
         state.setTasteAnchorMounted(true, in: context)
@@ -66,7 +70,8 @@ struct StatsPresentationStateTests {
         for current in [b, returnedA] {
             // Before contextDidChange, even a fully mounted old section is invalid.
             #expect(state.scrollTarget(for: old, in: current, localSnapshotIsReady: true) == nil)
-            #expect(!state.receive(old, in: current))
+            let staleWasAccepted = state.receive(old, in: current)
+            #expect(!staleWasAccepted)
             state.didScroll(old, in: current)
             #expect(state.lastAppliedScrollRequestID == nil)
             state.contextDidChange(to: current)
@@ -95,7 +100,8 @@ struct StatsPresentationStateTests {
         let context = makeContext("A")
         let request = AppStatisticsScrollRequest(target: target, context: context)
         var state = StatsPresentationState()
-        #expect(state.receive(request, in: context) == (target == .overview))
+        let requestWasAccepted = state.receive(request, in: context)
+        #expect(requestWasAccepted == (target == .overview))
         #expect(state.expandedSections.isEmpty)
         #expect(state.scrollTarget(for: request, in: context, localSnapshotIsReady: false)
             == (target == .overview ? .overview : nil))
