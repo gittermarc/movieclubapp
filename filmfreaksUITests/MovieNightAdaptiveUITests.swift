@@ -78,6 +78,28 @@ final class MovieNightAdaptiveUITests: AppShellLayoutUITestCase {
     }
 
     @MainActor
+    func testNarrowAccessibilityAgendaSelectsAnEmptyDayWithoutChangingContext() {
+        let app = launchPlanning(arguments: ["-planning-large-text"])
+        openGlobalDestination("Kalender", navigationTitle: "Kalender", in: app)
+        planningAction("narrow", in: app)
+        let identity = app.staticTexts["shell.fixture.storeIdentity"].label
+        let event = app.buttons["movieNight.calendar.event.\(firstEvent)"]
+        seek(event, in: app, section: "calendar")
+        XCTAssertTrue(event.exists)
+        let picker = app.buttons["movieNight.calendar.dayPicker"]
+        seek(picker, in: app, section: "calendar", upward: false)
+        picker.tap()
+        let day = Calendar.current.component(.day, from: Date()) == 1 ? 2 : 1
+        let option = app.buttons["movieNight.calendar.dayOption.\(day)"]
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        XCTAssertTrue(option.isHittable)
+        option.tap()
+        XCTAssertTrue(event.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["shell.fixture.storeIdentity"].label, identity)
+        XCTAssertTrue(picker.exists)
+    }
+
+    @MainActor
     func testRemovingWinnerAndAGroupChangeDuringTheNextSpinDoNotReuseTheOldResult() {
         let app = launchPlanning(arguments: ["-planning-reduce-motion"])
         openGlobalDestination("Roulette", navigationTitle: "Filmroulette", in: app)

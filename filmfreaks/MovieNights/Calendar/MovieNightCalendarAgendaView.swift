@@ -4,28 +4,23 @@ struct MovieNightCalendarAgendaView: View {
     let month: MovieNightCalendarMonthPresentation
     @Binding var selectedDay: Date
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
-            Text("Monatsagenda").font(.headline).accessibilityAddTraits(.isHeader)
-            if let first = month.dates.first, let last = month.dates.last {
+            Text("Agenda").font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if !month.dates.isEmpty {
                 VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
                     Text("Tag auswählen").font(.subheadline.weight(.semibold))
-                    DatePicker("Tag auswählen", selection: Binding(get: {
-                        month.calendar.isDate(selectedDay, equalTo: first, toGranularity: .month) ? selectedDay : first
-                    }, set: {
-                        selectedDay = month.calendar.startOfDay(for: $0)
-                    }), in: first...last, displayedComponents: .date)
-                    .datePickerStyle(.compact)
-                    .environment(\.calendar, month.calendar)
-                    .environment(\.timeZone, month.calendar.timeZone)
-                    .labelsHidden()
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("movieNight.calendar.dayPicker")
+                        .fixedSize(horizontal: false, vertical: true)
+                    MovieNightCalendarDayPicker(month: month, selectedDay: $selectedDay)
                 }
             }
             Text("Tage mit Filmabenden und deine Tagesauswahl. Weitere Tage erreichst du über die Datumsauswahl.")
                 .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             ForEach(month.agendaDays(selectedDay: selectedDay)) { item in
                 if let date = item.date { dayButton(date) }
             }
@@ -40,9 +35,7 @@ struct MovieNightCalendarAgendaView: View {
         let events = month.events(on: date)
         return Button { selectedDay = month.calendar.startOfDay(for: date) } label: {
             VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
-                Label(MovieNightCalendarDateLabel.full(date, calendar: month.calendar),
-                    systemImage: selected ? "checkmark.circle.fill" : "calendar")
-                    .font(.subheadline.weight(.semibold))
+                dayTitle(date, selected: selected)
                 Text(events.isEmpty ? "Keine Filmabende" : events.map {
                     $0.suggestedMovie?.title ?? "Filmabend mit \($0.proposerName)"
                 }.joined(separator: " · "))
@@ -61,5 +54,26 @@ struct MovieNightCalendarAgendaView: View {
         .accessibilityHint("Filmabende für diesen Tag anzeigen")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("movieNight.calendar.day.\(date.timeIntervalSince1970)")
+    }
+
+    @ViewBuilder
+    private func dayTitle(_ date: Date, selected: Bool) -> some View {
+        let title = Text(MovieNightCalendarDateLabel.full(date, calendar: month.calendar))
+            .font(.subheadline.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
+        if textSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
+                Image(systemName: selected ? "checkmark.circle.fill" : "calendar")
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityHidden(true)
+                title
+            }
+        } else {
+            Label { title } icon: {
+                Image(systemName: selected ? "checkmark.circle.fill" : "calendar")
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
