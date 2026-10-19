@@ -32,7 +32,7 @@ extension MovieSearchView {
     }
 
     func handleClearHistory() { viewModel.clearRecentQueries() }
-    func handleDiscoveryRefresh() { requestDiscovery(force: true) }
+    func handleDiscoveryRefresh(kind: MovieDiscoveryShelfKind? = nil) { requestDiscovery(force: true, kind: kind) }
 
     func openDetail(_ result: TMDbMovieResult, context: MovieSearchActionContext) {
         guard accepts(context) else { return }

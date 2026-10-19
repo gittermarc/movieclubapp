@@ -3,7 +3,12 @@ internal import SwiftUI
 extension MovieSearchView {
     func appear() {
         isVisible = true
+        let collection = collection
         viewModel.contextProvider = { collection.currentContext }
+        viewModel.discoveryInputProvider = { collection.liveDiscoveryInput }
+        let focus = $isSearchFieldFocused
+        let visibility = $isVisible
+        viewModel.discoveryVisibilityProvider = { visibility.wrappedValue && !focus.wrappedValue }
         synchronizeCollection()
         updateResultsModel()
         viewModel.resume()
@@ -43,12 +48,14 @@ extension MovieSearchView {
         toastMessage = nil
     }
 
-    func requestDiscovery(force: Bool = false) {
+    func requestDiscovery(force: Bool = false, kind: MovieDiscoveryShelfKind? = nil) {
         guard isVisible, scenePhase == .active else { return }
         let context = collection.currentContext
+        let input = liveDiscoveryInput
+        viewModel.setDiscoveryVisible(shouldShowDiscovery)
         Task { @MainActor in
-            guard isVisible, accepts(context) else { return }
-            await loadDiscoveryIfNeeded(force: force)
+            guard isVisible, scenePhase == .active, accepts(context), liveDiscoveryInput == input else { return }
+            await loadDiscoveryIfNeeded(force: force, kind: kind)
         }
     }
 }

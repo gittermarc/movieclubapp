@@ -78,24 +78,18 @@ extension MovieSearchViewModel {
     }
 
     func cancelDiscoveryWork() {
-        if discoveryRefreshTask != nil { discoveryNeedsRevalidation = true }
-        discoveryTask?.cancel()
-        discoveryTask = nil
-        discoveryRefreshTask?.cancel()
-        discoveryRefreshTask = nil
+        for task in discoveryTasks.values { task.cancel() }
+        discoveryTasks = [:]
+        discoveryTokens = [:]
         activeDiscoveryToken = UUID()
-        discoveryInputInFlight = nil
-        isLoadingDiscovery = false
+        for kind in Array(discoveryStates.keys) { discoveryStates[kind]?.interrupt() }
     }
 
     func invalidateDiscovery() {
         cancelDiscoveryWork()
-        loadedDiscoveryInput = nil
-        loadedDiscoveryAt = nil
-        discoveryNeedsRevalidation = false
         currentDiscoveryInput = nil
-        discoveryShelves = []
-        discoveryError = nil
+        discoveryContext = nil
+        discoveryStates = [:]
     }
 
     func discoveryRequest(

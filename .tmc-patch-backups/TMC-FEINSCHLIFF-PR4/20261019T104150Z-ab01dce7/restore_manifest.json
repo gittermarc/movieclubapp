@@ -1,0 +1,253 @@
+{
+  "patch_id": "TMC-FEINSCHLIFF-PR4",
+  "project": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "applied",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before": "ff7fbd761282a1a373ae7e8e471fc27d70ff2d01da13496526426fad9cd23696",
+      "after": "088c77e643b33ec5cc3f43092785ea78a6cc40888568cc99c9eee0a7afc19441",
+      "mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before": "fef8ca17d2ae49fea90317ec0b3fbd189245801af7436bdf78f4a7e210b3b6ad",
+      "after": "abda6793061fd21dccde45884d2ea24a47a2dee7e8db0d5a38371a4ca70c1d55",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/Discovery/MovieDiscoveryClient.swift",
+      "before": null,
+      "after": "d8ce7bc49a8e437b815e02a5599b170c55b5f84099324a25b281c0d3e102480a",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/Discovery/MovieDiscoveryService+Cache.swift",
+      "before": null,
+      "after": "eccb7bd525f90cc2600484c0b00a1d93b5b4de9bf43d094579dab765750513e1",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/Discovery/MovieDiscoveryService+Dependencies.swift",
+      "before": null,
+      "after": "591fb80e3150e744031ea9df0741fade221eca2b239b3f5190a8648d874ea3c8",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/Discovery/MovieDiscoveryService+Requests.swift",
+      "before": null,
+      "after": "3720a60e286f3b229190ea2eb62e47102c39bd24434ebf5a40e60fabb074b1f9",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/Discovery/MovieDiscoveryService.swift",
+      "before": "d0685cc06d908ef852c47a2d4db6dc2bfbcb5eea70de816086951057b0606dd1",
+      "after": "8b51e52d0b17f7b44196677fbf27e7a9646aca3566c3d34c275c0c4e0e1547c4",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/Discovery/MovieDiscoveryShelfEvent.swift",
+      "before": null,
+      "after": "f1394ce2de42ae8db9f28c213c5a8a100f0246aa80f1d8e159ae413884b19bb7",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/Discovery/MovieDiscoveryShelfLoader.swift",
+      "before": null,
+      "after": "2433555b8432efc294b310b92bd5183b32800ff01134485044e13a440dd5863f",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/Discovery/MovieDiscoveryShelfState.swift",
+      "before": null,
+      "after": "1435aa988f4a791f12d6acda3e1bd3d385ac9c0a3d877d7edd59c10a24f6eafa",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/Discovery/MovieSearchDiscoverySectionHeaderView.swift",
+      "before": "406f29c39af85de7ec28b552459c4358edeb61d32aeaf03a773fea11a90e7486",
+      "after": "823d41a2556ed96679a982ba2acd89ba2a9f640d9ad0ffc5ea9de9001f98e0da",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/Discovery/MovieSearchDiscoveryShelfView.swift",
+      "before": "a57b769ebe5f1efde8238adecf59b82591fdc60f7fb8570c41ac18a8a70f6938",
+      "after": "ff6507445fc1b5bc5e9e7ad9ced2538115266dedb3db4e6be773710695aeebed",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/MovieSearchCollection+DiscoveryInput.swift",
+      "before": null,
+      "after": "a0cee390de523a505c035f980f7c7348811bcedf563e31bb97e8e85bfda833cf",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/MovieSearchIdleContentView.swift",
+      "before": "f6c50aa5d8ada51cb1116e0ab453cf423c00c2f0bcbee77c602567c86ed7b667",
+      "after": "03668dc8b3f1b7fbeeada33bef4aad770bee8034f3456028dd9bca7655f5a614",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/MovieSearchView/MovieSearchDiscoveryInput.swift",
+      "before": "e7d1f2443105dd319f662e2f9cc8fa8a554bbee018f54f757cafc821c1aa6280",
+      "after": "7fbdd37d77cf301e86e28acabb768eb26793a233cea4db259e72dc4998ba89cd",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/MovieSearchView/MovieSearchView+Actions.swift",
+      "before": "54d3615b0202671cf893b9cac74132ec76109ee0f99ead213887c2842734cb3b",
+      "after": "e10956a8c89f74c4cccef9cc86e09ff4fd03b564c36b33ab19d2e2766f2bf715",
+      "mode": 384
+    },
+    {
+      "path": "filmfreaks/MovieSearch/MovieSearchView/MovieSearchView+Lifecycle.swift",
+      "before": "7c4b7d44ce1d20458e818838fe856f80769c6242a676bead9752ee83e769592f",
+      "after": "db3630231bc57fcecf9e47a7f78331352450720901ee6cb0a3bab5d2c9a247a6",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/MovieSearchView/MovieSearchView+Recommendations.swift",
+      "before": "fc56cc2b54ecd29bf1691707a96cfe9d7631387cce38ebc052b038a914166167",
+      "after": "522f294be0276fcc0f5526e17e5b92398afecae5c62664ea7c27afc67f5149cf",
+      "mode": 384
+    },
+    {
+      "path": "filmfreaks/MovieSearch/MovieSearchView/MovieSearchView.swift",
+      "before": "ceb3048817f3b061bbfe788f76bcb4a907cffdebf3e4ec69d737c2639c7252de",
+      "after": "9cc6ee06b9bb0fe8b64734b557542506c97ef955752d696c4bf652cb7a22e6b0",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/MovieSearchView/MovieSearchViewModel+DiscoveryState.swift",
+      "before": null,
+      "after": "28da97a19db1f90fc559e20de761730f678dea020ca3b80ded4e2ad51cf0cf0a",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/MovieSearchView/MovieSearchViewModel+Lifecycle.swift",
+      "before": "7dd7a6e75c38b39ce71ee2479716eb3875290a9a9ded0d83e41ce569a00f0d07",
+      "after": "19f8dc3978629f12eb3b29d315fe1ccade4dd5ae9c9672d37efed34df958d3d9",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieSearch/MovieSearchView/MovieSearchViewModel+Recommendations.swift",
+      "before": "3711804184d16aecf720675366740dcbfc66a51f3c32a537a2efd4b032999e2c",
+      "after": "a39b58acbbca66373a5ea08a75d6542465473eaea17875d2efadbdbf567ed7ea",
+      "mode": 384
+    },
+    {
+      "path": "filmfreaks/MovieSearch/MovieSearchView/MovieSearchViewModel.swift",
+      "before": "47b1568d91247508dd902f866bdd464d69182a00aeaeb4db96687b0b89c23435",
+      "after": "ef506acdc07be6b194e792ffeb43ee544cd54f5d68b8fd9f19c974d4414b2f22",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestDiscoveryData.swift",
+      "before": "05ec96ea8129d771cdd72ebe743f74a75a3130737f166036b501684038b14577",
+      "after": "5419d8ee2b961069917ca1a14538cf2747d6c4693439a9f64e6ca0f86f0f8a6b",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestDiscoveryProgress.swift",
+      "before": null,
+      "after": "380374b91d6dcc7013a017342e57824f74c9aa42f6f4b7092392d122bf00170f",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestDiscoveryProgressControls.swift",
+      "before": null,
+      "after": "a15f70d051b5b4f7088258a13acc91d215a34d6da7a0939659424143d5d0810a",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixture.swift",
+      "before": "6f4e2beca66a7bc78db65cbc129dec700d510535397b0b407ee2b80c53e2993e",
+      "after": "8ad176e82e76d686c3f5d26ab090d6c691cb670d17baab6a490c4b7ee6b09b9d",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixtureRoot.swift",
+      "before": "a1e399071a542bbd645fb8395dea09142f7e5b810e73bed757200954d8ee8a34",
+      "after": "a78af04ed7e528ee82c5c6c3eb2c9401359f71437171ed24e2b1ca70ebb75bd2",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestSearch.swift",
+      "before": "797540dae0b2cc5bf08f8c2232eddd2a56d976bfb83ed1c7edf766afffba5185",
+      "after": "14d92ab08fb5070054dada0573861832cbf160f27f847c5a8456a80c480332d4",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieSearch/Discovery/MovieDiscoveryLoaderTestSource.swift",
+      "before": null,
+      "after": "5eb3fc0d745ffc0b3b4fa733b8d0fad0c75e93831c3da2177fe48819e13de6c2",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieSearch/Discovery/MovieDiscoveryProgressTestSupport.swift",
+      "before": null,
+      "after": "036ddd6fa8fb50f2ae9f603ae12b6297ffe6b07e8cab65150981a989df84c054",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieSearch/Discovery/MovieDiscoveryServiceProgressTests.swift",
+      "before": null,
+      "after": "5e082e546d13446121fd7ec9ea6cdef0313d361cf9df1f3aa6528a58a65b8197",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieSearch/Discovery/MovieDiscoveryShelfLoaderTests.swift",
+      "before": null,
+      "after": "5803979bc49616e99075b88be1881d646d88cb8c0d3de9af2bcac933b7499d79",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieSearch/Discovery/MovieDiscoverySnapshotTestClient.swift",
+      "before": null,
+      "after": "1dd0ddf0ce402633f42956506727c8256a1f354f70c4b4e051af52bc8a0ffc9f",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieSearch/Discovery/MovieSearchViewModelDiscoveryTests.swift",
+      "before": "8deb49edd6dbdc6d1f9598e1b08cdcc03e0364513cb299d6599e17772540f2f1",
+      "after": "6893abc53b5a4cfbb99f594870bb61079422faad1d494fdb2ac9af13d36e9490",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieSearch/Discovery/MovieSearchViewModelPersistentDiscoveryTests.swift",
+      "before": "c7e089e6950669660d5c6d1a4f04cba86020e88fa43b8abf16638741b688f0e2",
+      "after": "728ae4fd22b88864c77dc09aefa3964a6ee0d3788d2a3aa9a055220b05e4ab5c",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieSearch/Discovery/MovieSearchViewModelProgressRaceTests.swift",
+      "before": null,
+      "after": "a08f2b53e19d719567ded975efd79fe42b989a1d6fc03b7a4a8b2334713d38e3",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieSearch/Discovery/MovieSearchViewModelProgressTests.swift",
+      "before": null,
+      "after": "cedfcdc1ed559c3c08c3838ba721e4353494aa9c2802cd2484133883dba274f7",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieSearch/MovieSearchLifecycleTestSupport.swift",
+      "before": "fc391a9b9043a93b43e96bda1760a244bf30253f67b4abf657816d6d0ce17911",
+      "after": "3657d85d6dc8928623fce2d5129ffdc743394fe43e95219c95797aa43b4c926e",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieSearch/MovieSearchViewModelTests.swift",
+      "before": "d4c84e7e75dc96fd7843df40220a2f6b6488ece76b94850f3cd19acbb7b88dad",
+      "after": "071a53cfd4150d0aeb6f601ac1c63e2cd12e59e54711ba9392267ebcb1fb169b",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/MovieSearchProgressUITests.swift",
+      "before": null,
+      "after": "659d872fd14db24fff5ab7af4969eddec62d2e12e8fef81021e1624cefd7cb4c",
+      "mode": 420
+    }
+  ]
+}

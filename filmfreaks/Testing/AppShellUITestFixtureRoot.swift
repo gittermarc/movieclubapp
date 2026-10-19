@@ -108,6 +108,9 @@ struct AppShellUITestFixtureRoot: View {
             if AppShellUITestConfiguration.probesClubLayout {
                 AppShellUITestClubLayoutControls(fixture: fixture)
             }
+            if let progress = fixture.discoveryProgress {
+                AppShellUITestDiscoveryProgressControls(source: progress)
+            }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 5) {
                     control("Bereit", id: "ready") { fixture.isReady = true }

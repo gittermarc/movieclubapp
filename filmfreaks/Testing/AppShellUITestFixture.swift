@@ -14,6 +14,7 @@ final class AppShellUITestFixture: ObservableObject {
     let displaySettings: DisplaySettings
     let draftStore: RatingDraftStore
     let searchViewModel: MovieSearchViewModel
+    let discoveryProgress: AppShellUITestDiscoveryProgress?
     let clubHomeModel: ClubHomeModel
     let shellState = AppShellState()
     let pushInbox = AppPushInbox()
@@ -99,7 +100,10 @@ final class AppShellUITestFixture: ObservableObject {
         displaySettings = DisplaySettings(defaults: defaults)
         draftStore = RatingDraftStore(rootURL: root, fileAccess: draftAccess, debounce: 0.3)
         if AppShellUITestConfiguration.holdsDraftCleanup { draftAccess.holdCleanup() }
-        searchViewModel = AppShellUITestSearch.makeModel(movies: movieStore.movies, backlog: movieStore.backlogMovies)
+        let progress = AppShellUITestDiscoveryProgress.isEnabled ? AppShellUITestDiscoveryProgress() : nil
+        discoveryProgress = progress
+        searchViewModel = AppShellUITestSearch.makeModel(movies: movieStore.movies,
+            backlog: movieStore.backlogMovies, discovery: progress?.client)
         prepareSettingsErrorData()
         if AppShellUITestConfiguration.usesLongLayoutContext {
             movieStore.currentGroupName = "Unsere Filmgruppe mit einem besonders langen Gruppennamen"

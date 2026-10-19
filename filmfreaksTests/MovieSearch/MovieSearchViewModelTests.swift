@@ -227,9 +227,9 @@ struct MovieSearchViewModelTests {
             loadRecentQueries: loadRecentQueries ?? { [] },
             addRecentQuery: addRecentQuery ?? { _ in },
             clearRecentQueries: clearRecentQueries ?? { },
-            loadDiscoveryShelves: loadDiscoveryShelves ?? { _, _ in
+            discovery: MovieDiscoverySnapshotTestClient.client(now: now ?? { Date() }, load: loadDiscoveryShelves ?? { _, _ in
                 MovieDiscoveryLoadResult(shelves: [], usedStaleCache: false)
-            },
+            }),
             now: now ?? { Date() }
         )
     }

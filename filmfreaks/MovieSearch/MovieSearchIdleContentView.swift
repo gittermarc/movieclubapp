@@ -1,12 +1,13 @@
 internal import SwiftUI
 
 struct MovieSearchIdleContentView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var direction
+    @ScaledMetric(relativeTo: .headline) private var titleMinimum: CGFloat = 110
 
     let viewState: MovieSearchViewState
     let recentQueries: [String]
-    let discoveryShelves: [MovieDiscoveryShelf]
-    let isLoadingDiscovery: Bool
-    let discoveryError: String?
+    let discoveryRows: [MovieDiscoveryShelfState]
 
     @Binding var scrollPositionID: String?
     @Binding var shelfScrollPositionIDs: [String: Int]
@@ -14,7 +15,7 @@ struct MovieSearchIdleContentView: View {
     let membershipState: (TMDbMovieResult) -> MovieSearchMembershipState
     let onRecentQueryTap: (String) -> Void
     let onClearHistory: () -> Void
-    let onRefreshDiscovery: () -> Void
+    let onRefreshDiscovery: (MovieDiscoveryShelfKind?) -> Void
     let onOpenDetail: (TMDbMovieResult) -> Void
     let onAddToWatched: (TMDbMovieResult) -> Void
     let onAddToBacklog: (TMDbMovieResult) -> Void
@@ -57,62 +58,31 @@ struct MovieSearchIdleContentView: View {
         .accessibilityIdentifier("discover.scroll")
     }
 
-    @ViewBuilder
     private var discoveryContent: some View {
-        let visibleShelves = discoveryShelves.filter { $0.hasVisibleContent }
-
-        if isLoadingDiscovery && visibleShelves.isEmpty {
-            MovieSearchDiscoveryShelfView(
-                shelf: MovieDiscoveryShelf(
-                    kind: .personalizedRecommendations,
-                    subtitle: "Wir suchen gerade frische Inspirationen für euch.",
-                    results: []
-                ),
-                isLoading: true,
-                scrollPositionID: shelfScrollPosition(for: .personalizedRecommendations),
-                onRefresh: onRefreshDiscovery,
-                cardContent: discoveryCard
-            )
-        } else if visibleShelves.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Image(systemName: "sparkles")
-                        .foregroundStyle(.tint)
-                    Text("Inspiration")
-                        .font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Button(action: onRefreshDiscovery) {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.caption.weight(.semibold))
-                            .padding(8)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .background(Color(.secondarySystemBackground))
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Vorschläge aktualisieren")
+        LazyVStack(spacing: 18) {
+            MovieSearchAdaptiveRow(primaryMinimum: titleMinimum, spacing: 12,
+                forceVertical: dynamicTypeSize.isAccessibilitySize, direction: direction) {
+                Text("Entdecken")
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button { onRefreshDiscovery(nil) } label: {
+                    Label("Alle aktualisieren", systemImage: "arrow.clockwise")
+                        .font(.caption.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: 44)
                 }
-
-                Text(discoveryError ?? "Noch keine Discovery-Vorschläge. Füge ein paar Filme mit TMDb-ID hinzu oder aktualisiere die Vorschläge.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("discover.refresh.all")
             }
             .padding(.horizontal)
-            .padding(.top, 4)
-        } else {
-            LazyVStack(spacing: 18) {
-                ForEach(visibleShelves) { shelf in
-                    MovieSearchDiscoveryShelfView(
-                        shelf: shelf,
-                        isLoading: false,
-                        scrollPositionID: shelfScrollPosition(for: shelf.kind),
-                        onRefresh: onRefreshDiscovery,
-                        cardContent: discoveryCard
-                    )
-                }
+            ForEach(discoveryRows) { state in
+                MovieSearchDiscoveryShelfView(state: state,
+                    scrollPositionID: shelfScrollPosition(for: state.kind),
+                    onRefresh: { onRefreshDiscovery($0) }, cardContent: discoveryCard)
             }
-            .scrollTargetLayout()
         }
+        .scrollTargetLayout()
     }
 
     private func shelfScrollPosition(for kind: MovieDiscoveryShelfKind) -> Binding<Int?> {

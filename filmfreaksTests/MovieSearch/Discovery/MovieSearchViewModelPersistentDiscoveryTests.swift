@@ -164,17 +164,19 @@ struct MovieSearchViewModelPersistentDiscoveryTests {
             if call == 2 { await gate.wait() }
             return Fixture.shelves(id: call, stale: call == 1)
         })
-        await Fixture.load(model)
-        try await dataSafetyEventually("Stale cache must start its existing background revalidation.") { gate.isHolding }
-        let oldRefresh = try #require(model.discoveryRefreshTask)
+        let first = Task { await Fixture.load(model) }
+        try await dataSafetyEventually("Stale cache must be visible while its revalidation is held.") {
+            gate.isHolding && model.discoveryShelves.first?.results.map(\.id) == [1]
+        }
+        let oldRefresh = try #require(model.discoveryTasks[.popular])
         model.suspend()
         #expect(model.discoveryShelves.first?.results.map(\.id) == [1])
         #expect(!model.isLoadingDiscovery)
         model.resume()
         await Fixture.load(model)
-        await model.discoveryRefreshTask?.value
         gate.release()
         await oldRefresh.value
+        await first.value
         #expect(forces == [false, true, true])
         #expect(model.discoveryShelves.first?.results.map(\.id) == [3])
         #expect(!model.discoveryNeedsRevalidation)

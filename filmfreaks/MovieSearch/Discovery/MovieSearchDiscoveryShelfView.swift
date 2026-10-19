@@ -1,60 +1,61 @@
-//
-//  MovieSearchDiscoveryShelfView.swift
-//  filmfreaks
-//
-
 internal import SwiftUI
 
 struct MovieSearchDiscoveryShelfView<Card: View>: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
-    let shelf: MovieDiscoveryShelf
-    let isLoading: Bool
-
+    let state: MovieDiscoveryShelfState
     var scrollPositionID: Binding<Int?> = .constant(nil)
-
-    let onRefresh: () -> Void
+    let onRefresh: (MovieDiscoveryShelfKind) -> Void
     @ViewBuilder let cardContent: (TMDbMovieResult) -> Card
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            MovieSearchDiscoverySectionHeaderView(shelf: shelf, onRefresh: onRefresh)
-
-            if isLoading {
-                MovieSearchRecommendationsSkeletonView()
-            } else if shelf.results.isEmpty {
-                if let error = shelf.errorMessage {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal)
-                        .padding(.bottom, 4)
-                }
-            } else {
+            MovieSearchDiscoverySectionHeaderView(state: state, onRefresh: onRefresh)
+            if state.value?.shelf.results.isEmpty == false {
+                // The same scroll host and stable movie IDs remain present
+                // throughout refresh and recoverable cache-backed errors.
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: displaySettings.metrics.rowHStackSpacing) {
-                        ForEach(shelf.results) { result in
-                            cardContent(result)
-                        }
+                        ForEach(state.shelf.results) { result in cardContent(result) }
                     }
                     .scrollTargetLayout()
                     .padding(.horizontal)
                     .padding(.bottom, 2)
                 }
                 .scrollPosition(id: scrollPositionID, anchor: .leading)
-                .accessibilityIdentifier("discover.shelf.\(shelf.kind.rawValue)")
+                .accessibilityIdentifier("discover.shelf.\(state.kind.rawValue)")
+            } else if state.isBusy && state.value == nil {
+                MovieSearchRecommendationsSkeletonView()
+            } else if state.phase != .failed {
+                Text(emptyMessage)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal)
             }
-
-            if let lastUpdated = shelf.lastUpdated,
-               !isLoading,
-               !shelf.results.isEmpty {
+            if let error = state.errorMessage {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal)
+                    .accessibilityIdentifier("discover.shelf.\(state.kind.rawValue).error")
+            }
+            if let lastUpdated = state.value?.shelf.lastUpdated {
                 Text("Zuletzt aktualisiert: \(lastUpdated.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
-                    .padding(.bottom, 2)
             }
         }
         .padding(.top, 2)
         .padding(.bottom, 4)
+        .id(state.id)
+    }
+
+    private var emptyMessage: String {
+        switch state.kind {
+        case .personalizedRecommendations: return "Noch keine passenden Empfehlungen für eure Sammlung."
+        case .preferredProviders: return "Keine passenden Filme auf deinen ausgewählten Diensten."
+        case .trending, .topRated, .nowPlaying, .popular: return "Gerade keine neuen Vorschläge in dieser Reihe."
+        }
     }
 }

@@ -95,13 +95,15 @@ struct MovieSearchView: View {
         .onChange(of: viewModel.results) { _, _ in updateResultsModel() }
         .onChange(of: selectedSort) { _, _ in updateResultsModel() }
         .onChange(of: query) { _, value in
+            viewModel.setDiscoveryVisible(shouldShowDiscovery && isVisible && scenePhase == .active)
             if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 viewModel.clearSearch()
                 requestDiscovery()
             }
         }
-        .onChange(of: isSearchFieldFocused) { _, focused in
-            if !focused { requestDiscovery() }
+        .onChange(of: isSearchFieldFocused) { _, _ in
+            viewModel.setDiscoveryVisible(shouldShowDiscovery && isVisible && scenePhase == .active)
+            requestDiscovery()
         }
         .onChange(of: watchProvidersRegionCode) { _, _ in requestDiscovery() }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
@@ -127,15 +129,13 @@ struct MovieSearchView: View {
         if viewState.showsIdleSurface {
             MovieSearchIdleContentView(
                 viewState: viewState, recentQueries: viewModel.recentQueries,
-                discoveryShelves: viewModel.discoveryShelves,
-                isLoadingDiscovery: viewModel.isLoadingDiscovery,
-                discoveryError: viewModel.discoveryError,
+                discoveryRows: viewModel.discoveryRows,
                 scrollPositionID: $viewModel.discoveryScrollPositionID,
                 shelfScrollPositionIDs: $viewModel.shelfScrollPositionIDs,
                 membershipState: membershipState(for:),
                 onRecentQueryTap: { term in guard accepts(context) else { return }; handleRecentQueryTap(term) },
                 onClearHistory: handleClearHistory,
-                onRefreshDiscovery: { guard accepts(context) else { return }; handleDiscoveryRefresh() },
+                onRefreshDiscovery: { kind in guard accepts(context) else { return }; handleDiscoveryRefresh(kind: kind) },
                 onOpenDetail: { openDetail($0, context: context) },
                 onAddToWatched: { handleAdd($0, to: .watched, context: context) },
                 onAddToBacklog: { handleAdd($0, to: .backlog, context: context) }

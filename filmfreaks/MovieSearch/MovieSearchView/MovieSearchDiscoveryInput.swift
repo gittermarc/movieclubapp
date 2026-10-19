@@ -11,6 +11,7 @@ nonisolated struct MovieSearchDiscoveryInput: Equatable, Sendable {
     let seedTitles: [String]
     let regionCode: String?
     let providerIDs: Set<Int>
+    let limitPerShelf: Int
 
     init(request: MovieDiscoveryRequest) {
         watchedKeys = request.localWatchedKeys.union(request.existingWatched.map(MovieSearchMapper.key(for:)))
@@ -22,5 +23,6 @@ nonisolated struct MovieSearchDiscoveryInput: Equatable, Sendable {
         seedTitles = seeds.map(\.title)
         regionCode = request.regionCode
         providerIDs = request.preferredProviderIDs
+        limitPerShelf = request.limitPerShelf
     }
 }

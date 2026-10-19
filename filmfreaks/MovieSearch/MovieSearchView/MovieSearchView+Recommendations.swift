@@ -2,28 +2,23 @@ internal import SwiftUI
 
 extension MovieSearchView {
 
-    var effectiveDiscoveryRegionCode: String {
-        WatchProvidersRegionSettings.effectiveRegionCode(from: watchProvidersRegionCode)
-        ?? WatchProvidersRegionSettings.deviceRegionCode()
-    }
-
-    var preferredDiscoveryProviderIDs: Set<Int> {
-        WatchProviderPreferencesStore().preferredProviderIDs(regionCode: effectiveDiscoveryRegionCode)
-    }
-
-    func loadDiscoveryIfNeeded(force: Bool = false) async {
+    func loadDiscoveryIfNeeded(force: Bool = false, kind: MovieDiscoveryShelfKind? = nil) async {
+        let input = liveDiscoveryInput
         await viewModel.loadDiscoveryIfNeeded(
             query: query,
             isSearchFieldFocused: isSearchFieldFocused,
             localWatchedKeys: viewModel.watchedKeys,
             localBacklogKeys: viewModel.backlogKeys,
-            regionCode: effectiveDiscoveryRegionCode,
-            preferredProviderIDs: preferredDiscoveryProviderIDs,
-            force: force
+            regionCode: input.regionCode,
+            preferredProviderIDs: input.providerIDs,
+            force: force, kind: kind
         )
     }
 
     func loadRecommendationsIfNeeded(force: Bool = false) async {
         await loadDiscoveryIfNeeded(force: force)
     }
+
+    var liveDiscoveryInput: MovieSearchDiscoveryInput { collection.liveDiscoveryInput }
+
 }

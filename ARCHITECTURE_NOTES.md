@@ -1,5 +1,36 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-FEINSCHLIFF-PR 4/7 – Inkrementelle Discovery mit geschützten Reihen
+
+Der frühere Ablauf „alle Shelves laden, geschlossen anwenden, gegebenenfalls alle Shelves revalidieren“ ist im aktiven Entdeckenpfad abgelöst. Die folgenden Grenzen aktualisieren ausschließlich diese Präsentation und ihren bestehenden TMDb-Service.
+
+| Modul | Verantwortung |
+|---|---|
+| `MovieDiscoveryShelfEvent` / `MovieDiscoveryShelfValue` | Flüchtige, Sendable Teilereignisse und gefilterte Präsentationswerte mit den tatsächlichen Fresh-/Stale-Grenzen. Keine neuen persistierten Payloads. |
+| `MovieDiscoveryClient` | Injizierbarer endlicher Ereignisstrom für angefragte Arten. Live teilen Fenster denselben Discovery-Service; Tests besitzen lokale Clients und eigene Quellen. |
+| `MovieDiscoveryShelfLoader` | Actor mit Verbraucherregistrierung, Key-basierter Zusammenfassung, FIFO-Warteschlange und höchstens zwei laufenden Regaloperationen. Cachelesungen warten nicht auf eine Netzwerkreihe. |
+| `MovieDiscoveryService+Cache` | Lesen vorhandener Einträge, Prüfung von Key/Art/Brauchbarkeit, negative Einträge und unveränderte Persistenz-/TTL-Policy. Fehlerfallback wird zum tatsächlichen Fehlerzeitpunkt erneut gelesen. |
+| `MovieDiscoveryService+Requests` / `+Dependencies` | Unveränderte bisherigen Endpunkte und Seed-/Similar-/Providerlogik, aus dem Service in eigene kleine Dateien verschoben. Keine allgemeine Transportmigration. |
+| `MovieDiscoveryShelfState` | Reiheneigene Phasen, brauchbarer Inhalt, Fehler, Unterbrechung und fortzusetzender Revalidierungsauftrag. Frische abgeschlossene Reihen benötigen keinen neuen Abruf. |
+| `MovieSearchViewModel+Recommendations` / `+DiscoveryState` | Fensterbezogene Reihentasks, Tokens, sofortige Anwendung einzelner Ereignisse und geschützter Abschluss. Das ViewModel besitzt keinen Cachetransport und keinen Netzwerkscheduler. |
+| `MovieSearchCollection+DiscoveryInput` | Synchrones Lesen der bereits vorhandenen Sammlung und Preferences für den Gültigkeitsgate vor einem späteren View-Observer. Keine neue Storeinstanz und keine Schreiboperation. |
+| `MovieSearchDiscoveryShelfView` / SectionHeader / IdleContent | Feste kind-Reihenfolge, dieselben Scrollbindungen und Karten, je Reihe Lade-/Refresh-/Leer-/Fehlerstatus, gezielter Headercallback und bewusster Gesamtrefresh. |
+| `AppShellUITestDiscoveryProgress` | Nur opt-in in der bereits isolierten Shell: gehaltene lokale Reihen, vorhandene lokale Karten-/Posterwerte, explizite Freigabe/Fehler und Aufrufzähler. |
+
+Die Flighteinheit ist der bestehende öffentliche `MovieDiscoveryCacheKey`. Bestandsfilter und Limit sind kein Teil dieses Keys und werden deshalb erst pro registriertem Verbraucher aus dessen vollständigem Request angewandt. Personalisierte Seeds und Anbieter-/Regionvarianten bleiben genau in den bisherigen Keys enthalten. Ein personalisierter Flight führt höchstens die drei bisherigen Recommendation-Seeds nacheinander und gegebenenfalls den bestehenden Similar-Fallback aus; diese Folge belegt zusammen einen der zwei Plätze. Kein TaskGroup-Fan-out wird eingeführt.
+
+Ein Consumer erhält zunächst seinen Cachezustand. Frisch bedeutet Abschluss ohne Netzwerk, stale bedeutet sofortiger Inhalt plus Revalidierung, unbrauchbar bedeutet kein aktueller Inhalt. Ein expliziter Refresh zeigt auch frischen Cache, lädt aber weiter. Positive 24-Stunden-/7-Tage- und negative 6-Stunden-/24-Stunden-Fristen stammen unverändert aus der vorhandenen Policy beziehungsweise dem gelesenen Eintrag; eine Anzeige verlängert sie nicht. Fehler erhalten ausschließlich noch brauchbare passende Inhalte. Ein nach Fehler verbleibender stale Wert wird nicht auf jeder View-/Defaultsbenachrichtigung erneut revalidiert. Expliziter Retry oder ein neuer fachlicher Input kann wieder laden.
+
+Consumerabbruch entfernt nur dessen Registrierung. Ein wartender Flight ohne Consumer wird entfernt. Ein laufender Flight wird weder pauschal abgebrochen noch vor seinem tatsächlichen Abschluss aus dem Parallelitätszähler genommen. Weitere identische Verbraucher können ihn weiterverwenden; ein verspäteter neutraler Cacheeintrag autorisiert keine alte UI-Veröffentlichung. Das bewahrt die Grenze auch bei Transportschnittstellen, die Cancellation ignorieren. Die vorhandenen Bildflights/-budgets/-Epochengates bleiben vollständig unangetastet.
+
+Vor jedem Ereignis gelten gleichzeitig: gespeicherter und live aktueller vollständiger `MovieRatingWriteContext`, Discoveryepoche, reiheneigener UUID-Token, aktueller DiscoveryInput einschließlich Region/Anbietern/Bestand/Seedwahl/Limit, keine Cancellation, kein suspend, sichtbares Discovery, kein Query/Fokus und keine aktive Titelsuche. Die bestehenden persönlichen Aktions-/Posteraktivierungen aus PR 2/3 bleiben zusätzlich an ihren bisherigen Grenzen. Suchdaten bleiben nach dem bestehenden Vertrag gruppenbezogen. Abbruch und `defer` schließen ausschließlich den eigenen Token ab, sodass ein älterer Task keine neueren Ladeflags entfernt. Die Live-Inputclosure erfasst nur die vorhandene Collection; sie hält keine Searchview über ihr eigenes Modell fest.
+
+`suspend` beendet die Ladeflags sofort, behält passende Daten und Scrollanker und markiert nur tatsächlich laufende Reihen als unterbrochen. Resume überspringt frische fertige Reihen. Eine unterbrochene Revalidierung behält ihre Netzwerkabsicht auch bei noch frischen angezeigten Daten; reine anfängliche Loads dürfen inzwischen frisch gewordenen Cache übernehmen. Vollständige Gruppenaktivierung und fachliche Inputänderungen entwerten weiterhin die alten Präsentationen. Eine alte A-Antwort wird nach A→B→A auch bei identischen Film-/Regal-IDs abgewiesen.
+
+`MovieDiscoveryResponse`, `MovieDiscoveryShelf`, Metadata-Entry, Cachekey und Cachepolicy bleiben bytegleich. Der endliche `loadShelves`-Zugang bleibt für kompatible Aufrufer mit seiner bisherigen Cache-first-Policy erhalten. Die reale ViewModel-/View-Kette konsumiert ausschließlich Teilereignisse. Titelsuche, Pagination, Ranking, Matching, Anbieterwahl, PR-2-Karten, PR-3-Bitmapvorbereitung und Domain-/Cloud-/Refreshbesitz werden nicht neu definiert. Alle Projekt-/Buildkonfigurationen und die drei separaten Verträge bleiben bytegleich.
+
+Neue Tests beobachten gehaltene Teilantworten ausdrücklich vor dem Gesamtabschluss. Sie verwenden ausschließlich injizierte lokale Ereignisse/Transporte, eine kontrollierte Uhr und eigene temporäre Metadatencaches. Vorhandene fachliche Erwartungen werden erhalten; die frühere Stale-ViewModelprüfung wird auf den realen Ereignisvertrag umgestellt. Native Swift-/UI-Ausführung, Apple-Typprüfung, visuelle Geräteabnahme und Instruments sind hier mangels Toolchain offen. Paketnachweise und die konkrete lokale Reihen-/Scroll-/Messabnahme stehen getrennt in `VALIDATION.md` und `LOCAL_ACCEPTANCE.md`.
+
 ## TMC-FEINSCHLIFF-PR 3/7 – Größenbewusste Browsingposter auf der bestehenden Pipeline
 
 Die aktuellen Besitz-, Runtime-, Refresh-, Rating- und Discoveryverträge bleiben gültig. Dieser Abschnitt erweitert nur die Präsentationsconsumer der vorhandenen Club-Bildpipeline.

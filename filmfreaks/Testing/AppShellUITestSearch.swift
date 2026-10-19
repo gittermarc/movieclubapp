@@ -3,7 +3,7 @@ import Foundation
 
 @MainActor
 enum AppShellUITestSearch {
-    static func makeModel(movies: [Movie], backlog: [Movie]) -> MovieSearchViewModel {
+    static func makeModel(movies: [Movie], backlog: [Movie], discovery: MovieDiscoveryClient? = nil) -> MovieSearchViewModel {
         MovieSearchViewModel(existingWatched: movies, existingBacklog: backlog, dependencies: .init(
             searchMoviesPaged: { _, page in
                 if AppShellUITestDiscoveryData.isEnabled { return AppShellUITestDiscoveryData.search(page: page) }
@@ -12,12 +12,26 @@ enum AppShellUITestSearch {
             loadRecentQueries: { [] },
             addRecentQuery: { _ in },
             clearRecentQueries: {},
-            loadDiscoveryShelves: { request, _ in
-                if AppShellUITestDiscoveryData.isEnabled { return AppShellUITestDiscoveryData.shelves(request: request) }
-                return MovieDiscoveryLoadResult(shelves: [], usedStaleCache: false)
-            },
+            discovery: discovery ?? discoveryClient(),
             now: { Date(timeIntervalSince1970: 1_700_000_000) }
         ))
+    }
+
+    private static func discoveryClient() -> MovieDiscoveryClient {
+        let enabled = AppShellUITestDiscoveryData.isEnabled
+        return MovieDiscoveryClient(kinds: enabled ? [.topRated, .popular] : []) { request, kinds, _ in
+            let shelves = await MainActor.run { AppShellUITestDiscoveryData.shelves(request: request).shelves }
+            return AsyncStream { continuation in
+                for kind in kinds {
+                    guard let shelf = shelves.first(where: { $0.kind == kind }) else { continue }
+                    let date = Date(timeIntervalSince1970: 1_700_000_000)
+                    let dates = TMDbMetadataCachePolicy.recommendations.dates(now: date)
+                    continuation.yield(.loaded(MovieDiscoveryShelfValue(shelf: shelf,
+                        freshUntil: dates.expiresAt, usableUntil: dates.staleUntil)))
+                }
+                continuation.finish()
+            }
+        }
     }
 
     nonisolated private static var result: TMDbMovieResult {

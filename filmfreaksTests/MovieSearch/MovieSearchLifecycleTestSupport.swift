@@ -13,7 +13,8 @@ enum MovieSearchLifecycleTestSupport {
             loadRecentQueries: { ["Global history"] },
             addRecentQuery: addHistory,
             clearRecentQueries: {},
-            loadDiscoveryShelves: discovery ?? { _, _ in shelves(id: 1) },
+            discovery: MovieDiscoverySnapshotTestClient.client(now: { Date(timeIntervalSince1970: 10_000) },
+                load: discovery ?? { _, _ in shelves(id: 1) }),
             now: { Date(timeIntervalSince1970: 10_000) }
         ))
     }

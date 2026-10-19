@@ -6,7 +6,8 @@ import Foundation
 enum AppShellUITestDiscoveryData {
     static var isEnabled: Bool {
         AppShellUITestConfiguration.isEnabled
-            && ProcessInfo.processInfo.arguments.contains("-shell-ui-discovery-refinement")
+            && (ProcessInfo.processInfo.arguments.contains("-shell-ui-discovery-refinement")
+                || AppShellUITestDiscoveryProgress.isEnabled)
     }
 
     static func search(page: Int) -> TMDbSearchResponse {

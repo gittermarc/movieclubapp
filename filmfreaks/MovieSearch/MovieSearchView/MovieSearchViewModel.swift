@@ -9,14 +9,10 @@ final class MovieSearchViewModel: ObservableObject {
         var loadRecentQueries: () -> [String]
         var addRecentQuery: (String) -> Void
         var clearRecentQueries: () -> Void
-        var loadDiscoveryShelves: (MovieDiscoveryRequest, Bool) async -> MovieDiscoveryLoadResult
+        var discovery: MovieDiscoveryClient
         var now: () -> Date
 
         nonisolated static var live: Dependencies {
-            let discoveryService = MovieDiscoveryService(
-                dependencies: .live,
-                cacheStore: TMDbMetadataCacheFileStore()
-            )
             return Dependencies(
                 searchMoviesPaged: { query, page in
                     try await TMDbAPI.shared.searchMoviesPaged(query: query, page: page)
@@ -30,9 +26,7 @@ final class MovieSearchViewModel: ObservableObject {
                 clearRecentQueries: {
                     SearchHistoryManager.clear()
                 },
-                loadDiscoveryShelves: { request, forceRefresh in
-                    await discoveryService.loadShelves(request: request, forceRefresh: forceRefresh)
-                },
+                discovery: .live,
                 now: {
                     Date()
                 }
@@ -50,15 +44,17 @@ final class MovieSearchViewModel: ObservableObject {
     @Published var isLoadingMore: Bool = false
 
     @Published var recentQueries: [String]
-    @Published var query: String = ""
+    @Published var query: String = "" {
+        didSet {
+            if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { setDiscoveryVisible(false) }
+        }
+    }
     @Published var selectedSort: MovieSearchSortOption = .relevance
     @Published var scrollPositionID: Int?
     @Published var discoveryScrollPositionID: String?
     @Published var shelfScrollPositionIDs: [String: Int] = [:]
 
-    @Published var discoveryShelves: [MovieDiscoveryShelf] = []
-    @Published var isLoadingDiscovery: Bool = false
-    @Published var discoveryError: String?
+    @Published var discoveryStates: [MovieDiscoveryShelfKind: MovieDiscoveryShelfState] = [:]
 
     @Published var existingWatched: [Movie]
     @Published var existingBacklog: [Movie]
@@ -68,8 +64,12 @@ final class MovieSearchViewModel: ObservableObject {
 
     var searchTask: Task<Void, Never>?
     var paginationTask: Task<Void, Never>?
-    var discoveryTask: Task<Void, Never>?
-    var discoveryRefreshTask: Task<Void, Never>?
+    var discoveryTasks: [MovieDiscoveryShelfKind: Task<Void, Never>] = [:]
+    var discoveryTokens: [MovieDiscoveryShelfKind: UUID] = [:]
+    var discoveryContext: MovieRatingWriteContext?
+    var discoveryIsVisible = false
+    var discoveryInputProvider: (() -> MovieSearchDiscoveryInput)?
+    var discoveryVisibilityProvider: (() -> Bool)?
     var activeSearchToken: UUID = UUID()
     var activePaginationToken: UUID = UUID()
     var activeDiscoveryToken: UUID = UUID()
@@ -79,10 +79,6 @@ final class MovieSearchViewModel: ObservableObject {
     var paginationQueryInFlight: String?
     var interruptedSearchQuery: String?
     var interruptedPaginationQuery: String?
-    var loadedDiscoveryInput: MovieSearchDiscoveryInput?
-    var loadedDiscoveryAt: Date?
-    var discoveryNeedsRevalidation = false
-    var discoveryInputInFlight: MovieSearchDiscoveryInput?
     var currentDiscoveryInput: MovieSearchDiscoveryInput?
 
     let dependencies: Dependencies
