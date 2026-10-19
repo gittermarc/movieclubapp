@@ -1,5 +1,15 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-WARNINGS-PR 2/2 – Explizite Callback-Grenzen bei bestehenden Lebenszyklen
+
+Die Cancellation- und Termination-Handler behalten ihre äußere schwache Referenz. Jeder innere MainActor-Task erhält eine eigene schwache Capture-Liste, statt die äußere schwache Variable erst in seiner späteren Ausführung zu lesen. Nur die vorhandene zugehörige Waiter-/Anfrage-ID wird bearbeitet. Es gibt keine zusätzliche Aufgabe, stärkere Lebensdauerbindung oder Änderung an den bestehenden Request-/Continuation-/Retry-Übergängen.
+
+Die lokale Zurück-Operation im unveränderten Split ist ausdrücklich `@MainActor @Sendable () -> Void`. Ihre Capture-Liste enthält ausschließlich die vorhandenen MainActor-isolierten Store-/Navigationsreferenzen; der Körper erfasst zusätzlich die unveränderliche Sendable-Auswahl und die ursprüngliche UUID-Revision. Der Kontext wird beim tatsächlichen Handoff-Abschluss aktuell gelesen und die Navigation prüft weiterhin Auswahl, volle Aktivierung und Revision. Native Kompaktspaltenrückmeldung, explizite Auswahl, Sheet-Ende und Detailidentität bleiben getrennt wie im Library-Navigationsfix festgelegt.
+
+Der Bild-Gültigkeitsvertrag ist von `PosterImageScope` über Property/Initialisierer von `CachedAsyncImage` bis zu `CachedImageLoadModel.phase` und `.load` ausdrücklich MainActor-/Sendable-typisiert. Alle bisherigen Funktionskörper und Default-Gates bleiben erhalten. Der Gate wird weiterhin synchron erneut aufgerufen; ein Gruppen-/Profilrundlauf kann weder alte Phasen noch verspätete Erfolge oder Fehler wieder zulassen. Öffentliche URL-/Größenvarianten dürfen unabhängig davon dieselbe Arbeit teilen.
+
+Die fünf PR-1-Quellkorrekturen, alle bestehenden Testquelldateien und alle Konfigurations-/Datenverträge bleiben bytegleich. Bestehende Refresh-, Navigations-/Handoff-, Discovery- und Bild-Admissiontests sind der lokalen Abnahme zugeordnet; es wurden keine Assertions, Wartezeiten oder Parallelitätsregeln verändert. Die zweiteilige Quellenbereinigung ist abgeschlossen, während die tatsächliche Apple-Typprüfung, null Compilerwarnungen in allen Konfigurationen und die vollständige Swift-/UI-Testabnahme hier ohne Toolchain noch ausstehen.
+
 ## TMC-WARNINGS-PR 1/2 – Explizite Grenzen ohne neuen Besitzer
 
 Die Inbox bleibt prozessweit MainActor-isoliert. Nur die Auflösung der Live-Standardabhängigkeit wechselt aus dem Standardargument in einen isolierten Funktionskörper: `AppShellView` verwendet `pushInbox ?? .shared`, der Router einen kleinen delegierenden Einstieg ohne Inbox-Argument. Der ausdrücklich injizierte Router-Einstieg bleibt nichtoptional; sein Parsing-/Enqueue-/Notification-Körper bleibt bytegleich. Isolierte Shells behalten ihre eigene Inbox und sämtliche bisherigen Besitzer.

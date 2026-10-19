@@ -11,13 +11,13 @@ final class CachedImageLoadModel: ObservableObject {
 
     /// Hides the old source before SwiftUI starts the next URL/context task.
     func phase(for request: CachedImageRequest,
-               isCurrent: @MainActor () -> Bool = { true }) -> AsyncImagePhase {
+               isCurrent: @MainActor @Sendable () -> Bool = { true }) -> AsyncImagePhase {
         self.request == request && isCurrent() ? appliedPhase : .empty
     }
 
     func load(_ request: CachedImageRequest, client: CachedImageClient,
               transaction: Transaction = Transaction(),
-              isCurrent: @escaping @MainActor () -> Bool = { true }) async {
+              isCurrent: @escaping @MainActor @Sendable () -> Bool = { true }) async {
         guard !Task.isCancelled, isCurrent() else { return }
         generation &+= 1
         let token = generation

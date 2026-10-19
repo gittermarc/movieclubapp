@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## TMC-WARNINGS-PR 2/2 – Sendable-Callbacks und schwache Task-Captures
+
+- Die inneren MainActor-Tasks im Refresh-Cancellation-Handler und in der Discovery-Fixture erfassen `self` jeweils erneut ausdrücklich schwach. Dieselbe Waiter-ID und derselbe ursprüngliche Schreibkontext beziehungsweise dieselbe Fixture-Anfrage-ID werden weitergereicht. Gemeinsame Refresharbeit, Fortsetzungen, Retry-/Batchlogik und unabhängige Reihen bleiben unverändert.
+- Die zurückgestellte Zurück-Aktion im bestehenden `AppMoviesSplitView` ist ausdrücklich `@MainActor @Sendable` und erfasst die vorhandenen MovieStore-/Navigationsreferenzen. Auswahl und Revision stammen weiterhin vom ursprünglichen Aufruf; der aktuelle Schreibkontext wird erst beim Ausführen erneut gelesen. Der bestehende Handoff, alle Aktivierungs-/Revisionsprüfungen und der Library-Navigationsfix bleiben erhalten.
+- `CachedAsyncImage` und beide Gültigkeitsparameter von `CachedImageLoadModel` verwenden durchgehend `@MainActor @Sendable () -> Bool`, passend zum bestehenden `PosterImageScope`. Alle synchronen Gates beim Phasenlesen, vor dem Start und nach Erfolg/Fehler bleiben an denselben Stellen. Request-/Generationsidentität, Bildskala, Transaction, Vorbereitung und gemeinsame Flights ändern sich nicht.
+- Die fünf Swift-Korrekturen aus PR 1 sind vollständig vorhanden und bleiben bytegleich. Auch alle 301 Unit-Test- und 61 UI-Test-Swift-Dateien sowie Projektdatei, Scheme und die separaten Runtime-/Refresh-/Discoveryverträge bleiben unverändert. Die geprüften Aufrufer benötigen keine Signatur- oder Testhilfenanpassung.
+- Die Quellenkorrekturen der zweiteiligen Warnungsserie sind damit umgesetzt. Tatsächliche statische Quell-/Installerprüfungen stehen im Änderungspaket; die native Bestätigung aller zehn entfernten Diagnosen, neuer Warnungsfreiheit und vollständig grüner Swift-/UI-Tests bleibt hier mangels Swift-/Apple-Toolchain lokal offen. Der frühere PR-1-Verweis auf noch offene PR-2-Stellen ist damit historisch.
+
 ## TMC-WARNINGS-PR 1/2 – Standardabhängigkeiten und lokale Actor-Grenzen
 
 - `AppShellView` verwendet einen neutralen optionalen Inbox-Standard und löst die gemeinsame Inbox erst im MainActor-Initialisierer auf. `PushDeepLinkRouter.route(userInfo:)` delegiert innerhalb desselben Actors an den bestehenden Einstieg mit ausdrücklich übergebener Inbox. Alle Fixture-Injektionen, Ziel-IDs, Pufferungen und Handoffs bleiben erhalten.

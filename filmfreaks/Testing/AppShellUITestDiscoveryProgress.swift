@@ -42,7 +42,9 @@ final class AppShellUITestDiscoveryProgress: ObservableObject {
         }
         pending[id] = Pending(kind: kind, request: request, continuation: pair.continuation)
         pair.continuation.onTermination = { [weak self] _ in
-            Task { @MainActor in self?.pending[id] = nil }
+            Task { @MainActor [weak self] in
+                self?.pending[id] = nil
+            }
         }
         return pair.stream
     }

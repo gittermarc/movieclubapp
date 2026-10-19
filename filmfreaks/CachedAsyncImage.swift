@@ -8,7 +8,7 @@ struct CachedAsyncImage<Content: View>: View {
     private let transaction: Transaction
     private let targetPixelSize: ImagePixelSize?
     private let requestIdentity: String?
-    private let isRequestCurrent: @MainActor () -> Bool
+    private let isRequestCurrent: @MainActor @Sendable () -> Bool
     private let content: (AsyncImagePhase) -> Content
 
     @Environment(\.cachedImageClient) private var client
@@ -16,7 +16,7 @@ struct CachedAsyncImage<Content: View>: View {
 
     init(url: URL?, scale: CGFloat = 1.0, transaction: Transaction = Transaction(),
          targetPixelSize: ImagePixelSize? = nil, requestIdentity: String? = nil,
-         isRequestCurrent: @escaping @MainActor () -> Bool = { true },
+         isRequestCurrent: @escaping @MainActor @Sendable () -> Bool = { true },
          @ViewBuilder content: @escaping (AsyncImagePhase) -> Content) {
         self.url = url
         self.scale = scale

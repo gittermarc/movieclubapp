@@ -47,7 +47,9 @@ extension AppRefreshCoordinator {
                 startWorkerIfNeeded()
             }
         } onCancel: { [weak self] in
-            Task { @MainActor in self?.cancelWaiter(waiterID, context: context) }
+            Task { @MainActor [weak self] in
+                self?.cancelWaiter(waiterID, context: context)
+            }
         }
     }
 

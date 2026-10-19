@@ -107,7 +107,7 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
 
     private func returnToCollection(selection: AppMovieSelection) {
         let revision = navigation.movieNavigationRevision
-        let operation = {
+        let operation: @MainActor @Sendable () -> Void = { [movieStore, navigation] in
             guard selection.isCurrent(in: movieStore.ratingWriteContext) else { return }
             navigation.returnToMovieCollection(from: selection, revision: revision)
         }
