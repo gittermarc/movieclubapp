@@ -46,9 +46,8 @@ extension StatsView {
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.movie.title)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(2)
 
-                HStack(spacing: 6) {
+                StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                     Text(entry.movie.year)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -73,7 +72,7 @@ extension StatsView {
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                     .foregroundStyle(badgeForeground)
 
-                HStack(spacing: 6) {
+                StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                     Text(String(format: "Ihr %.1f", entry.groupAverage))
                         .font(.caption2.weight(.semibold))
                         .monospacedDigit()
@@ -82,7 +81,7 @@ extension StatsView {
                         .background(displaySettings.tintSoftBackground)
                         .clipShape(Capsule())
 
-                    Text(String(format: "TMDB %.1f", entry.tmdbAverage))
+                    Text(String(format: "TMDb %.1f", entry.tmdbAverage))
                         .font(.caption2.weight(.semibold))
                         .monospacedDigit()
                         .padding(.horizontal, 8)
@@ -130,9 +129,8 @@ extension StatsView {
             VStack(alignment: .leading, spacing: 3) {
                 Text(movie.title)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(2)
 
-                HStack(spacing: 6) {
+                StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                     Text(movie.year).font(.caption).foregroundStyle(.secondary)
 
                     if let dateText = movie.watchedDateText {

@@ -84,7 +84,7 @@ extension StatsView {
                 .frame(width: 20, height: 20)
 
             VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title)
                             .font(.subheadline.weight(.semibold))
@@ -92,8 +92,6 @@ extension StatsView {
                         Text(subtitle)
                             .font(.subheadline)
                     }
-
-                    Spacer(minLength: 0)
 
                     Text(badgeText)
                         .font(.caption2.weight(.semibold))

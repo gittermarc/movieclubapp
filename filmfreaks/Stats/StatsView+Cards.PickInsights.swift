@@ -64,7 +64,7 @@ extension StatsView {
         badgeBackground: Color
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
@@ -73,8 +73,6 @@ extension StatsView {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-
-                Spacer(minLength: 0)
 
                 Text(badgeText)
                     .font(.caption2.weight(.semibold))
@@ -90,7 +88,7 @@ extension StatsView {
                 trailingBackground: displaySettings.tintSoftBackground
             )
 
-            HStack(spacing: 8) {
+            StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                 pickMetricChip(
                     text: String(format: "Ø %.1f", insight.averageRating),
                     background: displaySettings.tintSoftBackground

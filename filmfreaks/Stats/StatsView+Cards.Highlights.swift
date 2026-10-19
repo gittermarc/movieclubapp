@@ -54,21 +54,21 @@ extension StatsView {
 
     var criticsCard: some View {
         let context = movieStore.ratingWriteContext
-        return StatsDashboardCard(title: "Kritik vs TMDB", systemImage: "theatermasks") {
+        return StatsDashboardCard(title: "Vergleich mit TMDb", systemImage: "theatermasks") {
             VStack(alignment: .leading, spacing: 14) {
 
                 if criticGapEntries.isEmpty {
-                    Text("Für diesen Bereich brauchen Filme sowohl eine TMDB-Bewertung als auch mindestens eine Gruppenbewertung im aktuellen Filter.")
+                    Text("Für diesen Bereich brauchen Filme sowohl eine TMDb-Bewertung als auch mindestens eine Gruppenbewertung im aktuellen Filter.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("Je größer der Abstand, desto mehr weicht eure Gruppenmeinung vom TMDB-Score ab.")
+                    Text("Je größer der Abstand, desto mehr weicht eure Gruppenmeinung vom TMDb-Score ab.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text("Underrated bei TMDB")
+                            Text("Underrated bei TMDb")
                                 .font(.subheadline.weight(.semibold))
 
                             Spacer(minLength: 0)
@@ -83,7 +83,7 @@ extension StatsView {
                             }
                         }
 
-                        Text("Eure Gruppe bewertet höher als TMDB")
+                        Text("Eure Gruppe bewertet höher als TMDb")
                             .font(.caption)
                             .foregroundStyle(.secondary)
 
@@ -102,7 +102,7 @@ extension StatsView {
 
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text("Overrated bei TMDB")
+                            Text("Overrated bei TMDb")
                                 .font(.subheadline.weight(.semibold))
 
                             Spacer(minLength: 0)
@@ -117,7 +117,7 @@ extension StatsView {
                             }
                         }
 
-                        Text("TMDB bewertet höher als eure Gruppe")
+                        Text("TMDb bewertet höher als eure Gruppe")
                             .font(.caption)
                             .foregroundStyle(.secondary)
 
@@ -132,7 +132,7 @@ extension StatsView {
                         }
                     }
 
-                    HStack(spacing: 10) {
+                    StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                         Button {
                             presentDrilldown(.critics(.groupHigher), context: context)
                         } label: {
@@ -157,7 +157,6 @@ extension StatsView {
                         }
                         .buttonStyle(.plain)
 
-                        Spacer(minLength: 0)
                     }
                     .padding(.top, 2)
                 }

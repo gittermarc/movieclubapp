@@ -1,5 +1,58 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-FEINSCHLIFF-PR 6/7 – Statistikpräsentation in einer behaltenen Featureinstanz
+
+Die lange Anordnung aus PR 5 wird ausschließlich auf Präsentationsebene ersetzt. `StatsViewModel`, seine Pipeline, Snapshot, sämtliche Builder/Insights, Popularitätsclient/-store, Darstellermodell und Personendetails bleiben bytegleich. Auch die nach PR 5 im aktuellen Upload ergänzte SwiftUI-Importkorrektur im Lifecycle bleibt erhalten. Die früheren Beschreibungen der langen Kartenfolge sind damit historisch; der Datenvertrag aus PR 5 bleibt aktuell.
+
+| Modul | Verantwortung |
+|---|---|
+| `StatsView` / `StatsView+Presentation` | Derselbe Scrollhost und dieselben StateObjects; Übersicht, drei stabile Bereiche und vorhandene sekundäre Ziele zusammensetzen. Keine zusätzlichen Navigationsstacks für Themenbereiche. |
+| `StatsOverviewSummaryView` | Vorhandene Werte formatieren, Durchschnitt samt Maßstab/Modus erklären, früh verfügbare lokale Kennzahlen zeigen. Keine fachliche Berechnung. |
+| `StatsPresentationSection` / `StatsSectionHeaderView` | Stabile drei Arten, ihre Reihenfolge, Titel und beschreibenden Vorschautexte; Header mit mindestens 44 Punkten Bedienhöhe und zugänglichem Öffnungszustand. |
+| `StatsPresentationSectionView` | Inhalte im vorhandenen Feature auf-/zuklappen; keine Modellbesitzer und keine `.task`-/Refresharbeit. |
+| `StatsPresentationState` | Flüchtige offene Bereiche, ein aktueller Sprungauftrag, verbrauchte Request-ID und gemounteter Taste-Anker samt Aktivierung. Reiner testbarer Wert. |
+| `AppStatisticsScrollRequest` / bestehende Shell | Bisherigen Overview-/Taste-Auftrag um seine ursprüngliche volle Aktivierung ergänzen. Timeline/Ziele behalten ihre bisherigen Ziele und Navigationspfade. |
+| `StatsMetricGrid` / `StatsWrappingLayout` | Natürliche Maße anhand tatsächlicher Breite messen, ein/zwei Spalten beziehungsweise Umbruch und RTL platzieren. Keine Bildschirmheuristik oder Geometrie-State-Schleife. |
+| `StatsCards` | Vorhandene semantische Karten an DisplaySettings für Dichte, Rundungen und Kartenstil anbinden; erhöhte Kontraste und natürliche Texthöhe. |
+
+### Vollständige Karten- und Zugangszuordnung
+
+| Bisheriger Bereich | Aktueller Platz | Erhaltene Inhalte/Aktionen |
+|---|---|---|
+| `filterCard` | Ganz oben | Derselbe Zeitraum und derselbe kontextgeschützte Ortsfilter, jetzt mit natürlichem Umbruch. |
+| `heroCard` / Dashboard | Gemeinsame Übersicht | Filmzahl und Durchschnitt zusammengeführt; aktive Mitglieder und letzte Sichtung als Zusatztexte. |
+| `kpiRow` / KPIs | Gemeinsame Übersicht | Filme, Durchschnitt, Beiträge, Zahlenwertungen, aktive Mitglieder und Bewertungsabdeckung; keine doppelte große Zusammenfassung. |
+| `ratingDimensionsCard` | Unser Geschmack | Stärkstes/schwächstes/kontroverses Kriterium und persönlicher Schwerpunkt unverändert. |
+| `tasteDynamicsCard` | Unser Geschmack | Geschmackspaare, Bewertungsstil, Hot-Take; unveränderter `.tasteDynamics`-Anker. |
+| `pickInsightsCard` | Unser Geschmack | Sämtliche bisherigen Picks und zugehörige Filminformationen. |
+| `criticsCard` | Unser Geschmack | Vergleich mit TMDb; beide Abweichungsrichtungen und vollständige Filmlisten. |
+| `trendsCard` | Filmjahr & Entdeckungen | Beide Charts, Monatswerte und Monats-Filmlisten. |
+| `highlightsCard` | Filmjahr & Entdeckungen | Vollständige bisherigen Top- und kontroversen Highlights. |
+| `genresCard` | Filmjahr & Entdeckungen | Bisherige Rangfolge, Mehr-anzeigen-Bereich und Genre-Filmlisten. |
+| `actorsCard` | Filmjahr & Entdeckungen | PR-5-Karte mit Top 9/25/50, optionale Sortierung und Personendetails/zugehörige Filme. |
+| `locationsCard` | Filmjahr & Entdeckungen | Bisherige Orte, Mehr-anzeigen-Bereich und Orts-Filmlisten. |
+| `groupHealthCard` | Mitglieder & Vorschläge | „Bewertungsbeteiligung“: Aktivität, Bewertungsabdeckung und gemeinschaftlich bewertete Filme. |
+| `ratingsPerPersonCard` | Mitglieder & Vorschläge | Sämtliche Mitglieder, Beiträge, Zahlenwertungen, Durchschnitte und fehlende Bewertungen. |
+| `suggestionsCard` | Mitglieder & Vorschläge | Mengen, Mehr-anzeigen-Bereich und Filmlisten je vorschlagender Person. |
+| `suggestionQualityCard` | Mitglieder & Vorschläge | Sämtliche Qualitäts-/Tempoinsights mit bisherigen Stichprobengrenzen. |
+| Timeline / Ziele | Beschriftete sekundäre Zugänge unter den Themenbereichen sowie bisheriges Shellmenü | Dieselben typisierten Navigationziele und Timeline-Filmnavigation. |
+
+Es entfällt keine der 13 Vertiefungskarten. Ein zusätzlicher Highlightauszug in der Übersicht wird bewusst nicht dupliziert; die vollständigen Highlights stehen im Filmjahrbereich. Karten greifen weiter auf denselben kontextgültigen Snapshot zu. Derselbe Zeitraum-/Ortsinput gilt auch für sämtliche bestehenden Sheets. Die UI-Prozentdarstellung verwendet bei leerem Bestand den tatsächlichen Text „0 von 0“; die bisherigen gegen Null geschützten Fortschrittsberechnungen bleiben identisch.
+
+### Kontextgebundene Bereichsöffnung
+
+Die bestehende Shell erstellt bei `.statistics(.overview/.tasteDynamics)` weiterhin einen neuen UUID-Auftrag und leert denselben Stats-Navigationspfad. Dieser Auftrag trägt zusätzlich `capturedContext` einschließlich tatsächlicher `activationID`; es gibt keine Identität aus Gruppennamen oder alleiniger Gruppen-ID. `StatsPresentationState.receive` akzeptiert ausschließlich passende Overview-/Taste-Aufträge. Geschmack öffnet synchron seinen Bereich, ohne auf Basis- oder Personenarbeit zu warten.
+
+Ein geschlossener Bereich besitzt noch keinen Taste-Anker. Dessen Mount-/Kontextsignal startet denselben Scrolltask erneut. Nur aktueller lokaler Stand plus passender gemounteter Anker erlauben den Geschmacksprung. Nach einem Layout-Yield prüft der reale Aufrufer erneut Cancellation, Request-ID, aktuellen vollen Kontext, lokalen Stand und Anker. `pendingScrollRequest` verhindert, dass ein alter Abschluss einen neueren Auftrag als verbraucht markiert. Overview benötigt keinen fertigen Snapshot. Timeline/Ziele werden nie versehentlich als In-Content-Sprung ausgeführt. Es gibt keine Wartezeitheuristik, kein Polling und keinen neuen Navigationskoordinator.
+
+Offene Themenbereiche sind ein `@State`-Wert derselben StatsView; normale Tabwechsel und Layoutänderungen behalten ihn. Auch bei echter Gruppenreaktivierung darf diese neutrale Viewpräferenz bestehen bleiben. Der bestehende Lifecycle entwertet weiter Orts-/Film-/Genre-/Personenauswahlen; alte Request-/Mountkontexte bleiben synchron unbrauchbar und werden anschließend aufgeräumt. Unabhängige Fenster besitzen ihre eigenen Zustände. Es gibt keine neue Persistenz für Bereiche.
+
+### Unveränderte Daten- und Testgrenzen
+
+Auf-/Zuklappen ändert keinen `StatsViewModel.Inputs`-Wert und besitzt keinen Transport. Personenanreicherung bleibt allein vom PR-5-Auftrag gesteuert, auch bei geschlossenem Filmjahrbereich. Der numerische Snapshot wird weiterhin genau nach dem detached Basisjob nutzbar. Nur die bestehende beobachtete Darstellerkarte erhält optionale Folgepublikationen. Deren Sichtbarkeits-/Disclosure-/Detail-Interaktionsschutz bleibt erhalten.
+
+Neue Tests kontrollieren die reine Öffnungs-/Mountfolge, echte Shellaufträge mit voller Aktivierung, Wiederholungen und alte Abschlüsse sowie den lokalen Stand bei gehaltenem Basis-/Popularitätsloader. Layouttests verwenden nur `DataSafetyResources` und lokale Werte; UI-Tests denselben isolierten DEBUG-Shellroot. Bestehende Unit-/Kontext-/numerische Regressionstests werden nicht geändert. Die UI-Abnahme ergänzt keine produktiven Defaults, CloudKit-Konten, Metadaten- oder Netzwerkabrufe. Apple-Builds, native Swift-/UI-Ausführung, visuelle Geräteprüfung und Instruments bleiben mangels Toolchain offen; ausgeführte Nachweise und konkrete lokale Prüfungen stehen im Paket.
+
 ## TMC-FEINSCHLIFF-PR 5/7 – Getrennter lokaler Statistikabschluss
 
 Der aktive Statistikpfad wartet nach dem Basisbuild nicht mehr auf Personenpopularität. Die historische Beschreibung der Stats-Pipeline weiter unten wird durch die folgenden Veröffentlichungs- und Besitzgrenzen präzisiert. Die lange bestehende Statistik-Anordnung bleibt für PR 6 erhalten.

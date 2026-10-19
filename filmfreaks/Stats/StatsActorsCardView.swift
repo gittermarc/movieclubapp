@@ -52,7 +52,7 @@ struct StatsActorsCardView<Row: View>: View {
                                 ForEach(displayedRest) { entry in
                                     Button { onSelect(entry) } label: {
                                         HStack(spacing: 6) {
-                                            Text(entry.name).font(.caption).lineLimit(1)
+                                            Text(entry.name).font(.caption)
                                             Text("\(entry.count)")
                                                 .font(.caption2)
                                                 .foregroundStyle(.secondary)

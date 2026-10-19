@@ -52,7 +52,8 @@ extension StatsView {
                             Text("Bewertungsstil")
                                 .font(.subheadline.weight(.semibold))
 
-                            HStack(spacing: 10) {
+                            StatsMetricGrid(minimumColumnWidth: 180, spacing: displaySettings.metrics.rowHStackSpacing,
+                                forceSingleColumn: dynamicTypeSize.isAccessibilitySize, direction: layoutDirection) {
                                 if let strictestReviewer {
                                     reviewerBiasTile(
                                         title: "Strengster Bewerter",
@@ -109,7 +110,7 @@ extension StatsView {
                 .frame(width: 20, height: 20)
 
             VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title)
                             .font(.subheadline.weight(.semibold))
@@ -117,8 +118,6 @@ extension StatsView {
                         Text(subtitle)
                             .font(.subheadline)
                     }
-
-                    Spacer(minLength: 0)
 
                     Text(badgeText)
                         .font(.caption2.weight(.semibold))
@@ -156,12 +155,10 @@ extension StatsView {
                 Text(title)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
             }
 
             Text(reviewerName)
                 .font(.headline)
-                .lineLimit(2)
 
             Text(biasText)
                 .font(.subheadline.weight(.semibold))

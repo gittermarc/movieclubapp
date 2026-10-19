@@ -72,12 +72,9 @@ extension StatsView {
                 .frame(width: 34, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(genre)
                         .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-
-                    Spacer(minLength: 0)
 
                     Text("\(count) · \(Int((share * 100).rounded()))%")
                         .font(.caption)
@@ -124,12 +121,9 @@ extension StatsView {
                 .frame(width: 34, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(entry.name)
                         .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-
-                    Spacer(minLength: 0)
 
                     HStack(spacing: 6) {
                         if pop > 0 {

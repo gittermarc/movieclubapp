@@ -25,8 +25,12 @@ final class AppShellContextVisibilityUITests: AppShellLayoutUITestCase {
                 assertBelowContext(app.textFields["discover.search.field"], in: app)
                 assertBelowContext(app.buttons["discover.search.scan"], in: app)
             case "stats":
-                assertBelowContext(app.buttons["shell.stats.timeline"], in: app)
-                assertBelowContext(app.buttons["shell.stats.goals"], in: app)
+                assertBelowContext(app.buttons["stats.range.last30"], in: app)
+                for identifier in ["shell.stats.timeline", "shell.stats.goals"] {
+                    let button = app.buttons[identifier]
+                    revealStatsSecondary(button, in: app)
+                    assertBelowContext(button, in: app)
+                }
             case "settings":
                 assertBelowContext(app.buttons["settings.display"], in: app)
                 let search = app.searchFields.firstMatch
@@ -87,4 +91,19 @@ final class AppShellContextVisibilityUITests: AppShellLayoutUITestCase {
         waitLabel("shell.fixture.moviePathCount", equals: "0", in: app)
         assertBelowContext(app.buttons["content.controls.filterSort"], in: app)
     }
+
+    @MainActor
+    private func revealStatsSecondary(_ element: XCUIElement, in app: XCUIApplication) {
+        let direct = app.scrollViews["stats.scroll"]
+        let shell = app.scrollViews["shell.tab.stats"]
+        let scroll = direct.exists ? direct : (shell.exists ? shell : app.scrollViews.allElementsBoundByIndex
+            .filter(\.isHittable).max { $0.frame.height < $1.frame.height } ?? app)
+        for _ in 0..<20 {
+            let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.windows.firstMatch.frame.maxY
+            if element.isHittable && element.frame.maxY <= bottom + 1 { return }
+            scroll.swipeUp()
+        }
+        XCTFail("Sekundärer Statistikzugang nicht sichtbar: \(element.identifier)")
+    }
+
 }

@@ -22,7 +22,7 @@ extension StatsView {
 
                     VStack(alignment: .leading, spacing: 10) {
 
-                        HStack(spacing: 8) {
+                        StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                             if totalMovies == 0 {
                                 Text("Im aktuellen Filter gibt es keine Filme.")
                                     .font(.caption)
@@ -32,8 +32,6 @@ extension StatsView {
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
-
-                            Spacer(minLength: 0)
 
                             if !activeReviewerNamesSet.isEmpty {
                                 Text("\(activeReviewerNamesSet.count) aktiv")
@@ -52,12 +50,12 @@ extension StatsView {
                                 let missing = max(0, totalMovies - stats.movieCount)
 
                                 VStack(alignment: .leading, spacing: 10) {
-                                    HStack {
+                                    VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(user.name)
                                                 .font(.subheadline.weight(.semibold))
 
-                                            HStack(spacing: 6) {
+                                            StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                                                 Text("\(stats.movieCount)/\(totalMovies) Filme")
                                                     .font(.caption)
                                                     .foregroundStyle(.secondary)
@@ -73,8 +71,6 @@ extension StatsView {
                                                 }
                                             }
                                         }
-
-                                        Spacer(minLength: 0)
 
                                         if let avg = stats.averageRating {
                                             Text(String(format: "%.1f", avg))
@@ -100,12 +96,10 @@ extension StatsView {
                                     ProgressView(value: progress)
                                         .tint(displaySettings.tintColor)
 
-                                    HStack {
-                                        Text("Coverage: \(String(format: "%.0f", progress * 100))%")
+                                    VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
+                                        Text("Bewertungsabdeckung: \(String(format: "%.0f", progress * 100))%")
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
-
-                                        Spacer(minLength: 0)
 
                                         if totalMovies > 0 && stats.movieCount == totalMovies {
                                             Text("Komplett")

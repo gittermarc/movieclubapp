@@ -70,6 +70,15 @@ final class StatsIncrementalUITests: AppShellUITestCase {
 
     @MainActor
     private func revealStats(_ element: XCUIElement, in app: XCUIApplication) {
+        let section = app.buttons["stats.section.filmYear"]
+        if section.value as? String != "Geöffnet" {
+            for _ in 0..<40 {
+                if section.isHittable { break }
+                statsScroll(in: app).swipeUp()
+            }
+            XCTAssertTrue(section.isHittable)
+            section.tap()
+        }
         for _ in 0..<40 {
             if element.exists && element.isHittable { return }
             statsScroll(in: app).swipeUp()

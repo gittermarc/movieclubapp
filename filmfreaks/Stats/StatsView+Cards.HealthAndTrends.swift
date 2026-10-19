@@ -11,7 +11,7 @@ internal import Charts
 extension StatsView {
 
     var groupHealthCard: some View {
-        StatsDashboardCard(title: "Group Health", systemImage: "heart.text.square") {
+        StatsDashboardCard(title: "Bewertungsbeteiligung", systemImage: "heart.text.square") {
             VStack(alignment: .leading, spacing: 12) {
 
                 let members = memberNames
@@ -19,7 +19,7 @@ extension StatsView {
                 let activeCount = activeReviewersCount
                 let unrated = unratedMoviesCount
 
-                HStack(spacing: 10) {
+                StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                     Label("\(membersCount) Mitglieder", systemImage: "person.2.fill")
                         .font(.caption)
                         .padding(.horizontal, 10)
@@ -64,14 +64,14 @@ extension StatsView {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Coverage")
+                    Text("Bewertungsabdeckung")
                         .font(.subheadline.weight(.semibold))
 
                     let cov = Double(ratedMoviesCount) / Double(max(1, filteredMovies.count))
                     ProgressView(value: cov)
                         .tint(displaySettings.tintColor)
 
-                    Text("\(ratedMoviesCount) von \(max(1, filteredMovies.count)) Filmen haben mindestens eine Bewertung (\(String(format: "%.0f", cov * 100))%).")
+                    Text("\(ratedMoviesCount) von \(filteredMovies.count) Filmen haben mindestens eine Bewertung (\(String(format: "%.0f", cov * 100))%).")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -91,7 +91,7 @@ extension StatsView {
                         ProgressView(value: pActive)
                             .tint(displaySettings.tintColor)
 
-                        Text("\(allActive) von \(max(1, filteredMovies.count)) Filmen wurden von allen aktiven Mitgliedern bewertet (\(String(format: "%.0f", pActive * 100))%).")
+                        Text("\(allActive) von \(filteredMovies.count) Filmen wurden von allen aktiven Mitgliedern bewertet (\(String(format: "%.0f", pActive * 100))%).")
                             .font(.caption)
                             .foregroundStyle(.secondary)
 
@@ -188,6 +188,7 @@ extension StatsView {
                                     .clipShape(Capsule())
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityIdentifier("stats.month.\(entry.date.timeIntervalSince1970)")
                             }
                         }
                         .padding(.vertical, 2)

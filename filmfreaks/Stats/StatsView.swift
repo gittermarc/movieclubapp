@@ -24,11 +24,13 @@ struct StatsView: View {
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var userStore: UserStore
     @EnvironmentObject var displaySettings: DisplaySettings
+    @Environment(\.layoutDirection) var layoutDirection
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
     @State var selectedRange: StatsTimeRange = .all
     @State var selectedLocationFilter: String? = nil
     @State var selectionContext: MovieRatingWriteContext?
-    @State private var lastAppliedScrollRequestID: UUID?
+    @State var presentation = StatsPresentationState()
 
     @StateObject var viewModel: StatsViewModel
 
@@ -64,57 +66,22 @@ struct StatsView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-
-                    if let onNavigate {
-                        HStack(spacing: 12) {
-                            Button { onNavigate(.timeline) } label: {
-                                Label("Timeline", systemImage: "rectangle.stack")
-                            }
-                            .accessibilityIdentifier("shell.stats.timeline")
-                            Button { onNavigate(.goals) } label: {
-                                Label("Ziele", systemImage: "target")
-                            }
-                            .accessibilityIdentifier("shell.stats.goals")
-                        }
-                        .buttonStyle(.bordered)
-                    }
-
+                VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
                     filterCard
                         .id(AppStatisticsDestination.overview)
-
                     StatsSnapshotStatusView(phase: viewModel.phase(for: statsRefreshInputs))
-                    Group {
-                        heroCard
-
-                        kpiRow
-
-                        groupHealthCard
-
-                        ratingDimensionsCard
-
-                        tasteDynamicsCard
-                            .id(AppStatisticsDestination.tasteDynamics)
-
-                        pickInsightsCard
-
-                        trendsCard
-
-                        highlightsCard
-
-                        criticsCard
-
-                        // ✅ Bestehende Bereiche – erstmal nur "schöner" (kein neuer Funktionsumfang)
-                        genresCard
-                        actorsCard
-                        locationsCard
-                        suggestionsCard
-                        suggestionQualityCard
-                        ratingsPerPersonCard
+                    overviewSummary
+                        .redacted(reason: isCalculating ? .placeholder : [])
+                        .accessibilityHidden(isCalculating)
+                    ForEach(StatsPresentationSection.allCases) { section in
+                        StatsPresentationSectionView(section: section, isExpanded: sectionBinding(section)) {
+                            sectionContent(section)
+                                .redacted(reason: isCalculating ? .placeholder : [])
+                                .disabled(isCalculating)
+                                .accessibilityHidden(isCalculating)
+                        }
                     }
-                    .redacted(reason: viewModel.phase(for: statsRefreshInputs) == .calculating ? .placeholder : [])
-                    .disabled(viewModel.phase(for: statsRefreshInputs) == .calculating)
-                    .accessibilityHidden(viewModel.phase(for: statsRefreshInputs) == .calculating)
+                    secondaryDestinations
                 }
                 .appSectionReadableWidth()
                 .padding(.horizontal)
@@ -122,19 +89,14 @@ struct StatsView: View {
                 .padding(.bottom, 22)
             }
             .accessibilityIdentifier("stats.scroll")
-            .task(id: StatsSnapshotScrollInput(request: scrollRequest,
-                isReady: viewModel.phase(for: statsRefreshInputs) != .calculating)) {
-                guard let request = scrollRequest, request.id != lastAppliedScrollRequestID else { return }
-                guard request.target == .overview || viewModel.phase(for: statsRefreshInputs) != .calculating else { return }
-                let context = movieStore.ratingWriteContext
-                await Task.yield()
-                guard !Task.isCancelled, scrollRequest?.id == request.id,
-                      movieStore.ratingWriteContext == context else { return }
-                proxy.scrollTo(request.target, anchor: .top)
-                lastAppliedScrollRequestID = request.id
+            .task(id: StatsPresentationScrollInput(request: scrollRequest,
+                context: movieStore.ratingWriteContext, localSnapshotIsReady: !isCalculating,
+                tasteAnchorContext: presentation.tasteAnchorContext)) {
+                await applyScrollRequest(using: proxy)
             }
             .background(Color(.systemGroupedBackground).ignoresSafeArea())
             .navigationTitle("Statistiken")
+            .fontDesign(displaySettings.preferredFontDesign)
             .task(id: statsRefreshInputs) {
                 refreshStatsSnapshot()
             }
@@ -163,11 +125,6 @@ struct StatsView: View {
             }
         }
     }
-}
-
-private nonisolated struct StatsSnapshotScrollInput: Equatable {
-    let request: AppStatisticsScrollRequest?
-    let isReady: Bool
 }
 
 #Preview {

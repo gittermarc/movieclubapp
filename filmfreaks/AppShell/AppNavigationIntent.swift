@@ -97,4 +97,5 @@ nonisolated struct AppShellNavigationCommand: Identifiable, Equatable, Sendable 
 nonisolated struct AppStatisticsScrollRequest: Identifiable, Equatable, Sendable {
     let id = UUID()
     let target: AppStatisticsDestination
+    let context: MovieRatingWriteContext
 }

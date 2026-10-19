@@ -100,7 +100,7 @@ final class AppShellState: ObservableObject {
             switch destination {
             case .overview, .tasteDynamics:
                 statsPath = NavigationPath()
-                statsScrollRequest = AppStatisticsScrollRequest(target: destination)
+                statsScrollRequest = AppStatisticsScrollRequest(target: destination, context: capturedContext)
             case .timeline, .goals:
                 statsPath = NavigationPath([destination])
             }

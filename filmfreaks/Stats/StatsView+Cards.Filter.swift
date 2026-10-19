@@ -28,39 +28,37 @@ extension StatsView {
                     Text("Zeitraum")
                         .font(.subheadline.weight(.semibold))
 
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(StatsTimeRange.allCases) { range in
-                                let isSelected = (range == selectedRange)
+                    StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
+                        ForEach(StatsTimeRange.allCases) { range in
+                            let isSelected = (range == selectedRange)
 
-                                Button { selectedRange = range } label: {
-                                    Text(range.rawValue)
-                                        .font(.caption)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 7)
-                                        .background(
-                                            RoundedRectangle(cornerRadius: 999)
-                                                .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.gray.opacity(0.12))
-                                        )
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 999)
-                                                .strokeBorder(isSelected ? Color.accentColor : Color.clear, lineWidth: 1)
-                                        )
-                                        .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("stats.range.\(range.id)")
-                                .accessibilityValue(isSelected ? "Ausgewählt" : "")
-                                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                            Button { selectedRange = range } label: {
+                                Text(range.rawValue)
+                                    .font(.caption)
+                                    .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
+                                    .padding(.vertical, displaySettings.metrics.chipVerticalPadding)
+                                    .frame(minHeight: 44)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 999)
+                                            .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.gray.opacity(0.12))
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 999)
+                                            .strokeBorder(isSelected ? Color.accentColor : Color.clear, lineWidth: 1)
+                                    )
+                                    .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("stats.range.\(range.id)")
+                            .accessibilityValue(isSelected ? "Ausgewählt" : "")
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
                         }
                     }
                 }
 
-                HStack {
+                VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
                     Text("Ort")
                         .font(.subheadline.weight(.semibold))
-                    Spacer(minLength: 0)
 
                     Menu {
                         Button {
@@ -89,11 +87,14 @@ extension StatsView {
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
+                        .padding(.vertical, displaySettings.metrics.chipVerticalPadding)
+                        .frame(minHeight: 44)
                         .background(Color.gray.opacity(0.12))
                         .clipShape(Capsule())
                     }
+                    .accessibilityIdentifier("stats.filter.location")
                 }
             }
         }

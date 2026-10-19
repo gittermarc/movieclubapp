@@ -52,7 +52,9 @@ final class AppShellUITestStatsProgress: ObservableObject {
                 ratings: [Rating(reviewerId: AppShellUITestFixture.members[0].id,
                     reviewerName: AppShellUITestFixture.members[0].name, scores: [:], fazitScore: 6 + index)],
                 watchedDate: Date().addingTimeInterval(-Double(index) * 86_400),
-                watchedLocation: index == 2 ? "Zuhause" : "Kino", cast: cast)
+                watchedLocation: index == 2 ? "Zuhause" : "Kino",
+                genres: ["Drama", "Komödie"],
+                suggestedBy: AppShellUITestFixture.members[0].name, cast: cast)
             movie.groupId = groupID
             return movie
         }

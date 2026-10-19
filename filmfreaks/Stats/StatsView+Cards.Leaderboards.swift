@@ -41,6 +41,7 @@ extension StatsView {
                                 )
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("stats.genre.\(entry.genre)")
                         }
                     }
                     .transaction { $0.animation = nil }
@@ -59,7 +60,6 @@ extension StatsView {
                                         HStack(spacing: 6) {
                                             Text(entry.genre)
                                                 .font(.caption)
-                                                .lineLimit(1)
                                             Text("\(entry.count)")
                                                 .font(.caption2)
                                                 .foregroundStyle(.secondary)
@@ -134,6 +134,7 @@ extension StatsView {
                                 )
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("stats.location.\(entry.location)")
                         }
                     }
                     .transaction { $0.animation = nil }
@@ -152,7 +153,6 @@ extension StatsView {
                                         HStack(spacing: 6) {
                                             Text(entry.location)
                                                 .font(.caption)
-                                                .lineLimit(1)
 
                                             Text("\(entry.count)")
                                                 .font(.caption2)
@@ -216,6 +216,7 @@ extension StatsView {
                                 )
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("stats.suggester.\(entry.name)")
                         }
                     }
                     .transaction { $0.animation = nil }
@@ -234,7 +235,6 @@ extension StatsView {
                                         HStack(spacing: 6) {
                                             Text(entry.name)
                                                 .font(.caption)
-                                                .lineLimit(1)
 
                                             Text("\(entry.count)")
                                                 .font(.caption2)

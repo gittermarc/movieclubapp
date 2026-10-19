@@ -121,7 +121,7 @@ extension StatsView {
                                     .foregroundStyle(.secondary)
                             }
 
-                            HStack(spacing: 10) {
+                            StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                                 if let birthday = details.birthday, !birthday.isEmpty {
                                     Label(birthday, systemImage: "gift.fill")
                                         .font(.caption)
