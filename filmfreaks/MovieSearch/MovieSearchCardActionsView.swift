@@ -1,0 +1,72 @@
+internal import SwiftUI
+
+/// Presentation only. Mutations are callbacks into the existing context gate.
+struct MovieSearchCardActionsView: View {
+    let result: TMDbMovieResult
+    let membership: MovieSearchMembershipState
+    let onOpenDetail: () -> Void
+    let onAddToWatched: () -> Void
+    let onAddToBacklog: () -> Void
+    var identifierPrefix = "discover.movie"
+
+    @EnvironmentObject private var displaySettings: DisplaySettings
+    @MovieDetailAccessibility private var accessibility
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 4) {
+            Button(action: onAddToBacklog) {
+                Label(backlogTitle, systemImage: membership.isKnown ? "checkmark.circle" : "text.badge.plus")
+                    .font(.footnote.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
+                    .padding(.vertical, 4)
+                    .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .background(Color(.tertiarySystemBackground),
+                        in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius)
+                            .strokeBorder(accessibility.increasedContrast ? Color.primary : displaySettings.tintStroke,
+                                          lineWidth: 1)
+                    }
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(actionColor)
+            .disabled(membership.isKnown)
+            .accessibilityLabel("\(backlogTitle): \(result.title)")
+            .accessibilityIdentifier("\(identifierPrefix).\(result.id).backlog")
+            menu
+        }
+    }
+
+    private var actionColor: Color {
+        membership.isKnown || accessibility.increasedContrast ? .primary : displaySettings.tintColor
+    }
+
+    private var backlogTitle: String {
+        if membership.isInWatched { return "In „Gesehen“" }
+        if membership.isInBacklog { return "Im Backlog" }
+        return "Zum Backlog"
+    }
+
+    private var menu: some View {
+        Menu {
+            Button(action: onOpenDetail) {
+                Label("Details & Trailer", systemImage: "info.circle")
+            }
+            Button(action: onAddToWatched) {
+                Label(membership.isInWatched ? "Schon in „Gesehen“" : "Zu „Gesehen“ hinzufügen",
+                      systemImage: "checkmark.circle")
+            }
+            .disabled(membership.isInWatched)
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.body.weight(.semibold))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Weitere Aktionen für \(result.title)")
+        .accessibilityIdentifier("\(identifierPrefix).\(result.id).menu")
+    }
+}

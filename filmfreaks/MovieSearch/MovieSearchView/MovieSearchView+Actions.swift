@@ -15,6 +15,10 @@ extension MovieSearchView {
         viewModel.currentContext == context && collection.isCurrent(context)
     }
 
+    func accepts(_ context: MovieSearchActionContext) -> Bool {
+        accepts(context.writeContext) && collection.isCurrent(context)
+    }
+
     func membershipState(for result: TMDbMovieResult) -> MovieSearchMembershipState {
         MovieSearchMembershipState(
             isInWatched: collection.watched.contains { MovieDiscoveryMembershipResolver.matches(result, movie: $0) },
@@ -30,15 +34,15 @@ extension MovieSearchView {
     func handleClearHistory() { viewModel.clearRecentQueries() }
     func handleDiscoveryRefresh() { requestDiscovery(force: true) }
 
-    func openDetail(_ result: TMDbMovieResult, context: MovieRatingWriteContext) {
+    func openDetail(_ result: TMDbMovieResult, context: MovieSearchActionContext) {
         guard accepts(context) else { return }
         detailDestination = MovieSearchDetailDestination(result: result, context: context)
     }
 
-    func handleAdd(_ result: TMDbMovieResult, to destination: MovieStoreAddDestination, context: MovieRatingWriteContext) {
+    func handleAdd(_ result: TMDbMovieResult, to destination: MovieStoreAddDestination, context: MovieSearchActionContext) {
         guard accepts(context) else { return }
         guard let accepted = collection.add(
-            MovieSearchMapper.convertToMovie(result), to: destination, context: context
+            MovieSearchMapper.convertToMovie(result), to: destination, actionContext: context
         ) else { return }
         synchronizeCollection()
         let text: String

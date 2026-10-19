@@ -6,13 +6,15 @@ enum AppShellUITestSearch {
     static func makeModel(movies: [Movie], backlog: [Movie]) -> MovieSearchViewModel {
         MovieSearchViewModel(existingWatched: movies, existingBacklog: backlog, dependencies: .init(
             searchMoviesPaged: { _, page in
-                TMDbSearchResponse(page: page, results: [result], total_pages: 1, total_results: 1)
+                if AppShellUITestDiscoveryData.isEnabled { return AppShellUITestDiscoveryData.search(page: page) }
+                return TMDbSearchResponse(page: page, results: [result], total_pages: 1, total_results: 1)
             },
             loadRecentQueries: { [] },
             addRecentQuery: { _ in },
             clearRecentQueries: {},
-            loadDiscoveryShelves: { _, _ in
-                MovieDiscoveryLoadResult(shelves: [], usedStaleCache: false)
+            loadDiscoveryShelves: { request, _ in
+                if AppShellUITestDiscoveryData.isEnabled { return AppShellUITestDiscoveryData.shelves(request: request) }
+                return MovieDiscoveryLoadResult(shelves: [], usedStaleCache: false)
             },
             now: { Date(timeIntervalSince1970: 1_700_000_000) }
         ))

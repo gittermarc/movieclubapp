@@ -13,6 +13,7 @@ struct SearchResultDetailView: View {
     let result: TMDbMovieResult
     @ObservedObject var collection: MovieSearchCollection
     let context: MovieRatingWriteContext
+    @State var actionContext: MovieSearchActionContext
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.movieDetailPresentationOverrides) private var presentationOverrides
@@ -39,11 +40,13 @@ struct SearchResultDetailView: View {
         result: TMDbMovieResult,
         collection: MovieSearchCollection,
         context: MovieRatingWriteContext,
+        actionContext: MovieSearchActionContext? = nil,
         loadCoordinator: MovieMetadataLoadCoordinator? = nil
     ) {
         self.result = result
         self.collection = collection
         self.context = context
+        _actionContext = State(initialValue: actionContext ?? collection.actionContext)
         _loadCoordinator = StateObject(wrappedValue: loadCoordinator ?? MovieMetadataLoadCoordinator())
     }
 
@@ -70,7 +73,7 @@ struct SearchResultDetailView: View {
                 .accessibilityIdentifier("search.detail.scroll")
                 .scrollBounceBehavior(.basedOnSize, axes: .vertical)
             } else {
-                ContentUnavailableView("Gruppe gewechselt", systemImage: "person.2.slash")
+                ContentUnavailableView("Gruppe oder Profil gewechselt", systemImage: "person.2.slash")
             }
         }
         .navigationTitle(result.title)
@@ -118,7 +121,8 @@ struct SearchResultDetailView: View {
                     SearchResultDetailView(
                         result: result,
                         collection: collection,
-                        context: context
+                        context: context,
+                        actionContext: actionContext
                     )
                 }
             }
@@ -131,7 +135,7 @@ struct SearchResultDetailView: View {
             isOverviewExpanded = false
             metadataDetailResult = nil
         }
-        .onChange(of: collection.currentContext) { _, _ in
+        .onChange(of: collection.actionContext) { _, _ in
             guard !isCurrentContext else { return }
             loadCoordinator.suspendInFlightLoads()
             metadataDetailResult = nil

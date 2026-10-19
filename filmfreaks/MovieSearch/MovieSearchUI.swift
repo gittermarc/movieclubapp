@@ -11,8 +11,4 @@ enum MovieSearchUI {
     static let posterHeight: CGFloat = 114 // ~2:3
     static let cardCorner: CGFloat = 14
 
-    // Empfehlungen
-    static let recPosterWidth: CGFloat = 120
-    static let recPosterHeight: CGFloat = 178 // ~2:3
-    static let recCardCorner: CGFloat = 16
 }

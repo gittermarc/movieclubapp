@@ -10,7 +10,7 @@ extension MovieDetailView {
         guard metadataSourceContext == movieStore.ratingWriteContext else { return }
         metadataDetailCollection = MovieSearchCollection(
             store: movieStore,
-            selectedUser: { userStore.selectedUser },
+            userStore: userStore,
             setsWatchedDateIfMissing: true
         )
         metadataDetailResult = result

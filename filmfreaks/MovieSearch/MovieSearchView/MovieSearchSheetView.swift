@@ -10,7 +10,7 @@ struct MovieSearchSheetView: View {
     init(viewModel: MovieSearchViewModel, store: MovieStore, userStore: UserStore) {
         self.viewModel = viewModel
         _collection = StateObject(wrappedValue: MovieSearchCollection(
-            store: store, selectedUser: { userStore.selectedUser }
+            store: store, userStore: userStore
         ))
     }
 

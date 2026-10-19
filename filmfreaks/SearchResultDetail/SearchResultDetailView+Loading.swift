@@ -30,7 +30,7 @@ extension SearchResultDetailView {
         await loadCoordinator.reloadWatchProvidersIfNeeded(
             for: result.id,
             effectiveRegionCode: effectiveWatchProvidersRegionCode,
-            isCurrent: { collection.isCurrent(context) }
+            isCurrent: { isCurrentContext }
         )
     }
 
@@ -39,7 +39,7 @@ extension SearchResultDetailView {
         _ = await loadCoordinator.loadDetails(
             for: result,
             effectiveRegionCode: effectiveWatchProvidersRegionCode,
-            isCurrent: { collection.isCurrent(context) }
+            isCurrent: { isCurrentContext }
         )
     }
 }

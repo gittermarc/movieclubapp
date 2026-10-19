@@ -8,7 +8,6 @@ struct MovieSearchIdleContentView: View {
     let isLoadingDiscovery: Bool
     let discoveryError: String?
 
-    @Binding var skeletonPulse: Bool
     @Binding var scrollPositionID: String?
     @Binding var shelfScrollPositionIDs: [String: Int]
 
@@ -55,6 +54,7 @@ struct MovieSearchIdleContentView: View {
             .padding(.bottom, 28)
         }
         .scrollPosition(id: $scrollPositionID, anchor: .top)
+        .accessibilityIdentifier("discover.scroll")
     }
 
     @ViewBuilder
@@ -69,7 +69,6 @@ struct MovieSearchIdleContentView: View {
                     results: []
                 ),
                 isLoading: true,
-                skeletonPulse: $skeletonPulse,
                 scrollPositionID: shelfScrollPosition(for: .personalizedRecommendations),
                 onRefresh: onRefreshDiscovery,
                 cardContent: discoveryCard
@@ -86,10 +85,12 @@ struct MovieSearchIdleContentView: View {
                         Image(systemName: "arrow.clockwise")
                             .font(.caption.weight(.semibold))
                             .padding(8)
+                            .frame(minWidth: 44, minHeight: 44)
                             .background(Color(.secondarySystemBackground))
                             .clipShape(Circle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Vorschläge aktualisieren")
                 }
 
                 Text(discoveryError ?? "Noch keine Discovery-Vorschläge. Füge ein paar Filme mit TMDb-ID hinzu oder aktualisiere die Vorschläge.")
@@ -104,7 +105,6 @@ struct MovieSearchIdleContentView: View {
                     MovieSearchDiscoveryShelfView(
                         shelf: shelf,
                         isLoading: false,
-                        skeletonPulse: $skeletonPulse,
                         scrollPositionID: shelfScrollPosition(for: shelf.kind),
                         onRefresh: onRefreshDiscovery,
                         cardContent: discoveryCard

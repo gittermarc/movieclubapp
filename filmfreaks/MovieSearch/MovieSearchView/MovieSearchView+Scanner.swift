@@ -12,7 +12,8 @@ extension MovieSearchView {
     // MARK: - Scanner
 
     func handleScanTap() {
-        guard let context = viewModel.currentContext, accepts(context) else { return }
+        let context = collection.actionContext
+        guard accepts(context) else { return }
         scannerContext = context
         if #available(iOS 16.0, *) {
             guard DataScannerViewController.isSupported else {

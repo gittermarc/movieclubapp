@@ -6,10 +6,10 @@
 internal import SwiftUI
 
 struct MovieSearchDiscoveryShelfView<Card: View>: View {
+    @EnvironmentObject private var displaySettings: DisplaySettings
     let shelf: MovieDiscoveryShelf
     let isLoading: Bool
 
-    @Binding var skeletonPulse: Bool
     var scrollPositionID: Binding<Int?> = .constant(nil)
 
     let onRefresh: () -> Void
@@ -20,7 +20,7 @@ struct MovieSearchDiscoveryShelfView<Card: View>: View {
             MovieSearchDiscoverySectionHeaderView(shelf: shelf, onRefresh: onRefresh)
 
             if isLoading {
-                MovieSearchRecommendationsSkeletonView(pulse: $skeletonPulse)
+                MovieSearchRecommendationsSkeletonView()
             } else if shelf.results.isEmpty {
                 if let error = shelf.errorMessage {
                     Text(error)
@@ -31,7 +31,7 @@ struct MovieSearchDiscoveryShelfView<Card: View>: View {
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
+                    HStack(alignment: .top, spacing: displaySettings.metrics.rowHStackSpacing) {
                         ForEach(shelf.results) { result in
                             cardContent(result)
                         }
@@ -41,6 +41,7 @@ struct MovieSearchDiscoveryShelfView<Card: View>: View {
                     .padding(.bottom, 2)
                 }
                 .scrollPosition(id: scrollPositionID, anchor: .leading)
+                .accessibilityIdentifier("discover.shelf.\(shelf.kind.rawValue)")
             }
 
             if let lastUpdated = shelf.lastUpdated,

@@ -10,7 +10,7 @@ struct AppShellDiscoverView: View {
     init(viewModel: MovieSearchViewModel, movieStore: MovieStore, userStore: UserStore, focusRequestID: UUID?) {
         self.viewModel = viewModel
         self.focusRequestID = focusRequestID
-        _collection = StateObject(wrappedValue: MovieSearchCollection(store: movieStore, selectedUser: { userStore.selectedUser }))
+        _collection = StateObject(wrappedValue: MovieSearchCollection(store: movieStore, userStore: userStore))
     }
 
     var body: some View {

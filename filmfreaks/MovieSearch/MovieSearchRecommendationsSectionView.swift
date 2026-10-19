@@ -15,7 +15,6 @@ struct MovieSearchRecommendationsSectionView<Card: View>: View {
     let seedTitle: String?
     let lastUpdated: Date?
 
-    @Binding var skeletonPulse: Bool
 
     let onRefresh: () -> Void
     @ViewBuilder let cardContent: (TMDbMovieResult) -> Card
@@ -60,7 +59,7 @@ struct MovieSearchRecommendationsSectionView<Card: View>: View {
             }
 
             if isLoading {
-                MovieSearchRecommendationsSkeletonView(pulse: $skeletonPulse)
+                MovieSearchRecommendationsSkeletonView()
             } else if let err = errorMessage {
                 Text(err)
                     .font(.caption)

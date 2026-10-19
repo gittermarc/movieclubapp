@@ -8,6 +8,7 @@ struct MovieSearchView: View {
     @ObservedObject var collection: MovieSearchCollection
     @StateObject var keyboard = KeyboardMonitor()
     @Environment(\.scenePhase) var scenePhase
+    @MovieDetailAccessibility var accessibility
     @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
     var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
@@ -16,17 +17,16 @@ struct MovieSearchView: View {
     @State var toastMessage: String?
     @State var showToast = false
     @State var toastID = UUID()
-    @State var skeletonPulse = false
     @State var isVisible = false
     @State private var lastFocusedRequestID: UUID?
     @State var showScanner = false
-    @State var scannerContext: MovieRatingWriteContext?
+    @State var scannerContext: MovieSearchActionContext?
     @State var scannerError: String?
     @State var showScannerError = false
     @State var scannerCandidates: [String] = []
     @State var candidatePickerItems: [String] = []
     @State var showCandidatePicker = false
-    @State var candidateContext: MovieRatingWriteContext?
+    @State var candidateContext: MovieSearchActionContext?
     @State var lastTappedScanText: String?
     @FocusState var isSearchFieldFocused: Bool
 
@@ -76,7 +76,7 @@ struct MovieSearchView: View {
         .task(id: focusRequestID) {
             guard let request = focusRequestID, request != lastFocusedRequestID else { return }
             synchronizeCollection()
-            let context = collection.currentContext
+            let context = collection.actionContext
             await Task.yield()
             guard !Task.isCancelled, isVisible, focusRequestID == request,
                   accepts(context) else { return }
@@ -88,6 +88,9 @@ struct MovieSearchView: View {
             viewModel.suspend()
         }
         .onChange(of: collection.revision) { _, _ in collectionChanged() }
+        .onChange(of: collection.actionContext) { old, new in
+            if old != new { resetPresentations() }
+        }
         .onChange(of: viewModel.results) { _, _ in updateResultsModel() }
         .onChange(of: selectedSort) { _, _ in updateResultsModel() }
         .onChange(of: query) { _, value in
@@ -119,14 +122,13 @@ struct MovieSearchView: View {
 
     @ViewBuilder
     var searchContent: some View {
-        let context = collection.currentContext
+        let context = collection.actionContext
         if viewState.showsIdleSurface {
             MovieSearchIdleContentView(
                 viewState: viewState, recentQueries: viewModel.recentQueries,
                 discoveryShelves: viewModel.discoveryShelves,
                 isLoadingDiscovery: viewModel.isLoadingDiscovery,
                 discoveryError: viewModel.discoveryError,
-                skeletonPulse: $skeletonPulse,
                 scrollPositionID: $viewModel.discoveryScrollPositionID,
                 shelfScrollPositionIDs: $viewModel.shelfScrollPositionIDs,
                 membershipState: membershipState(for:),
@@ -142,8 +144,8 @@ struct MovieSearchView: View {
                 viewState: viewState, errorMessage: errorMessage,
                 results: resultsModel.sortedResults, canLoadMore: canLoadMore,
                 isLoadingMore: viewModel.isLoadingMore, totalResults: viewModel.totalResults,
+                selectedSort: $viewModel.selectedSort,
                 keyboardHeight: keyboard.height, keyboardAnimationDuration: keyboard.animationDuration,
-                skeletonPulse: $skeletonPulse,
                 scrollPositionID: $viewModel.scrollPositionID,
                 membershipState: membershipState(for:),
                 onLoadMore: { guard accepts(context) else { return }; startLoadMore() },
@@ -156,9 +158,8 @@ struct MovieSearchView: View {
 
     private var stickySearchHeader: some View {
         MovieSearchStickyHeaderView(
-            query: $viewModel.query, selectedSort: $viewModel.selectedSort,
+            query: $viewModel.query,
             isLoading: viewModel.isLoading,
-            resultsCount: viewModel.results.count, totalResults: viewModel.totalResults,
             focusBinding: $isSearchFieldFocused,
             onSubmit: { isSearchFieldFocused = false; startSearch(reset: true) },
             onClear: clearSearch, onScanTap: handleScanTap
@@ -169,5 +170,5 @@ struct MovieSearchView: View {
 struct MovieSearchDetailDestination: Identifiable {
     let id = UUID()
     let result: TMDbMovieResult
-    let context: MovieRatingWriteContext
+    let context: MovieSearchActionContext
 }

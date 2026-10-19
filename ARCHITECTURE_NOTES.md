@@ -1,5 +1,33 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-FEINSCHLIFF-PR 2/7 – Stabile Suchkomposition und profilgebundene Aktionen
+
+Die Besitz-/Lifecycle-Regeln aus TMC-CLUB-PR 2/6 gelten weiter. Dieser Abschnitt aktualisiert die aktive Präsentation und präzisiert den bisherigen ausschließlich gruppenbezogenen Aktionsgate um die Profilaktivierung.
+
+| Modul | Verantwortung |
+|---|---|
+| `MovieSearchAdaptiveRow` | Reine SwiftUI-Layoutmessung zweier bestehender Kindplätze, natürliche Höhen, skalierte primäre Mindestbreite, echte verfügbare Breite und RTL-Platzierung. Accessibility erzwingt eine vertikale Anordnung. Kein Modell- oder Fokusbesitz. |
+| `MovieSearchStickyHeaderView` | Ein einziges bestehendes Textfeld, dieselbe FocusState-Bindung, ein initialer Indikator am stabil reservierten Lupenplatz sowie Scanner/Clear mit mindestens 44 Punkten. |
+| `MovieSearchResultsToolbarView` | Trefferzahl und bisherige Sortierbindung im scrollbaren Ergebnisinhalt. Dieselben beiden Controls brechen ohne alternative View-Hierarchie um. |
+| `MovieSearchRecommendationCardView` | Tatsächlich aktiver Renderkern hinter DiscoveryCard; natürliche Titelhöhe und getrennte Detail-/Backlog-/Menüaktionen. Der alte RecommendationsSection-Pfad wird nicht als aktive Oberfläche vorausgesetzt. |
+| `MovieSearchDiscoveryCardWidth` / `MovieSearchPosterView` | Schriftabhängige, auf die tatsächliche Scrollbreite begrenzte Karte; ein reservierter 2:3-Posterplatz für alle Ladephasen. Keine Bildschirmgrößenabfrage, keine Geometrie-Feedbackschleife und keine zusätzlichen Metadatenabrufe. |
+| `MovieSearchCardMetadataView` / `MovieSearchCardActionsView` | Öffentlicher TMDb-Wert mit Quelle und 10er-Skala ohne Stimmenzahl; gemeinsame direkte Backlogaktion und bestehende Details-/Gesehen-Callbacks. Nur Darstellung, keine Domain-/Cloudverantwortung. |
+| `MovieSearchSurface` / `MovieSearchLoadingIndicator` / Skeleton-Motion-Modifier | Bestehende DisplaySettings und MovieDetailAccessibility, semantische Oberflächen, Kontrastkonturen, ruhige Reduce-Motion-Ladezustände. Endlosanimationen existieren ausschließlich bei erlaubter Bewegung. |
+| `MovieSearchProfileGuard` / `MovieSearchActionContext` | Lokale synchrone Aktivierungskennung für Benutzeraktionen. Der Observer liest die ausgewählte ID aus dem vorhandenen UserStore-Publisher; keine Defaults, Dateiarbeit, neue Domain-Stores oder Dienste. |
+| `MovieSearchCollection+Actions` | Kompatibler Initialisierer mit vorhandenem UserStore und zusätzliche Aktionsprüfung vor derselben synchronen Add-Methode. Die vorherige Gruppenprüfung bleibt erhalten. |
+| `SearchResultDetailView` | Erfasste Aktion als Präsentationszustand; Neuberechnung reautorisiert keinen alten Profilauftrag. Verschachtelte Suchdetails erben dieselbe Aktion, Metadaten-Veröffentlichungen verwenden denselben aktuellen Gate. |
+| `AppShellUITestDiscoveryData` | Ausschließlich ausdrücklich aktivierte lokale Antworten in der bereits isolierten Shell-Fixture, bestehender Duplicate-Filter und zwei lokale Suchseiten. Kein Netzwerktransport. |
+
+Die direkte Kartenaktion ruft weiterhin `MovieSearchView.handleAdd`, anschließend `MovieSearchCollection.add` und exakt die bisherige `MovieStore.addMovie`-API auf. Nach Annahme werden dieselben Sammlungseingaben synchronisiert. `nil` bleibt ein verworfener Auftrag; `didInsert == false` bleibt die vorhandene Mitgliedschaft. Sichtbare Karten beziehen Status aus den aktuellen Arrays über `MovieDiscoveryMembershipResolver`; gesehene Filme bieten keine unwirksame Backlogaufnahme an. Discoveryrequest, Matching, Filter, Seedwahl, Ranking, Limit, Dienste, Anbieter und Cachefristen sind bytegleich.
+
+Such-/Pagination-/Discoveryarbeit bleibt bei ihren bisherigen getrennten Tokens und dem echten `MovieRatingWriteContext`. Die zusätzliche Profilkennung betrifft kurzlebige Aktionen und Präsentationen; ein Profilwechsel löscht keine Suchanfrage, fertige Seite oder Scrollbindung. Eine tatsächliche neue Gruppenaktivierung verwendet unverändert den vorhandenen Modellreset. `MovieSearchProfileGuard` rotiert seine UUID synchron im `selectedUser`-Publisher vor der Zuweisung; die View-Veröffentlichung folgt erst im nächsten MainActor-Turn. Dadurch schützt der Gate auch vor noch nicht zugestellten SwiftUI-Observern und Profil A→B→A. Derselbe Mitglieds-ID-Wert mit neuem Namen/Avatar rotiert ihn nicht.
+
+Scanner-/Kandidatenrückrufe behalten ihre konkrete ursprüngliche Aktion; verzögerte manuelle Fokussierung, Shell-Fokus nach Yield und Toastrücknahme prüfen sie erneut. Suchdetails halten ihre ursprüngliche Aktion als State über die Präsentationslebensdauer. Derselbe Collection-Initialisierer wird auch an den vorhandenen modalen und Metadaten-Detailzugängen benutzt; es entsteht keine weitere Navigations- oder Refreshpipeline. Dauerhafte Tab-/Split-/Fensterbesitzer und AppShellContextInset bleiben bytegleich bis auf die Injection des erweiterten Collection-Initialisierers am Entdecken-Host.
+
+Die Layoutkomponenten verändern weder ViewModel-Instanz noch Scrollzielidentitäten. Ergebnisliste, vertikale Discovery und horizontale Regale behalten dieselben modellbesessenen Scrollbindungen. Titel, Status und Aktionen wachsen natürlich; Poster haben unabhängig von der Bildantwort feste, aus der aktuellen Kartenbreite abgeleitete Plätze. Die vorgesehene Reduktion unnötiger Bewegung verwendet ausschließlich den vorhandenen `MovieDetailAccessibility`-Wrapper einschließlich seiner isolierten Overrides. Die Systemumgebung wird nicht überschrieben.
+
+Fünf zusätzliche isolierte Verhaltenstests prüfen echte lokale Add-Ergebnisse und abgewehrte alte Aktionen, darunter eine kontrolliert gehaltene asynchrone Aktion. Sechs UI-Methoden prüfen die reale Shell/aktive Discovery mit lokalen Antworten. Es gibt keine Tests, die reine Stylingkonstanten spiegeln, und keine Anpassung bisheriger fachlicher Erwartungen. Apple-Typprüfung, Swift-/UI-Ausführung, Fokus-/Scrollabnahme auf Gerät und Instruments sind hier nicht verfügbar. `VALIDATION.md` und `LOCAL_CHECKLIST.md` trennen verfügbare Nachweise von dieser lokalen Abnahme.
+
 ## TMC-FEINSCHLIFF-PR 1/7 – Lesende Settings-Komposition und neutrale Design-Presets
 
 Der ältere Abschnitt „TMC-SETTINGS-TAB“ bleibt für Besitz, Navigation und Handoffs gültig. Sein bisheriger ausführlicher Status im Root und seine fünf Unterziele werden durch diese Komposition mit dem zusätzlichen Ziel `syncDetails` ersetzt.

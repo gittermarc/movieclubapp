@@ -3,6 +3,8 @@ import Foundation
 struct MovieSearchMembershipState: Equatable {
     let isInWatched: Bool
     let isInBacklog: Bool
+
+    var isKnown: Bool { isInWatched || isInBacklog }
 }
 
 struct MovieSearchViewState: Equatable {

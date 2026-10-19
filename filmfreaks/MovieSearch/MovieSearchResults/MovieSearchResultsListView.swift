@@ -8,11 +8,13 @@ internal import SwiftUI
 struct MovieSearchResultsListView<Row: View>: View {
 
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @MovieDetailAccessibility private var accessibility
 
     let results: [TMDbMovieResult]
     let canLoadMore: Bool
     let isLoadingMore: Bool
     let totalResults: Int
+    @Binding var selectedSort: MovieSearchSortOption
 
     let keyboardHeight: CGFloat
     let keyboardAnimationDuration: Double
@@ -25,6 +27,8 @@ struct MovieSearchResultsListView<Row: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 10) {
+                MovieSearchResultsToolbarView(selectedSort: $selectedSort,
+                    resultsCount: results.count, totalResults: totalResults)
                 ForEach(results) { result in
                     rowContent(result)
                         .onAppear {
@@ -41,16 +45,18 @@ struct MovieSearchResultsListView<Row: View>: View {
             .padding(.horizontal)
             .padding(.bottom, 8)
             .padding(.bottom, keyboardHeight)
-            .animation(.easeOut(duration: keyboardAnimationDuration), value: keyboardHeight)
+            .animation(accessibility.reduceMotion ? nil : .easeOut(duration: keyboardAnimationDuration), value: keyboardHeight)
         }
         .scrollPosition(id: $scrollPositionID, anchor: .top)
+        .accessibilityIdentifier("discover.results.scroll")
     }
 
     @ViewBuilder
     private var footer: some View {
         if isLoadingMore {
             HStack(spacing: 10) {
-                ProgressView()
+                MovieSearchLoadingIndicator(title: "Weitere Treffer werden geladen")
+                    .accessibilityIdentifier("discover.search.paginationLoading")
                 Text("Lade weitere Treffer…")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -65,6 +71,7 @@ struct MovieSearchResultsListView<Row: View>: View {
                 .font(.footnote.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
+                .frame(minHeight: 44)
                 .background(displaySettings.tintSoftBackground)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             }

@@ -11,6 +11,7 @@ final class MovieSearchCollection: ObservableObject {
     private let backlogProvider: () -> [Movie]
     private let mutation: (Movie, MovieStoreAddDestination) -> MovieStoreAddResult?
     private var observation: AnyCancellable?
+    let profileGuard = MovieSearchProfileGuard()
 
     var currentContext: MovieRatingWriteContext { contextProvider() }
     var watched: [Movie] { watchedProvider() }

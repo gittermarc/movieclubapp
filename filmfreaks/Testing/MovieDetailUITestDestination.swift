@@ -18,7 +18,7 @@ struct MovieDetailUITestDestination: View {
         searchContext = fixture.movieStore.ratingWriteContext
         _searchCollection = StateObject(wrappedValue: MovieSearchCollection(
             store: fixture.movieStore,
-            selectedUser: { fixture.userStore.selectedUser }
+            userStore: fixture.userStore
         ))
         let gate = MovieDetailUITestLoadGate()
         self.gate = gate

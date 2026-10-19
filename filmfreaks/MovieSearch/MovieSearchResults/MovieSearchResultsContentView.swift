@@ -8,10 +8,10 @@ struct MovieSearchResultsContentView: View {
     let canLoadMore: Bool
     let isLoadingMore: Bool
     let totalResults: Int
+    @Binding var selectedSort: MovieSearchSortOption
     let keyboardHeight: CGFloat
     let keyboardAnimationDuration: Double
 
-    @Binding var skeletonPulse: Bool
     @Binding var scrollPositionID: Int?
 
     let membershipState: (TMDbMovieResult) -> MovieSearchMembershipState
@@ -31,15 +31,9 @@ struct MovieSearchResultsContentView: View {
             switch viewState.primaryContent {
             case .loadingSkeleton:
                 MovieSearchSkeletonResultsView(
-                    pulse: $skeletonPulse,
                     keyboardHeight: keyboardHeight,
                     keyboardAnimationDuration: keyboardAnimationDuration
                 )
-                .onAppear {
-                    withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
-                        skeletonPulse.toggle()
-                    }
-                }
 
             case .noResults:
                 Text("Keine Treffer. Bitte prüfe die Schreibweise.")
@@ -52,6 +46,7 @@ struct MovieSearchResultsContentView: View {
                     canLoadMore: canLoadMore,
                     isLoadingMore: isLoadingMore,
                     totalResults: totalResults,
+                    selectedSort: $selectedSort,
                     keyboardHeight: keyboardHeight,
                     keyboardAnimationDuration: keyboardAnimationDuration,
                     scrollPositionID: $scrollPositionID,

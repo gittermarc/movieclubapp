@@ -1,108 +1,78 @@
-//
-//  MovieSearchSkeletonViews.swift
-//  filmfreaks
-//
-
 internal import SwiftUI
 
 struct MovieSearchSkeletonResultsView: View {
-
-    @Binding var pulse: Bool
     let keyboardHeight: CGFloat
     let keyboardAnimationDuration: Double
+    @EnvironmentObject private var displaySettings: DisplaySettings
+    @MovieDetailAccessibility private var accessibility
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 10) {
+            LazyVStack(spacing: displaySettings.metrics.rowHStackSpacing) {
                 ForEach(0..<6, id: \.self) { _ in
-                    skeletonCard
+                    HStack(spacing: 12) {
+                        Rectangle().frame(width: MovieSearchUI.posterWidth, height: MovieSearchUI.posterHeight)
+                        VStack(alignment: .leading, spacing: 8) {
+                            RoundedRectangle(cornerRadius: 6).frame(height: 16)
+                            RoundedRectangle(cornerRadius: 6).frame(maxWidth: 160).frame(height: 12)
+                        }
+                    }
+                    .foregroundStyle(Color(.tertiarySystemFill))
+                    .modifier(MovieSearchSurface())
                 }
             }
             .padding(.horizontal)
-            .padding(.bottom, 8)
+            .padding(.bottom, keyboardHeight + 8)
+            .animation(accessibility.reduceMotion ? nil : .easeOut(duration: keyboardAnimationDuration), value: keyboardHeight)
         }
-        .padding(.bottom, keyboardHeight)
-        .animation(.easeOut(duration: keyboardAnimationDuration), value: keyboardHeight)
-        .opacity(pulse ? 0.55 : 0.85)
-    }
-
-    private var skeletonCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 12) {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.gray.opacity(0.22))
-                    .frame(width: MovieSearchUI.posterWidth, height: MovieSearchUI.posterHeight)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(Color.gray.opacity(0.22))
-                        .frame(height: 14)
-                        .frame(maxWidth: 240)
-
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(Color.gray.opacity(0.18))
-                        .frame(height: 12)
-                        .frame(maxWidth: 160)
-
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.gray.opacity(0.16))
-                        .frame(height: 26)
-                        .frame(maxWidth: 170)
-                        .padding(.top, 2)
-                }
-            }
-        }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: MovieSearchUI.cardCorner)
-                .fill(Color(.secondarySystemBackground))
-        )
-        .redacted(reason: .placeholder)
+        .modifier(MovieSearchSkeletonMotion())
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 }
 
 struct MovieSearchRecommendationsSkeletonView: View {
-
-    @Binding var pulse: Bool
+    @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(0..<6, id: \.self) { _ in
-                    skeletonCard
+        VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
+            Text("Vorschläge werden geladen")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: displaySettings.metrics.rowHStackSpacing) {
+                    ForEach(0..<6, id: \.self) { _ in
+                        VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
+                            Rectangle().aspectRatio(2.0 / 3.0, contentMode: .fit)
+                            RoundedRectangle(cornerRadius: 6).frame(height: 16)
+                            RoundedRectangle(cornerRadius: 6).frame(height: 12)
+                            RoundedRectangle(cornerRadius: 6).frame(height: 44)
+                        }
+                        .foregroundStyle(Color(.tertiarySystemFill))
+                        .modifier(MovieSearchSurface())
+                        .modifier(MovieSearchDiscoveryCardWidth())
+                    }
                 }
+                .padding(.horizontal)
             }
-            .padding(.horizontal)
-        }
-        .opacity(pulse ? 0.55 : 0.85)
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
-                pulse.toggle()
-            }
+            .modifier(MovieSearchSkeletonMotion())
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
         }
     }
+}
 
-    private var skeletonCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color.gray.opacity(0.22))
-                .frame(width: MovieSearchUI.recPosterWidth, height: MovieSearchUI.recPosterHeight)
+private struct MovieSearchSkeletonMotion: ViewModifier {
+    @MovieDetailAccessibility private var accessibility
+    @State private var pulse = false
 
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color.gray.opacity(0.20))
-                .frame(height: 12)
-                .frame(width: MovieSearchUI.recPosterWidth)
-
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color.gray.opacity(0.16))
-                .frame(height: 10)
-                .frame(width: MovieSearchUI.recPosterWidth * 0.7)
-        }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: MovieSearchUI.recCardCorner)
-                .fill(Color(.secondarySystemBackground))
-        )
-        .redacted(reason: .placeholder)
+    func body(content: Content) -> some View {
+        content
+            .opacity(accessibility.reduceMotion ? 1 : (pulse ? 0.55 : 0.85))
+            .animation(accessibility.reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
+            .onAppear { pulse = !accessibility.reduceMotion }
+            .onChange(of: accessibility.reduceMotion) { _, reduced in pulse = !reduced }
+            .onDisappear { pulse = false }
     }
 }

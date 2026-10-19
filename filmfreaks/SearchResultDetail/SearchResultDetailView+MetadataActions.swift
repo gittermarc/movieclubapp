@@ -17,11 +17,13 @@ extension SearchResultDetailView {
 
     @discardableResult
     func addMetadataMovieToWatched(_ movie: Movie) -> MovieStoreAddResult? {
-        collection.add(movie, to: .watched, context: context)
+        guard isCurrentContext else { return nil }
+        return collection.add(movie, to: .watched, actionContext: actionContext)
     }
 
     @discardableResult
     func addMetadataMovieToBacklog(_ movie: Movie) -> MovieStoreAddResult? {
-        collection.add(movie, to: .backlog, context: context)
+        guard isCurrentContext else { return nil }
+        return collection.add(movie, to: .backlog, actionContext: actionContext)
     }
 }

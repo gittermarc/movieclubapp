@@ -9,7 +9,8 @@ extension MovieSearchView {
                         SearchResultDetailView(
                             result: destination.result,
                             collection: collection,
-                            context: destination.context
+                            context: destination.context.writeContext,
+                            actionContext: destination.context
                         )
                     }
                 }
@@ -76,7 +77,7 @@ extension MovieSearchView {
             .overlay(alignment: .bottom) {
                 if showToast, let toastMessage, viewModel.currentContext == collection.currentContext {
                     MovieSearchToastView(message: toastMessage)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .transition(accessibility.reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
                         .padding(.bottom, 16)
                 }
             }
