@@ -1,5 +1,23 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-LIBRARY-NAV-FIX 1/1 – Native Spaltenrückmeldung ohne erneute Filmnavigation
+
+Der frühere Splitvertrag hat Filmauswahl und Kompaktpräsentation gekoppelt: Der Getter lieferte für jede behaltene Auswahl immer `.detail`, während der Setter native Rückmeldungen vollständig verwarf. Ein nativ zur Sammlung zurückgekehrter Split konnte dadurch bei einer Aktualisierung oder Tabreaktivierung erneut die alte Detailanforderung erhalten. Dieser nachvollziehbare Zustandsfehler wurde korrigiert; der konkrete iPhone-Auslöser ist hier mangels Apple-Laufzeit nicht reproduziert.
+
+| Modul | Verantwortung |
+|---|---|
+| `AppShellState` | Fensterlokale Auswahl, zusätzliche Kompaktspalte und flüchtige Navigationsrevision. Explizite Movie-/Missing-Ratings-Aufträge und Aktivierungen verwenden dieselben kleinen Übergänge. |
+| `AppShellState+MovieNavigation` | Beidseitige native Bindung mit Aktivierungs-/Revisionsprüfung, ausdrücklich erneutes Öffnen derselben ID, gemeinsames Zurücksetzen und geschützter Abschluss einer verzögerten Zurück-Aktion. |
+| `AppMoviesSplitView` | Derselbe permanente Split, dieselbe Sammlung und derselbe aktivierungsgebundene Detailhost. Kontext/Toolbar folgen der tatsächlich bevorzugten Spalte; nur der explizite Zurückweg entfernt die Auswahl über den vorhandenen Rating-Handoff. |
+| `AppShellView+Tabs` | Der Suchshortcut folgt ebenfalls der sichtbaren Sammlung. Tabwechsel lösen weiterhin keine Filmnavigation aus. |
+| Isolierte Shell-Fixture / Navigationstests | Kontrollierte native Rückmeldung durch die produktive Bindung; echte Pull-Gesten auf stabil benannten Scrollflächen und ein manuell gehaltener gemeinsamer Refresh. |
+
+Eine native `.sidebar`-Rückmeldung speichert ausschließlich die Präsentation. Sie darf bei einem Breitenwechsel weder die Film-ID löschen noch einen Editor schließen. Die gespeicherte Filmauswahl bleibt damit als Splitdetail verfügbar, ist aber kein erneuter Präsentationsbefehl. `.detail` ohne Filmauswahl wird zu `.sidebar` normalisiert; die in diesem Zweispaltensplit nicht vorhandene `.content`-Spalte wird zurückgewiesen. Gleichlautende Rückmeldungen veröffentlichen keinen neuen Zustand.
+
+Ein ausdrücklicher Filmauftrag erzeugt eine neue Revision und präsentiert Detail, selbst wenn die vorhandene Auswahl schon dieselbe ID hat. Alte Bindungen behalten ihre erfasste Revision und Aktivierung und können diesen Auftrag nicht überschreiben. Ein ausdrücklich ausgelöster Zurückweg erfasst ebenfalls die aktuelle Revision vor dem bestehenden asynchronen Rating-Handoff. Eine zwischenzeitliche neue Navigation oder Gruppenaktivierung macht den alten Abschluss unwirksam.
+
+Es gibt weder eine `onAppear`-Korrekturschleife noch verzögerte Rücksprünge, einen tababhängigen Inhaltstausch, eine neue Detail-ID, ein weiteres ViewModel oder zusätzliche Cloud-/Metadatenarbeit. Suche, Filter, Scrollanker, der einzige Detailhost und Ratingpräsentationen bleiben in ihren bisherigen Besitzgrenzen. Die historischen Abschnitte über die schreibgeschützte Bindung sind insoweit ersetzt. Apple-Typprüfung, tatsächliche Frameworkrückmeldungen, iPad-Drehung und Geräteabnahme bleiben lokal zu prüfen; die kontrollierte UI-Callback-Fixture ersetzt diesen Nachweis nicht.
+
 ## TMC-LAYOUT-PR 1/1 – Inhaltsbezogener Kontext statt äußerem Tab-Inset
 
 Dieser Vertrag ersetzt die historischen Beschreibungen eines einzelnen außerhalb der TabView montierten Kontextkopfes. Er ändert ausschließlich die Präsentationszuständigkeit, nicht den appweiten Datenbesitz.

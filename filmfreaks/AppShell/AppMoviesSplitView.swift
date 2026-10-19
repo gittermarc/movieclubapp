@@ -29,9 +29,9 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
             NavigationSplitView(columnVisibility: $columnVisibility,
                                 preferredCompactColumn: compactColumn) {
                 collection
-                    .appShellContextInset(isEnabled: !showsColumns && navigation.movieSelection == nil)
+                    .appShellContextInset(isEnabled: !showsColumns && navigation.isMovieCollectionPresented)
                     .toolbar {
-                        if !showsColumns, navigation.movieSelection == nil {
+                        if !showsColumns, navigation.isMovieCollectionPresented {
                             globalToolbar
                         }
                     }
@@ -43,13 +43,14 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
             } detail: {
                 NavigationStack {
                     detail
-                        .appShellContextInset(isEnabled: showsColumns || navigation.movieSelection != nil)
+                        .appShellContextInset(isEnabled: showsColumns || !navigation.isMovieCollectionPresented)
                         .navigationBarBackButtonHidden(!showsColumns)
                         .toolbar {
-                            if showsColumns || navigation.movieSelection != nil {
+                            if showsColumns || !navigation.isMovieCollectionPresented {
                                 globalToolbar
                             }
-                            if !showsColumns, let selection = navigation.movieSelection {
+                            if !showsColumns, !navigation.isMovieCollectionPresented,
+                               let selection = navigation.movieSelection {
                                 ToolbarItem(placement: .topBarLeading) {
                                     Button("Filme", systemImage: "chevron.left") {
                                         returnToCollection(selection: selection)
@@ -101,20 +102,14 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
     }
 
     private var compactColumn: Binding<NavigationSplitViewColumn> {
-        Binding(
-            get: { navigation.movieSelection == nil ? .sidebar : .detail },
-            // This is presentation state, not a user's selection change. SwiftUI can
-            // report sidebar while collapsing/expanding; only the explicit Back action
-            // below has authority to clear a selected film.
-            set: { _ in }
-        )
+        navigation.movieCompactColumnBinding(context: movieStore.ratingWriteContext)
     }
 
     private func returnToCollection(selection: AppMovieSelection) {
+        let revision = navigation.movieNavigationRevision
         let operation = {
-            guard navigation.movieSelection == selection,
-                  selection.isCurrent(in: movieStore.ratingWriteContext) else { return }
-            navigation.moviesPath.removeAll()
+            guard selection.isCurrent(in: movieStore.ratingWriteContext) else { return }
+            navigation.returnToMovieCollection(from: selection, revision: revision)
         }
         if let ratingHandoff {
             ratingHandoff.request(operation)

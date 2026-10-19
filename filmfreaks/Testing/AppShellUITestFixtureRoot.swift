@@ -116,6 +116,14 @@ struct AppShellUITestFixtureRoot: View {
                     control("Push", id: "push", action: fixture.enqueuePush)
                     control("Bewerten", id: "rating", action: fixture.openRating)
                     control("Film", id: "movie") { fixture.shellState.request(.movie(AppShellUITestFixture.movieID)) }
+                    if ProcessInfo.processInfo.arguments.contains("-shell-ui-movie-column-feedback") {
+                        // Simulate native column feedback through the exact production binding.
+                        control("Native Listenrückmeldung", id: "movies.sidebar") {
+                            fixture.shellState.movieCompactColumnBinding(
+                                context: fixture.movieStore.ratingWriteContext
+                            ).wrappedValue = .sidebar
+                        }
+                    }
                     control("Schmal", id: "resize.compact") { fixture.forcedWidth = 540 }
                     control("Fensterbreite", id: "resize.wide") { fixture.forcedWidth = nil }
                     control("Film entfernen", id: "remove-movie", action: fixture.removeClubMovie)

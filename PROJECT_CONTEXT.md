@@ -1,5 +1,16 @@
 # PROJECT_CONTEXT.md
 
+## TMC-LIBRARY-NAV-FIX 1/1 – Filmauswahl und sichtbare Kompaktspalte
+
+Dieser Abschnitt ersetzt die frühere absichtlich schreibgeschützte Bindung der Kompaktspalte, nicht den dauerhaften Split- oder Fensterbesitz.
+
+- `AppShellState` besitzt zusätzlich zur aktivierungsgebundenen Filmauswahl die tatsächlich bevorzugte Kompaktspalte. Der kleine Baustein `AppShellState+MovieNavigation` liefert dieselbe beidseitige Bindung an den nativen Split und an die isolierte Callback-Fixture. Eine behaltene Auswahl erzeugt bei einer Neuberechnung keine neue Detailanforderung. Native Listenrückmeldungen werden übernommen, ohne den vorhandenen Detailhost oder einen Bewertungseditor zu entfernen.
+- Ein ausdrücklicher Filmauftrag fordert die Detailspalte neu an, auch bei erneutem Öffnen derselben Film-ID; native Spaltenrückmeldungen bleiben beidseitig. Der bestehende geschützte Filme-Zurückweg, „Offene Bewertungen“ und eine tatsächliche neue Gruppenaktivierung setzen Auswahl und Spalte gemeinsam zurück. Normale Aktualisierungen und Tabwechsel schreiben keinen dieser Zustände.
+- Jede ausdrückliche Filmnavigation erhält eine sitzungsinterne Revision. Bindungsrückmeldungen und verzögerte Zurück-Aktionen prüfen Revision beziehungsweise ursprüngliche Aktivierung; ältere Rückmeldungen können auch denselben erneut geöffneten Film nicht überschreiben. Es gibt keine neue Persistenz oder Domainabfrage.
+- Kontext-Inset und globale Toolbar folgen der sichtbaren Kompaktspalte. So erhält eine sichtbare Sammlung ihren Kontext auch bei einem für den Split behaltenen Film. Breite Fenster behalten ihre bisherigen dauerhaften Spalten, dieselbe Detail-ID, die Fenster-Navigation und die bestehenden Bewertungsübergaben.
+- Neun neue Swift-Testing-Methoden und zwei UI-Testmethoden sichern Zustandsfolgen, identische Film-IDs, verspätete Rückmeldungen, A→B→A, Fenstertrennung, Aktualisierung in allen drei Darstellungsarten und beiden Listen sowie erhaltene Suche und Kontextbedienung ab. Die native Listenrückmeldung wird im UI-Test kontrolliert über genau die produktive Bindung eingespeist; das ist kein Nachweis des ursprünglichen Geräteauslösers. Die tatsächlichen Pull-Gesten verwenden den bestehenden lokal injizierten App-Refresh mit manuell freigegebenem Abschluss.
+- Das Projekt wurde vollständig entpackt; im Upload waren keine weiteren Archive enthalten. Quellvergleich, statische Struktur-, Paket- und Installerprüfungen sind von den hier nicht ausführbaren Apple-Builds, Swift-/UI-Testläufen und der iPhone-Abnahme getrennt dokumentiert. `.xcodeproj`, Runtime-/Refreshverträge, Store-/CloudKitcode und Bewertungs-/Entwurfsformate bleiben unverändert.
+
 ## TMC-LAYOUT-PR 1/1 – Erreichbare Bedienelemente und kompakter App-Kontext
 
 Dieser Abschnitt ersetzt für die aktuelle Shell die früher beschriebene gemeinsame Kontextzeile außerhalb der Tab-Navigation.

@@ -89,6 +89,7 @@ struct ContentMainAreaView: View {
                             posterGrid(items: backlogGridItems, isBacklog: true)
                         }
                     }
+                    .accessibilityIdentifier("content.movies.scroll")
                     .scrollPosition(id: scrollPositionID, anchor: .top)
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         bottomSearchBar
@@ -124,6 +125,7 @@ struct ContentMainAreaView: View {
                             )
                         }
                     }
+                    .accessibilityIdentifier("content.movies.scroll")
                     .scrollPosition(id: scrollPositionID, anchor: .top)
                     .scrollContentBackground(.hidden)
                     .listStyle(.plain)
@@ -142,6 +144,7 @@ struct ContentMainAreaView: View {
                         .padding(.top, 32)
                     Spacer(minLength: 0)
                 }
+                .accessibilityIdentifier("content.movies.scroll")
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     bottomSearchBar
                 }

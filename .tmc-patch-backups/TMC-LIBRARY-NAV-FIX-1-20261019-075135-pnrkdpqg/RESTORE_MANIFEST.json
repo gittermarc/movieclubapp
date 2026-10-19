@@ -1,0 +1,54 @@
+{
+  "project": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "patch_id": "TMC-LIBRARY-NAV-FIX-1",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "existed": true
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "existed": true
+    },
+    {
+      "path": "filmfreaks/AppShell/AppMoviesSplitView.swift",
+      "existed": true
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellState+MovieNavigation.swift",
+      "existed": false
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellState.swift",
+      "existed": true
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+Tabs.swift",
+      "existed": true
+    },
+    {
+      "path": "filmfreaks/Content/ContentMainAreaView.swift",
+      "existed": true
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixtureRoot.swift",
+      "existed": true
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestStatusView.swift",
+      "existed": true
+    },
+    {
+      "path": "filmfreaksTests/AppShell/AppMovieNavigationTests.swift",
+      "existed": false
+    },
+    {
+      "path": "filmfreaksUITests/MovieLibraryNavigationUITestCase.swift",
+      "existed": false
+    },
+    {
+      "path": "filmfreaksUITests/MovieLibraryRefreshNavigationUITests.swift",
+      "existed": false
+    }
+  ]
+}

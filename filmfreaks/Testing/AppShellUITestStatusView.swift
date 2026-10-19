@@ -17,6 +17,8 @@ struct AppShellUITestStatusView: View {
             Text("\(shellState.moviesPath.count)").accessibilityIdentifier("shell.fixture.moviePathCount")
             Text(shellState.movieSelection?.movieID.uuidString ?? "none")
                 .accessibilityIdentifier("shell.fixture.selectedMovieID")
+            Text(shellState.isMovieCollectionPresented ? "collection" : "detail")
+                .accessibilityIdentifier("shell.fixture.moviePresentation")
             Text("\(shellState.clubPath.count)").accessibilityIdentifier("shell.fixture.clubPathCount")
             Text("\(shellState.statsPath.count)").accessibilityIdentifier("shell.fixture.statsPathCount")
             Text("\(shellState.settingsPath.count)").accessibilityIdentifier("shell.fixture.settingsPathCount")

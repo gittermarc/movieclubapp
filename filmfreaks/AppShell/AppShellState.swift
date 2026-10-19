@@ -8,6 +8,9 @@ final class AppShellState: ObservableObject {
     @Published var selectedTab: AppTab = .club
     @Published var clubPath: [AppClubDestination] = []
     @Published var moviesPath: [AppMovieSelection] = []
+    // Presentation is independent of a retained film; writes use the movie navigation helpers.
+    @Published var movieCompactColumn: NavigationSplitViewColumn = .sidebar
+    var movieNavigationRevision = UUID()
     // Timeline contributes its own typed film destinations to this same stack.
     @Published var statsPath = NavigationPath()
     @Published var settingsPath: [SettingsDestination] = []
@@ -27,7 +30,7 @@ final class AppShellState: ObservableObject {
         guard context != nextContext else { return }
         context = nextContext
         clubPath.removeAll()
-        moviesPath.removeAll()
+        resetMovieNavigation()
         statsPath = NavigationPath()
         settingsPath.removeAll()
         presentation = nil
@@ -84,11 +87,11 @@ final class AppShellState: ObservableObject {
             if focusSearch { discoverFocusRequestID = UUID() }
         case .moviesMissingOwnRatings:
             selectedTab = .movies
-            moviesPath.removeAll()
+            resetMovieNavigation()
             libraryNavigationRequest = MovieLibraryNavigationRequest(context: capturedContext)
         case .movie(let id):
             selectedTab = .movies
-            moviesPath = [AppMovieSelection(movieID: id, context: capturedContext)]
+            showMovie(AppMovieSelection(movieID: id, context: capturedContext))
         case .rating(let request):
             guard request.writeContext == capturedContext else { return false }
             presentation = .rating(request)

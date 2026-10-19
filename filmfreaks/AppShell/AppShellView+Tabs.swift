@@ -93,7 +93,7 @@ extension AppShellView {
         guard !pushInbox.deliveryPaused || pushInbox.pendingCount == 0 else { return false }
         switch navigation.selectedTab {
         case .club: return navigation.clubPath.isEmpty
-        case .movies: return navigation.movieSelection == nil
+        case .movies: return navigation.isMovieCollectionPresented
         case .discover, .settings: return false
         case .stats: return navigation.statsPath.isEmpty
         }
