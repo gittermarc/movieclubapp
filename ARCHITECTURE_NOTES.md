@@ -1,5 +1,34 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-ALLTAG-PR 1/8 – Explizites Datum ohne Lifecycle-Write
+
+Dieser Abschnitt und `WATCHED_DATE_CONTRACT.md` ersetzen die historische Öffnungsdatumsregel des UX-PR-5-Abschnitts. Alle anderen aktuellen Fach-/Runtime-/Refresh-/Discovery-/Ratingverträge bleiben bestehen.
+
+| Modul | Verantwortung |
+|---|---|
+| `MovieDetailEditTarget` | Unveränderliches Ziel mit Film-ID, Liste, vollständiger erster Aktivierung und lokaler Zielrevision. |
+| `MovieDetailPersonalInfoEditor` | Flüchtiger Besitzer der Ziel-/Bindungsprüfung; lesende Appearance und direkte, nur durch Nutzeraktionen ausgelöste Ort-/Vorschlagenden-Setter. Kein Domainstore. |
+| `MovieDetailPersonalInfoEditor+Date` | Auswahl-UUID, ursprüngliches optionales Datum, geprüfte Bestätigung/Entfernung und requestgebundener Dismiss. |
+| `MovieWatchedDateEditorView` | Nativer DatePicker mit ausschließlich lokalem Auswahl-State, Speichern/Abbrechen und verständlicher Nichtverfügbarkeit. |
+| `MovieDetailWatchedSectionView` | Aktuelles optionales Datum bzw. „Datum unbekannt“ und ausdrückliche Datumsaktionen; bestehende Menüs und Backlogaktion. |
+| `MovieDetailView+Lifecycle` / `+Content` | Bestehenden Detailbesitz anbinden; keine schreibende Initialisierung oder `onChange`-Rückkopplung persönlicher Angaben. |
+| `MovieDetailView+TMDb` | Vor Taskstart erfasstes Ziel und bestehende Koordinatorgates bis zum Storepatch; kein Write in verschwundene Filme. |
+| `MovieLibraryDetailDestination` | Zusätzlich zur bestehenden Auswahl-/Aktivierungs-/ID-Prüfung die ursprüngliche Listenauflösung beim Setter erhalten. |
+
+Der Detailview behält einen `@StateObject` für seine flüchtige Bearbeitungsgrenze; echte Domainstores kommen unverändert aus dem Environment. Dieselbe erste Aktivierung bleibt auch bei erneutem Erscheinen maßgeblich. Ein bewusstes anderes Filmziel in derselben Aktivierung erhält eine neue Revision. Alte Bindings werden über die beim Erzeugen erfasste Zielrevision geprüft und lösen aktuelle Listenwerte per UUID auf. Der DatePicker-Fallback heute existiert ausschließlich im noch unbestätigten Formularauftrag. Nichtoptionaler Picker-State und optionaler Movie-Wert sind getrennt.
+
+Vor Bestätigung muss außerdem das aktuell gespeicherte Datum dem optionalen Ausgangsdatum entsprechen. So kann eine ältere Auswahl keine zwischenzeitliche Datumsänderung überschreiben. Andere Änderungen am Film, etwa Ort, Titel, Ratings oder Anreicherung, bleiben erhalten, da ausschließlich das Datumsfeld des neuesten Modells mutiert wird. Ein identischer Wert vermeidet den Bindingwrite. Interaktiver Dismiss trägt die ursprüngliche Auswahl-ID; ein älterer Abschluss kann keinen neueren Auftrag schließen.
+
+Alle persönlichen Schreibzugriffe prüfen aktuelle volle Aktivierung, aktuelle Zielrevision, Film-ID der Eingangsbindung und Mitgliedschaft in der ursprünglich erfassten Liste. Gruppenwechsel entwertet synchron über den Storekontext, ohne auf den späteren SwiftUI-Observer zu vertrauen. Der Observer räumt nur noch Formular und laufende Metadatenpräsentation auf. Ein alter Editor übernimmt keine neue Gruppenaktivierung. `nil` und benannte `default`-Gruppe bleiben unterschiedliche Identitäten. Diese gruppenbezogenen Metadaten erzeugen weder eine Profilzuordnung noch Rating-Schreibrechte; die bestehenden profilabhängigen Rating-/Handoffprüfungen bleiben bytegleich.
+
+Die Ort-/Vorschlagenden-Menüs behalten ihre Inhalte und bisherige Semantik einschließlich der Backlog-Ortssperre; die Umstellung auf direkte geprüfte Setter entfernt lediglich die Rückkopplung durch programmgesteuertes Lesen. `OnboardingProgress.incrementDetailOpenCount` erhält kompatibel optionale Defaults; die Detail-Länderpräferenz nutzt dieselben bereits injizierten UI-Defaults. Live-Defaults bleiben unverändert, neue Hostingtests öffnen ausschließlich eigene Ressourcen.
+
+Die existierende Anreicherung verwendet jetzt ihren vorhandenen `isCurrent`-Parameter auch im Sammlungsdetail. Die Aufgaben erfassen das ursprüngliche Ziel vor dem Taskstart und prüfen außerdem TMDb-ID und Filmgruppe. Der bestehende Koordinator schützt weiterhin seine Anfrage-/Anbieterrevision, Cancellation und Folgepublikationen. Der Storepatch liest den aktuellen Film; sein Datenformat bleibt unverändert und enthält kein Sichtungsdatum. Eine tatsächlich fehlende Metadateninformation darf weiterhin ihren bisherigen Patchwrite auslösen. Ein identischer Patch und reines Öffnen schreiben keinen Film.
+
+Tests ergänzen den echten Detail-Appearance-/Bindingpfad mit injiziertem Präsentationseditor, eigenen Defaults/Dateien, lokalen Repositoryantworten und der vorhandenen Queue mit offline geschaltetem Testtransport. Persistierte Filme und ausstehende Mutationen samt Token werden verglichen; weitere Fälle sichern Datumsauswahl, Abbruch, Entfernen, veraltete Rückrufe, Film-/Listen-/Gruppenrundläufe und unveränderte Statistik-/Timeline-Inputs und Filter. Die existierenden Unit-/UI-Testdateien bleiben vollständig erhalten. Apple-Typprüfung, native Builds, alle Swift-/UI-Tests und visuelle/VoiceOver-Abnahme sind mangels Toolchain lokal offen; ausgeführte Grammatik-/Quell-/Installerprüfungen stehen im Paket.
+
+Statistik-/Timeline-Regeln, QuickAdd-Flag, Rating-/Draft-/Queue-/ACK-Verträge, fünf Tabs, dauerhafte Splitinstanzen, fensterbezogene Navigation und zentrale Refreshkoordination bleiben unverändert. Es gibt keine CloudKit-Schemaänderung und keine Development-/Production-Migration. Der nächste PR beginnt erst auf dem erneut gelieferten aktuellen Projekt; insbesondere spätere Filmabendabschlüsse dürfen Lesepfade nicht wieder zu Datums-Schreibpfaden machen.
+
 ## TMC-WARNINGS-PR 2/2 – Explizite Callback-Grenzen bei bestehenden Lebenszyklen
 
 Die Cancellation- und Termination-Handler behalten ihre äußere schwache Referenz. Jeder innere MainActor-Task erhält eine eigene schwache Capture-Liste, statt die äußere schwache Variable erst in seiner späteren Ausführung zu lesen. Nur die vorhandene zugehörige Waiter-/Anfrage-ID wird bearbeitet. Es gibt keine zusätzliche Aufgabe, stärkere Lebensdauerbindung oder Änderung an den bestehenden Request-/Continuation-/Retry-Übergängen.

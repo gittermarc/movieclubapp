@@ -86,7 +86,9 @@ extension MovieDetailView {
     }
 
     private var personalInformation: some View {
-        VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing + 8) {
+        let target = personalInfoEditor.target
+        let current = personalInfoEditor.currentMovie(for: target)
+        return VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing + 8) {
             MovieDetailWatchProvidersSectionView(
                 isLoading: loadCoordinator.isLoadingWatchProviders,
                 didLoad: loadCoordinator.didLoadWatchProviders,
@@ -101,14 +103,20 @@ extension MovieDetailView {
             MovieDetailSectionCard(title: isBacklog ? "Backlog" : "Gesehen") {
                 MovieDetailWatchedSectionView(
                     isBacklog: isBacklog,
-                    localWatchedDate: $localWatchedDate,
-                    localWatchedLocation: $localWatchedLocation,
-                    localSuggestedBy: $localSuggestedBy,
+                    watchedDate: current?.watchedDate,
+                    localWatchedLocation: personalInfoEditor.locationBinding(for: target),
+                    localSuggestedBy: personalInfoEditor.suggestedByBinding(for: target),
                     locationOptions: locationOptions,
-                    suggestedByOptions: suggestedByOptions
-                ) {
-                    markAsWatched()
-                }
+                    suggestedByOptions: suggestedByOptions,
+                    onEditDate: { personalInfoEditor.beginDateSelection(for: target) },
+                    onRemoveDate: {
+                        if let date = current?.watchedDate {
+                            personalInfoEditor.removeDate(for: target, expectedDate: date)
+                        }
+                    },
+                    onMarkAsWatched: { markAsWatched(target: target) }
+                )
+                .disabled(current == nil)
             }
 
             metadataLoadStatus

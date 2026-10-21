@@ -1,0 +1,59 @@
+#if DEBUG
+import Foundation
+
+/// A dedicated launch opt-in. Ordinary launches never construct these resources.
+@MainActor
+enum RatingDraftUITestConfiguration {
+    static var isEnabled: Bool {
+        DataSafetyRuntime.uiFixture?.kind == .ratingDraft
+    }
+
+    static var simulatesLocalFailure: Bool {
+        ProcessInfo.processInfo.arguments.contains("-rating-ui-local-failure")
+    }
+
+    static var simulatesPendingSync: Bool {
+        ProcessInfo.processInfo.arguments.contains("-rating-ui-pending-sync")
+    }
+
+    static var seedsCriteria: Bool { contains("-rating-ui-seeded-criteria") }
+    static var seedsGroupReview: Bool { contains("-rating-ui-group-review") }
+    static var startsWithoutProfile: Bool { contains("-rating-ui-no-profile") }
+    static var usesAccessibilityText: Bool { contains("-rating-ui-large-text") }
+    static var holdsDraftCheckpoint: Bool { contains("-rating-ui-hold-checkpoint") }
+    static var holdsDraftCleanup: Bool { contains("-rating-ui-hold-cleanup") }
+    static var usesPersonalList: Bool { contains("-rating-ui-personal-list") }
+    static var usesCompactLists: Bool { contains("-rating-ui-compact-lists") }
+    static var usesNarrowScreen: Bool { contains("-rating-ui-narrow-screen") }
+    static var usesLongContextNames: Bool { contains("-rating-ui-long-context") }
+    static var usesDetailHierarchy: Bool { contains("-rating-ui-detail-hierarchy") }
+    static var usesLongMovieTitle: Bool { contains("-rating-ui-long-title") }
+    static var usesMissingMetadata: Bool { contains("-rating-ui-missing-metadata") }
+    static var usesMetadataFailure: Bool { contains("-rating-ui-metadata-failure") }
+    static var holdsMetadataLoad: Bool { contains("-rating-ui-hold-metadata") }
+    static var reducesMotion: Bool { contains("-rating-ui-reduce-motion") }
+    static var reducesTransparency: Bool { contains("-rating-ui-reduce-transparency") }
+
+    private static func contains(_ argument: String) -> Bool {
+        ProcessInfo.processInfo.arguments.contains(argument)
+    }
+
+    static let sessionID: String = DataSafetyRuntime.uiFixture.flatMap {
+        $0.kind == .ratingDraft ? $0.sessionID : nil
+    } ?? DataSafetyRuntime.processID
+
+    static var rootURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("RatingDraftUITests", isDirectory: true)
+            .appendingPathComponent(sessionID, isDirectory: true)
+    }
+
+    static var defaults: UserDefaults {
+        if isEnabled { return DataSafetyRuntime.defaults }
+        guard let defaults = UserDefaults(suiteName: "filmfreaks.rating-draft-ui-test.\(sessionID)") else {
+            preconditionFailure("Isolierte Entwurfstest-Einstellungen konnten nicht geöffnet werden.")
+        }
+        return defaults
+    }
+}
+#endif

@@ -10,53 +10,26 @@ internal import SwiftUI
 extension MovieDetailView {
 
     func handleOnAppear() {
+        activatePersonalInfoEditor()
+        guard let target = personalInfoEditor.target,
+              let current = personalInfoEditor.currentMovie(for: target) else { return }
         // Onboarding: zählt, wie oft die Detailansicht geöffnet wurde (pro Gruppe)
-        OnboardingProgress.incrementDetailOpenCount(forGroupId: movie.groupId ?? movieStore.currentGroupId)
-
-        if let existing = movie.watchedDate {
-            localWatchedDate = existing
-        } else {
-            localWatchedDate = Date()
-            if !isBacklog {
-                movie.watchedDate = localWatchedDate
-            }
-        }
-
-        localWatchedLocation = movie.watchedLocation ?? ""
-        localSuggestedBy = movie.suggestedBy ?? ""
-
-        if movie.tmdbId != nil {
-            Task { await loadDetails() }
+        OnboardingProgress.incrementDetailOpenCount(
+            forGroupId: current.groupId ?? target.context.groupId, defaults: ratingUIDefaults
+        )
+        if current.tmdbId != nil {
+            Task { await loadDetails(target: target) }
         }
     }
 
-    func handleWatchedDateChange(_ newDate: Date) {
-        guard !isBacklog else { return }
-        if movie.watchedDate != newDate {
-            movie.watchedDate = newDate
-        }
-    }
-
-    func handleWatchedLocationChange(_ newLocation: String) {
-        guard !isBacklog else { return }
-        let trimmed = newLocation.trimmingCharacters(in: .whitespacesAndNewlines)
-        let newValue: String? = trimmed.isEmpty ? nil : trimmed
-        if movie.watchedLocation != newValue {
-            movie.watchedLocation = newValue
-        }
-    }
-
-    func handleSuggestedByChange(_ newSuggested: String) {
-        let trimmed = newSuggested.trimmingCharacters(in: .whitespacesAndNewlines)
-        let newValue: String? = trimmed.isEmpty ? nil : trimmed
-        if movie.suggestedBy != newValue {
-            movie.suggestedBy = newValue
-        }
+    func activatePersonalInfoEditor() {
+        personalInfoEditor.appear(movie: $movie, isBacklog: isBacklog, store: movieStore)
     }
 
     func handleWatchProvidersRegionChange() {
-        guard movie.tmdbId != nil else { return }
-        Task { await reloadWatchProvidersOnly() }
+        guard let target = personalInfoEditor.target,
+              personalInfoEditor.currentMovie(for: target)?.tmdbId != nil else { return }
+        Task { await reloadWatchProvidersOnly(target: target) }
     }
 
     // MARK: - Options

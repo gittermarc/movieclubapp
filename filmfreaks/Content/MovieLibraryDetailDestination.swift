@@ -35,16 +35,21 @@ struct MovieLibraryDetailDestination: View {
     }
 
     private var currentMovie: Binding<Movie> {
-        Binding(
+        let expectedIsBacklog = resolution?.isBacklog
+        return Binding(
             get: {
                 resolution?.movie ?? Movie(id: selection.movieID, title: "Film nicht verfügbar", year: "")
             },
             set: { updated in
                 guard selection.isCurrent(in: movieStore.ratingWriteContext),
-                      updated.id == selection.movieID else { return }
-                if let index = movieStore.movies.firstIndex(where: { $0.id == selection.movieID }) {
+                      updated.id == selection.movieID,
+                      let expectedIsBacklog,
+                      resolution?.isBacklog == expectedIsBacklog else { return }
+                if !expectedIsBacklog,
+                   let index = movieStore.movies.firstIndex(where: { $0.id == selection.movieID }) {
                     movieStore.movies[index] = updated
-                } else if let index = movieStore.backlogMovies.firstIndex(where: { $0.id == selection.movieID }) {
+                } else if expectedIsBacklog,
+                          let index = movieStore.backlogMovies.firstIndex(where: { $0.id == selection.movieID }) {
                     movieStore.backlogMovies[index] = updated
                 }
             }

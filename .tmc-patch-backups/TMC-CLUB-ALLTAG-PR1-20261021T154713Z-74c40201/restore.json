@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "patch_id": "TMC-CLUB-ALLTAG-PR1",
+  "project": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before": "19ee191841f59b47835adf3c1cb229aa5e3a315cadbe8a2e1b2127f3c7fdf08b",
+      "after": "eb000da042220d145355c38db91f7116a6681c614e42237147aed9dfef92075c",
+      "mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before": "bcdf070fbf64577919e82dbaca66ec15c9dc7c6c90dc487cecdebd47aca92414",
+      "after": "12473fb690446bf4f1c75f98fb800b5378e034cee008cb27c989253cf0f38ee8",
+      "mode": 420
+    },
+    {
+      "path": "WATCHED_DATE_CONTRACT.md",
+      "before": null,
+      "after": "540efab348fc94d9c871f74f6a4f75adf170acf99f485b711367858cb3fb8dbc",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Content/MovieLibraryDetailDestination.swift",
+      "before": "f82a27745fba1708d2bbe1fe89f440f853d0887eca7b67a721f2f38c93c1b57d",
+      "after": "8cbeb32bf6f8125b4b304d5e5762ac1b40c58aaad5dc656beb50458e3380f179",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieDetailEditTarget.swift",
+      "before": null,
+      "after": "c5119f2806dc287a42a71489f489c68d8751805e1d33f12f5bd0f29a83087dc9",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieDetailPersonalInfoEditor+Date.swift",
+      "before": null,
+      "after": "5767f1798782ea20744ba62eef8bb9f1a4378b5279de87d03f3da678a88f678e",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieDetailPersonalInfoEditor.swift",
+      "before": null,
+      "after": "668ca7e7ef7e2e8d934b9975e5620130b66abf87254d30333cc27061b5335532",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieDetailView+Content.swift",
+      "before": "7be5ac8627876fd6f886a692994811b9b170fdd23e87b78888e4b505f76f2a05",
+      "after": "8ab24835f3eaa98c06a675069900bddf1b9ec95670220a19d4ef3d879f08a65a",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieDetailView+Lifecycle.swift",
+      "before": "26557baea28172d5d1d185e9062b7d2fbd8e295f7bba6aaddac8aecaa6069c4e",
+      "after": "5612c0725805b0801111296834340a036af44cee394c7fc9b310e0f84d7b0783",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieDetailView+TMDb.swift",
+      "before": "e5cad03e5424e7110c77a3f09b0ae3d01756a8e8b435a5979ed7156ad2011667",
+      "after": "d966c607509821fbde3b4dd1b7095ac18227bbc66871fcc4e7d4d17b9a0259a0",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieDetailView.swift",
+      "before": "82822ab09a8e9baf6e0d139219b3d90a1812d9a9506718bb4598ad7c293f0abf",
+      "after": "b84d508c6333f213b0df82053d121b8773bc551bda64addcf8b40ad62cdf1511",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieDetailWatchedSectionView.swift",
+      "before": "0788745249760b2550f472a6ce6b53baee8d7fb4cb793670c9b443372d2663f8",
+      "after": "ea4395e38ba0e94b4a095b157da63a2916a0904b475af30fb765ceb61c213150",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieWatchedDateEditorView.swift",
+      "before": null,
+      "after": "e3985231d503826e4bd1d69eaf238633db07b86d472bbab6f15189537c285087",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/OnboardingProgress.swift",
+      "before": "a9f1738005569f898af7770c91e2c58df1906e67b77131b7dcf522ba16f7a402",
+      "after": "c70f2a80e0bb339aca40b11a395f99764417661e8b9d88e20761107a19f374ca",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/RatingDraftUITestConfiguration.swift",
+      "before": "fe03d570981dc8977ec5a6ec84f6a623165973c007012566899b68c3ae1e5c31",
+      "after": "c893b152d5b5516f0b4fbfe09239a67352d2d87791ec7e1200e1fd8cc4583198",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/RatingDraftUITestFixture.swift",
+      "before": "88a882a7dae707ab9377ccce83ce807b16762d8e8d20613515f520cbf595af77",
+      "after": "db2a518fb339b05567990c6e952f5050e1ca8f6a1c8e8cadc00239e96f080973",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieDetail/MovieWatchedDateContextTests.swift",
+      "before": null,
+      "after": "c27fcf00bece109f3f6872186558c99f9c991b19c7aa7a5c09eab08de2db6421",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieDetail/MovieWatchedDateEditingTests.swift",
+      "before": null,
+      "after": "4348153d919c178b34f3409dfed22516a064b21c4622b9200472089b810767ea",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieDetail/MovieWatchedDateLifecycleTests.swift",
+      "before": null,
+      "after": "82002444f8c8f63773cb5306d2fa61329514ccf7755cf264aa8796ea78deec1e",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieDetail/MovieWatchedDateMetadataLifecycleTests.swift",
+      "before": null,
+      "after": "6fec7c5e7afed045c343bb252ec8022f2043fa5a97f60b1c51b6f27519403974",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieDetail/MovieWatchedDateTestFixture.swift",
+      "before": null,
+      "after": "1d34a23dd90c0453a7ab172083a380576cc360ed8c8678375607168eb3762a97",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/MovieWatchedDateUITests.swift",
+      "before": null,
+      "after": "9689e4d4ade56e2606dab9906913b7a5ec22ba574a2da23b613360919255ed45",
+      "mode": 420
+    }
+  ]
+}

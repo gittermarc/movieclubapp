@@ -31,6 +31,7 @@ enum RatingDraftUITestConfiguration {
     static var usesMissingMetadata: Bool { contains("-rating-ui-missing-metadata") }
     static var usesMetadataFailure: Bool { contains("-rating-ui-metadata-failure") }
     static var holdsMetadataLoad: Bool { contains("-rating-ui-hold-metadata") }
+    static var usesUnknownWatchedDate: Bool { contains("-rating-ui-unknown-watched-date") }
     static var reducesMotion: Bool { contains("-rating-ui-reduce-motion") }
     static var reducesTransparency: Bool { contains("-rating-ui-reduce-transparency") }
 

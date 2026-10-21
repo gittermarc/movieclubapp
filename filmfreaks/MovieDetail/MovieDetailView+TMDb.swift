@@ -12,33 +12,30 @@ extension MovieDetailView {
     // MARK: - TMDb Load
 
     @MainActor
-    func loadDetails() async {
-        let context = movieStore.ratingWriteContext
-        let requestedMovie = movie
+    func loadDetails(target: MovieDetailEditTarget) async {
+        guard let requestedMovie = personalInfoEditor.currentMovie(for: target) else { return }
         let moviePatch = await loadCoordinator.loadDetails(
             for: requestedMovie,
-            effectiveRegionCode: effectiveWatchProvidersRegionCode
+            effectiveRegionCode: effectiveWatchProvidersRegionCode,
+            isCurrent: { personalInfoEditor.currentMovie(for: target)?.tmdbId == requestedMovie.tmdbId }
         )
-        guard let moviePatch, movieStore.ratingWriteContext == context,
-              movie.id == requestedMovie.id, movie.tmdbId == requestedMovie.tmdbId,
-              movie.groupId == requestedMovie.groupId else { return }
-
-        let appliedInStore = movieStore.applyLoadedMoviePatch(
+        guard let moviePatch, let latest = personalInfoEditor.currentMovie(for: target),
+              latest.tmdbId == requestedMovie.tmdbId,
+              latest.groupId == requestedMovie.groupId else { return }
+        movieStore.applyLoadedMoviePatch(
             moviePatch,
-            toMovieId: movie.id,
-            isBacklog: isBacklog
+            toMovieId: target.movieID,
+            isBacklog: target.isBacklog
         )
-
-        if appliedInStore == false {
-            moviePatch.apply(to: &movie)
-        }
     }
 
     @MainActor
-    func reloadWatchProvidersOnly() async {
+    func reloadWatchProvidersOnly(target: MovieDetailEditTarget) async {
+        guard let current = personalInfoEditor.currentMovie(for: target) else { return }
         await loadCoordinator.reloadWatchProvidersIfNeeded(
-            for: movie.tmdbId,
-            effectiveRegionCode: effectiveWatchProvidersRegionCode
+            for: current.tmdbId,
+            effectiveRegionCode: effectiveWatchProvidersRegionCode,
+            isCurrent: { personalInfoEditor.currentMovie(for: target)?.tmdbId == current.tmdbId }
         )
     }
 }

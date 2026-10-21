@@ -19,14 +19,11 @@ struct MovieDetailView: View {
     @Environment(\.movieDetailPresentationOverrides) private var presentationOverrides
 
     // Watch Providers Region (Land)
-    @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
-    var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
+    @AppStorage var watchProvidersRegionCode: String
 
     var isBacklog: Bool
 
-    @State var localWatchedDate: Date = Date()
-    @State var localWatchedLocation: String = ""
-    @State var localSuggestedBy: String = ""
+    @StateObject var personalInfoEditor: MovieDetailPersonalInfoEditor
 
     @StateObject var loadCoordinator: MovieDetailLoadCoordinator
 
@@ -62,16 +59,22 @@ struct MovieDetailView: View {
         movie: Binding<Movie>, isBacklog: Bool, draftStore: RatingDraftStore? = nil,
         uiDefaults: UserDefaults = DataSafetyRuntime.defaults, loadCoordinator: MovieDetailLoadCoordinator? = nil,
         onRatingRequest: ((MovieRatingFlowRequest) -> Void)? = nil,
-        externalRatingStatusRevision: UUID? = nil
+        externalRatingStatusRevision: UUID? = nil,
+        personalInfoEditor: MovieDetailPersonalInfoEditor? = nil
     ) {
         self._movie = movie
         self.isBacklog = isBacklog
         self.ratingDraftStore = draftStore
         self.ratingUIDefaults = uiDefaults
+        self._watchProvidersRegionCode = AppStorage(
+            wrappedValue: WatchProvidersRegionSettings.deviceRegionCode(),
+            WatchProvidersRegionSettings.storageKey, store: uiDefaults
+        )
         self.onRatingRequest = onRatingRequest
         self.externalRatingStatusRevision = externalRatingStatusRevision
         self._loadCoordinator = StateObject(wrappedValue: loadCoordinator ?? MovieDetailLoadCoordinator())
         self._ratingDraftStatus = StateObject(wrappedValue: MovieRatingDraftStatusProjection(store: draftStore))
+        self._personalInfoEditor = StateObject(wrappedValue: personalInfoEditor ?? MovieDetailPersonalInfoEditor())
     }
 
     // Trailer Fallback: In-App (SFSafariViewController)
@@ -158,6 +161,9 @@ struct MovieDetailView: View {
         .sheet(item: $ratingFlowRequest, onDismiss: { ratingStatusRevision += 1 }) { request in
             MovieRatingFlowHost(request: request, draftStore: ratingDraftStore, uiDefaults: ratingUIDefaults)
         }
+        .sheet(item: personalInfoEditor.dateSelectionPresentation) { selection in
+            MovieWatchedDateEditorView(selection: selection, editor: personalInfoEditor)
+        }
         .onAppear {
             if metadataSourceContext == nil { metadataSourceContext = movieStore.ratingWriteContext }
             handleOnAppear()
@@ -165,20 +171,15 @@ struct MovieDetailView: View {
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             metadataDetailResult = nil
             metadataDetailCollection = nil
+            personalInfoEditor.invalidate()
+            loadCoordinator.suspendInFlightLoads()
         }
+        .onChange(of: movie.id) { _, _ in activatePersonalInfoEditor() }
+        .onChange(of: isBacklog) { _, _ in activatePersonalInfoEditor() }
         .task(id: ratingDraftContext) { await refreshRatingDraftStatus() }
         .task(id: ratingStatusRevision) { await refreshRatingDraftStatus() }
         .onChange(of: externalRatingStatusRevision) { _, _ in
             Task { await refreshRatingDraftStatus() }
-        }
-        .onChange(of: localWatchedDate) { _, newDate in
-            handleWatchedDateChange(newDate)
-        }
-        .onChange(of: localWatchedLocation) { _, newLocation in
-            handleWatchedLocationChange(newLocation)
-        }
-        .onChange(of: localSuggestedBy) { _, newSuggested in
-            handleSuggestedByChange(newSuggested)
         }
         .onChange(of: watchProvidersRegionCode) { _, _ in
             handleWatchProvidersRegionChange()
@@ -187,17 +188,8 @@ struct MovieDetailView: View {
 
     // MARK: - Backlog
 
-    func markAsWatched() {
-        if let index = movieStore.backlogMovies.firstIndex(where: { $0.id == movie.id }) {
-            var movedMovie = movieStore.backlogMovies.remove(at: index)
-            if movedMovie.watchedDate == nil {
-                movedMovie.watchedDate = Date()
-            }
-            if !movieStore.movies.contains(where: { $0.id == movedMovie.id }) {
-                movieStore.movies.append(movedMovie)
-            }
-        }
-        dismiss()
+    func markAsWatched(target: MovieDetailEditTarget?) {
+        if personalInfoEditor.markAsWatched(for: target) { dismiss() }
     }
 
     // MARK: - TMDb Load

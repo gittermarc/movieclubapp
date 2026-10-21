@@ -211,7 +211,8 @@ final class RatingDraftUITestFixture: ObservableObject {
         if RatingDraftUITestConfiguration.usesDetailHierarchy {
             movies[0].title = MovieDetailUITestMetadata.title
             movies[0].tmdbId = MovieDetailUITestMetadata.movieID
-            movies[0].watchedDate = Date(timeIntervalSince1970: 1_700_000_000)
+            movies[0].watchedDate = RatingDraftUITestConfiguration.usesUnknownWatchedDate
+                ? nil : Date(timeIntervalSince1970: 1_700_000_000)
             movies[0].watchedLocation = "Heimkino"
             movies[0].suggestedBy = members[0].name
             MovieMetadataLoadedMoviePatch(details: MovieDetailUITestMetadata.details(id: MovieDetailUITestMetadata.movieID))

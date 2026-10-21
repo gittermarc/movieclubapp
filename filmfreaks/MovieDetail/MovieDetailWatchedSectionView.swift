@@ -2,11 +2,13 @@ internal import SwiftUI
 
 struct MovieDetailWatchedSectionView: View {
     let isBacklog: Bool
-    @Binding var localWatchedDate: Date
+    let watchedDate: Date?
     @Binding var localWatchedLocation: String
     @Binding var localSuggestedBy: String
     let locationOptions: [String]
     let suggestedByOptions: [String]
+    let onEditDate: () -> Void
+    let onRemoveDate: () -> Void
     let onMarkAsWatched: () -> Void
 
     var body: some View {
@@ -24,14 +26,35 @@ struct MovieDetailWatchedSectionView: View {
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("movie.detail.watched.markWatched")
             } else {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("Gesehen am").font(.subheadline.weight(.semibold))
-                    DatePicker("Gesehen am", selection: $localWatchedDate, displayedComponents: .date)
-                        .datePickerStyle(.compact)
-                        .labelsHidden()
-                        .frame(minHeight: 44, alignment: .leading)
-                        .accessibilityLabel("Gesehen am")
-                        .accessibilityIdentifier("movie.detail.watched.date")
+                    if let watchedDate {
+                        Text(watchedDate, format: .dateTime.day().month(.wide).year())
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityLabel("Gesehen am")
+                            .accessibilityValue(watchedDate.formatted(date: .long, time: .omitted))
+                            .accessibilityIdentifier("movie.detail.watched.date")
+                    } else {
+                        Text("Datum unbekannt")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("movie.detail.watched.unknownDate")
+                    }
+                    Button(action: onEditDate) {
+                        Label(watchedDate == nil ? "Datum ergänzen" : "Datum ändern", systemImage: "calendar")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier(watchedDate == nil ? "movie.detail.watched.addDate" : "movie.detail.watched.editDate")
+                    if watchedDate != nil {
+                        Button(role: .destructive, action: onRemoveDate) {
+                            Label("Datum entfernen", systemImage: "calendar.badge.minus")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("movie.detail.watched.removeDate")
+                    }
                 }
             }
             selectionMenu(

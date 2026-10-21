@@ -52,10 +52,13 @@ enum OnboardingProgress {
         DataSafetyRuntime.defaults.set(current + 1, forKey: k)
     }
 
-    static func incrementDetailOpenCount(forGroupId groupId: String?) {
+    static func incrementDetailOpenCount(
+        forGroupId groupId: String?, defaults: UserDefaults? = nil
+    ) {
+        let defaults = defaults ?? DataSafetyRuntime.defaults
         let k = key("detailOpenCount", groupId: groupId)
-        let current = DataSafetyRuntime.defaults.integer(forKey: k)
-        DataSafetyRuntime.defaults.set(current + 1, forKey: k)
+        let current = defaults.integer(forKey: k)
+        defaults.set(current + 1, forKey: k)
     }
 
     static func getSearchOpenCount(forGroupId groupId: String?) -> Int {
