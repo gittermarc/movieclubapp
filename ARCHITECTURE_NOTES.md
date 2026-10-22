@@ -1,5 +1,15 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-ALLTAG-PR 3 – Vollständige Eventrevision beim Abschlusserhalt
+
+Die lokale Xcode-Abnahme meldet nach erfolgreichem Appbuild/-start zwei Revisionsvergleiche und zwei Gruppenjournalassertions. `MovieNightCompletionMerge.preserving` hat bislang nur den Abschlussstring übertragen und dabei die gewöhnliche Eventrevision eines verspäteten Inputs übernommen. Bei vorhandenem gespeichertem Abschluss wählt die gemeinsame Grenze nun die vollständige gewöhnliche Revision mit dem höheren `updatedAt`; bei Gleichheit bleibt die gespeicherte Revision maßgeblich. Anschließend wird der originale gespeicherte Abschlussstring erhalten. Die Konfliktprüfung zweier vorhandener Fakten bleibt vor dieser Auswahl, sodass auch eine ältere konkurrierende Version keine stillschweigende Annahme oder Feldmischung erzeugt. Ohne gespeicherten Abschluss bleibt der bisherige normale Schreibpfad unverändert.
+
+Diese Korrektur wirkt an den drei bestehenden Aufrufern für lokale Snapshots, Dirty-Journal und Wiederaufnahme bestätigter Diskabschlüsse. Cloudmerges wählen bereits dieselbe gewöhnliche Revision und behalten ihren bisherigen Konflikt-/Refreshvertrag. Kein neuer Besitzer, Task, Store, Recordtyp, Codec oder Schemawechsel. Der Recoverymarker und alle Token-/ACK-Grenzen bleiben erhalten.
+
+Die Gruppenregression war eine inkonsistente Fixture: Das zweite Event trug intern `group-a`, obwohl der Journalauftrag `group-b` nannte. Der Helper erhält eine explizite Gruppe und liefert jetzt ein korrektes `group-b`-Event; sämtliche bisherigen Assertions bleiben bestehen. Ein Journalparameter ist keine Umgruppierung eines Events. Die bestehende produktive Identitätsprüfung bleibt unverändert, ergänzt um lokale Regressionen für falsch geroutete Events mit/ohne Abschluss und unveränderte Einträge beider Gruppen. Weitere Integrationsprüfungen vergleichen ganze Eventrevisionen über Snapshot-/Journalneustart, Restore, späte ACKs und Diskrecovery sowie unveränderte Bytes bei älteren Konflikten.
+
+Movie-, Sammlungs-, Rating-, Entwurfs-, Checkpoint- und übrige Persistenz-/Syncquellen, Projektkonfiguration und die unabhängigen Fachverträge bleiben bytegleich. Der Fix enthält keine Datenmigration. Tatsächlich ausgeführte statische/Installerprüfungen stehen im Paket; native Debug-/Release-Builds und die vollständigen Swift-/UI-Tests bleiben hier mangels Toolchain lokal offen. PR 4 und PR 5 verwenden weiterhin die bestehende bestätigte Abschlussgrenze.
+
 ## TMC-CLUB-ALLTAG-PR 3/8 – Unveränderlicher Abschluss auf vorhandener Speicher- und Syncgrenze
 
 Dieser Abschnitt und `Contracts/MOVIE_NIGHT_COMPLETION_CONTRACT.md` ergänzen PR 2. Historische Local-only-Kommentare sind keine Arbeitsaufträge. Vorhandene Status-, Datums-, Runtime-, Discovery-, Refresh-, Bewertungs- und Navigationsverträge gelten weiter.

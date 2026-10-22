@@ -74,11 +74,12 @@ struct MovieNightCloudDirtyJournalTests {
         #expect(entry.token == token)
     }
 
-    @Test func journalsAreSeparatedByGroup() throws {
-        let tempDirectory = try TemporaryDirectory()
+    @Test @MainActor func journalsAreSeparatedByGroup() throws {
+        let resources = DataSafetyResources(component: "movie-night-journal-groups")
+        defer { try? resources.dispose() }
         let groupAEvent = makeEvent(title: "Arrival")
-        let groupBEvent = makeEvent(title: "Collateral")
-        let journal = MovieNightCloudDirtyJournal(rootURL: tempDirectory.url)
+        let groupBEvent = makeEvent(title: "Collateral", groupId: "group-b")
+        let journal = MovieNightCloudDirtyJournal(rootURL: resources.rootURL)
 
         journal.recordEventSave(groupAEvent, groupId: "group-a")
         journal.recordEventSave(groupBEvent, groupId: "group-b")
@@ -86,6 +87,10 @@ struct MovieNightCloudDirtyJournalTests {
         #expect(journal.entries(groupId: "group-a").map(\.recordId) == [groupAEvent.id.uuidString])
         #expect(journal.entries(groupId: "group-b").map(\.recordId) == [groupBEvent.id.uuidString])
         #expect(journal.groupIdsWithEntries() == ["group-a", "group-b"])
+        #expect(journal.lastFailure == nil)
+        let restarted = MovieNightCloudDirtyJournal(rootURL: resources.rootURL)
+        #expect(try restarted.entriesConfirmed(groupId: "group-a").map(\.event) == [groupAEvent])
+        #expect(try restarted.entriesConfirmed(groupId: "group-b").map(\.event) == [groupBEvent])
     }
 
     @Test func successfulSyncRemovalRequiresMatchingToken() throws {
@@ -156,10 +161,10 @@ struct MovieNightCloudDirtyJournalTests {
         #expect(Set(allEntries.map(\.recordType)) == [.event, .response, .activity, .preset])
     }
 
-    private func makeEvent(title: String) -> MovieNightEvent {
+    private func makeEvent(title: String, groupId: String = "group-a") -> MovieNightEvent {
         MovieNightEvent(
             id: UUID(),
-            groupId: "group-a",
+            groupId: groupId,
             proposedStart: Date(timeIntervalSince1970: 1_700_010_000),
             createdAt: Date(timeIntervalSince1970: 1_700_000_000),
             updatedAt: Date(timeIntervalSince1970: 1_700_000_100),

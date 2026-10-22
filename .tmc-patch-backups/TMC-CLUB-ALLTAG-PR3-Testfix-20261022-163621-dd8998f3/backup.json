@@ -1,0 +1,49 @@
+{
+  "project": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "project_sha256": "b75b3e86086d34be598908b67d6d2825c31e6c66f32eee776292f3bedb65c618",
+  "patch_id": "TMC-CLUB-ALLTAG-PR3-Testfix",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "c8158c96cfe2c3c5d05f5d546d9792fae969918188186519e886cb1547a95780",
+      "after_sha256": "6994d6ed10f0480184e57256e83c462488fc139bfec39970d879cf9563a327c9",
+      "mode": 420
+    },
+    {
+      "path": "Contracts/MOVIE_NIGHT_COMPLETION_CONTRACT.md",
+      "before_sha256": "693eb3a88a3c98d458b226b1fc69381c79b56e24ae921781266a7255463d5c87",
+      "after_sha256": "95b42f57cf59c406c802e5c352582e030d7afb63eea9f8145a65a19bf5274348",
+      "mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "9535de72462bf8d80562b2fdca8f350a88335bf55a717389936f15c584b334e9",
+      "after_sha256": "fcb75ac9a83cac5c5ca459e161d004068b7e65017175e4ea38f46b5ff83977ab",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/Completion/MovieNightCompletionMerge.swift",
+      "before_sha256": "57adec9c61099034c158dd3186167e50466bae6dbe1e7dc5d04a3f06a646911f",
+      "after_sha256": "62e48c3b60245a54e62d000a00fb04a27a106d0b5d2d90518a412ea678d7f234",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Completion/MovieNightCompletionGroupQueueTests.swift",
+      "before_sha256": "76e5402bb2e5795df247ae5d31eaac62b73de26b6c58c65f38ceffa65494c2e6",
+      "after_sha256": "787b772ba078cfa06e66161ff86ccc8b6714215441948cb3977f4f52bc1fba1a",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Completion/MovieNightCompletionRevisionTests.swift",
+      "before_sha256": null,
+      "after_sha256": "c133498e5e93d5bfe5e0cd0446914ec43bd31665711b1ea546c641661acbce5f",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Persistence/MovieNightCloudDirtyJournalTests.swift",
+      "before_sha256": "38091fb2c96e19dc7c527362033902b33bb33f2a45750f252746723987f101f3",
+      "after_sha256": "c40759496026a010afefd86a423a6db86524093c4baa7b1b1c241e61626d226c",
+      "mode": 420
+    }
+  ]
+}

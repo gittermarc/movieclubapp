@@ -4,6 +4,37 @@ import Testing
 
 @MainActor
 struct MovieNightCompletionGroupQueueTests {
+    @Test(arguments: [false, true])
+    func misroutedEventCannotReplaceEitherGroupJournalOrEnterQueue(hasCompletion: Bool) throws {
+        let resources = DataSafetyResources(component: "completion-misrouted-event")
+        defer { try? resources.dispose() }
+        let journal = MovieNightCloudDirtyJournal(rootURL: resources.rootURL)
+        var event = CompletionTestData.event()
+        if hasCompletion { event = try CompletionTestData.completed(event) }
+        var other = CompletionTestData.event(id: event.id)
+        other.groupId = "default"
+        let first = try journal.recordEventSaveConfirmed(event, groupId: event.groupId)
+        let second = try journal.recordEventSaveConfirmed(other, groupId: other.groupId)
+        #expect(throws: MovieNightCompletionError.invalidPayload) {
+            try journal.recordEventSaveConfirmed(event, groupId: other.groupId)
+        }
+        journal.recordEventSave(event, groupId: other.groupId)
+        #expect(journal.lastFailure as? MovieNightCompletionError == .invalidPayload)
+        #expect(try journal.entriesConfirmed(groupId: event.groupId) == [first])
+        #expect(try journal.entriesConfirmed(groupId: other.groupId) == [second])
+
+        let transport = CompletionBatchTransport()
+        let probe = CompletionSyncProbe()
+        let coordinator = probe.coordinator(transport: transport, journal: journal)
+        #expect(!coordinator.queueEventSave(event, groupId: other.groupId))
+        #expect(probe.pending.isEmpty)
+        #expect(probe.acknowledged.isEmpty)
+        #expect(probe.succeeded.isEmpty)
+        let restarted = MovieNightCloudDirtyJournal(rootURL: resources.rootURL)
+        #expect(try restarted.entriesConfirmed(groupId: event.groupId) == [first])
+        #expect(try restarted.entriesConfirmed(groupId: other.groupId) == [second])
+    }
+
     @Test func sameEventUUIDInTwoGroupsKeepsSeparateTokensRestoreAndACKs() async throws {
         let resources = DataSafetyResources(component: "completion-group-queue")
         defer { try? resources.dispose() }

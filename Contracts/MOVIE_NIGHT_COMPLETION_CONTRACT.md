@@ -84,7 +84,16 @@ bestehenden Snapshot-Codecs, keine tolerante Zeitheuristik.
 Normale Snapshots laufen über denselben Actor und `commitSnapshot`. Sie übernehmen
 jeden bereits gespeicherten Abschluss unverändert, auch wenn sie vor der Annahme
 erfasst wurden oder dessen Event auslassen. Zwei verschiedene vorhandene Fakten
-brechen den Commit ab. Ein fehlerhaftes bestehendes File wird nicht durch einen
+brechen den Commit ab. Bei vorhandenem gespeichertem Abschluss werden die
+gewöhnlichen Eventfelder als vollständige Revision nach `updatedAt` ausgewählt:
+Der höhere Zeitstempel gewinnt, bei Gleichheit bleibt die gespeicherte Revision.
+Das originale gespeicherte Abschlussfeld wird dabei exakt erhalten. Ein alter
+Snapshot darf weder nur den Zeitstempel zurücksetzen noch alte Notizen, Termine
+oder Statusfelder in eine neuere Revision mischen. Neuere gewöhnliche Änderungen
+ohne Abschlussfeld bleiben zulässig; ein ausgelassenes abgeschlossenes Event
+wird vollständig aus dem gespeicherten Bestand übernommen. Events ohne
+gespeicherten Abschluss behalten ihre bisherige normale Schreibsemantik.
+Ein fehlerhaftes bestehendes File wird nicht durch einen
 leeren oder vermeintlich reparierten Snapshot ersetzt. Die Store-Taskkette stellt
 zusätzlich die Reihenfolge vor und nach einem Abschluss sicher. Das bisherige
 best-effort `save()` und `flushPendingPersistence()` liefern keine Abschlussbestätigung.
@@ -131,6 +140,19 @@ haben fehlerliefernde Grenzen. Ein unlesbares Journal wird vor einer Änderung
 nicht als leer behandelt. Ein späteres gewöhnliches Eventupdate ohne Abschluss
 kann einen journalisierten Abschluss nicht entfernen. Unterschiedliche vorhandene
 Fakten sind ein Konflikt; der bisherige Eintrag bleibt bestehen.
+Auch im Eventjournal und bei der Wiederaufnahme eines bestätigten Diskabschlusses
+gilt die vollständige gewöhnliche Revisionsauswahl nach `updatedAt` mit Vorrang
+der gespeicherten Revision bei Gleichheit. Die Konfliktprüfung vorhandener
+Abschlüsse erfolgt davor, unabhängig vom Zeitstempel der konkurrierenden Version.
+
+Eventgruppe und angegebene Journal-/Queuegruppe müssen exakt übereinstimmen.
+Ein `groupId`-Parameter darf keine Eventidentität umdeuten. Der bestätigte
+Journalwrite wirft bei einer Abweichung `invalidPayload`; vorhandene Einträge,
+Tokens und andere Gruppen bleiben unverändert. Die kompatible best-effort API
+meldet den Fehler über `lastFailure`, sie liefert keine Persistenzbestätigung.
+Der Queueeinstieg lehnt falsch geroutete Events ab. Gruppenfixtures müssen daher
+die tatsächliche Gruppe im Event selbst setzen; ein gemeinsamer Anzeigename
+oder dieselbe Event-UUID ist kein Ersatz für diese Identität.
 
 Der vorhandene `MovieNightCloudSyncCoordinator` behält Debounce, Batches, Routing,
 Retry, Tokens und die Queues der anderen Recordtypen. Die injizierbare
@@ -242,6 +264,17 @@ Datei-/Modellparität bestehender Filme, Textbewertungen, Outboxes und Entwürfe
 Alle Dateitests besitzen eigene `DataSafetyResources`; Transporte/Reader sind
 lokal kontrolliert und erstellen keine Livecontainer oder TMDb-Anfragen.
 Bestehende Regressionen und ihre Erwartungen bleiben unverändert.
+
+Nach der lokalen PR-3-Xcode-Abnahme ergänzen die Revisionstests vollständige
+Eventvergleiche über ältere/zeitgleiche Snapshots, neuere gewöhnliche Änderungen,
+Neustart, Wiederholung, Journalrestore/ACK und Diskrecovery sowie unveränderte
+Snapshot-/Journalbytes bei älteren konkurrierenden Abschlüssen. Die ursprüngliche
+Persistenzregression bleibt bytegleich. Die Gruppenjournalfixture erzeugt jetzt
+ein tatsächliches `group-b`-Event; alle bisherigen Assertions bleiben bestehen
+und werden um vollständige Vergleiche nach Neustart ergänzt. Falsch geroutete
+Events bleiben ausdrücklich abgewiesen. Timeouts und Testaktivierung ändern sich
+nicht. Der Fix erfordert keine zusätzlichen Development-/Production-Schemaschritte;
+die oben dokumentierten PR-3-Schritte gelten unverändert weiter.
 
 Tatsächlich ausgeführte statische und Installerprüfungen stehen im Patchpaket.
 Hier fehlen Swift, Xcode und Simulator. Debug/Release, betroffene Tests und
