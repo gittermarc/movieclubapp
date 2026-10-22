@@ -1,5 +1,12 @@
 # PROJECT_CONTEXT.md
 
+## TMC-CLUB-ALLTAG-PR 2 – Hosting-Testfix nach lokaler Abnahme
+
+- Die App kompiliert und läuft nach der lokalen PR-2-Integration. Der gemeldete Timeout stammt aus dem unverändert übernommenen PR-1-Test `actualDetailAppearanceTabAndLayoutChangesPreserveDiskAndMovieOutbox`, der nach einem SwiftUI-Tabwechsel ausschließlich auf einen gestiegenen Onboarding-Zähler wartete. `DataSafetyTestWait.swift` ist die gemeinsame Meldestelle, nicht die Ursache; sein Timeout und seine Assertions bleiben bytegleich.
+- Ausschließlich die Test-Fixture erhält einen echten `UITabBarController` mit zwei dauerhaft gehaltenen Hostingcontrollern. Native `viewDidAppear`-/`viewDidDisappear`-Abschlüsse, tatsächliche Auswahl und Fensterzuordnung weisen den Wechsel nach. Das Testfenster verwendet eine aktive Szene mit echten Bounds und wird korrekt eingeblendet; beim Aufräumen wird ein noch sichtbares vorheriges Keywindow bei Bedarf wiederhergestellt. Die vorhandenen isolierten Domainstores und ein nun dauerhaft gehaltenes `DisplaySettings` bleiben pro Fixture identisch.
+- Der bestehende Test behält seine Prüfung des erneut erhöhten Onboarding-Zählers und sämtliche vollständigen Movie-/Backlog-/Datei-/Outbox-/Transportassertions. Zusätzlich prüft er den tatsächlichen nativen Wechsel und dieselbe Detailcontrolleridentität. Eine weitere Regression wiederholt den Wechsel mit unterschiedlichen Breiten/Schriftgrößen und vergleicht einen bereits vorhandenen Warteschlangeneintrag samt Token vollständig. Kein manueller Aufruf von `handleOnAppear`, keine wechselnde View-ID und keine längere Wartezeit.
+- Appquellen, Filmabendprojektion und -aktion aus PR 2, Sichtungsdatumslogik aus PR 1, Metadaten-Lifecycle-Testfix, Projekt-/Scheme-/Buildkonfiguration und alle Fachverträge bleiben bytegleich. Statische Swift-/Quellprüfungen und Installerregressionen stehen im Fixpaket. Swift/Xcode/Simulator fehlen weiterhin hier; die native Wiederholung der betroffenen Tests sowie die gesamte Testsuite bleiben lokal offen. Es wird kein hier nicht ausgeführter nativer Testerfolg behauptet.
+
 ## TMC-CLUB-ALLTAG-PR 2/8 – Filmabend auch nach dem vorgesehenen Beginn im Fokus
 
 - Maßgeblich ist `MOVIE_NIGHT_LIFECYCLE_CONTRACT.md`. Er ersetzt die historische reine Upcoming-Auswahl und den 1-ms-Auslauf aus Club-PR 4 ausschließlich für Fokus und Einmalzeitplanung. Die Datumskorrektur und `WATCHED_DATE_CONTRACT.md` aus PR 1 sind geprüft und unverändert, einschließlich des bereits integrierten Metadaten-Lifecycle-Testfixes mit vollständigem Movie-Vergleich nach UUID.

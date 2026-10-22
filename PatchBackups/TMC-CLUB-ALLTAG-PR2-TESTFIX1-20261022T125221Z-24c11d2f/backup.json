@@ -1,0 +1,37 @@
+{
+  "patch_id": "TMC-CLUB-ALLTAG-PR2-TESTFIX1",
+  "project": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "applied",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "7b4ee4536932a813b01be75541ed02fd78d6fecc246f77271f7fb0652854d4ab",
+      "after_sha256": "dbc4fe199137bb31c68e95dc05c5d1e6e3fb7e9bc17e1d309a5e4e12f1531bec",
+      "mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "eea2f55d09688983bcf3aab56bcee6d9d79f0468263d33fbd4bb87fa5485cf85",
+      "after_sha256": "cfeb5402d3a3318c53ec9beee417ba6919ade96551b67bae6e5486e412e34e6c",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieDetail/MovieWatchedDateLifecycleTests.swift",
+      "before_sha256": "82002444f8c8f63773cb5306d2fa61329514ccf7755cf264aa8796ea78deec1e",
+      "after_sha256": "1bd84dc486476bcb03e46bed8d5d78c2c08cc2369b628661401f0f4579ce6f03",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieDetail/MovieWatchedDateNativeTabHost.swift",
+      "before_sha256": null,
+      "after_sha256": "fbca11b4569dd3bc122f752a7eacd85fdbb40ce1aec7c39cb93793ab08c0fb90",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieDetail/MovieWatchedDateTestFixture.swift",
+      "before_sha256": "1d34a23dd90c0453a7ab172083a380576cc360ed8c8678375607168eb3762a97",
+      "after_sha256": "c4caf82876096993e6eb84af3b2e626f546e02e1bb88eaef515d75acf763ffc5",
+      "mode": 420
+    }
+  ]
+}

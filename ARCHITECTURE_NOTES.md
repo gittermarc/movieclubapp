@@ -1,5 +1,17 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-ALLTAG-PR 2 – Stabile native Hostinggrenze für Datumstests
+
+Die lokale Abnahme meldet einen Timeout des bestehenden PR-1-Hostingtests nach dem Tabwechsel. Die bisherige Fixture kombinierte SwiftUI-Tabauswahl, Breite und Dynamic Type als Veröffentlichungen desselben beobachteten Roots und nutzte den fachlichen Onboarding-Zähler als einzigen Rückkehrnachweis. Der fehlende zweite Zählerstand beweist keinen Datumswrite. Der gemeinsame Wartehelfer und seine zehnsekündige Grenze bleiben vollständig erhalten; ohne Apple-Toolchain ist der konkrete Frameworkablauf hier nicht reproduziert.
+
+`MovieWatchedDateNativeTabHost` ist ausschließlich ein Testhelfer. Ein UIKit-Tabcontroller besitzt zwei dauerhafte `UIHostingController<AnyView>`-Unterklassen und das isolierte Testfenster. Echte `viewDidAppear`-/`viewDidDisappear`-Abschlüsse melden sich über MainActor-Callbacks. Die Auswahl verwendet die vorhandenen Controller, ohne Reinstallation des Inhalts oder künstliche Appearance-Aufrufe. Die Fensterinitialisierung wählt bevorzugt eine aktive Szene und deren Bounds; das Aufräumen löst den Root und stellt nur bei weiterhin passendem Keywindow ein sichtbares vorheriges Fenster wieder her.
+
+`MovieWatchedDateTestFixture` behält eigene DataSafetyResources, Movie-/UserStore, Offline-Transport, Entwurfswurzel und denselben Präsentationseditor. Genau ein eigenes `DisplaySettings` wird jetzt ebenfalls vor dem Hosting erzeugt. Die SwiftUI-Detailhülle beobachtet Breite und Schrift, injiziert diese bestehenden Besitzer und enthält denselben tatsächlichen `MovieDetailView`. Die Tabwahl steuert allein den bestehenden UIKit-Container. Der initiale Mount wartet sowohl auf das echte Editorziel als auch auf ein abgeschlossenes natives Erscheinen im Testfenster.
+
+Der zuvor fehlgeschlagene Test prüft nun zusätzlich native Auswahl, Verlassen/Wiedererscheinen und dieselbe Controlleridentität. Seine ursprüngliche Bedingung eines erneut gestiegenen Onboarding-Zählers und alle Datums-/Datei-/Queueassertions bleiben bestehen. Die zusätzliche Regression führt zwei weitere Breiten-/Schrift-/Tabrundläufe mit einer bereits ausstehenden Movie-Mutation durch; vollständige Filme, Listen, Dateibytes und Journaleintrag samt Token bleiben vergleichbar. Es gibt keine abgeschwächte Assertion, deaktivierte Variante, neue Timeoutpolitik oder direkten Testaufruf der produktiven Appearancefunktion.
+
+Dieser Fix verändert ausschließlich drei Testquellen und die beiden Notes. Alle Appquellen einschließlich der PR-2-Fokusregel und PR-1-Datumskorrektur, der bisherige Metadaten-Testfix, die Fachverträge und alle Projekt-/Builddateien bleiben bytegleich. Tatsächlich ausgeführte statische/Installerprüfungen und die noch lokal erforderliche native Abnahme stehen im Fixpaket. Mangels Swift/Xcode/Simulator ist ein grüner nativer Lauf hier ausdrücklich nicht bestätigt.
+
 ## TMC-CLUB-ALLTAG-PR 2/8 – Reiner Filmabendfokus auf derselben Home- und Shell-Grenze
 
 Dieser Abschnitt und `MOVIE_NIGHT_LIFECYCLE_CONTRACT.md` ersetzen die reine `proposedStart >= now`-Fokusauswahl und den 1-ms-Auslauf aus Club-PR 4. Die dortige Zukunftsregel für Antwortaufgaben bleibt ausdrücklich erhalten. PR 1 und `WATCHED_DATE_CONTRACT.md` bleiben unverändert; Home löst keinen Datumsschreibauftrag aus.

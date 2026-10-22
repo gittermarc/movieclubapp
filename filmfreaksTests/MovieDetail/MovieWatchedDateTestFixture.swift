@@ -10,6 +10,7 @@ final class MovieWatchedDateTestFixture: ObservableObject {
     let resources: DataSafetyResources
     let store: MovieStore
     let users: UserStore
+    let displaySettings: DisplaySettings
     let editor = MovieDetailPersonalInfoEditor()
     let transport: WatchedDateOfflineMovieWriter
     let drafts: RatingDraftStore
@@ -17,12 +18,19 @@ final class MovieWatchedDateTestFixture: ObservableObject {
     let knownID: UUID
     let backlogID: UUID
     let oldDate: Date
-    @Published var tab = 0
+    @Published var tab = 0 {
+        didSet { nativeHost?.selectTab(tab) }
+    }
+    private(set) var detailAppearances = 0
+    private(set) var detailDisappearances = 0
     var otherTabAppearances = 0
     @Published var width: CGFloat = 360
     @Published var textSize = DynamicTypeSize.large
-    private var window: UIWindow?
-    private var host: UIHostingController<AnyView>?
+    private var nativeHost: MovieWatchedDateNativeTabHost?
+
+    var nativeSelectedTab: Int? { nativeHost?.selectedTab }
+    var isDetailVisible: Bool { nativeHost?.isDetailVisible == true }
+    var detailControllerID: ObjectIdentifier? { nativeHost?.detailControllerID }
 
     init(groupID: String? = nil) throws {
         let resources = DataSafetyResources(component: "watched-date")
@@ -55,6 +63,7 @@ final class MovieWatchedDateTestFixture: ObservableObject {
         ))
         self.store = store
         users = UserStore(useCloud: false, persistence: resources.persistence, defaults: resources.defaults)
+        displaySettings = DisplaySettings(defaults: resources.defaults)
         drafts = RatingDraftStore(rootURL: resources.rootURL)
         let transport = WatchedDateOfflineMovieWriter()
         self.transport = transport
@@ -94,26 +103,23 @@ final class MovieWatchedDateTestFixture: ObservableObject {
                 fetchMovieWatchProviders: { _, _ in nil }
             )), ingestPopularityFromCredits: { _ in }
         ))
-        let root = AnyView(WatchedDateLifecycleHost(fixture: self, movieID: id, isBacklog: isBacklog, coordinator: coordinator))
-        let controller = UIHostingController(rootView: root)
-        host = controller
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        let window = scene.map { UIWindow(windowScene: $0) }
-            ?? UIWindow(frame: CGRect(x: 0, y: 0, width: 1_024, height: 1_024))
-        self.window = window
-        window.rootViewController = controller
-        window.isHidden = false
-        controller.view.layoutIfNeeded()
+        nativeHost?.close()
+        let root = AnyView(WatchedDateLifecycleHost(fixture: self, movieID: id,
+            isBacklog: isBacklog, coordinator: coordinator))
+        let nativeHost = MovieWatchedDateNativeTabHost(detailView: root,
+            detailDidAppear: { [weak self] in self?.detailAppearances += 1 },
+            detailDidDisappear: { [weak self] in self?.detailDisappearances += 1 },
+            otherDidAppear: { [weak self] in self?.otherTabAppearances += 1 })
+        self.nativeHost = nativeHost
+        nativeHost.show()
         try await dataSafetyEventually("Der echte Detail-Lifecycle wurde nicht aufgerufen.") {
-            self.editor.target?.movieID == id
+            self.editor.target?.movieID == id && self.detailAppearances > 0 && self.isDetailVisible
         }
     }
 
     func cleanup() {
-        window?.isHidden = true
-        window?.rootViewController = nil
-        host = nil
-        window = nil
+        nativeHost?.close()
+        nativeHost = nil
         editor.invalidate()
         store.cloudSyncCoordinator?.pause()
         store.persistence.flushPendingWritesForTesting()
@@ -129,21 +135,15 @@ private struct WatchedDateLifecycleHost: View {
     let coordinator: MovieDetailLoadCoordinator?
 
     var body: some View {
-        TabView(selection: $fixture.tab) {
-            MovieDetailView(
-                movie: fixture.binding(movieID, isBacklog: isBacklog), isBacklog: isBacklog,
-                draftStore: fixture.drafts, uiDefaults: fixture.resources.defaults,
-                loadCoordinator: coordinator, personalInfoEditor: fixture.editor
-            )
-            .frame(width: fixture.width)
-            .tabItem { Label("Film", systemImage: "film") }.tag(0)
-            Text("Anderer Tab")
-                .onAppear { fixture.otherTabAppearances += 1 }
-                .tabItem { Label("Andere", systemImage: "square") }.tag(1)
-        }
+        MovieDetailView(
+            movie: fixture.binding(movieID, isBacklog: isBacklog), isBacklog: isBacklog,
+            draftStore: fixture.drafts, uiDefaults: fixture.resources.defaults,
+            loadCoordinator: coordinator, personalInfoEditor: fixture.editor
+        )
+        .frame(width: fixture.width)
         .environmentObject(fixture.store)
         .environmentObject(fixture.users)
-        .environmentObject(DisplaySettings(defaults: fixture.resources.defaults))
+        .environmentObject(fixture.displaySettings)
         .environment(\.dynamicTypeSize, fixture.textSize)
     }
 }
