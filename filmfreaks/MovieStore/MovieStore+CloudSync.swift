@@ -131,7 +131,6 @@ internal extension MovieStore {
     // MARK: - Change propagation into CloudSyncCoordinator
 
     func enqueueCloudSync(newList: [Movie], oldList: [Movie], isBacklog: Bool) throws {
-        guard let coordinator = cloudSyncCoordinator else { return }
         if isApplyingCloudUpdate { return }
 
         let oldById = Dictionary(uniqueKeysWithValues: oldList.map { ($0.id, $0) })
@@ -142,7 +141,17 @@ internal extension MovieStore {
             guard let oldMovie = oldById[movie.id] else { return true }
             return !moviesEqualIgnoringRatings(oldMovie, movie)
         }
-        try coordinator.queueChanges(saves: changedMovies.map { ($0, isBacklog) }, deleteIDs: Array(removedIDs))
+        if let coordinator = cloudSyncCoordinator {
+            try coordinator.queueChanges(saves: changedMovies.map { ($0, isBacklog) }, deleteIDs: Array(removedIDs))
+        } else {
+            // Local-only recovery may still own an interrupted transfer save.
+            // Later edits/deletions must supersede it rather than be overwritten
+            // by its payload on restart. Do not create queues for unrelated edits.
+            let recovering = Set(try movieDirtyJournal.entriesStrict(groupId: currentGroupId).map(\.movieId))
+            try movieDirtyJournal.recordChanges(
+                saves: changedMovies.filter { recovering.contains($0.id) }.map { ($0, isBacklog) },
+                deleteIDs: Array(removedIDs.intersection(recovering)), groupId: currentGroupId)
+        }
     }
 
     func applyRatingChanges(

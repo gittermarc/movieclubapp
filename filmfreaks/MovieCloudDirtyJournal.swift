@@ -30,13 +30,16 @@ final class MovieCloudDirtyJournal {
 
     private let rootURL: URL
     private let fileManager: FileManager
+    private let fileAccess: any PersistenceFileAccess
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
     private var errorsByGroup: [String: String] = [:]
 
-    init(rootURL: URL, fileManager: FileManager = .default) {
+    init(rootURL: URL, fileManager: FileManager = .default,
+         fileAccess: any PersistenceFileAccess = AtomicPersistenceFileAccess()) {
         self.rootURL = rootURL
         self.fileManager = fileManager
+        self.fileAccess = fileAccess
 
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .deferredToDate
@@ -56,12 +59,11 @@ final class MovieCloudDirtyJournal {
     /// read before changing a cache or sending a batch must use this operation.
     func entriesStrict(groupId: String?) throws -> [MovieCloudDirtyJournalEntry] {
         let url = journalURL(groupId: groupId)
-        guard fileManager.fileExists(atPath: url.path) else {
-            errorsByGroup.removeValue(forKey: GroupScopedStorage.syncGroupKey(for: groupId))
-            return []
-        }
         do {
-            let data = try Data(contentsOf: url)
+            guard let data = try fileAccess.readDataIfPresent(at: url) else {
+                errorsByGroup.removeValue(forKey: GroupScopedStorage.syncGroupKey(for: groupId))
+                return []
+            }
             let decoded = try decoder.decode([MovieCloudDirtyJournalEntry].self, from: data)
             try validate(decoded, groupId: groupId)
             errorsByGroup.removeValue(forKey: GroupScopedStorage.syncGroupKey(for: groupId))
@@ -132,6 +134,15 @@ final class MovieCloudDirtyJournal {
         )
         try upsert(entry, groupId: groupId)
         return entry
+    }
+
+    /// The completion workflow needs a confirmed save, including local-only
+    /// crash recovery before either of the two list cache files is replaced.
+    func recordSaveConfirmed(movie: Movie, isBacklog: Bool, groupId: String?, token: UUID) throws {
+        let entry = try recordSaveStrict(movie: movie, isBacklog: isBacklog, groupId: groupId, token: token)
+        guard try entriesStrict(groupId: groupId).first(where: { $0.movieId == movie.id }) == entry else {
+            throw MovieNightCompletionWorkflowError.verification
+        }
     }
 
     @discardableResult
@@ -224,14 +235,12 @@ private extension MovieCloudDirtyJournal {
             )
 
             if entries.isEmpty {
-                if fileManager.fileExists(atPath: url.path) {
-                    try fileManager.removeItem(at: url)
-                }
+                try fileAccess.removeDirectoryIfPresent(at: url)
                 return
             }
 
             let data = try encoder.encode(entries)
-            try data.write(to: url, options: [.atomic])
+            try fileAccess.writeDataAtomically(data, to: url)
         } catch {
             remember(error, groupId: groupId)
             throw error

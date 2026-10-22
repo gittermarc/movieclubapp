@@ -1,4 +1,64 @@
-# Filmabendabschluss: Modell, bestätigter Commit und Cloudkonflikt
+# Filmabendabschluss: bestätigte Speichergrenzen und wiederaufnehmbarer Ablauf
+
+## PR 4/8: vollständiger Ablaufdienst, Oberfläche erst in PR 5
+
+Dieser Abschnitt ergänzt die unten unverändert dokumentierte PR-3-Datengrundlage und ersetzt deren damalige Anschlussplanung für PR 4. Die öffentliche Oberfläche bleibt PR 5. Der aktuelle Dienst ist die eine prozessweit besessene Instanz `FilmfreaksLiveAppEnvironment.movieNightCompletion`; sämtliche Domainstores, Inbox-/Handoff-, Rating-, Entwurfs-, Refresh- und Queuebesitzer bleiben dieselben.
+
+### Auftrag und Zulassung
+
+`prepare(eventID:operationID:movieID:watchedDate:location:)` erzeugt einen flüchtigen `MovieNightCompletionWorkflowRequest`. Er hält eine originale PR-3-Session mit vollständigem `MovieRatingWriteContext` samt `activationID`, ursprünglicher Profil-/Useraktivierung und Mitgliederidentität, Event-/Anfrage-/Storeaktivierungsrevision, aktuellem Discoveryticket und Quellenlease. `movieID == nil` ist eine ausdrückliche Auswahl ohne Film. Datum und Ort stammen aus diesem Auftrag; eine Darstellungszeitzone verändert keinen gespeicherten Zeitpunkt.
+
+Vor Annahme müssen aktuelles originales Mitglied, exakte nichtoptionale Eventgruppe, voller Kontext und Schreibzulassung passen. Ein abgesagter oder zukünftiger noch nicht abgeschlossener Event ist gesperrt. Ein vorhandener anderer oder unlesbarer Abschluss wird nicht ersetzt. Vor der ersten Movie-Mutation liest `confirmCompletionBase` den tatsächlichen Diskbestand nach der vorhandenen Persistence-Tail und prüft dieselbe Eventrevision.
+
+Live verwendet die Schreibzulassung die aktuelle zentrale Discoveryautorität und eine rein lesende Account-/Rootprüfung. Für geteilte Gruppen muss außerdem die aktuelle akzeptierte Share-Teilnahme `readWrite` besitzen. Unbekannte oder nur lesende Teilnahme erlaubt keine lokale Übernahme. Der bestehende echte Public-Legacyweg behält seine Account-/Routingsemantik; es wird kein probeweiser Cloudwrite durchgeführt. Tests injizieren lokale Zulassungen. Ein temporärer Ausfall verlängert keine alte Aktivierungsberechtigung und ändert keine Auswahl.
+
+Der tatsächliche Film wird ausschließlich per UUID aus den aktuellen Arrays desselben MovieStore-Kontexts aufgelöst. Fremde Gruppenfelder, fehlende oder mehrfach vorhandene UUIDs sind Fehler. Historische nil-Gruppenfelder bleiben nur innerhalb der tatsächlich aktuell geladenen Gruppenliste kompatibel; sie verleihen keiner fremden Liste Rechte. `MovieNightMovieRef` ist ausschließlich Anzeige-/Zuordnungsinformation. Titel, Jahr, Poster oder TMDb-ID können keinen entfernten Film rekonstruieren.
+
+Bei unterschiedlicher UUID und einem Treffer der vorhandenen Dublettenregel wird die Aktion mit einem verständlichen Identitätskonflikt angehalten. Auch ein Titel-/Jahrtreffer mit widersprechenden TMDb-IDs wird nicht verschmolzen. PR 5 muss dann eine ausdrücklich gewählte aktuelle Identität beziehungsweise ohne Film anbieten. Bereits gesehene Filme werden unter ihrer eigenen UUID unverändert verknüpft, einschließlich unbekanntem Datum, bestehendem Ort und Text-/Zahlenbeiträgen.
+
+### Dauerhafte Zustände und lokale Erfolgsgrenze
+
+Das lokale `movie-night-completion-workflows.json` hat Schema 1. Ein Eintrag pro exaktem Gruppen-/Eventschlüssel speichert denselben unveränderlichen Abschluss, ursprüngliches vollständiges Event, ursprüngliche Aktivierungs-/Profil-IDs als Auditdaten, Metadatenfingerprints und einen stabilen Movie-Savetoken. Es enthält keinen kopierten Moviebestand und kann keinen fehlenden Film wiederherstellen. Es ist keine Cloudqueue. Read, Compare, atomarer Write und exakter Byte-Read-back laufen je Journaländerung in einem synchronen MainActor-Turn. Beschädigte oder unbekannte Dateien bleiben gesperrt erhalten.
+
+| Gesicherter Stand | Nächster zulässiger Schritt / Wiederanlauf |
+|---|---|
+| Noch kein Eintrag | Checkpoints, aktuelle Quelle, Event und Schreibzulassung prüfen; Absicht vor jeder Domainmutation bestätigt anlegen. Ein fehlgeschlagener Erstwrite ist keine Annahme. |
+| `accepted` | Aktuelle Quelle und Fingerprints prüfen. Backlog unter derselben UUID übernehmen oder unveränderten Gesehen-Film verknüpfen. Ein erkennbarer bereits ausgeführter identischer Transfer wird nur bestätigt. |
+| Movie-Save angenommen, `accepted` noch gespeichert | Bestehender Movie-Save und Caches rekonstruieren den Listenstand. Ziel erneut prüfen; weder neue Filmkopie noch zweiter Save-/Deleteauftrag. |
+| `movieCommitted` | Keine erneute Filmänderung. Aktuelle Identität/Anwesenheit und Event prüfen, dann vorhandenen PR-3-Commit verwenden. |
+| Event angenommen, `movieCommitted` noch gespeichert | Derselbe Eventabschluss wird durch strikten Read bestätigt. Danach den finalen Ablaufstand sichern. |
+| `finished` | Nur Ergebnis/Event/Marker lesen; gegebenenfalls eine schon angenommene Outboxabsicht reparieren. Kein weiterer Film-/Abschluss-/Aktivitätsauftrag. Automatische Wiederaufnahme überspringt fertige Einträge. |
+| `pauseReason` vorhanden | Konflikt bleibt sichtbar erhalten, automatische Folgeversuche unterbleiben. Nur eine neue ausdrückliche, aktuell geprüfte Anfrage darf erneut prüfen. Keine Rücknahme einer Teilmutation. |
+
+Die Movieprimitive arbeitet ohne Suspension: aktuelle Baseline beider Listen bestätigen, genau einen Save im bestehenden Moviejournal mit dem stabilen Transfertoken und `isBacklog == false` schreiben/zurücklesen, beide Arrays unter unterdrückten unabhängigen didSet-Diffs ändern, beide Zielcaches unmittelbar schreiben/zurücklesen. Erst danach übernimmt der vorhandene Moviekoordinator denselben Token. Ohne Cloudwriter wird ausschließlich dieser passende Recoverytoken nach bestätigten Caches entfernt. Scheitert eine Grenze, bleibt angenommene Teilmutation erhalten und wiederaufnehmbar.
+
+Beim Backlogtransfer bleiben `Movie.id`, Ratings, Metadaten, Vorschlagende, `addedAt`, Hinzufügende und Gruppenherkunft erhalten. Geändert wird das ausdrücklich bestätigte Datum und, falls angegeben, der ausdrückliche Ort. nil-Ort bedeutet keine neue Ortsangabe und löscht keinen bestehenden Filmort. Es gibt keinen Cloud-Delete derselben Film-ID und keinen Rating-Delete. Bei schon gesehenem Film werden auch nil-Datum und sämtliche vorhandenen Angaben unverändert gesichert. Ohne Film gibt es überhaupt keinen Movie-/Rating-/Entwurfswrite.
+
+Erst nach dem bestätigten Movie-Schritt, dem PR-3-Eventcommit und dem bestätigten finalen Ablaufwrite heißt der Gesamtvorgang lokal fertig. Ausstehender Cloudversand verwendet ausschließlich die beiden vorhandenen Queues. Ein PR-3-Outboxjournalfehler ist durch dessen gemeinsam gespeicherten Snapshotmarker gesichert und ergibt weiterhin lokal fertig / Sync ausstehend; die verlorene Transportabsicht wird aus diesem Marker ergänzt. Keiner dieser Werte behauptet eine atomare Cloudtransaktion oder einen Cloud-ACK.
+
+### Wiederholbarkeit, Konflikte und neuere Daten
+
+Doppeltaps und Fenster mit derselben ursprünglichen Auswahl teilen laufende Arbeit; abweichende Auswahl ersetzt keinen angenommenen Auftrag. Bei Wiederanlauf oder erneuter gleicher Anfrage wird die bereits gespeicherte Vorgangs-ID übernommen. Erfolgreiche Wiederholung erzeugt weder Movie, Abschluss, Bewertungsentwurf noch Aktivität erneut. Es wird kein neuer Aktivitätsrecordtyp eingeführt; die bestehenden abgeleiteten Aktivitäten behalten ihre IDs und Herkunftszeitpunkte.
+
+Nach jeder Suspension werden ursprüngliche Rechte und Revisionen erneut geprüft. Die Quellenlease entwertet das Event-IO-Permit schon synchron in `Published.willSet`, wenn der Film entfernt, umgeordnet oder seine Metadaten geändert werden. Löschen/Wiedereinsetzen und A → B → A reaktivieren es nicht. Ratings werden für den Metadatenfingerprint ausgenommen; ihre eigenen Generationen und ACK-Grenzen bleiben zuständig. Nur die eng begrenzte eigene synchrone Transfermutation aktualisiert die Lease. Taskabbruch entwertet das Permit ebenfalls.
+
+Spätere lokale Edits und Deletes ersetzen einen noch vorhandenen unterbrochenen Recovery-Save im bestehenden Moviejournal auch ohne Cloudwriter. Beim Replay eines teilweise geschriebenen Cachepaars haben die Ratings des journalisierten Zielcaches Vorrang vor einer alten Quellkopie; der Movie-Payload ersetzt keinen neueren Rating-ACK. Unmittelbare Cachewrites entwerten ältere verzögerte Snapshots auf der vorhandenen seriellen Dateigrenze. Die Presence-Revision schützt einen Transfer vor schon laufenden älteren Reads auch nach seinem ACK. Alte Movie-ACKs entfernen nur ihren Token; alte Rating-ACKs behalten ihre bisherigen Mutations-/Revisionsgates.
+
+Fehlt die Quelle inzwischen, wurde sie widersprüchlich geändert oder der Event anders abgeschlossen, pausiert der ursprüngliche Auftrag. Er stellt keinen Film wieder her und rollt eine bereits angenommene Übernahme nicht zurück. Ein Schritt nach `movieCommitted` schreibt keine alten Filmdaten erneut; neuere aktuell vorhandene Angaben bleiben unangetastet. Ein bereits fertiger Event bleibt auch nach einer späteren ausdrücklichen Filmlöschung ein gültiger historischer Abschluss.
+
+### Lebenszyklus, offene Editoren und Ergebnisse
+
+Die vorhandene appweite `appRefresh.didComplete`-Grenze stößt nach passenden erfolgreichen initialen Movie-/Mitglieder-/Eventloads `resumePending(context:)` an. Der Dienst startet dabei keine Discovery-/Refreshkaskade und keine Viewtasks oder Pollingschleife. Persistierte Auditaktivierungen erteilen nach Neustart keine Rechte: Die aktuelle Gruppe und das aktuelle ursprüngliche Mitglied müssen passen, dazu aktuelle Daten und eine neue Session. Es gibt keinen automatischen Gruppen-/Profilwechsel. Gruppenwechsel unterdrückt alte Veröffentlichungen; bereits angenommene Arbeit bleibt unter ihrer Originalgruppe gespeichert.
+
+Die bestehenden fensterübergreifenden Checkpoint-/Close-/didDismiss-Verträge bleiben vorgeschaltet. Journalannahme und die eigentliche synchrone Movie-Mutation laufen jeweils im letzten Callback derselben Registry, ohne Await-Lücke zwischen letzter Hostprüfung und Mutation. Inzwischen geöffnete Editoren treten vor diesem Callback bei. Ein fehlgeschlagener Checkpoint bleibt im ursprünglichen Editor pausiert, bis dessen bestehendes Retry/Abbrechen ausgeführt wird. Bloßes Verschwinden umgeht ihn nicht. Es wird keine Bewertung automatisch abgegeben. Die beiden bisherigen Handoffklassen bleiben unverändert.
+
+`MovieNightCompletionOutcome` unterscheidet `locallyComplete`, `syncPending`, `recoverableFailure` mit genauer Grenze, `invalidAction` und `conflict`. Die Grenzen sind Checkpoint, Absicht, Movie, Movie-Fortschritt, Event und finaler Ablaufwrite. Rückmeldungen werden nur für den noch gültigen ursprünglichen Kontext veröffentlicht. Pausierte Konflikte und Journalfehler sind über die lesbaren Dienstzustände verfügbar. Die PR-5-Oberfläche muss die vorhandene Prozessinstanz, diese Request-/Ergebnisidentitäten und die vorhandenen Sheet-Hosts verwenden; sie darf keine eigene Queue, Sammlung oder automatische Bewertung ergänzen.
+
+### Prüfung und CloudKit
+
+Neue kontrollierte Tests verwenden jeweils eigene `DataSafetyResources`, echte isolierte Dateien, fehlerliefernde Read-/Write-/Read-back-/Removalgrenzen, lokale Autorisierung und Fake-Transporte. Sie decken Transfers, Gesehen/nil-Datum, ohne Film, fehlende Referenzen, Dubletten, alle dauerhaften Grenzen, Neustart nach jedem Teilschritt, parallele Fenster, originale Kontext-/Profil-/Mitglieds-/Quellenrechte, konkurrierende Abschlüsse, reale Entwurfs-Handoffs sowie alte Cachewrites, Movie-/Rating-ACKs und Cloudantworten ab. Bestehende Assertions/Testdateien bleiben unverändert.
+
+PR 4 ergänzt kein CloudKit-Feld und führt keine Schemaaktion aus. Die unten dokumentierten manuellen PR-3-Schritte für Development und Production bleiben unverändert Voraussetzung. Hier fehlen Swift/Xcode/Simulator. Tatsächlich ausgeführte Grammatik-, Integritäts-, Paket- und Installerprüfungen stehen im Lieferpaket; Debug-/Release-Build, gezielte und gesamte native Swift-/UI-Suite sowie Geräte-/VoiceOver-/Performanceprüfungen bleiben lokal offen. Die öffentliche UI-Abnahme folgt in PR 5.
 
 Verbindlich ab TMC-CLUB-ALLTAG-PR 3/8. Ergänzt `MOVIE_NIGHT_LIFECYCLE_CONTRACT.md`;
 `WATCHED_DATE_CONTRACT.md`, Runtime-, Discovery-, Refresh-, Rating-, Entwurfs-,

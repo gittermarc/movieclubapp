@@ -1,5 +1,32 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-ALLTAG-PR 4/8 – Bestätigte storeübergreifende Absicht
+
+`Contracts/MOVIE_NIGHT_COMPLETION_CONTRACT.md` ist die maßgebliche Zustands- und Fehlergrenze. PR 3s Codec, kompletter Eventrevisionsmerge, bedingter Cloudwrite, Outboxmarker und Tokenregeln bleiben erhalten; PR 4 ergänzt den getesteten Ablauf ohne Oberfläche.
+
+| Modul | Verantwortung |
+|---|---|
+| `FilmfreaksLiveAppEnvironment.movieNightCompletion` | Ein Prozessbesitzer über den vorhandenen Stores und derselben Inbox-Handoffregistrierung. |
+| `MovieNightCompletionCoordinator` / `+Prepare` | Ursprüngliche Session, vollständige Aktivierung/Profilidentität, Auswahl/Datum/Ort, Doppeltap-/Fensterzusammenführung und typisierte Ergebnisse. |
+| `MovieNightCompletionCoordinator+Run` / `+Recovery` | Bestätigte Teilschritte, erneute Validierung, Wiederanlauf nach passenden Storeloads, erhaltene Konflikte und ausschließlich vorhandene Queueadapter. |
+| `MovieNightCompletionIntent` / `MovieNightCompletionWorkflowJournal` | Kleine lokale Ablaufabsicht, Schema 1, Eventrevision, Metadatenfingerprints, stabiler Transfer-Savetoken, Stufen und Pausengrund. Kein Moviearchiv und keine Cloudqueue. |
+| `MovieNightCompletionMoviePlan` / `EventRevision` | Reine Identitäts-/Metadatenprüfung, kanonischer Eventvergleich und ausdrückliche Fachfehler. Ratings haben eigene Revisionen. |
+| `MovieNightCompletionMovieLease` | Synchrone Entwertung des ursprünglichen Eventpermits bei Quellenänderung; kein neues Recht durch Löschen/Wiedereinsetzen. |
+| `MovieNightCompletionLiveAccess` | Aktuelle Discoveryzulassung, frische Account-/Rootprüfung und bestätigte Schreibteilnahme bei Shared-Gruppen, ausschließlich lesend. |
+| `MovieStore+CompletionMovieSource` / `+CompletionTransfer` | Auflösung ausschließlich aktueller UUIDs derselben Gruppe; unverändertes Verknüpfen bzw. bestätigter Save nach Gesehen ohne Delete-Diff. |
+| `MovieNightStore+CompletionPreflight` | Tatsächlichen Eventbestand nach der vorhandenen Persistence-Tail strikt lesen, bevor der andere Store mutiert. |
+| `AppWindowRatingHandoffs+Completion` | Vorhandene Checkpoint-/Close-/didDismiss-Grenze abwarten und lokale Mutation im letzten synchronen Callback ausführen. Die beiden bisherigen Handoffklassen bleiben bytegleich. |
+
+Der dauerhafte Weg lautet: Absicht `accepted` → Movie-Schritt samt bestätigten Caches und vorhandenem Savejournal → Ablauf `movieCommitted` → PR-3-Eventcommit einschließlich Recoverymarker/Outbox → Ablauf `finished`. Ein Absturz zwischen zwei Stufen wiederholt nur prüfbare Schritte. Es gibt keine Transaktion über Cloudrecordtypen. Ohne Film entfällt der Moviewrite; bei einem bereits gesehenen Film bleiben sämtliche persönlichen Felder unverändert. Unterschiedliche Film-UUIDs werden bei Dublettenverdacht ausdrücklich zur Wahl gestellt, niemals aufgrund ähnlicher Namen verschmolzen.
+
+Der Movie-Save wird erst nach bestätigter Baseline journalisiert; beide Listen werden anschließend unter unterdrückten didSet-Diffs veröffentlicht und unmittelbar bestätigt. Die Presence-Revision schützt ältere laufende Reads auch nach einem Queue-ACK. Der vorhandene Moviekoordinator übernimmt denselben Token erst nach dem Cachecheckpoint. Lokal ohne Writer wird nur der passende Recoverytoken entfernt. Bei Fehlern bleiben angenommener Save und aktueller Stand erhalten. Spätere lokale Edits/Deletes ersetzen noch vorhandene Recoveryintentionen auch ohne Cloudwriter. Beim Replay eines unterbrochenen Cachepaars besitzen die Ratings des journalisierten Zielcaches Vorrang; ein alter Movie-Payload oder eine alte Backlogkopie ersetzt keinen neueren Ziel-ACK.
+
+Jede neue Fortsetzung prüft ursprüngliche volle Movieaktivierung, ursprüngliche User-/Profilaktivierung, Mitglieds-UUIDs, Eventpermit, Quellenrevision und ursprüngliches Discoveryticket. Das diskseitige Eventpermit wird außerdem unmittelbar bei Quellenänderung oder Taskabbruch entwertet. Eine linearisiert angenommene Teilmutation darf auf Disk verbleiben, ohne alten Fenstern späten Erfolg zu erteilen. Wiederanlauf erstellt eine frische Session unter aktueller Auswahl; alte Audit-IDs sind keine Autorisierung.
+
+Die vorhandene `appRefresh.didComplete`-Verdrahtung startet nach passenden erfolgreichen Storeloads die Prüfung offener Abläufe. Sie startet weder Discovery noch eine neue Domainkaskade. Ein pausierter Konflikt wird nur lesend veröffentlicht; fertige Aufträge werden automatisch übersprungen. Explizite Wiederholung eines fertigen Auftrags liest Event/Marker und repariert gegebenenfalls nur eine bestehende Outboxabsicht. Es gibt keinen zweiten Abschluss oder zusätzliche Aktivität.
+
+PR 5 muss die vorhandene Prozessinstanz injizieren, Formularauftrag und UI-Rückmeldungen an dessen ursprüngliche Aktivierung binden und `prepare`/`complete` sowie die fünf Ergebnisarten verwenden. Es darf keine eigene Ablauf- oder Storeinstanz, automatische Bewertung oder Metadatenrekonstruktion hinzufügen. Bestehende Sheet-Hosts bleiben maßgeblich. UI-/VoiceOver-Abnahme folgt mit dieser Integration; native Debug-/Release-, gezielte und vollständige Testläufe sind bereits für PR 4 lokal erforderlich. Tatsächlich ausgeführte Prüfungen und Installerabnahme stehen im Paket.
+
 ## TMC-CLUB-ALLTAG-PR 3 – Vollständige Eventrevision beim Abschlusserhalt
 
 Die lokale Xcode-Abnahme meldet nach erfolgreichem Appbuild/-start zwei Revisionsvergleiche und zwei Gruppenjournalassertions. `MovieNightCompletionMerge.preserving` hat bislang nur den Abschlussstring übertragen und dabei die gewöhnliche Eventrevision eines verspäteten Inputs übernommen. Bei vorhandenem gespeichertem Abschluss wählt die gemeinsame Grenze nun die vollständige gewöhnliche Revision mit dem höheren `updatedAt`; bei Gleichheit bleibt die gespeicherte Revision maßgeblich. Anschließend wird der originale gespeicherte Abschlussstring erhalten. Die Konfliktprüfung zweier vorhandener Fakten bleibt vor dieser Auswahl, sodass auch eine ältere konkurrierende Version keine stillschweigende Annahme oder Feldmischung erzeugt. Ohne gespeicherten Abschluss bleibt der bisherige normale Schreibpfad unverändert.

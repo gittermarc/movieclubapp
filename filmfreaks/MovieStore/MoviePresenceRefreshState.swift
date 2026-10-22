@@ -11,6 +11,10 @@ struct MoviePresenceRefreshState {
     private(set) var revision: UInt64 = 0
     private var changes: [String: [UUID: Change]] = [:]
 
+    func revision(movieID: UUID, groupId: String?) -> UInt64 {
+        changes[GroupScopedStorage.syncGroupKey(for: groupId)]?[movieID]?.revision ?? 0
+    }
+
     mutating func record(
         oldList: [Movie], newList: [Movie], watched: [Movie], backlog: [Movie], groupId: String?
     ) {

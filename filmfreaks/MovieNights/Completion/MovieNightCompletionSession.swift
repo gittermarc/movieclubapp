@@ -10,6 +10,7 @@ final class MovieNightCompletionSession {
     private let nights: MovieNightStore
     private let originalContext: MovieRatingWriteContext
     private let originalUserActivationID: UUID
+    private let originalNightActivationRevision: UUID
     private let profileActivationID = UUID()
     private var retired = false
     private var requests: [UUID: MovieNightCompletionRequest] = [:]
@@ -21,6 +22,7 @@ final class MovieNightCompletionSession {
         nights = movieNightStore
         originalContext = movieStore.ratingWriteContext
         originalUserActivationID = userStore.groupActivationID
+        originalNightActivationRevision = movieNightStore.activationRevision
         observations.append(movieStore.$currentGroupId.removeDuplicates().dropFirst().sink { [weak self] _ in self?.invalidate() })
         observations.append(userStore.$selectedUser.map { $0?.id }.removeDuplicates().dropFirst()
             .sink { [weak self] _ in self?.invalidate() })
@@ -40,7 +42,7 @@ final class MovieNightCompletionSession {
     func prepare(eventID: UUID, completionID: UUID = UUID(), completedAt: Date,
                  watchedDate: Date, actualMovie: MovieNightMovieRef? = nil,
                  location: String? = nil) throws -> MovieNightCompletionRequest {
-        guard !retired, originalContext == movies.ratingWriteContext,
+        guard contextRemainsCurrent, originalContext == movies.ratingWriteContext,
               users.groupActivationID == originalUserActivationID,
               nights.activeContext == originalContext,
               let group = originalContext.groupId, users.currentGroupId == group,
@@ -72,8 +74,21 @@ final class MovieNightCompletionSession {
         for request in requests.values { request.permit.invalidate() }
     }
 
-    private func isCurrent(_ request: MovieNightCompletionRequest) -> Bool {
-        guard !retired, let registered = requests[request.requestID], registered.permit === request.permit,
+    func isCurrent(_ request: MovieNightCompletionRequest) -> Bool {
+        // Preserve PR 3's conflict precedence: a competing current completion
+        // is reported by the target validator before an invalid IO permit.
+        isContextCurrent(request)
+    }
+
+    var contextRemainsCurrent: Bool {
+        !retired && originalContext == movies.ratingWriteContext
+            && users.groupActivationID == originalUserActivationID
+            && nights.activeContext == originalContext
+            && nights.activationRevision == originalNightActivationRevision
+    }
+
+    func isContextCurrent(_ request: MovieNightCompletionRequest) -> Bool {
+        guard contextRemainsCurrent, let registered = requests[request.requestID], registered.permit === request.permit,
               registered.context == request.context, registered.profileActivationID == request.profileActivationID,
               registered.storeRevision == request.storeRevision, registered.expectedEvent == request.expectedEvent,
               registered.completion == request.completion,

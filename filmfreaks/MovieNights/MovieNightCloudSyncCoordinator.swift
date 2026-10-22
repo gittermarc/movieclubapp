@@ -114,6 +114,10 @@ final class MovieNightCloudSyncCoordinator {
 
     // MARK: - Queue API
 
+    func hasPendingCompletion(eventID: UUID, groupID: String, completionID: UUID) -> Bool {
+        pendingEventSaves[MovieNightEventQueueKey(groupId: groupID, eventId: eventID)]?.event.completion?.completionID == completionID
+    }
+
     @discardableResult
     func ensureCompletionQueued(_ event: MovieNightEvent) -> Bool {
         let key = MovieNightEventQueueKey(groupId: event.groupId, eventId: event.id)

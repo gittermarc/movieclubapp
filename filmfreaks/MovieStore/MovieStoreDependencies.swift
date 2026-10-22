@@ -7,6 +7,7 @@ struct MovieStoreDependencies {
     let persistence: PersistenceManager
     let defaults: UserDefaults
     let ratingJournal: any RatingMutationJournaling
+    let movieJournal: MovieCloudDirtyJournal?
     let ratingTransport: (any RatingCloudTransport)?
     let ratingTiming: any RatingSyncTiming
     let cloudLoader: (any MovieStoreCloudLoading)?
@@ -22,6 +23,7 @@ struct MovieStoreDependencies {
         persistence: PersistenceManager? = nil,
         defaults: UserDefaults? = nil,
         ratingJournal: (any RatingMutationJournaling)? = nil,
+        movieJournal: MovieCloudDirtyJournal? = nil,
         ratingTransport: (any RatingCloudTransport)? = nil,
         ratingTiming: (any RatingSyncTiming)? = nil,
         cloudLoader: (any MovieStoreCloudLoading)? = nil,
@@ -37,6 +39,7 @@ struct MovieStoreDependencies {
         self.persistence = persistence
         self.defaults = defaults ?? resources?.defaults ?? DataSafetyRuntime.defaults
         self.ratingJournal = ratingJournal ?? RatingCloudDirtyJournal(rootURL: persistence.rootURL)
+        self.movieJournal = movieJournal
         self.ratingTransport = ratingTransport
         self.ratingTiming = ratingTiming ?? SystemRatingSyncTiming()
         self.cloudLoader = cloudLoader

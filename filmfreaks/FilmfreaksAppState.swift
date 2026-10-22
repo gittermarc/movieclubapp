@@ -27,6 +27,7 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
     let networkMonitor: NetworkMonitor
     let displaySettings: DisplaySettings
     let appRefresh: AppRefreshCoordinator
+    let movieNightCompletion: MovieNightCompletionCoordinator
     @Published var showSplash = true
 
     var refreshObservers: [NSObjectProtocol] = []
@@ -44,10 +45,17 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
                               contextProvider: { movies.ratingWriteContext })
         movieNightStore = MovieNightStore(contextProvider: { movies.ratingWriteContext })
         goalsStore = GoalsStore(contextProvider: { movies.ratingWriteContext })
-        groupStore = CloudKitGroupStore()
+        let groups = CloudKitGroupStore()
+        groupStore = groups
         networkMonitor = NetworkMonitor.shared
         displaySettings = DisplaySettings()
         appRefresh = AppRefreshCoordinator()
+        movieNightCompletion = MovieNightCompletionCoordinator(movieStore: movies, userStore: userStore,
+            movieNightStore: movieNightStore,
+            journal: MovieNightCompletionWorkflowJournal(rootURL: movies.persistence.rootURL),
+            handoffs: AppPushInbox.shared.handoffs,
+            authorization: { MovieNightCompletionLiveAccess.ticket(context: $0, groups: groups) },
+            verifyWriteAccess: { try await MovieNightCompletionLiveAccess.verify(context: $0, groups: groups) })
         installRefreshOwnership()
     }
 }

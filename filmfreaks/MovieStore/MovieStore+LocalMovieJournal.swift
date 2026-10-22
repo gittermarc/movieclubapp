@@ -30,11 +30,10 @@ internal extension MovieStore {
         // Inspect the journal even when cloud writes are disabled. Corrupt retry
         // state must never be replaced with a new, apparently empty baseline.
         let entries = try resolvedMovieJournalEntries(groupId: groupId, watched: watched, backlog: backlog)
-        let cachedRatings = Dictionary(
-            (watched + backlog).map { ($0.id, $0.ratings) }, uniquingKeysWith: { _, last in last }
-        )
         let cachedMovies = Dictionary((watched + backlog).map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
         let cachedBacklogIDs = Set(backlog.map(\.id))
+        let cachedWatched = watched
+        let cachedBacklog = backlog
         var watched = watched
         var backlog = backlog
         for entry in entries {
@@ -48,8 +47,15 @@ internal extension MovieStore {
                 }
                 // Movie journal payloads can predate separate rating ACKs. The
                 // rating cache/journal owns those values, not a Movie retry.
-                movie.ratings = cachedRatings[movie.id] ?? movie.ratings
-                if entry.isBacklog ?? cachedBacklogIDs.contains(entry.movieId) { backlog.append(movie) }
+                // A transfer can have written watched before a backlog cache
+                // failure. Its destination cache owns newer rating ACKs; an old
+                // duplicate in the source cache must not win by array order.
+                let goesToBacklog = entry.isBacklog ?? cachedBacklogIDs.contains(entry.movieId)
+                let destination = goesToBacklog ? cachedBacklog : cachedWatched
+                let fallback = goesToBacklog ? cachedWatched : cachedBacklog
+                movie.ratings = destination.first(where: { $0.id == movie.id })?.ratings
+                    ?? fallback.first(where: { $0.id == movie.id })?.ratings ?? movie.ratings
+                if goesToBacklog { backlog.append(movie) }
                 else { watched.append(movie) }
             }
         }

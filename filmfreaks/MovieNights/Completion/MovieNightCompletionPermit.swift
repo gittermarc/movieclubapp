@@ -7,6 +7,12 @@ nonisolated final class MovieNightCompletionPermit: @unchecked Sendable {
     private let lock = NSLock()
     private var valid = true
 
+    var isValid: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return valid
+    }
+
     func invalidate() {
         lock.lock()
         defer { lock.unlock() }

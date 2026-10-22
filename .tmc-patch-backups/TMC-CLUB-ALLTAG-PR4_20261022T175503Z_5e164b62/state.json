@@ -1,0 +1,242 @@
+{
+  "format": 1,
+  "patch": "TMC-CLUB-ALLTAG-PR4",
+  "project": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "installed",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before": "6994d6ed10f0480184e57256e83c462488fc139bfec39970d879cf9563a327c9",
+      "after": "bdb02709d7d558e070ec984dd995474839ae00ed5842ee39fdcdff26223ef4af",
+      "mode": 420
+    },
+    {
+      "path": "Contracts/MOVIE_NIGHT_COMPLETION_CONTRACT.md",
+      "before": "95b42f57cf59c406c802e5c352582e030d7afb63eea9f8145a65a19bf5274348",
+      "after": "fbf11fcb3b46396792a13bcf88a6b2b10f3a16b6e06252c9335b44c73b302070",
+      "mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before": "fcb75ac9a83cac5c5ca459e161d004068b7e65017175e4ea38f46b5ff83977ab",
+      "after": "97a66a6e77947a8b1a0ff829350cf9a8c468527ebcc4b35c3b3c6d8e2f1b33c5",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppRefresh/FilmfreaksLiveAppEnvironment+Refresh.swift",
+      "before": "4a30fb950fc81dc3dc72e9acd046c122ee182aeaad136a512f671330aaf496a0",
+      "after": "c0b57d3f5af1132b2b3ee95f0e741095a7fc77ddb2faa9a966d2f25f6d59d787",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppWindowRatingHandoffs+Completion.swift",
+      "before": null,
+      "after": "909364e85b1f8525a03db504b3836e0a7495c0753918ea0ab4e72b91413556de",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/FilmfreaksAppState.swift",
+      "before": "09ca09293c9e59be76b8763e8ac4e58c6bb9488da07fce1063720ce45cac60cb",
+      "after": "f51daf0c13a44cc4adf4dbcb2c78607a6fa2779a7e75d1b518f0500bcb54776e",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieCloudDirtyJournal.swift",
+      "before": "ea20a1f5b9a404696421673fc34314771e36d9c5fecd93fbf5a5dc0d91af5588",
+      "after": "6abd0825dc047cb69824c32c8409851347039b98076a04bf229404a0bef0345d",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/Completion/MovieNightCompletionPermit.swift",
+      "before": "b42225239c1948a990f112eaa8bd4dbe228698b9c39b0b573cc7ddfe58d6724e",
+      "after": "ac4aa5840089ca2d00863f5addaf4148ae0ca2e49a55cb83de3316a125d1592e",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/Completion/MovieNightCompletionSession.swift",
+      "before": "c27f536ced56a6f3be3e39a51c28a8379d621a4436ac7de57fa34b9542c45d80",
+      "after": "1af06378e9ee0a5e8cc75ffe546352c4c200d744ebcb5c4682faa264ea07b5f6",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/CompletionWorkflow/MovieNightCompletionCoordinator+Prepare.swift",
+      "before": null,
+      "after": "27aa26bf33cb31c9958a1982d12a3ce25316d9498d4b54651092b5ad75d689f9",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/CompletionWorkflow/MovieNightCompletionCoordinator+Recovery.swift",
+      "before": null,
+      "after": "f7f353dc0a4ee27ef5bc3c8fdd52183111c269da1eb4b4db45f9b4e2ea327198",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/CompletionWorkflow/MovieNightCompletionCoordinator+Run.swift",
+      "before": null,
+      "after": "f79aaeb4feaa7fdeb3abe9844ce2f7c57681837734d01048f05cb225d327279b",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/CompletionWorkflow/MovieNightCompletionCoordinator.swift",
+      "before": null,
+      "after": "d67db161a6a8630cbaf110ab174515fb07f8057baa2883921f93cbb36320df0f",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/CompletionWorkflow/MovieNightCompletionEventRevision.swift",
+      "before": null,
+      "after": "36b9e01bae295df6dd0dc96e9ad22c536d2d68edf770524f59c6ff96f38167a9",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/CompletionWorkflow/MovieNightCompletionIntent.swift",
+      "before": null,
+      "after": "daf1cde158c21c9d88d609ecec5f084143541874750fbd4f582d618457b5bc5d",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/CompletionWorkflow/MovieNightCompletionLiveAccess.swift",
+      "before": null,
+      "after": "b86044fdfa15edf512bf2e9e2f3eaa6654e92758c392603caa92cc986d37702c",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/CompletionWorkflow/MovieNightCompletionMovieLease.swift",
+      "before": null,
+      "after": "6ee5554ed00355ef8c5560ba09e340598d01cfaa02bc88691248c82619ed7755",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/CompletionWorkflow/MovieNightCompletionMoviePlan.swift",
+      "before": null,
+      "after": "fbde5aa32ad89bc5f29ec290f999b9e05a2167b87b28bde581819b1411fe8db3",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/CompletionWorkflow/MovieNightCompletionWorkflowJournal.swift",
+      "before": null,
+      "after": "4f6887de00fb3962d67de173c76590c46dab8f2ef15c045914362d8188bdc6d5",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/MovieNightCloudSyncCoordinator.swift",
+      "before": "aa99d59f20c17c19668bc97704e134b562d4d2e1ece8c7f1adab1ec298d1cf9f",
+      "after": "d2f2c96eceb2ab1d00af4fbaaa2a021bba25b31262a04b7a81d126061b110643",
+      "mode": 384
+    },
+    {
+      "path": "filmfreaks/MovieNights/MovieNightStore/MovieNightStore+CompletionPreflight.swift",
+      "before": null,
+      "after": "8ce652d710f3d280f6bf3977d952793f87542e4146908222f6c4e99492702825",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieStore/MoviePresenceRefreshState.swift",
+      "before": "0ac41dc2cd1539f4f05eb33ec6835d6d3acddf1527288ee8997dc05aba743f68",
+      "after": "7d786536c619688514ab3e07412340d530f0d2e2cae29e8d8a7232a60a146a33",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+CloudSync.swift",
+      "before": "2c2a94d8f8d6d99bcdb152df3f776508300af2577ba2df35102a903decd5b727",
+      "after": "4bf89e66204fe60d7ec5c050eb0e4d04a4d0a143d438d35a382ddb04c624eacb",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+CompletionMovieSource.swift",
+      "before": null,
+      "after": "e73cd20c3a05f2676b7f34b8245267969b5a3885362827ec53608826d2673cc1",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+CompletionTransfer.swift",
+      "before": null,
+      "after": "e1e83cebc31c03055f17406f9846e986492c7d67aef5cd3cef87a7d361b74ed0",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+LocalMovieJournal.swift",
+      "before": "0243d14c8d019d774b85f0fe0ba18fb1f17ab99d21bfbc79d83f5ccddbd6a705",
+      "after": "cf1f6131601e2c6b55d5567cc26bbaf774872cc074f87b012484b4124dce66a7",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore.swift",
+      "before": "d8576128bfb6ab5388dd8f92c3990c7c3ab0c95aa021a571687e7c905a7b84cf",
+      "after": "102cad7b9046459900c4cbf0c1ed7de92525c44873a85cecef3612c130415c6c",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStoreDependencies.swift",
+      "before": "b1b4a0e6fb8fe570fd1b1f57b6f077518cd8a41bbaa939d30fbbd3725989f295",
+      "after": "42cf5dec90f8bcce86e0e15729541203eb33bbea95307a599f655dada8779b2c",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/CompletionWorkflow/CompletionWorkflowControl.swift",
+      "before": null,
+      "after": "b4afdfa480a2de59184f1bf8fa53f25fb72f2617170e5aa7aac798c8ee588c32",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/CompletionWorkflow/CompletionWorkflowFaultAccess.swift",
+      "before": null,
+      "after": "b5589f246ec570f6782b5d9e2cd5b7c7a64898091e3a812a2fd69c4aa66ed520",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/CompletionWorkflow/CompletionWorkflowFixture.swift",
+      "before": null,
+      "after": "1795c3182d883c203f914239d4814cc5e011d8913d275e2333750fbcbd1b6e29",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/CompletionWorkflow/MovieNightCompletionWorkflowConflictTests.swift",
+      "before": null,
+      "after": "af6f407370b3532f650120aa072c0feef739871b62233523b57f0911f7ac0502",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/CompletionWorkflow/MovieNightCompletionWorkflowContextTests.swift",
+      "before": null,
+      "after": "7c8b93c1870851329c76bf0378932e33dd8a5a9d96925b7cd54a686ef036ef9d",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/CompletionWorkflow/MovieNightCompletionWorkflowDurabilityTests.swift",
+      "before": null,
+      "after": "d4136d2ae3a36044a8e111233c685b8e7429232b3aa73dd45c01782f0385fef3",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/CompletionWorkflow/MovieNightCompletionWorkflowQueueTests.swift",
+      "before": null,
+      "after": "11775f5fd1c63c9c167c1252426d97dc378b8fffad9aaf7f869eac1cae865a44",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/CompletionWorkflow/MovieNightCompletionWorkflowRatingTests.swift",
+      "before": null,
+      "after": "8ec412f96b44657326fbc99a36e2fbff7766e45868b2a144d9269fb0069c9764",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/CompletionWorkflow/MovieNightCompletionWorkflowRecoveryTests.swift",
+      "before": null,
+      "after": "0bc377ee2ad5dbea7a79ebeb921b34843d7e02cc05283777b36ecac0803cb4e3",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/CompletionWorkflow/MovieNightCompletionWorkflowTests.swift",
+      "before": null,
+      "after": "43c99fc07f9f435624ef2b44e9c41d00f3d25e251bff584d02822d6472e11ebc",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/CompletionWorkflow/MovieNightCompletionWorkflowWindowTests.swift",
+      "before": null,
+      "after": "8589e29b14a0c3ba8c59c4de9ef524b21373f88ddf2cb4beed5635986fa9e449",
+      "mode": 420
+    }
+  ]
+}

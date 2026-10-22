@@ -153,7 +153,7 @@ class MovieStore: ObservableObject {
         self.persistence = dependencies.persistence
         self.defaults = dependencies.defaults
         self.ratingJournal = dependencies.ratingJournal
-        self.movieDirtyJournal = MovieCloudDirtyJournal(rootURL: dependencies.persistence.rootURL)
+        self.movieDirtyJournal = dependencies.movieJournal ?? MovieCloudDirtyJournal(rootURL: dependencies.persistence.rootURL)
         self.ratingTiming = dependencies.ratingTiming
         self.networkIsAvailable = dependencies.networkIsAvailable
         self.automaticallyStartCloudSync = dependencies.automaticallyStartCloudSync && DataSafetyRuntime.allowsLiveServices

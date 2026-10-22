@@ -35,9 +35,16 @@ extension FilmfreaksLiveAppEnvironment {
             networkIsAvailable: { network.isConnected },
             invalidateDiscovery: { groups.invalidateDiscoveryMetadata() }
         ))
+        let completion = movieNightCompletion
         appRefresh.didComplete = { result in
             guard result.isSuccessful else { return }
             AppPushInbox.shared.resumeDeliveryAfterRefresh()
+            // Existing process owner, after matching Movie/Member/Night loads.
+            // This does not request another refresh or change group/profile.
+            let context = result.context
+            Task { @MainActor [weak completion] in
+                await completion?.resumePending(context: context)
+            }
         }
         movies.contextDidActivate = { [weak self] context in
             guard let self else { return }
