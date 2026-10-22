@@ -16,7 +16,7 @@ extension MovieNightStore {
     }
 
     func upcomingEvents(for groupId: String, now: Date = .now) -> [MovieNightEvent] {
-        events(for: groupId).filter { $0.proposedStart >= now && $0.status != .cancelled }
+        events(for: groupId).filter { $0.proposedStart >= now && $0.status != .cancelled && $0.completionPayload == nil }
     }
 
     func pastEvents(for groupId: String, now: Date = .now) -> [MovieNightEvent] {

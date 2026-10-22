@@ -63,6 +63,9 @@ extension MovieNightStore {
             endSync()
         }
         do {
+            let persisted = try await persistence.loadConfirmed()
+            guard refreshIsCurrent(key), !Task.isCancelled else { return .superseded }
+            try mergePersistedCompletions(persisted, groupId: gid)
             let reader: (any MovieNightCloudReading)?
             if let injectedCloudReader { reader = injectedCloudReader }
             else { reader = cloudStore }
@@ -70,11 +73,17 @@ extension MovieNightStore {
             if GroupContextStore.context(forGroupId: gid, defaults: defaults) != nil {
                 let changes = try await reader.fetchMovieNightChanges(forGroupId: gid)
                 guard refreshIsCurrent(key), !Task.isCancelled else { return .superseded }
-                applyCloudChanges(changes, groupId: gid)
+                guard applyCloudChanges(changes, groupId: gid) else {
+                    persist()
+                    throw MovieNightCompletionError.conflict
+                }
             } else {
                 let snapshot = try await reader.fetchMovieNightSnapshot(forGroupId: gid)
                 guard refreshIsCurrent(key), !Task.isCancelled else { return .superseded }
-                applyCloudSnapshot(snapshot, groupId: gid)
+                guard applyCloudSnapshot(snapshot, groupId: gid) else {
+                    persist()
+                    throw MovieNightCompletionError.conflict
+                }
             }
             persist()
             lastRefreshAtByGroup[gid] = Date()

@@ -15,6 +15,7 @@ nonisolated struct ClubHomeMovieNightFocus: Sendable {
         calendar.timeZone = timeZone
         let eligible = events.filter {
             RatingDraftKey.canonicalGroupId($0.groupId) == RatingDraftKey.canonicalGroupId(groupID)
+                && !$0.hasCompletionRecord
                 && ($0.status == .open || $0.status == .scheduled)
         }
         let upcoming = eligible.filter { $0.proposedStart >= now }.sorted {

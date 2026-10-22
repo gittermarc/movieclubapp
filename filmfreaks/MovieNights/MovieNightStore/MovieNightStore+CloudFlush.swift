@@ -24,7 +24,7 @@ extension MovieNightStore {
         responseDeletes: [(UUID, UUID)],
         activityIDsToDelete: [UUID]
     ) {
-        guard useCloud, cloudStore != nil, let coordinator = cloudSyncCoordinator else { return }
+        guard let coordinator = cloudSyncCoordinator else { return }
 
         let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !gid.isEmpty else { return }

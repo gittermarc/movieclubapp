@@ -7,10 +7,8 @@
 
 import Foundation
 
-/// A proposed or scheduled movie night for a specific group.
-///
-/// P0: Local-only (persisted to JSON via `MovieNightLocalPersistence`).
-struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable {
+/// A group event; completion is independent of the three legacy status values.
+nonisolated struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable, Sendable {
 
     nonisolated enum Status: String, Codable, CaseIterable, Sendable {
         case open
@@ -33,6 +31,7 @@ struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable {
 
     var note: String?
     var status: Status
+    var completionPayload: MovieNightCompletionPayload?
 
     init(
         id: UUID = UUID(),
@@ -44,7 +43,8 @@ struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable {
         proposerName: String,
         suggestedMovie: MovieNightMovieRef? = nil,
         note: String? = nil,
-        status: Status = .open
+        status: Status = .open,
+        completionPayload: MovieNightCompletionPayload? = nil
     ) {
         self.id = id
         self.groupId = groupId
@@ -56,6 +56,50 @@ struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable {
         self.suggestedMovie = suggestedMovie
         self.note = note
         self.status = status
+        self.completionPayload = completionPayload
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, groupId, proposedStart, createdAt, updatedAt, proposerUserId
+        case proposerName, suggestedMovie, note, status, completionPayload
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        groupId = try c.decode(String.self, forKey: .groupId)
+        proposedStart = try c.decode(Date.self, forKey: .proposedStart)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        proposerUserId = try c.decode(UUID.self, forKey: .proposerUserId)
+        proposerName = try c.decode(String.self, forKey: .proposerName)
+        suggestedMovie = try c.decodeIfPresent(MovieNightMovieRef.self, forKey: .suggestedMovie)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        status = try c.decode(Status.self, forKey: .status)
+        completionPayload = c.contains(.completionPayload)
+            ? try c.decode(MovieNightCompletionPayload.self, forKey: .completionPayload) : nil
+    }
+
+    var completion: MovieNightCompletion? {
+        try? completionPayload?.value(eventID: id, groupID: groupId)
+    }
+
+    var completionIssue: String? {
+        guard let completionPayload else { return nil }
+        do { _ = try completionPayload.value(eventID: id, groupID: groupId); return nil }
+        catch { return error.localizedDescription }
+    }
+
+    var permitsProposalActions: Bool { completionPayload == nil }
+
+    var phaseTitle: String {
+        if completion != nil { return "Abgeschlossen" }
+        if completionPayload != nil { return "Abschluss nicht lesbar" }
+        switch status {
+        case .open: return "Vorschlag"
+        case .scheduled: return "Geplant"
+        case .cancelled: return "Abgesagt"
+        }
     }
 }
 

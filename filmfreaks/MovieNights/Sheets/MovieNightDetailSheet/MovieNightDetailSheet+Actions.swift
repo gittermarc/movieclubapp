@@ -26,7 +26,8 @@ extension MovieNightDetailSheet {
     }
 
     func setEventStatus(_ status: MovieNightEvent.Status, event: MovieNightEvent) {
-        guard isOpeningContextCurrent, !actionsDisabled else { return }
+        guard isOpeningContextCurrent, !actionsDisabled,
+              movieNightStore.events(for: groupId).first(where: { $0.id == event.id })?.permitsProposalActions == true else { return }
         movieNightStore.updateEvent(
             groupId: groupId,
             eventId: event.id,
@@ -37,7 +38,8 @@ extension MovieNightDetailSheet {
     }
 
     func deleteEventAndDismiss(_ event: MovieNightEvent) {
-        guard isOpeningContextCurrent, !actionsDisabled else { return }
+        guard isOpeningContextCurrent, !actionsDisabled,
+              movieNightStore.events(for: groupId).first(where: { $0.id == event.id })?.permitsProposalActions == true else { return }
         movieNightStore.deleteEvent(
             groupId: groupId,
             eventId: event.id,

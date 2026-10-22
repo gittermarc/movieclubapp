@@ -10,19 +10,22 @@ nonisolated struct ClubHomeMovieNightInput: Equatable, Sendable, Identifiable {
     let status: MovieNightEvent.Status
     let suggestedMovie: MovieNightMovieRef?
     let note: String?
+    let hasCompletionRecord: Bool
 
     @MainActor init(event: MovieNightEvent) {
         self.init(
             id: event.id, groupId: event.groupId, proposedStart: event.proposedStart,
             proposerUserId: event.proposerUserId, proposerName: event.proposerName,
-            status: event.status, suggestedMovie: event.suggestedMovie, note: event.note
+            status: event.status, suggestedMovie: event.suggestedMovie, note: event.note,
+            hasCompletionRecord: event.completionPayload != nil
         )
     }
 
     init(
         id: UUID, groupId: String, proposedStart: Date, proposerUserId: UUID,
         proposerName: String, status: MovieNightEvent.Status,
-        suggestedMovie: MovieNightMovieRef? = nil, note: String? = nil
+        suggestedMovie: MovieNightMovieRef? = nil, note: String? = nil,
+        hasCompletionRecord: Bool = false
     ) {
         self.id = id
         self.groupId = groupId
@@ -32,6 +35,7 @@ nonisolated struct ClubHomeMovieNightInput: Equatable, Sendable, Identifiable {
         self.status = status
         self.suggestedMovie = suggestedMovie
         self.note = note
+        self.hasCompletionRecord = hasCompletionRecord
     }
 }
 

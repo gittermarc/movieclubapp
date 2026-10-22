@@ -46,6 +46,7 @@ struct CloudKitMovieNightStore {
     let movieTmdbIdKey = "movieTmdbId"
     let noteKey = "note"
     let statusKey = "status"
+    let completionPayloadKey = MovieNightCloudCompletionField.name
 
     // Response keys
     let eventIdKey = "eventId"

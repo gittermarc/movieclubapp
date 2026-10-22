@@ -20,7 +20,7 @@ enum MovieNightCalendarSnapshotBuilder {
             .filter {
                 $0.proposedStart >= startOfMonth &&
                 $0.proposedStart < endOfMonth &&
-                $0.status != .cancelled
+                ($0.status != .cancelled || $0.completionPayload != nil)
             }
             .sorted { $0.proposedStart < $1.proposedStart }
 

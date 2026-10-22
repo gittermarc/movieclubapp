@@ -1,6 +1,6 @@
 # Filmabend im Club: begrenzter zeitlicher Fokus
 
-Verbindlich ab TMC-CLUB-ALLTAG-PR 2/8. Dieser Vertrag ersetzt die frühere reine
+Verbindlich ab TMC-CLUB-ALLTAG-PR 2/8, ergänzt durch PR 3/8. Dieser Vertrag ersetzt die frühere reine
 Upcoming-Regel für die hervorgehobene Club-Karte und deren Einmalzeitplanung.
 `WATCHED_DATE_CONTRACT.md`, die bestehenden Rating-/Entwurfs-/Queueverträge sowie
 Runtime-, Discovery-, Refresh- und Navigationsverträge gelten unverändert weiter.
@@ -11,7 +11,7 @@ Ein erreichter Terminbeginn ist kein Nachweis einer Durchführung. Home speicher
 keinen Abschluss, verschiebt keinen Film und setzt kein Sichtungsdatum. Die
 gespeicherten Statuswerte bleiben Vorschlag (`open`), Geplant (`scheduled`) oder
 Abgesagt (`cancelled`). Abgesagte Termine sind aus Fokus und offenen Antworten
-ausgeschlossen. Die spätere Bestätigung eines Abschlusses ist erst ein Folge-PR.
+ausgeschlossen. PR 3 ergänzt optionale Abschlussdaten nach `MOVIE_NIGHT_COMPLETION_CONTRACT.md`, ohne einen vierten Status-Raw-Value. Ein bestätigter Abschluss hat unabhängig vom Status die Phase Abgeschlossen. Vorhandene Abschlussfelder, auch gesperrte unbekannte/beschädigte Daten, sind zusätzlich aus Fokus, kommenden Antworten und Home-Aktionszulassung ausgeschlossen. Eine öffentliche Abschlussaktion folgt erst nach PR 4 in PR 5.
 
 Für einen passenden offenen/geplanten Termin gilt nach seinem Start:
 
@@ -113,11 +113,9 @@ Filmabenddetailhost; dessen Schreibregeln bleiben unverändert.
 
 ## Anschluss und CloudKit
 
-Folge-PRs ergänzen ausdrücklich bestätigte Abschlüsse als weiteren gemeinsamen
-Ausschlussgrund in dieser Projektion (Fokus, kommende Antworten und Aktionszulassung).
-Sie müssen den Leseweg weiterhin vom bewussten Abschluss und dessen Datumsregel
-trennen. In PR 2 gibt es keine Abschlussfelder, Migration oder neue CloudKit-Spalte.
-Für Development und Production sind daher keine Schema-/Deployment-Schritte nötig.
+PR 3 setzt den zusätzlichen gemeinsamen Ausschlussgrund um. Das zeitliche Fokusfenster, seine exakten Grenzen und die verbleibenden Antwortregeln bleiben gleich. Kalender und Details können die unabhängige Abschlussphase lesen; das Öffnen selbst bestätigt und datiert weiterhin nichts.
+
+PR 2 benötigte keine CloudKit-Änderung. Ab PR 3 gilt das optionale String-Feld `MovieNightEvent.completionPayload`; Modell, Commit, Merge, Versionsprüfung und manuelle Schritte für Development/Production stehen verbindlich in `MOVIE_NIGHT_COMPLETION_CONTRACT.md`. Folge-PRs verwenden die bestätigte lokale Grenze und trennen sie weiterhin von Filmwrites und öffentlicher Präsentation.
 
 ## Abnahmegrenze
 

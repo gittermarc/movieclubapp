@@ -45,10 +45,13 @@ final class MovieNightCloudDirtyJournal {
     private let fileManager: FileManager
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
+    private let fileAccess: MovieNightFileAccess
+    private(set) var lastFailure: Error?
 
-    init(rootURL: URL, fileManager: FileManager = .default) {
+    init(rootURL: URL, fileManager: FileManager = .default, fileAccess: MovieNightFileAccess = .local) {
         self.rootURL = rootURL
         self.fileManager = fileManager
+        self.fileAccess = fileAccess
 
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .deferredToDate
@@ -61,6 +64,22 @@ final class MovieNightCloudDirtyJournal {
 
     func entries(groupId: String) -> [MovieNightCloudDirtyJournalEntry] {
         readEntries(at: journalURL(groupId: groupId))
+    }
+
+    func entriesConfirmed(groupId: String) throws -> [MovieNightCloudDirtyJournalEntry] {
+        try readEntriesConfirmed(at: journalURL(groupId: groupId))
+    }
+
+    func entriesForAllGroupsConfirmed() throws -> [MovieNightCloudDirtyJournalEntry] {
+        let groupsURL = rootURL.appendingPathComponent(GroupScopedStorage.groupsFolderName, isDirectory: true)
+        let directories: [URL]
+        do {
+            directories = try fileManager.contentsOfDirectory(at: groupsURL,
+                includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile { return [] }
+        return try directories.filter { try $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true }
+            .flatMap { try readEntriesConfirmed(at: $0.appendingPathComponent(Self.fileName)) }
+            .sorted { $0.updatedAt == $1.updatedAt ? $0.id < $1.id : $0.updatedAt < $1.updatedAt }
     }
 
     func entriesForAllGroups() -> [MovieNightCloudDirtyJournalEntry] {
@@ -98,6 +117,30 @@ final class MovieNightCloudDirtyJournal {
         token: UUID = UUID(),
         updatedAt: Date = Date()
     ) -> MovieNightCloudDirtyJournalEntry {
+        do { return try recordEventSaveConfirmed(event, groupId: groupId, token: token, updatedAt: updatedAt) }
+        catch { lastFailure = error }
+        return eventSaveEntry(event, groupId: groupId, token: token, updatedAt: updatedAt)
+    }
+
+    @discardableResult
+    func recordEventSaveConfirmed(_ event: MovieNightEvent, groupId: String,
+                                  token: UUID = UUID(), updatedAt: Date = Date()) throws -> MovieNightCloudDirtyJournalEntry {
+        guard event.groupId == groupId else { throw MovieNightCompletionError.invalidPayload }
+        var current = try entriesConfirmed(groupId: groupId)
+        var event = event
+        if let existing = current.first(where: { $0.recordType == .event && $0.recordId == event.id.uuidString })?.event {
+            event = try MovieNightCompletionMerge.preserving(existing, in: event)
+        }
+        let entry = eventSaveEntry(event, groupId: groupId, token: token, updatedAt: updatedAt)
+        current.removeAll { $0.recordType == .event && $0.recordId == event.id.uuidString }
+        current.append(entry)
+        try writeConfirmed(current, groupId: groupId)
+        lastFailure = nil
+        return entry
+    }
+
+    private func eventSaveEntry(_ event: MovieNightEvent, groupId: String, token: UUID,
+                                updatedAt: Date) -> MovieNightCloudDirtyJournalEntry {
         let entry = MovieNightCloudDirtyJournalEntry(
             groupId: groupId,
             recordType: .event,
@@ -112,7 +155,6 @@ final class MovieNightCloudDirtyJournal {
             activity: nil,
             preset: nil
         )
-        upsert(entry, groupId: groupId)
         return entry
     }
 
@@ -277,10 +319,18 @@ final class MovieNightCloudDirtyJournal {
         matchingToken token: UUID,
         groupId: String
     ) {
-        let filtered = entries(groupId: groupId).filter { entry in
-            !(entry.recordType == recordType && entry.recordId == recordId && entry.token == token)
+        do { try removeConfirmed(recordType: recordType, recordId: recordId, matchingToken: token, groupId: groupId) }
+        catch { lastFailure = error }
+    }
+
+    func removeConfirmed(recordType: MovieNightCloudDirtyJournalRecordType, recordId: String,
+                         matchingToken token: UUID, groupId: String) throws {
+        let current = try entriesConfirmed(groupId: groupId)
+        let filtered = current.filter {
+            !($0.recordType == recordType && $0.recordId == recordId && $0.token == token)
         }
-        write(filtered, groupId: groupId)
+        guard current != filtered else { return }
+        try writeConfirmed(filtered, groupId: groupId)
     }
 
     func removeAll(groupId: String) {
@@ -323,50 +373,40 @@ private extension MovieNightCloudDirtyJournal {
     }
 
     func upsert(_ entry: MovieNightCloudDirtyJournalEntry, groupId: String) {
-        var current = entries(groupId: groupId).filter { existing in
-            !(existing.recordType == entry.recordType && existing.recordId == entry.recordId)
-        }
-        current.append(entry)
-        write(current.sorted { $0.updatedAt < $1.updatedAt }, groupId: groupId)
+        do {
+            var current = try entriesConfirmed(groupId: groupId)
+            if entry.recordType == .event, entry.operation == .delete,
+               current.contains(where: { $0.recordType == .event && $0.recordId == entry.recordId && $0.event?.completionPayload != nil }) {
+                throw MovieNightCompletionError.completionRemovalNotSupported
+            }
+            current.removeAll { $0.recordType == entry.recordType && $0.recordId == entry.recordId }
+            current.append(entry)
+            try writeConfirmed(current.sorted { $0.updatedAt < $1.updatedAt }, groupId: groupId)
+            lastFailure = nil
+        } catch { lastFailure = error }
     }
 
     func readEntries(at url: URL) -> [MovieNightCloudDirtyJournalEntry] {
-        guard fileManager.fileExists(atPath: url.path) else { return [] }
+        do { return try readEntriesConfirmed(at: url) }
+        catch { lastFailure = error; return [] }
+    }
 
-        do {
-            let data = try Data(contentsOf: url)
-            let decoded = try decoder.decode([MovieNightCloudDirtyJournalEntry].self, from: data)
-            return decoded.sorted { lhs, rhs in
-                if lhs.updatedAt != rhs.updatedAt {
-                    return lhs.updatedAt < rhs.updatedAt
-                }
-                return lhs.id < rhs.id
-            }
-        } catch {
-            return []
+    func readEntriesConfirmed(at url: URL) throws -> [MovieNightCloudDirtyJournalEntry] {
+        guard let data = try fileAccess.read(url) else { return [] }
+        return try decoder.decode([MovieNightCloudDirtyJournalEntry].self, from: data).sorted {
+            $0.updatedAt == $1.updatedAt ? $0.id < $1.id : $0.updatedAt < $1.updatedAt
         }
     }
 
     func write(_ entries: [MovieNightCloudDirtyJournalEntry], groupId: String) {
+        do { try writeConfirmed(entries, groupId: groupId); lastFailure = nil }
+        catch { lastFailure = error }
+    }
+
+    func writeConfirmed(_ entries: [MovieNightCloudDirtyJournalEntry], groupId: String) throws {
         let url = journalURL(groupId: groupId)
-
-        do {
-            try fileManager.createDirectory(
-                at: url.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-
-            if entries.isEmpty {
-                if fileManager.fileExists(atPath: url.path) {
-                    try fileManager.removeItem(at: url)
-                }
-                return
-            }
-
-            let data = try encoder.encode(entries)
-            try data.write(to: url, options: [.atomic])
-        } catch {
-            assertionFailure("MovieNightCloudDirtyJournal write failed: \(error)")
-        }
+        let data = try encoder.encode(entries)
+        try fileAccess.write(data, url)
+        guard try fileAccess.read(url) == data else { throw MovieNightCompletionError.persistenceVerification }
     }
 }

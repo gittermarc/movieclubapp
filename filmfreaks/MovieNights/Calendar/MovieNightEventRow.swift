@@ -22,6 +22,8 @@ struct MovieNightEventRow: View {
     }
 
     private var statusMeta: StatusMeta {
+        if event.completion != nil { return StatusMeta(title: event.phaseTitle, symbol: "checkmark.circle.fill") }
+        if event.completionPayload != nil { return StatusMeta(title: event.phaseTitle, symbol: "exclamationmark.triangle") }
         switch event.status {
         case .open:
             return StatusMeta(title: "Vorschlag", symbol: "hand.raised.fill")
@@ -96,6 +98,10 @@ struct MovieNightEventRow: View {
                     .foregroundStyle(.secondary)
             }
 
+            if let issue = event.completionIssue {
+                Text(issue).font(.caption).foregroundStyle(.secondary)
+            }
+
         }
     }
 
@@ -133,6 +139,7 @@ struct MovieNightEventRow: View {
             statusMeta.title, "Vorgeschlagen von \(event.proposerName)"]
         if let movie = event.suggestedMovie { parts.append(movie.title) }
         if hasNote, let note = event.note { parts.append(note) }
+        if let issue = event.completionIssue { parts.append(issue) }
         parts.append(responses.isEmpty ? "Noch keine Antworten"
             : "Zusagen: \(counts.accepted), Absagen: \(counts.declined), Offen: \(counts.pending)")
         return parts.joined(separator: ", ")

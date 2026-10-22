@@ -44,26 +44,14 @@ extension CloudKitMovieNightStore {
 
         let presetEncoder = JSONEncoder()
 
-        // Events
-        for e in saveEvents {
-            let baseID = CKRecord.ID(recordName: e.id.uuidString)
+        // Event records have an independent conditional save. Other record types
+        // retain their changed-keys batches and existing identities/contracts.
+        let eventAccess = CloudKitMovieNightEventRecordAccess(database: route.db)
+        let eventWriter = MovieNightEventCloudWriter(access: eventAccess)
+        for event in saveEvents {
+            let baseID = CKRecord.ID(recordName: event.id.uuidString)
             let id = route.zoneID.map { CKRecord.ID(recordName: baseID.recordName, zoneID: $0) } ?? baseID
-            let record = CKRecord(recordType: eventRecordType, recordID: id)
-            record[groupIdKey] = gid as CKRecordValue
-            record[proposedStartKey] = e.proposedStart as CKRecordValue
-            record[createdAtKey] = e.createdAt as CKRecordValue
-            record[updatedAtKey] = e.updatedAt as CKRecordValue
-            record[proposerUserIdKey] = e.proposerUserId.uuidString as CKRecordValue
-            record[proposerNameKey] = e.proposerName as CKRecordValue
-            record[movieIdKey] = e.suggestedMovie?.movieId.uuidString as CKRecordValue?
-            record[movieTitleKey] = e.suggestedMovie?.title as CKRecordValue?
-            record[movieYearKey] = e.suggestedMovie?.year as CKRecordValue?
-            record[moviePosterPathKey] = e.suggestedMovie?.posterPath as CKRecordValue?
-            record[movieTmdbIdKey] = e.suggestedMovie?.tmdbId.map { NSNumber(value: $0) } as CKRecordValue?
-            record[noteKey] = e.note as CKRecordValue?
-            record[statusKey] = e.status.rawValue as CKRecordValue
-            if let rootRef { record.parent = rootRef }
-            recordsToSave.append(record)
+            try await eventWriter.save(event, groupID: gid, recordID: id, parent: rootRef)
         }
 
         // Responses

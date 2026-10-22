@@ -11,7 +11,7 @@ import Foundation
 ///
 /// We store a snapshot (title/year/poster) so proposals still look good even
 /// when the original movie is removed from the backlog later.
-nonisolated struct MovieNightMovieRef: Codable, Hashable {
+nonisolated struct MovieNightMovieRef: Codable, Hashable, Sendable {
     var movieId: UUID
     var title: String
     var year: String

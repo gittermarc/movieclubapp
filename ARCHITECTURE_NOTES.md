@@ -1,5 +1,47 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-ALLTAG-PR 3/8 – Unveränderlicher Abschluss auf vorhandener Speicher- und Syncgrenze
+
+Dieser Abschnitt und `Contracts/MOVIE_NIGHT_COMPLETION_CONTRACT.md` ergänzen PR 2. Historische Local-only-Kommentare sind keine Arbeitsaufträge. Vorhandene Status-, Datums-, Runtime-, Discovery-, Refresh-, Bewertungs- und Navigationsverträge gelten weiter.
+
+| Modul | Verantwortung |
+|---|---|
+| `MovieNightCompletion` | Versionierter unveränderlicher Fakt mit stabilen IDs und unabhängigem Unixsekunden-Datumscodec; kein Filmwrite. |
+| `MovieNightCompletionPayload` / `JSON` | Originalstring bzw. falsch typisierten JSON-Wert erhalten, gültige Fakten prüfen und Quarantäne erklären. |
+| `MovieNightCompletionMerge` | Bereits vorhandenes Payload erhalten; zwei unterschiedliche Fakten ausdrücklich ablehnen. |
+| `MovieNightCompletionRequest` / `Receipt` | Vollständige ursprüngliche Rechte und klare Trennung lokaler Annahme von Queuing/Retry; kein behaupteter Clouderfolg. |
+| `MovieNightCompletionSession` / `Permit` | Übergebene vorhandene Stores beobachten, Request-/Profil-/Gruppen-/Eventrechte dauerhaft entwerten und tatsächlichen Diskcommit mit synchroner Entwertung linearisieren. |
+| `MovieNightFileAccess` / `MovieNightLocalPersistence+Completion` | Injektion, strikter Read, nicht reentrante Read/Merge/Write/Verify-Grenze, monotone Abschlüsse, ACK-bezogene Wiederanlaufmarker. Derselbe vorhandene Actor. |
+| `MovieNightStore+Completion` | Bestehende Taskkette erweitern, nach jedem Await Rechte prüfen, bestätigten Fakt veröffentlichen und vorhandene Queue verwenden/reparieren. |
+| `MovieNightCloudDirtyJournal` / vorhandener Coordinator | Optionales Payload dauerhaft erhalten, strikte Eventannahme/-ACKs, Tokens/Restore/Retry bewahren; lokale Writer-/Routing-/Scheduling-Injektion. |
+| `MovieNightEventRecordAccess` / `MovieNightEventCloudWriter` | Aktuellen Record samt Version lesen und genau einen Event-Save bedingt bestätigen. Fakes verwenden dieselbe fachliche Savegrenze. |
+| `MovieNightCloudCompletionField` | Einziger neuer Cloudfeldvertrag: optionaler String `MovieNightEvent.completionPayload`; fehlendes Feld löscht nichts. |
+| Bestehender Home-/Kalender-/Detailpfad | Reine Phasenleser und zusätzlicher Fokusausschluss; keine neue Schaltfläche, Domaininstanz oder View-Aufgabe. |
+
+### Commit und Wiederanlauf
+
+Die Snapshotversion bleibt 3; alte v1-/v2-Felder bleiben kompatibel. Storestart verwendet den fehlerliefernden Read und meldet beschädigte Dateien als Fehler. Das bisherige `load`/`save`-Paar bleibt als kompatible best-effort API vorhanden, ist aber keine Grundlage einer Abschlussbestätigung. Der bestätigte Abschluss liest den echten vollständigen Snapshot und schreibt ausschließlich dessen neues Abschlussfeld und den Wiederanlaufmarker. Die übrigen Event-/Antwort-/Activity-/Presetbestände werden übernommen. Normale Snapshots bleiben serialisiert und müssen gespeicherte Abschlüsse auch gegenüber älteren oder unvollständigen Inputs erhalten.
+
+`pendingCompletionIDs` ist ein mitgesicherter Recoverymarker pro exakter Gruppe/Event-ID/Completion-ID für die vorhandene Dirty-Queue, kein neuer Transport. Ein Absturz zwischen Snapshot und Journal verliert deshalb keinen angenommenen Fakt. Restore ersetzt keinen passenden vorhandenen Token. Nach einem passenden aktuellen Event-ACK entfernt erst der strikte Journalschritt den Pendingeintrag; der ACK-Nachlauf baut den Marker im selben Persistenceactor ab. Ein fehlgeschlagener Markerabbau verursacht höchstens eine idempotente erneute Zustellung. Ein älterer normaler Snapshot kann keinen Marker entfernen oder nach einem ACK wiederherstellen. Interne Eventkeys enthalten Gruppe und Event-UUID, damit gleiche UUIDs in verschiedenen Gruppenzonen samt Restore und ACK getrennt bleiben; Recordnamen und Journalformate ändern sich nicht.
+
+Requestrechte sind sitzungsgebunden. Profil-/Mitglieder-/Gruppenwechsel entwerten synchron, nicht erst im nächsten SwiftUI-Render. Das Permit enthält nur ein lockgeschütztes Gültigkeitsbit; es hält keine UI, keinen Store und keine asynchrone Arbeit unter dem Lock. Während der synchronen IO-Grenze liegt der lineare Annahmepunkt entweder vor oder nach der Entwertung. Nach dem Await gilt wieder der komplette ursprüngliche Kontext. Späteres Lesen eines bereits gespeicherten Fakts ist keine Wiedererteilung alter Sessionrechte. Lokaler Kontext und die benannte Gruppe `default` bleiben verschieden.
+
+### Cloud und unabhängige Phase
+
+Event-Saves wechseln ausschließlich für diesen Recordtyp vom neu erzeugten Changed-Keys-Record zum aktuellen Record mit Change-Tag und `ifServerRecordUnchanged`. Das optionale Payload wird weder durch einen fehlenden lokalen Wert gelöscht noch bei Konkurrenz überschrieben. Der konkrete Save-Result wird geprüft. Bei einer Versionsänderung muss der Retry neu lesen; dann ist der Fakt identisch oder ein lesbarer Konflikt. Response-/Activity-/Presetbatches, Recordnamen und Gruppenrouting bleiben erhalten. Es gibt keine atomare Transaktion über Filme und Filmabende.
+
+Merge trennt gewöhnliche Eventversion und unveränderlichen Abschluss. Ältere/feldlose Cloudantworten und Tombstones entfernen keinen lokalen angenommenen Fakt. Neu gelesene Abschlussdaten werden auch bei älterem normalen Eventzeitstempel berücksichtigt. Unterschiedliche vorhandene Fakten lassen das gesamte lokale Event bestehen; der Refresh meldet einen Fehler. Unbekannte/beschädigte Abschlussdaten bleiben lesbar als Fehlerzustand und werden nicht zu einem leeren Gruppenbestand erklärt.
+
+Home, Kalender und Detail verwenden dieselben gespeicherten Fakten. Bestehende Statuswerte behalten ihre Darstellung, abgeschlossene Events verlassen Fokus/Antwortaufgaben/Aktionsbestand, und die automatische Zusagenlogik öffnet sie nicht wieder. Ein bestätigter Abschluss bleibt im Kalender auch bei späterem `cancelled` sichtbar. Besitz und Identitäten der vorhandenen Fenster-, Tab-, Split-, Sheet-, Checkpoint- und Pushpfade bleiben erhalten. Das vorhandene Vorschlagsmenü ist bei Abschlussdaten gesperrt und prüft alte Rückrufe erneut am aktuellen Event.
+
+### Datenerhalt, Abnahme und Anschluss
+
+Kein MovieStore-, Movie-/Rating-Persistence-, Rating-, Draft-, Checkpoint-, Filmcloud- oder Sammlungsmodul wird verändert. Es gibt keine Filmverschiebung, Datumsänderung, Bestandsmigration oder Löschung. Die neuen Integrationstests halten vollständige Filme/Backlog, Textbewertungen, Dateien, Movie-/Rating-Journale samt Token/Retryzustand und Entwurf über Commit/Neustart/ACK fest. Alle Dateitests besitzen eigene DataSafetyResources und lokale Abhängigkeiten; CloudKit-Tests arbeiten mit lokalen CKRecords ohne Container/Account. Bestehende Tests bleiben bytegleich.
+
+Neue native Tests decken außerdem Snapshot-/Journalkompatibilität, Quarantäne und Erhalt anderer Events, IO-Fehler und Verifikation, geordnete Writes, unterschiedliche Abschlüsse, parallele Refreshantworten, Versionskonflikte und A → B → A ab. Die wirklich ausgeführten statischen und Installerprüfungen sowie lokale Abnahme stehen im Patchpaket. Ohne Swift/Apple-SDK werden keine Typprüfungs-, Test-, VoiceOver- oder Performanceerfolge behauptet. Manuelle Schema-Schritte für Development und Production stehen im neuen Fachvertrag; sie wurden nicht ausgeführt.
+
+PR 4 muss stabile Abschlussaufträge und getrennte Film-/Event-Commit-/Retryergebnisse verwenden. PR 5 ergänzt erst danach die öffentliche Abschlussoberfläche. Dieser PR implementiert keine dieser Folgefunktionen vorzeitig.
+
 ## TMC-CLUB-ALLTAG-PR 2 – Stabile native Hostinggrenze für Datumstests
 
 Die lokale Abnahme meldet einen Timeout des bestehenden PR-1-Hostingtests nach dem Tabwechsel. Die bisherige Fixture kombinierte SwiftUI-Tabauswahl, Breite und Dynamic Type als Veröffentlichungen desselben beobachteten Roots und nutzte den fachlichen Onboarding-Zähler als einzigen Rückkehrnachweis. Der fehlende zweite Zählerstand beweist keinen Datumswrite. Der gemeinsame Wartehelfer und seine zehnsekündige Grenze bleiben vollständig erhalten; ohne Apple-Toolchain ist der konkrete Frameworkablauf hier nicht reproduziert.

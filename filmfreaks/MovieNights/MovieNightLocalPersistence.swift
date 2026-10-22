@@ -32,6 +32,9 @@ actor MovieNightLocalPersistence {
         var responsesByGroup: [String: [MovieNightResponse]]
         var activityByGroup: [String: [MovieNightActivityEvent]]
         var presetsByGroup: [String: [MovieRoulettePreset]]
+        /// Recovery seeds for the existing dirty journal, removed only after a
+        /// matching cloud ACK. They are not a second transport queue.
+        var pendingCompletionIDs: [String: UUID]
 
         static func empty(schemaVersion: Int = 3) -> Snapshot {
             Snapshot(
@@ -50,7 +53,8 @@ actor MovieNightLocalPersistence {
             eventsByGroup: [String: [MovieNightEvent]],
             responsesByGroup: [String: [MovieNightResponse]],
             activityByGroup: [String: [MovieNightActivityEvent]],
-            presetsByGroup: [String: [MovieRoulettePreset]]
+            presetsByGroup: [String: [MovieRoulettePreset]],
+            pendingCompletionIDs: [String: UUID] = [:]
         ) {
             self.schemaVersion = schemaVersion
             self.savedAt = savedAt
@@ -58,28 +62,34 @@ actor MovieNightLocalPersistence {
             self.responsesByGroup = responsesByGroup
             self.activityByGroup = activityByGroup
             self.presetsByGroup = presetsByGroup
+            self.pendingCompletionIDs = pendingCompletionIDs
         }
 
         // Backwards compatibility: Snapshot schema v1 didn't have `activityByGroup`.
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
 
-            self.schemaVersion = (try? c.decode(Int.self, forKey: .schemaVersion)) ?? 1
-            self.savedAt = (try? c.decode(Date.self, forKey: .savedAt)) ?? .now
-            self.eventsByGroup = (try? c.decode([String: [MovieNightEvent]].self, forKey: .eventsByGroup)) ?? [:]
-            self.responsesByGroup = (try? c.decode([String: [MovieNightResponse]].self, forKey: .responsesByGroup)) ?? [:]
-            self.activityByGroup = (try? c.decode([String: [MovieNightActivityEvent]].self, forKey: .activityByGroup)) ?? [:]
-            self.presetsByGroup = (try? c.decode([String: [MovieRoulettePreset]].self, forKey: .presetsByGroup)) ?? [:]
+            self.schemaVersion = c.contains(.schemaVersion) ? try c.decode(Int.self, forKey: .schemaVersion) : 1
+            guard (1...3).contains(schemaVersion) else { throw MovieNightCompletionError.unsupportedVersion }
+            self.savedAt = c.contains(.savedAt) ? try c.decode(Date.self, forKey: .savedAt) : .now
+            self.eventsByGroup = try c.decode([String: [MovieNightEvent]].self, forKey: .eventsByGroup)
+            self.responsesByGroup = try c.decode([String: [MovieNightResponse]].self, forKey: .responsesByGroup)
+            self.activityByGroup = try c.decodeIfPresent([String: [MovieNightActivityEvent]].self, forKey: .activityByGroup) ?? [:]
+            self.presetsByGroup = try c.decodeIfPresent([String: [MovieRoulettePreset]].self, forKey: .presetsByGroup) ?? [:]
+            self.pendingCompletionIDs = try c.decodeIfPresent([String: UUID].self, forKey: .pendingCompletionIDs) ?? [:]
         }
     }
 
-    private let fileURL: URL
-    private let encoder: JSONEncoder
-    private let decoder: JSONDecoder
+    let fileURL: URL
+    let encoder: JSONEncoder
+    let decoder: JSONDecoder
     private let fileManager: FileManager
+    let fileAccess: MovieNightFileAccess
 
-    init(fileName: String = "movieNights.json", baseDirectory: URL? = nil, fileManager: FileManager = .default) {
+    init(fileName: String = "movieNights.json", baseDirectory: URL? = nil,
+         fileManager: FileManager = .default, fileAccess: MovieNightFileAccess = .local) {
         self.fileManager = fileManager
+        self.fileAccess = fileAccess
         self.fileURL = GroupScopedStorage.movieNightSnapshotURL(
             fileName: fileName,
             baseDirectory: baseDirectory ?? (DataSafetyRuntime.requiresIsolation
@@ -122,29 +132,14 @@ actor MovieNightLocalPersistence {
     }
 
     func load() -> Snapshot {
-        do {
-            try ensureDirectoryExists()
-            guard fileManager.fileExists(atPath: fileURL.path) else {
-                return .empty()
-            }
-            let data = try Data(contentsOf: fileURL)
-            return try decoder.decode(Snapshot.self, from: data)
-        } catch {
-            // Best-effort persistence for P0/P2.
-            return .empty()
-        }
+        // Legacy compatibility only. Store startup and completion never use
+        // this fallback as a successful read or a confirmation.
+        (try? loadConfirmed()) ?? .empty()
     }
 
     func save(_ snapshot: Snapshot) {
-        do {
-            try ensureDirectoryExists()
-            var copy = snapshot
-            copy.savedAt = .now
-            let data = try encoder.encode(copy)
-            try data.write(to: fileURL, options: [.atomic])
-        } catch {
-            // Best-effort persistence for P0/P2.
-        }
+        // Existing API stays best-effort; the new boundary calls throwing APIs.
+        try? commitSnapshot(snapshot)
     }
 
     func deleteLocalFile() {

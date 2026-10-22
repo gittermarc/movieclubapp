@@ -123,7 +123,7 @@ extension MovieNightDetailSheet {
 
     func applyAutoStatusIfNeeded(event: MovieNightEvent, actor: User) {
         // Don't auto-toggle cancelled events.
-        if event.status == .cancelled { return }
+        if event.status == .cancelled || event.completionPayload != nil { return }
 
         let members = userStore.users
         guard !members.isEmpty else { return }

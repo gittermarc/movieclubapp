@@ -66,7 +66,8 @@ extension CloudKitMovieNightStore {
             proposerName: proposerName,
             suggestedMovie: suggestedMovie,
             note: note,
-            status: status
+            status: status,
+            completionPayload: MovieNightCloudCompletionField.decode(record)
         )
     }
 

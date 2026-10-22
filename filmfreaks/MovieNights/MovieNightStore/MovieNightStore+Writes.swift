@@ -127,6 +127,10 @@ extension MovieNightStore {
         actorUserId: UUID? = nil,
         actorName: String? = nil
     ) {
+        if eventsByGroup[groupId]?.first(where: { $0.id == eventId })?.completionPayload != nil {
+            completionIssuesByEvent[eventId] = MovieNightCompletionError.completionRemovalNotSupported.localizedDescription
+            return
+        }
         let removedResponses = (responsesByGroup[groupId] ?? []).filter { $0.eventId == eventId }
 
         let removed: MovieNightEvent? = {

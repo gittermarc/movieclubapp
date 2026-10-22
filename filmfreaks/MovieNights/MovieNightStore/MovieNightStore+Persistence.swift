@@ -34,9 +34,18 @@ extension MovieNightStore {
         )
 
         let previous = persistenceTask
-        persistenceTask = Task {
+        let context = activeContext
+        let revision = activationRevision
+        persistenceTask = Task { @MainActor in
             await previous?.value
-            await persistence.save(snapshot)
+            do {
+                try await persistence.commitSnapshot(snapshot)
+                guard activeContext == context, activationRevision == revision else { return }
+                localPersistenceError = nil
+            } catch {
+                guard activeContext == context, activationRevision == revision else { return }
+                localPersistenceError = error.localizedDescription
+            }
         }
     }
 

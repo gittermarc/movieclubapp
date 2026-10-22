@@ -23,6 +23,9 @@ final class MovieNightStore: ObservableObject {
     @Published var activityByGroup: [String: [MovieNightActivityEvent]] = [:]
     @Published var presetsByGroup: [String: [MovieRoulettePreset]] = [:]
     @Published var isLoaded: Bool = false
+    @Published var localPersistenceError: String?
+    @Published var completionIssuesByEvent: [UUID: String] = [:]
+    var completionPermits: [UUID: MovieNightCompletionPermit] = [:]
 
     // MARK: - Sync transparency (per group)
 
@@ -86,7 +89,10 @@ final class MovieNightStore: ObservableObject {
         useCloud: Bool = true, cloudStore: CloudKitMovieNightStore? = nil,
         persistence: MovieNightLocalPersistence? = nil, defaults: UserDefaults? = nil,
         cloudReader: (any MovieNightCloudReading)? = nil,
-        contextProvider: (() -> MovieRatingWriteContext)? = nil
+        contextProvider: (() -> MovieRatingWriteContext)? = nil,
+        cloudWriter: (any MovieNightCloudWriting)? = nil,
+        dirtyJournal: MovieNightCloudDirtyJournal? = nil,
+        networkIsAvailable: (() -> Bool)? = nil
     ) {
         let needsFallback = persistence == nil || defaults == nil
         let resources = DataSafetyRuntime.requiresIsolation && needsFallback ? DataSafetyResources(component: "movie-nights") : nil
@@ -107,21 +113,35 @@ final class MovieNightStore: ObservableObject {
         }
 
         self.initialLoadTask = Task { @MainActor in
-            let snapshot = await self.persistence.load()
-            guard !Task.isCancelled else { return }
-            self.eventsByGroup = snapshot.eventsByGroup
-            self.responsesByGroup = snapshot.responsesByGroup
-            self.activityByGroup = snapshot.activityByGroup
-            self.presetsByGroup = snapshot.presetsByGroup
-            self.isLoaded = true
+            do {
+                let snapshot = try await self.persistence.loadConfirmed()
+                guard !Task.isCancelled else { return }
+                self.eventsByGroup = snapshot.eventsByGroup
+                self.responsesByGroup = snapshot.responsesByGroup
+                self.activityByGroup = snapshot.activityByGroup
+                self.presetsByGroup = snapshot.presetsByGroup
+                for event in snapshot.eventsByGroup.values.flatMap({ $0 }) {
+                    if let issue = event.completionIssue { self.completionIssuesByEvent[event.id] = issue }
+                }
+                self.localPersistenceError = nil
+                self.isLoaded = true
+                self.restoreCompletionSeeds(snapshot)
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.localPersistenceError = error.localizedDescription
+                // An unsuccessful read is not a successfully loaded empty stock.
+            }
         }
 
-        if self.useCloud, let cloudStore = self.cloudStore {
+        let writer: (any MovieNightCloudWriting)?
+        if let cloudWriter { writer = cloudWriter }
+        else { writer = self.cloudStore }
+        if let writer {
             self.cloudSyncCoordinator = MovieNightCloudSyncCoordinator(
-                cloudStore: cloudStore,
+                cloudStore: writer,
                 beginSync: { [weak self] in self?.beginSync() },
                 endSync: { [weak self] in self?.endSync() },
-                networkIsAvailable: { NetworkMonitor.shared.isConnected },
+                networkIsAvailable: networkIsAvailable ?? { DataSafetyRuntime.allowsLiveServices && NetworkMonitor.shared.isConnected },
                 pendingCountDidChange: { [weak self] count, groupId in
                     self?.applyPendingCount(count, forGroupId: groupId)
                 },
@@ -130,7 +150,9 @@ final class MovieNightStore: ObservableObject {
                 },
                 batchDidFail: { [weak self] error, groupId in
                     self?.markCloudSyncFailure(error, forGroupId: groupId)
-                }
+                },
+                dirtyJournal: dirtyJournal,
+                eventDidSync: { [weak self] event in self?.acknowledgeCompletion(event) }
             )
             self.cloudSyncCoordinator?.restorePendingChangesFromJournal()
         }
@@ -151,6 +173,8 @@ final class MovieNightStore: ObservableObject {
     func activate(context: MovieRatingWriteContext) {
         guard contextProvider.map({ $0() == context }) ?? true else { return }
         guard activeContext != context else { return }
+        for permit in completionPermits.values { permit.invalidate() }
+        completionPermits.removeAll()
         activeContext = context
         activationRevision = UUID()
     }

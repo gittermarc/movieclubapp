@@ -47,6 +47,7 @@ extension ClubHomeModel {
         observePersonalContext(userStore.$selectedUser)
         observe(userStore.$lastCloudSyncErrorMessage)
         observe(movieNightStore.$isLoaded)
+        observe(movieNightStore.$localPersistenceError)
         observe(movieNightStore.$lastCloudSyncErrorByGroup)
         observe(movieNightStore.$eventsByGroup)
         observe(movieNightStore.$responsesByGroup)
@@ -96,13 +97,16 @@ extension ClubHomeModel {
         let message: String?
         if !cacheAvailable {
             message = "Die Filmsammlung konnte nicht vollständig geladen werden. Öffne die Einstellungen zur Datenwiederherstellung."
+        } else if let issue = movieNightStore?.localPersistenceError {
+            message = "Die gespeicherten Filmabende konnten nicht bestätigt werden: \(issue)"
         } else if hasSyncError {
             message = "Die Aktualisierung ist noch nicht vollständig. Du siehst den zuletzt verfügbaren Stand. Zum Wiederholen nach unten ziehen."
         } else {
             message = nil
         }
         return ClubHomeSourceState(
-            isLoading: movieNightStore?.isLoaded != true || movieStore?.isRepairingMovieCache == true,
+            isLoading: (movieNightStore?.isLoaded != true && movieNightStore?.localPersistenceError == nil)
+                || movieStore?.isRepairingMovieCache == true,
             refreshMessage: message, isCollectionAvailable: cacheAvailable
         )
     }

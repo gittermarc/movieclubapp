@@ -51,6 +51,9 @@ extension MovieNightDetailSheet {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            if let issue = event.completionIssue ?? movieNightStore.completionIssuesByEvent[event.id] {
+                Text(issue).font(.callout).foregroundStyle(.secondary)
+            }
         }
         .padding(displaySettings.metrics.cardPadding)
         .background(
@@ -101,6 +104,7 @@ extension MovieNightDetailSheet {
     }
 
     func statusText(for event: MovieNightEvent) -> String {
+        if event.completionPayload != nil { return event.phaseTitle }
         switch event.status {
         case .open: return "Vorschlag"
         case .scheduled: return "Geplant"
@@ -109,6 +113,8 @@ extension MovieNightDetailSheet {
     }
 
     func statusSymbol(for event: MovieNightEvent) -> String {
+        if event.completion != nil { return "checkmark.circle.fill" }
+        if event.completionPayload != nil { return "exclamationmark.triangle" }
         switch event.status {
         case .open: return "sparkles"
         case .scheduled: return "checkmark.seal.fill"

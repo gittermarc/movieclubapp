@@ -147,7 +147,7 @@ struct MovieNightDetailSheet: View {
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
-                    .disabled(actionsDisabled)
+                    .disabled(actionsDisabled || event?.permitsProposalActions == false)
                 }
             }
             .confirmationDialog(
