@@ -46,6 +46,7 @@ struct AppShellUITestFixtureRoot: View {
             .environmentObject(fixture.groupStore)
             .environmentObject(fixture.displaySettings)
             .modifier(AppShellUITestClubPresentation(fixture: fixture))
+            .modifier(AppShellUITestMovieNightEnvironment(clock: fixture.movieNightClock))
             .environmentObject(NetworkMonitor.shared)
             .environment(\.cachedImageClient, artwork.client)
             .environment(\.memberAvatarImageClient, avatars.client)
@@ -109,6 +110,9 @@ struct AppShellUITestFixtureRoot: View {
             }
             if AppShellUITestConfiguration.probesClubLayout {
                 AppShellUITestClubLayoutControls(fixture: fixture)
+            }
+            if let clock = fixture.movieNightClock {
+                AppShellUITestMovieNightControls(clock: clock, refresh: fixture.clubHomeModel.refresh)
             }
             if let progress = fixture.discoveryProgress {
                 AppShellUITestDiscoveryProgressControls(source: progress)

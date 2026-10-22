@@ -1,5 +1,29 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-ALLTAG-PR 2/8 – Reiner Filmabendfokus auf derselben Home- und Shell-Grenze
+
+Dieser Abschnitt und `MOVIE_NIGHT_LIFECYCLE_CONTRACT.md` ersetzen die reine `proposedStart >= now`-Fokusauswahl und den 1-ms-Auslauf aus Club-PR 4. Die dortige Zukunftsregel für Antwortaufgaben bleibt ausdrücklich erhalten. PR 1 und `WATCHED_DATE_CONTRACT.md` bleiben unverändert; Home löst keinen Datumsschreibauftrag aus.
+
+| Modul | Verantwortung |
+|---|---|
+| `ClubHomeMovieNightFocus` | Reine gruppenbezogene Auswahl, exklusive obere Zeitgrenze, getrennte kommende Termine, Aktionsbestand und nächste Zeitgrenze. |
+| `ClubHomeMovieNightTiming` | Mit denselben Eingaben erfasste Tageslage, neutraler Beginnhinweis und formatierbare Überschrift. Kein eigener Zeitgeber. |
+| `ClubHomeSnapshotBuilder` | Verbindet den einzelnen Fokus mit den bisherigen Antwort-/Zusagenwerten; alle kommenden Antwortaufgaben bleiben separat. Bestehende übrige Projektion unverändert. |
+| `ClubHomeNextMovieNightView` / `ClubHomeMovieNightDateView` | Bestehende Karte, vollständige Terminsituation und kombinierte Accessibility-Aktion; natürliche Höhen und DisplaySettings. |
+| `ClubHomeModel` | Unveränderter Fensterbesitz, detached Build-/Livegates und genau eine Einmalaufgabe; deren Abschluss prüft zusätzlich den ursprünglichen vollen ClubHomeContext. |
+| `ClubHomeActionResolver` | Nach dem bisherigen Handoff live Fokus oder noch kommenden Antworttermin prüfen; bestehende Zielnavigation erhalten. |
+| `AppShellUITestMovieNightClock` / `Controls` | Ausschließlich opt-in DEBUG-Fixture, kontrollierte Zeit und lokale Ereignisse ohne Echtzeitpolling; echte Shell-/Aktionsregressionen. |
+
+Das Fokusende ist `max(Calendar.dateInterval(.day, start).end, start + 21.600 Sekunden)` mit exklusiver Obergrenze. Die explizite Inputzeitzone wird zuerst am Kalender gesetzt. Eine pauschale Tagesdauer wird nicht verwendet. Unter gültigen begonnenen Terminen gilt Start absteigend, UUID aufsteigend; sonst Start und UUID aufsteigend für kommende Termine. `nextMovieNight` bleibt als Schnittstelle bestehen und bezeichnet diesen Fokus. Die Antwortarrays und -anzahl verwenden weiterhin ausschließlich Starts ab einschließlich now. Antworten und Ereignisse werden nicht verändert oder nachträglich klassifiziert.
+
+Der nächste Start kann eine noch laufende Fokusfrist ablösen. Die Einmalgrenze ist deshalb das Minimum aus nächstem echten zukünftigen Beginn, Fensterende des gewählten begonnenen Fokus und nächster lokaler Tagesgrenze. Der Model-Sleeper, Generation und Abbruch bleiben am bestehenden Besitzer. Rückkehr-/Kalender-/Zeitzonen-/Uhrzeithooks sowie Domainrefreshkoordination bleiben bytegleich. Größen- und Schriftwechsel lesen denselben Snapshot und starten keine weitere Arbeit aus der Karte.
+
+Die Tageslage wird im Builder mit dessen injizierter Zeit berechnet. Formatierung verwendet weiterhin die Umgebung für Datumssprache, Kalender und Zeitzone; die neue UI-Fixture injiziert dazu passend ihre kontrollierten Kalender-/Zeitzonenwerte. Der nach Beginn sichtbare Hinweis beschreibt ausschließlich den vorgesehenen Beginn und die unbestätigte Durchführung. Status und eigene Antwort bleiben voneinander getrennt. Der ursprüngliche Home-Aktionskontext einschließlich persönlicher Aktivierung wird weitergereicht; vor und nach dem bestehenden Checkpoint-/Sheet-Handoff gelten unverändert die Shellgates. Der Resolver liest erst danach aktuelle Storewerte und dieselbe Fokusregel. Ein abgelöster vergangener Fokus wird abgewiesen; kommende Ziele aus der vollständigen Antwortliste bleiben zulässig.
+
+Neue pure Regressionen prüfen exakte Grenzen, Mehrfachauswahl/UUID-Ties, Antworten, Sommer-/Winterzeit und Kalender-/Zeitzonenwechsel. Isolierte echte Storetests verwenden DataSafetyResources, lokale Transports/Reader, kontrollierte Zeit und einen abbrechbaren Einmal-Sleeper. Sie vergleichen vollständige Modelle, Dateien und Defaults über Start/Mitternacht/Ende und prüfen die bestehende Shell-State-Navigation sowie A → B → A. Fünf neue UI-Tests ergänzen tatsächliche Kartenaktionen, Ablauf, Tagesbezug, Layout-/Schriftwechsel und Gruppenrundlauf. Die vier bestehenden geänderten Testdateien ersetzen nur die ausdrücklich obsolete Fokus-/1-ms-Erwartung; alle anderen Regressionen bleiben erhalten. Tatsächliche statische/Installerprüfungen stehen im Paket, native Builds und Swift-/UI-Läufe bleiben ohne Apple-/Swift-Toolchain lokal offen.
+
+Es entstehen keine neuen Domainstores, Abschluss-/Persistenz-/CloudKit-Felder, View-Refreshschleifen oder Schema-Schritte. Projekt/Scheme und sämtliche Build-/Signing-/Concurrency-Einstellungen bleiben unverändert. Folge-PRs müssen bestätigte Abschlüsse als zusätzlichen gemeinsamen Ausschlussgrund ergänzen und die bewusste Abschlussaktion weiterhin strikt vom Lesen eines Termins trennen.
+
 ## TMC-CLUB-ALLTAG-PR 1/8 – Explizites Datum ohne Lifecycle-Write
 
 Dieser Abschnitt und `WATCHED_DATE_CONTRACT.md` ersetzen die historische Öffnungsdatumsregel des UX-PR-5-Abschnitts. Alle anderen aktuellen Fach-/Runtime-/Refresh-/Discovery-/Ratingverträge bleiben bestehen.

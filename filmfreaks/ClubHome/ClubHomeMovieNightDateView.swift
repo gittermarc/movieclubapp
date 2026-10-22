@@ -24,10 +24,16 @@ struct ClubHomeMovieNightDateView: View {
             .background(displaySettings.tintSoftBackground,
                         in: RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius))
             .accessibilityHidden(true)
-            Text(night.clubDateText(calendar: calendar, locale: locale, timeZone: timeZone))
-                .font(.headline)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
+                Text(night.clubDateText(calendar: calendar, locale: locale, timeZone: timeZone))
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let notice = night.timing.notice {
+                    Text(notice).font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

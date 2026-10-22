@@ -76,7 +76,7 @@ final class ClubHomeModel: ObservableObject {
                   (self.contextProvider?() ?? input.context) == input.context else { return }
             self.appliedSnapshot = result
             self.isBuilding = false
-            self.scheduleBoundary(result.nextRefreshAt, generation: buildGeneration)
+            self.scheduleBoundary(result.nextRefreshAt, generation: buildGeneration, context: input.context)
         }
         buildTask = task
         return task
@@ -116,13 +116,15 @@ final class ClubHomeModel: ObservableObject {
         isBuilding = false
     }
 
-    private func scheduleBoundary(_ date: Date, generation: Int) {
+    private func scheduleBoundary(_ date: Date, generation: Int, context: ClubHomeContext) {
         boundaryTask?.cancel()
         let interval = max(0.001, date.timeIntervalSince(now()))
         let sleep = self.sleep
         boundaryTask = Task { [weak self] in
             do { try await sleep(interval) } catch { return }
-            guard !Task.isCancelled, let self, self.generation == generation else { return }
+            guard !Task.isCancelled, let self, self.generation == generation,
+                  self.requestedContext == context,
+                  (self.contextProvider?() ?? context) == context else { return }
             self.refresh()
         }
     }

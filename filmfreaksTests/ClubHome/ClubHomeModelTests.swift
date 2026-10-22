@@ -127,7 +127,7 @@ struct ClubHomeModelTests {
         #expect(model.snapshot == nil)
     }
 
-    @Test func upcomingStartUsesOneShotRefreshAndDoesNotMarkPastEventsCompleted() async throws {
+    @Test func upcomingStartUsesOneShotRefreshAndKeepsTheNightWithoutConfirmingIt() async throws {
         let clock = ClubHomeTestClock(date: date(2026, 10, 18, 12))
         let sleeper = ClubHomeBoundarySleeper()
         defer { sleeper.releaseAll() }
@@ -143,14 +143,16 @@ struct ClubHomeModelTests {
         model.refresh()
         try await dataSafetyEventually("The start-boundary timer must be armed once.") { sleeper.intervals.count == 1 }
         #expect(model.snapshot?.nextMovieNight?.event.status == .open)
-        #expect(abs(try #require(sleeper.intervals.first) - 60.001) < 0.01)
+        #expect(try #require(sleeper.intervals.first) == 60)
 
         clock.date = start.addingTimeInterval(0.01)
         sleeper.releaseNext()
-        try await dataSafetyEventually("Crossing the proposed start must expire that upcoming event.") {
+        try await dataSafetyEventually("Crossing the proposed start must retain the bounded focus.") {
             model.snapshot?.generatedAt == clock.date && sleeper.intervals.count == 2
         }
-        #expect(model.snapshot?.nextMovieNight == nil)
+        #expect(model.snapshot?.nextMovieNight?.event.id == event.id)
+        #expect(model.snapshot?.nextMovieNight?.timing.hasReachedStart == true)
+        #expect(model.snapshot?.pendingResponseCount == 0)
         #expect(event.status == .open)
         #expect(sleeper.intervals.count == 2)
     }

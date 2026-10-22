@@ -35,19 +35,20 @@ nonisolated struct ClubHomeMovieNightTests {
             .nextMovieNight?.event.status == .scheduled)
     }
 
-    @Test func pastCancelledAndForeignEventsNeverBecomeUpcomingOrCompleted() {
+    @Test func recentlyStartedNightStaysInFocusButNotInFutureResponseTasks() {
         let past = fixture.event(1, start: fixture.now.addingTimeInterval(-1), status: .scheduled)
         let cancelled = fixture.event(2, status: .cancelled)
         let foreign = fixture.event(3, group: "other")
         let snapshot = ClubHomeSnapshotBuilder.build(input: fixture.input(events: [past, cancelled, foreign]))
 
-        #expect(snapshot.nextMovieNight == nil)
+        #expect(snapshot.nextMovieNight?.event == past)
+        #expect(snapshot.nextMovieNight?.timing.hasReachedStart == true)
         #expect(snapshot.pendingResponseCount == 0)
         #expect(past.status == .scheduled)
         #expect(cancelled.status == .cancelled)
     }
 
-    @Test func exactStartIsUpcomingAndAOneShotBoundaryRemovesItAfterCrossing() {
+    @Test func exactStartAndTheMomentAfterKeepTheNightUntilItsFocusBoundary() {
         let event = fixture.event(1, start: fixture.now)
         let atStart = ClubHomeSnapshotBuilder.build(input: fixture.input(events: [event]))
         let afterStart = ClubHomeSnapshotBuilder.build(input: fixture.input(
@@ -56,8 +57,9 @@ nonisolated struct ClubHomeMovieNightTests {
 
         #expect(atStart.nextMovieNight?.event.id == event.id)
         #expect(atStart.nextRefreshAt > fixture.now)
-        #expect(atStart.nextRefreshAt < fixture.now.addingTimeInterval(1))
-        #expect(afterStart.nextMovieNight == nil)
+        #expect(atStart.nextRefreshAt == fixture.date(year: 2026, month: 10, day: 19))
+        #expect(afterStart.nextMovieNight?.event.id == event.id)
+        #expect(afterStart.pendingResponseCount == 0)
     }
 
     @Test func acceptedCountIgnoresRemovedMembersAndPreservesHistoricalResponses() {

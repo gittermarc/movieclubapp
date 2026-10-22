@@ -2,8 +2,8 @@ import Foundation
 
 /// A read-only value projection. No stores, persistence, viewed markers or network clients enter here.
 nonisolated enum ClubHomeSnapshotBuilder {
-    static func containsUpcomingEvent(_ eventID: UUID, input: ClubHomeSnapshotInput) -> Bool {
-        upcomingEvents(input).contains { $0.id == eventID }
+    static func containsActionableEvent(_ eventID: UUID, input: ClubHomeSnapshotInput) -> Bool {
+        movieNightFocus(input).containsActionableEvent(eventID)
     }
 
     static func containsMissingRating(_ movieID: UUID, input: ClubHomeSnapshotInput) -> Bool {
@@ -18,19 +18,23 @@ nonisolated enum ClubHomeSnapshotBuilder {
     static func build(input: ClubHomeSnapshotInput) -> ClubHomeSnapshot {
         var calendar = input.calendar
         calendar.timeZone = input.timeZone
-        let upcoming = upcomingEvents(input)
+        let focus = movieNightFocus(input)
+        let upcoming = focus.upcoming
         let responses = latestResponses(input.responses)
         let members = input.context.hasCurrentMembers ? input.context.personalRatingContext.members : []
         let memberIDs = Set(members.map(\.id))
-        let nights = upcoming.map { event in
+        func nightSnapshot(_ event: ClubHomeMovieNightInput) -> ClubHomeMovieNightSnapshot {
             let accepted = responses[event.id]?.values.filter {
                 $0.decision == .accepted && memberIDs.contains($0.userId)
             }.count ?? 0
             return ClubHomeMovieNightSnapshot(
                 event: event, acceptedMemberCount: accepted, currentMemberCount: memberIDs.count,
-                ownResponse: ownResponse(input: input, eventID: event.id, responses: responses)
+                ownResponse: ownResponse(input: input, eventID: event.id, responses: responses),
+                timing: ClubHomeMovieNightTiming(start: event.proposedStart, now: input.now,
+                    calendar: calendar, timeZone: input.timeZone)
             )
         }
+        let nights = upcoming.map(nightSnapshot)
         let pendingIDs = pendingResponses(input: input, upcoming: upcoming, responses: responses)
         let missing = input.movies.filter {
             isMissingRating($0, context: input.context)
@@ -44,7 +48,7 @@ nonisolated enum ClubHomeSnapshotBuilder {
             ContentActivityPreviewSnapshot(items: Array($0.items.prefix(3)), allItems: $0.allItems)
         }
         return ClubHomeSnapshot(
-            context: input.context, generatedAt: input.now, nextMovieNight: nights.first,
+            context: input.context, generatedAt: input.now, nextMovieNight: focus.event.map(nightSnapshot),
             pendingResponseEventIDs: pendingIDs,
             pendingResponseNights: nights.filter { $0.ownResponse == .pending },
             missingRatingCount: missing.count, missingRatingMovieIDs: missing.map(\.id),
@@ -62,7 +66,7 @@ nonisolated enum ClubHomeSnapshotBuilder {
                 movies: input.movies, users: members, ratingDisplayMode: input.ratingDisplayMode,
                 now: input.now, calendar: calendar, timeZone: input.timeZone
             ),
-            nextRefreshAt: nextRefreshAt(now: input.now, calendar: calendar, upcoming: upcoming)
+            nextRefreshAt: focus.nextRefreshAt
         )
     }
 
@@ -78,15 +82,9 @@ nonisolated enum ClubHomeSnapshotBuilder {
         }
     }
 
-    private static func upcomingEvents(_ input: ClubHomeSnapshotInput) -> [ClubHomeMovieNightInput] {
-        input.events.filter {
-            RatingDraftKey.canonicalGroupId($0.groupId)
-                == RatingDraftKey.canonicalGroupId(input.context.writeContext.groupId)
-                && $0.status != .cancelled && $0.proposedStart >= input.now
-        }.sorted {
-            if $0.proposedStart != $1.proposedStart { return $0.proposedStart < $1.proposedStart }
-            return $0.id.uuidString < $1.id.uuidString
-        }
+    private static func movieNightFocus(_ input: ClubHomeSnapshotInput) -> ClubHomeMovieNightFocus {
+        ClubHomeMovieNightFocus.project(events: input.events, groupID: input.context.writeContext.groupId,
+            now: input.now, calendar: input.calendar, timeZone: input.timeZone)
     }
 
     private static func pendingResponses(
@@ -130,17 +128,5 @@ nonisolated enum ClubHomeSnapshotBuilder {
         )
         if titleOrder != .orderedSame { return titleOrder == .orderedAscending }
         return lhs.id.uuidString < rhs.id.uuidString
-    }
-
-    private static func nextRefreshAt(
-        now: Date, calendar: Calendar, upcoming: [ClubHomeMovieNightInput]
-    ) -> Date {
-        let nextDay = calendar.dateInterval(of: .day, for: now)?.end
-            ?? calendar.date(byAdding: .day, value: 1, to: now)
-            ?? now.addingTimeInterval(86_400)
-        // At the exact proposedStart the event still qualifies (>= now).
-        // The tiny one-shot offset expires it only after crossing that boundary.
-        guard let event = upcoming.first else { return nextDay }
-        return min(nextDay, event.proposedStart.addingTimeInterval(0.001))
     }
 }

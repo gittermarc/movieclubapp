@@ -11,10 +11,11 @@ struct ClubHomeNextMovieNightView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing + 8) {
-            Text("Nächster Filmabend")
+            Text(focusHeading)
                 .font(.title2.bold())
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("shell.club.night-heading")
             if let night = snapshot.nextMovieNight {
                 nextNight(night)
             } else {
@@ -73,10 +74,17 @@ struct ClubHomeNextMovieNightView: View {
     }
 
     private func accessibilitySummary(_ night: ClubHomeMovieNightSnapshot) -> String {
-        [night.clubStatusText, night.event.suggestedMovie?.title ?? "Der Film ist noch offen.",
+        [focusHeading, night.clubStatusText, night.event.suggestedMovie?.title ?? "Der Film ist noch offen.",
          night.event.suggestedMovie?.year ?? "",
-         night.clubDateText(calendar: calendar, locale: locale, timeZone: timeZone), acceptanceText(night),
+         night.clubDateText(calendar: calendar, locale: locale, timeZone: timeZone),
+         night.timing.notice ?? "", acceptanceText(night),
          night.clubOwnResponseText, "Filmabend öffnen"].filter { !$0.isEmpty }.joined(separator: ". ")
+    }
+
+    private var focusHeading: String {
+        guard let night = snapshot.nextMovieNight else { return "Nächster Filmabend" }
+        return night.timing.heading(start: night.event.proposedStart,
+            calendar: calendar, locale: locale, timeZone: timeZone)
     }
 
     private func responseSymbol(_ response: ClubHomeOwnResponse) -> String {

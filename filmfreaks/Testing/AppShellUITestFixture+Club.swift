@@ -20,7 +20,8 @@ extension AppShellUITestFixture {
         guard AppShellUITestConfiguration.usesClubHomeData, !clubDataReady else { return }
         await movieNightStore.initialLoadTask?.value
         for groupID in [Self.groupA, Self.groupB] {
-            movieNightStore.eventsByGroup[groupID] = AppShellUITestClubData.events(groupID: groupID)
+            let events = AppShellUITestClubData.events(groupID: groupID)
+            movieNightStore.eventsByGroup[groupID] = movieNightClock?.events(from: events) ?? events
             movieNightStore.responsesByGroup[groupID] = AppShellUITestClubData.responses()
             movieNightStore.activityByGroup[groupID] = AppShellUITestClubData.activities(groupID: groupID)
             goalsStore.persistYearlyGoals(AppShellUITestClubVisualData.goals, groupId: groupID)

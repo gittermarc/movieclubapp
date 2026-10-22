@@ -1,0 +1,169 @@
+{
+  "patch_id": "TMC-CLUB-ALLTAG-PR2",
+  "project": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "applied",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "eb000da042220d145355c38db91f7116a6681c614e42237147aed9dfef92075c",
+      "after_sha256": "7b4ee4536932a813b01be75541ed02fd78d6fecc246f77271f7fb0652854d4ab",
+      "mode": 420
+    },
+    {
+      "path": "MOVIE_NIGHT_LIFECYCLE_CONTRACT.md",
+      "before_sha256": null,
+      "after_sha256": "5cb7d4641552428b3312c7f337eddf59041e8800d2daeafc50d037ee15c1aaee",
+      "mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "12473fb690446bf4f1c75f98fb800b5378e034cee008cb27c989253cf0f38ee8",
+      "after_sha256": "eea2f55d09688983bcf3aab56bcee6d9d79f0468263d33fbd4bb87fa5485cf85",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/ClubHomeActionResolver.swift",
+      "before_sha256": "049e495f340810649196c842e8b63ad890db792f52efb72939a98ccd3fcc719f",
+      "after_sha256": "4d47feae341c78d94ba913c9472975627c432a560141712fb09dd65af7cf307b",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/ClubHomeModel.swift",
+      "before_sha256": "50bee2b8e7f61af16e2ec6226bf8ed9e6db43bb59c699dea630c13e531760527",
+      "after_sha256": "e99461c5569a0003afbdb95cb9e4876eb80878fe500ad9c4e260362b892b9137",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/ClubHomeMovieNightDateView.swift",
+      "before_sha256": "3cfa7646455146f88fd8a39ab827ce7e55f1099103f818fcde919ddde023b2b7",
+      "after_sha256": "38afdffdd78905b8b9b91f78167519ceaf10514372fbef5d10fcef6443341b0c",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/ClubHomeMovieNightFocus.swift",
+      "before_sha256": null,
+      "after_sha256": "59c295659e22f59f9189877465cda44d2e2527ff7900a127820a9303f2d406e8",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/ClubHomeMovieNightTiming.swift",
+      "before_sha256": null,
+      "after_sha256": "748a6c75fb792746655d6380b795ea81d50aa7c474f642825c37816dd7f60ca5",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/ClubHomeNextMovieNightView.swift",
+      "before_sha256": "23facb57ce62d66f5082d8037c09086e05635b3a36a27c71efcc159c95782be6",
+      "after_sha256": "a726f881aa6808c8f6c534e88646d94cba08e5443fbebe527cbd7b7bef8cbd40",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/ClubHomeSnapshot.swift",
+      "before_sha256": "002b25a399f90d171351e92a94ce536fd5ce6d08a820e8fa50646e4428b06447",
+      "after_sha256": "cfb0978144e1daa2d5aac2d8f921f8eeb7b191f9be28df916d19d1d38229235d",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/ClubHomeSnapshotBuilder.swift",
+      "before_sha256": "d41c4099769a563517b00c6045dc99557db44c1dfdacd9e3c0432d112a671677",
+      "after_sha256": "ab88d3d2f65bd946be053f6016b9b8df71c6bf44ab1b14c6ed3fcb5e7476401b",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixture+Club.swift",
+      "before_sha256": "685cb0d3779244761c2496352dbd4b1cdebd32e2fd9fc0e7f497a153ebdea05f",
+      "after_sha256": "d2c296cb64b98b2655d1a92b6ffcef45f3f8f3df48f4a7bfd596b2196e881491",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixture.swift",
+      "before_sha256": "8898bb46574b30023ac07424eb5368d719d0765ce434a7a638d2988116b3e633",
+      "after_sha256": "4406f3e2055cff73c3d82ed702cdc595325cc6ffc7fe7f4c59ecd27be7413ef0",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixtureRoot.swift",
+      "before_sha256": "579c77b20c11c5493d738df34fc0c07437487db4ac1db6f4fe79d588808ee54e",
+      "after_sha256": "2c63f23cdf51271df85dd2e03d2e6ce5d6209fd2584a87de344e3fb8ce708b75",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestMovieNightClock.swift",
+      "before_sha256": null,
+      "after_sha256": "607bea691b3f49d004a436db712baacacf9a53a7da7f361a64e2ef5d4530d791",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestMovieNightControls.swift",
+      "before_sha256": null,
+      "after_sha256": "e6c9f81790e2fabe90e9e41ce4f2973aaafc5c8dae21f4573c1fbee74ea4ccae",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/AppShell/ClubHomeActionResolverTests.swift",
+      "before_sha256": "0d3d2a51341fa8509215da103d8adb1ff117d8124d5009280dde00d5071b1339",
+      "after_sha256": "29ce37cabc1122afd6aa4e865ee79e0b31b36802ccf3e9f84c96bd61ab741407",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/AppShell/ClubHomeMovieNightActionTests.swift",
+      "before_sha256": null,
+      "after_sha256": "16af8532eee9f6e2807a965f9d7b4de83543e43b9bc38d6627e32d2ebe4067b2",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/ClubHomeFocusBoundaryGate.swift",
+      "before_sha256": null,
+      "after_sha256": "3f3251810f1532d2b8a5b23acc7e3d0d68448af27fcd0f15bfca2934171cf501",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/ClubHomeFocusStoreFixture.swift",
+      "before_sha256": null,
+      "after_sha256": "f1f5ef432507a7f001a917071615bc9952003491c2fc7610294a6d5355a7c01b",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/ClubHomeFocusStoreIntegrationTests.swift",
+      "before_sha256": null,
+      "after_sha256": "dbc1824434feccfaa54d18ad0081baa64fffa0704e07d19bfa209d542d5bb044",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/ClubHomeGoalAndTimeTests.swift",
+      "before_sha256": "0cc8dbcf5df0a6355e689aa9af1a153cef5af1a33486d8a3d9d2ab8bc7264e02",
+      "after_sha256": "6557578d2fc035a2080e75226588b46e99217aef1b564c21986304b35385b25b",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/ClubHomeModelTests.swift",
+      "before_sha256": "8fbfb0dfa5cd3e7524ee2bdd0e8d335e4139cb8d07adf558ac7164e914bfc85b",
+      "after_sha256": "e618b856a680c5c3b520e00333746c6a96ff37317dbf77a3030269da181a03fd",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/ClubHomeMovieNightCalendarTests.swift",
+      "before_sha256": null,
+      "after_sha256": "4711a88267dcdb93042cf5c5644eb72e09dd258baf5de77d6d589e155de92a44",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/ClubHomeMovieNightFocusTests.swift",
+      "before_sha256": null,
+      "after_sha256": "5468fe3c3dfb6d99ae3d1a7cf8c448387b08cb39d8e1710f244f1c9feaa6c4b0",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/ClubHomeMovieNightTests.swift",
+      "before_sha256": "e5858e021c0ff3a5adb7b60927c7ba90d0c047ca5f4db2dab9d8feab3237f91a",
+      "after_sha256": "009ce88a1369f4a2f420e15b754420c8a9031e09254a4a61d59180e23c3ed2bf",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/ClubHomeMovieNightLifecycleUITests.swift",
+      "before_sha256": null,
+      "after_sha256": "f9e4420455c6e74ecf53579172bbd55e156ebce431619fe30900c48d94e52787",
+      "mode": 420
+    }
+  ]
+}

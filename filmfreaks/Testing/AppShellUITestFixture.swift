@@ -19,6 +19,7 @@ final class AppShellUITestFixture: ObservableObject {
     let statsViewModel: StatsViewModel?
     let statsPersonDetailsModel: StatsPersonDetailsModel?
     let clubHomeModel: ClubHomeModel
+    let movieNightClock: AppShellUITestMovieNightClock?
     let shellState = AppShellState()
     let pushInbox = AppPushInbox()
     lazy var refreshCoordinator = makeRefreshCoordinator()
@@ -56,6 +57,8 @@ final class AppShellUITestFixture: ObservableObject {
     @Published var planningIncreasesContrast = ProcessInfo.processInfo.arguments.contains("-planning-increase-contrast")
 
     init() {
+        let nightClock = AppShellUITestMovieNightClock.makeIfRequested()
+        movieNightClock = nightClock
         let defaults = AppShellUITestConfiguration.defaults
         let root = AppShellUITestConfiguration.rootURL
         let discoveryReader = AppShellUITestGroupDiscoveryReader.makeIfRequested()
@@ -104,7 +107,7 @@ final class AppShellUITestFixture: ObservableObject {
             persistence: MovieNightLocalPersistence(baseDirectory: root), defaults: defaults)
         goalsStore = GoalsStore.appShellUITest(defaults: defaults, movieStore: movieStore)
         goalsStore.activate(context: movieStore.ratingWriteContext)
-        clubHomeModel = AppShellUITestClubData.makeModel()
+        clubHomeModel = nightClock?.makeModel() ?? AppShellUITestClubData.makeModel()
         groupStore = CloudKitGroupStore(reader: self.discoveryReader, defaults: defaults)
         displaySettings = DisplaySettings(defaults: defaults)
         draftStore = RatingDraftStore(rootURL: root, fileAccess: draftAccess, debounce: 0.3)

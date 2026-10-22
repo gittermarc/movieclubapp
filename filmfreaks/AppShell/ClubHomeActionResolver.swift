@@ -46,8 +46,8 @@ nonisolated enum ClubHomeActionResolver {
                 movieId: movieID, writeContext: request.context.writeContext, entry: .ownRating
             )))
         case .movieNight(let eventID):
-            guard ClubHomeSnapshotBuilder.containsUpcomingEvent(eventID, input: input) else {
-                return .unavailable("Dieser Filmabend ist nicht mehr verfügbar oder liegt inzwischen in der Vergangenheit. Öffne den Kalender für den aktuellen Stand.")
+            guard ClubHomeSnapshotBuilder.containsActionableEvent(eventID, input: input) else {
+                return .unavailable("Dieser Filmabend ist im Club nicht mehr aktuell verfügbar. Öffne den Kalender für weitere Termine.")
             }
             return .navigate(.movieNight(eventID))
         }

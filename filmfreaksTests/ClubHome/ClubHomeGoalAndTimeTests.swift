@@ -63,7 +63,7 @@ nonisolated struct ClubHomeGoalAndTimeTests {
         let event = fixture.event(1)
         let snapshot = ClubHomeSnapshotBuilder.build(input: fixture.input(events: [event]))
 
-        #expect(snapshot.nextRefreshAt == event.proposedStart.addingTimeInterval(0.001))
+        #expect(snapshot.nextRefreshAt == event.proposedStart)
     }
 
     @Test func dailyBoundaryUsesTheLocalCalendarAcrossDaylightSavingTime() {

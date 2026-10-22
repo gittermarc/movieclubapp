@@ -52,7 +52,8 @@ struct ClubHomeActionResolverTests {
             events: [fixture.event(2, status: .cancelled)]
         )))
         expectUnavailable(ClubHomeActionResolver.resolve(night, input: fixture.input(
-            events: [event], now: event.proposedStart.addingTimeInterval(1)
+            events: [event], now: ClubHomeMovieNightFocus.windowEnd(
+                start: event.proposedStart, calendar: fixture.calendar)
         )))
         expectUnavailable(ClubHomeActionResolver.resolve(night, input: fixture.input(
             events: [fixture.event(2, group: "another")]
