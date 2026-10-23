@@ -24,6 +24,7 @@ extension MovieNightLocalPersistence {
         }
         // Only acknowledgeCompletion can remove an existing recovery seed.
         copy.pendingCompletionIDs = stored.pendingCompletionIDs
+        try preservePlanning(stored: stored, incoming: &copy)
         try writeVerified(copy)
     }
 
@@ -64,7 +65,7 @@ extension MovieNightLocalPersistence {
         try writeVerified(snapshot)
     }
 
-    private func writeVerified(_ snapshot: Snapshot) throws {
+    func writeVerified(_ snapshot: Snapshot) throws {
         var copy = snapshot
         copy.savedAt = .now
         let data = try encoder.encode(copy)

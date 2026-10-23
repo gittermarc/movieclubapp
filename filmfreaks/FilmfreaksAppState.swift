@@ -56,6 +56,7 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
             handoffs: AppPushInbox.shared.handoffs,
             authorization: { MovieNightCompletionLiveAccess.ticket(context: $0, groups: groups) },
             verifyWriteAccess: { try await MovieNightCompletionLiveAccess.verify(context: $0, groups: groups) })
+        installPlanningDeliveryAdmission()
         installRefreshOwnership()
     }
 }

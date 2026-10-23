@@ -1,4 +1,39 @@
-# TMC-CLUB-ALLTAG – Abschluss PR 1 bis PR 8
+# TMC-PLANUNG – PR 01/12 und integrierte Vorgängerserie
+
+## Abschluss TMC-PLANUNG-PR 01/12
+
+Stand: 23.10.2026. Der aktuelle Quellstand enthält die neue Revisions-/Antwortbasis,
+bestätigte typisierte Storewrites, Wiederaufnahme auf vorhandener Persistenz/Queue
+und die lesenden Anschlüsse von Home, Kalender und Details. Kein Bearbeitungsdialog,
+keine manuelle Festlegung und keine Abstimmungsmodelle aus späteren PRs.
+
+- Fachliche Abnahme: Legacy ohne Write, neue explizite Bindungen, Zu-/Absagen nach
+  Verschieben/Rückverschieben offen, Film/Notiz ohne Entwertung, No-op ohne Write,
+  alte Changed-Keys-Antworten, gleiche wirksame Zahlen und automatische Einstimmigkeit.
+- Persistenz-/Syncabnahme: strikter Write/Read-back, originale Annahmebelege,
+  ältere Snapshots, IO-/Journalfehler, Neustart/Reparatur, geordnete schnelle Patches,
+  Präfixretry, alte Event-/Antwort-ACKs und bedingte Cloudbaselinekonflikte.
+- Rechtegrenzen: ursprüngliche volle Aktivierung und Mitgliedschaft, A → B → A,
+  Profil-/Account-/Routingwechsel, Quellenrundlauf, keine mutierende Rückfallrolle,
+  gleichzeitig laufender/angenommener Abschluss und unlesbare Abschlussabsicht.
+- Datenerhalt: bestehende Abschlussstrings und fremde Cloudfelder, nil-Sichtungsdaten,
+  vollständige Movie-/Rating-/Draftdateien und ihre bisherigen Queues bleiben erhalten.
+
+Für diese Grenzen sind neue isolierte native Tests unter MovieNights/Planning
+ergänzt. Bestehende Tests bleiben bytegleich. Hier ausgeführt: Swift-Grammatikvergleich
+mit dem Originalstand, Quell-/Konfigurationsintegrität und Paket-/Installerprüfungen
+wie im gelieferten VALIDATION.md ausgewiesen. Swift, Xcode und Simulator fehlen;
+es wird kein nativer Build oder Testlauf behauptet.
+
+Lokal offen: Debug/Release mit unverändertem Scheme, gezielte MovieNights/Planning-
+Tests und komplette bisherige Unit-/UI-Suite; tatsächliche Antwortwege über Home,
+Kalender und Details, Neustart/pending Sync, zwei Geräte/Fenster und Cloudkonkurrenz;
+schmales iPhone, iPad/Split View, Accessibility XXXL, VoiceOver, Hell/Dunkel und
+Reduce Motion. Die zwei optionalen CloudKit-Stringfelder sind manuell zuerst in
+Development, danach geprüft in Production bereitzustellen. Details und Grenzen
+älterer Clients: MOVIE_NIGHT_PLANNING_CONTRACT.md. Keine Schemaaktion wurde ausgeführt.
+
+## Integrierte Vorgängerserie TMC-CLUB-ALLTAG – PR 1 bis PR 8
 
 Stand: 23.10.2026. Alle acht PRs sind im gelieferten Quellstand integriert.
 Hier fehlen Swift, Xcode und Simulator. Es wird kein bestandener nativer Build,

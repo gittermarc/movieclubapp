@@ -20,18 +20,19 @@ nonisolated enum ClubHomeSnapshotBuilder {
         calendar.timeZone = input.timeZone
         let focus = movieNightFocus(input)
         let upcoming = focus.upcoming
-        let responses = latestResponses(input.responses)
+        let responses = latestResponses(input.responses, events: input.events.filter { $0.groupId == input.context.writeContext.groupId })
         let members = input.context.hasCurrentMembers ? input.context.personalRatingContext.members : []
         let memberIDs = Set(members.map(\.id))
         func nightSnapshot(_ event: ClubHomeMovieNightInput) -> ClubHomeMovieNightSnapshot {
             let accepted = responses[event.id]?.values.filter {
-                $0.decision == .accepted && memberIDs.contains($0.userId)
+                effective(event: event, response: $0).decision == .accepted && memberIDs.contains($0.userId)
             }.count ?? 0
             return ClubHomeMovieNightSnapshot(
                 event: event, acceptedMemberCount: accepted, currentMemberCount: memberIDs.count,
-                ownResponse: ownResponse(input: input, eventID: event.id, responses: responses),
+                ownResponse: ownResponse(input: input, event: event, responses: responses),
                 timing: ClubHomeMovieNightTiming(start: event.proposedStart, now: input.now,
-                    calendar: calendar, timeZone: input.timeZone)
+                    calendar: calendar, timeZone: input.timeZone),
+                effectiveStatus: MovieNightEffectiveResponses.automaticStatus(accepted: accepted, members: memberIDs.count)
             )
         }
         let nights = upcoming.map(nightSnapshot)
@@ -50,7 +51,7 @@ nonisolated enum ClubHomeSnapshotBuilder {
         return ClubHomeSnapshot(
             context: input.context, generatedAt: input.now, nextMovieNight: focus.event.map(nightSnapshot),
             pendingResponseEventIDs: pendingIDs,
-            pendingResponseNights: nights.filter { $0.ownResponse == .pending },
+            pendingResponseNights: nights.filter { $0.ownResponse == .pending || $0.ownResponse == .needsAnswer },
             missingRatingCount: missing.count, missingRatingMovieIDs: missing.map(\.id),
             missingRatingPreview: Array(missing.prefix(3)),
             personalRatingsState: ClubHomePersonalRatingsState.project(input, missingCount: missing.count),
@@ -71,14 +72,16 @@ nonisolated enum ClubHomeSnapshotBuilder {
     }
 
     private static func ownResponse(
-        input: ClubHomeSnapshotInput, eventID: UUID,
+        input: ClubHomeSnapshotInput, event: ClubHomeMovieNightInput,
         responses: [UUID: [UUID: ClubHomeMovieNightResponseInput]]
     ) -> ClubHomeOwnResponse {
         guard input.context.hasPersonalContext, let userID = input.context.selectedUserID else { return .unavailable }
-        switch responses[eventID]?[userID]?.decision {
+        let value = effective(event: event, response: responses[event.id]?[userID])
+        if value.validity == .needsAnswer { return .needsAnswer }
+        switch value.decision {
         case .accepted: return .accepted
         case .declined: return .declined
-        case .pending, .none: return .pending
+        case .pending: return .pending
         }
     }
 
@@ -93,20 +96,29 @@ nonisolated enum ClubHomeSnapshotBuilder {
     ) -> [UUID] {
         guard input.context.hasPersonalContext, let selectedID = input.context.selectedUserID else { return [] }
         return upcoming.filter { event in
-            guard let response = responses[event.id]?[selectedID] else { return true }
-            return response.decision == .pending
+            effective(event: event, response: responses[event.id]?[selectedID]).decision == .pending
         }.map(\.id)
     }
 
+    private static func effective(event: ClubHomeMovieNightInput, response: ClubHomeMovieNightResponseInput?) -> MovieNightEffectiveResponses.Value {
+        MovieNightEffectiveResponses.project(term: event.termIdentity, hasResponse: response != nil,
+            decision: response?.decision, payload: response?.answerContextPayload,
+            userID: response?.userId, respondedAt: response?.respondedAt)
+    }
+
     private static func latestResponses(
-        _ values: [ClubHomeMovieNightResponseInput]
+        _ values: [ClubHomeMovieNightResponseInput], events: [ClubHomeMovieNightInput]
     ) -> [UUID: [UUID: ClubHomeMovieNightResponseInput]] {
         var result: [UUID: [UUID: ClubHomeMovieNightResponseInput]] = [:]
         for value in values {
             if let previous = result[value.eventId]?[value.userId] {
-                guard value.respondedAt > previous.respondedAt
-                    || (value.respondedAt == previous.respondedAt
-                        && value.decision.rawValue < previous.decision.rawValue) else { continue }
+                if let event = events.first(where: { $0.id == value.eventId }) {
+                    guard MovieNightEffectiveResponses.prefers(effective(event: event, response: value), at: value.respondedAt,
+                        over: effective(event: event, response: previous), at: previous.respondedAt) else { continue }
+                } else {
+                    guard MovieNightEffectiveResponses.newer(decision: value.decision, at: value.respondedAt,
+                        than: previous.decision, at: previous.respondedAt) else { continue }
+                }
             }
             result[value.eventId, default: [:]][value.userId] = value
         }

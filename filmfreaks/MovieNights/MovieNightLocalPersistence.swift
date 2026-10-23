@@ -24,7 +24,7 @@ actor MovieNightLocalPersistence {
         return formatter
     }()
 
-    struct Snapshot: Codable, Equatable {
+    nonisolated struct Snapshot: Codable, Equatable, Sendable {
         var schemaVersion: Int
         var savedAt: Date
 
@@ -35,6 +35,7 @@ actor MovieNightLocalPersistence {
         /// Recovery seeds for the existing dirty journal, removed only after a
         /// matching cloud ACK. They are not a second transport queue.
         var pendingCompletionIDs: [String: UUID]
+        var planningRecords: [MovieNightPlanningRecord]
 
         static func empty(schemaVersion: Int = 3) -> Snapshot {
             Snapshot(
@@ -54,7 +55,8 @@ actor MovieNightLocalPersistence {
             responsesByGroup: [String: [MovieNightResponse]],
             activityByGroup: [String: [MovieNightActivityEvent]],
             presetsByGroup: [String: [MovieRoulettePreset]],
-            pendingCompletionIDs: [String: UUID] = [:]
+            pendingCompletionIDs: [String: UUID] = [:],
+            planningRecords: [MovieNightPlanningRecord] = []
         ) {
             self.schemaVersion = schemaVersion
             self.savedAt = savedAt
@@ -63,6 +65,7 @@ actor MovieNightLocalPersistence {
             self.activityByGroup = activityByGroup
             self.presetsByGroup = presetsByGroup
             self.pendingCompletionIDs = pendingCompletionIDs
+            self.planningRecords = planningRecords
         }
 
         // Backwards compatibility: Snapshot schema v1 didn't have `activityByGroup`.
@@ -77,6 +80,10 @@ actor MovieNightLocalPersistence {
             self.activityByGroup = try c.decodeIfPresent([String: [MovieNightActivityEvent]].self, forKey: .activityByGroup) ?? [:]
             self.presetsByGroup = try c.decodeIfPresent([String: [MovieRoulettePreset]].self, forKey: .presetsByGroup) ?? [:]
             self.pendingCompletionIDs = try c.decodeIfPresent([String: UUID].self, forKey: .pendingCompletionIDs) ?? [:]
+            self.planningRecords = c.contains(.planningRecords)
+                ? try c.decode([MovieNightPlanningRecord].self, forKey: .planningRecords) : []
+            guard Set(planningRecords.map(\.id)).count == planningRecords.count else { throw MovieNightPlanningError.unreadable }
+            for record in planningRecords { try record.validate() }
         }
     }
 

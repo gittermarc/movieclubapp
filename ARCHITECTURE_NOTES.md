@@ -1,5 +1,32 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-PLANUNG-PR 01/12 – Eine Terminrevision über bestehenden Besitzern
+
+`Contracts/MOVIE_NIGHT_PLANNING_CONTRACT.md` ist der neue verbindliche Anschluss für PR 2/3. Ältere Local-only- und Anschlussplanungen darunter bleiben historisch.
+
+| Modul | Verantwortung |
+|---|---|
+| Revision/MovieNightTermIdentity, PlanningState, AnswerContext, PlanningPayload | Kanonische Millisekunden, UUID-Terminbezug, explizite Version und verlustfreie optionale Payloadhülle. |
+| Revision/MovieNightEffectiveResponses | Eine reine Gültigkeits-/Zähl-/Einstimmigkeitsregel für sämtliche bisherigen Oberflächen. Kein IO. |
+| Revision/MovieNightEventChange, AnswerChange, PlanningRecord | Zielgerichtete Baselineabsicht, getrennte optionale Patches, stabile Operation und dauerhafter Annahmebeleg. |
+| Revision/MovieNightPlanningAuthority, SourceLease | Bestehende Besitzer, volle Originalaktivierung, Profil/Mitglied, Discoverygenerationen und synchrone Rundlaufentwertung. Keine Domaininstanz/Refresharbeit. |
+| MovieNightStore+Planning / +PlanningRecovery | Geordnete Storeannahme, klare Ergebnisse, originale Veröffentlichung und Reparatur derselben vorhandenen Queue. |
+| MovieNightLocalPersistence+Planning | Strikter Commit/Read-back im bisherigen Actor; Receipts, ältere Snapshots und exakte ACK-Marker. |
+| MovieNightPlanningSourceRemoval / Store+PlanningRecords | Bestätigte Tombstones, widerrufene Erstanlagebelege und monotone Belege auch bei spät fortgesetzten Actorreceipts. |
+| MovieNightCloudDirtyJournal+Planning / Entry+Decoding | Additive geordnete Patch-/Antwortmetadaten im bisherigen Journal; unbekannte Versionen/null sperren. |
+| MovieNightCloudSyncCoordinator+Planning / +PlanningDelivery | Vorhandene Queues, Prefix-/Tokenregeln, frische Zulassung ursprünglicher aktueller Actoren, begrenzte Wiederholung. |
+| MovieNightEventCloudWriter+Planning / RecordCodec | Fachbaseline zusätzlich zum frischen Change-Tag, nur intendierter Patch, geprüfter bedingter Save, kein LWW-Rebase. |
+| ClubHomeSnapshotInput / Builder, bestehende Details-/Kalenderhosts | Beide Bezüge erhalten; unveränderte Fokusregel und eine wirksame Darstellung. |
+| MovieNightPlanningAccess / bestehende isolierte Shell-Fixture | Ausdrückliche lokale Testzulassung, bestätigte Fixturedatei vor Antwortannahme und einmaliges Seeding für Neustarts. |
+
+Die akzeptierten Operationen liegen als versionierte Belege im bestehenden MovieNight-Snapshot. Ihre Arrayordnung ist Commitreihenfolge, keine Termin-Integerrevision. Darin enthaltene Auditaktivierungen verleihen nach Neustart keine Rechte. Wiederaufnahme verlangt denselben aktuell ausgewählten ursprünglichen Actor und neue aktuelle Zulassung. Ein alleiniger fehlender Cloudrecord erzeugt kein Erstanlagerecht. Nur der ursprüngliche ausdrücklich journalisierte Vorschlags-Createbeleg erlaubt eine bedingte Erstanlage.
+
+Automatische Planung wird aus gültigen Antworten projiziert, ohne bei jeder Antwort einen Eventwrite durch einen anderen Vorschlagenden auszulösen. Raw-Status, Absage, Abschluss und Historie bleiben gespeichert. Zwei schnelle eigene Patches bleiben mit ihren Baselines geordnet, ein verlorenes ACK bestätigt lediglich den bereits angewandten Präfix; alte ACKs beseitigen keine neueren Tokens. Fachkonflikte bleiben pending und werden nicht mit Gerätezeit überschrieben. Erstanlage, Patch und Abschluss sind keine Cloudtransaktion über mehrere Recordtypen.
+
+Die vorhandene Abschlussinstanz registriert eine lesende Sperrprüfung am bestehenden Nightstore. Laufender oder angenommener unfertiger Abschluss sowie ein unlesbares Workflowjournal sperren neue Planungsannahme. Eine Eventreservierung schützt umgekehrt die Abschlussannahme; bestehende vollständige Abschlussdaten bleiben unabhängig unveränderlich. Keine Planung schreibt Filme, Ratings oder Entwürfe.
+
+Genau zwei neue optionale Stringfelder: MovieNightEvent.planningPayload und MovieNightResponse.answerContextPayload. Keine neuen Indizes/Recordtypen oder Rechte, kein Deployment. Unveränderte Projektkonfiguration und alte Tests; tatsächlich ausgeführte statische/Installerprüfungen und offene native Abnahme stehen im Paket. PR 2/3 erhalten die neuen Storegrenzen ohne vorgezogene Oberfläche oder manuelle Festlegungsregel.
+
 ## TMC-CLUB-ALLTAG-PR 8/8 – Revisionsgebundener Saveabschluss vor Editorwechsel
 
 Der aktuelle Serienabschluss ergänzt die bisherigen PR-1–7-Verträge. Frühere

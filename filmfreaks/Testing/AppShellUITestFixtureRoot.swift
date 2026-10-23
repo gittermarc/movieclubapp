@@ -15,10 +15,13 @@ struct AppShellUITestFixtureRoot: View {
         }
         .task {
             await fixture.prepareClubData()
+            await fixture.preparePlanningRevisionTesting()
             await fixture.prepareRefreshTesting()
         }
         .onReceive(fixture.refreshCoordinator.$lastResult) { fixture.updateRefreshStatus($0) }
         .onChange(of: fixture.movieStore.ratingWriteContext) { _, context in
+            fixture.userStore.activate(context: context)
+            fixture.movieNightStore.activate(context: context)
             fixture.refreshCoordinator.contextDidChange(context)
         }
         .onReceive(fixture.movieStore.$currentGroupId) { groupID in
@@ -49,6 +52,7 @@ struct AppShellUITestFixtureRoot: View {
             .environment(\.clubRatingDraftUITestActions, ClubRatingDraftUITestData.isEnabled
                 ? ClubRatingDraftUITestActions(fixture: fixture) : nil)
             .environment(\.movieNightCompletion, AppShellUITestCompletionControl.isEnabled ? fixture.movieNightCompletion : nil)
+            .environment(\.movieNightPlanningAccess, fixture.planningAccess)
             .modifier(AppShellUITestClubPresentation(fixture: fixture))
             .modifier(AppShellUITestMovieNightEnvironment(clock: fixture.movieNightClock))
             .environmentObject(NetworkMonitor.shared)

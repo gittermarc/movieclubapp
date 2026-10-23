@@ -18,6 +18,8 @@ final class MovieNightCloudSyncCoordinator {
         var groupId: String
         var event: MovieNightEvent
         var token: UUID
+        var planningRecords: [MovieNightPlanningRecord] = []
+        var planningCreation: MovieNightEvent? = nil
     }
 
     struct PendingActivitySave {
@@ -30,6 +32,7 @@ final class MovieNightCloudSyncCoordinator {
         var groupId: String
         var response: MovieNightResponse
         var token: UUID
+        var planningRecords: [MovieNightPlanningRecord] = []
     }
 
     struct PendingPresetSave {
@@ -52,26 +55,31 @@ final class MovieNightCloudSyncCoordinator {
 
     private static let maxCloudKitModificationsPerOperation = MovieNightCloudKitModificationBatcher.defaultMaxItemsPerBatch
 
-    private let cloudStore: any MovieNightCloudWriting
+    let cloudStore: any MovieNightCloudWriting
     private let beginSync: () -> Void
     private let endSync: () -> Void
     private let networkIsAvailable: () -> Bool
     private let pendingCountDidChange: (_ count: Int, _ groupId: String) -> Void
     private let batchDidSucceed: (_ groupId: String) -> Void
-    private let batchDidFail: (_ error: Error, _ groupId: String) -> Void
-    private let dirtyJournal: MovieNightCloudDirtyJournal
+    let batchDidFail: (_ error: Error, _ groupId: String) -> Void
+    let dirtyJournal: MovieNightCloudDirtyJournal
     private let routingIsReady: ((String) -> Bool)?
     private let automaticallySchedule: Bool
     private let eventDidSync: (MovieNightEvent) -> Void
-    private var blockedCompletionGroups: Set<String> = []
+    let planningDidSync: (Set<UUID>) -> Void
+    var planningAdmission: (@MainActor ([MovieNightPlanningRecord]) async throws -> MovieNightPlanningAuthority)?
+    private var planningRetryCounts: [UUID: Int] = [:]
+    var blockedPlanningOperations: Set<UUID> = []
+    var activePlanningOperationIDs: Set<UUID> = []
+    var blockedCompletionGroups: Set<String> = []
 
     private let debounceNanoseconds: UInt64
 
-    private var pendingEventSaves: [MovieNightEventQueueKey: PendingEventSave] = [:]
-    private var pendingEventDeletes: [MovieNightEventQueueKey: PendingDelete] = [:]
+    var pendingEventSaves: [MovieNightEventQueueKey: PendingEventSave] = [:]
+    var pendingEventDeletes: [MovieNightEventQueueKey: PendingDelete] = [:]
 
-    private var pendingResponseSaves: [String: PendingResponseSave] = [:]
-    private var pendingResponseDeletes: [String: PendingResponseDelete] = [:]
+    var pendingResponseSaves: [String: PendingResponseSave] = [:]
+    var pendingResponseDeletes: [String: PendingResponseDelete] = [:]
 
     private var pendingActivitySaves: [UUID: PendingActivitySave] = [:]
     private var pendingActivityDeletes: [UUID: PendingDelete] = [:]
@@ -94,7 +102,8 @@ final class MovieNightCloudSyncCoordinator {
         dirtyJournal: MovieNightCloudDirtyJournal? = nil,
         routingIsReady: ((String) -> Bool)? = nil,
         automaticallySchedule: Bool = true,
-        eventDidSync: @escaping (MovieNightEvent) -> Void = { _ in }
+        eventDidSync: @escaping (MovieNightEvent) -> Void = { _ in },
+        planningDidSync: @escaping (Set<UUID>) -> Void = { _ in }
     ) {
         self.cloudStore = cloudStore
         self.beginSync = beginSync
@@ -107,6 +116,7 @@ final class MovieNightCloudSyncCoordinator {
         self.routingIsReady = routingIsReady
         self.automaticallySchedule = automaticallySchedule
         self.eventDidSync = eventDidSync
+        self.planningDidSync = planningDidSync
 
         let ns = max(0.05, debounce) * 1_000_000_000
         self.debounceNanoseconds = UInt64(ns)
@@ -127,13 +137,14 @@ final class MovieNightCloudSyncCoordinator {
     }
 
     @discardableResult
-    func queueEventSave(_ event: MovieNightEvent, groupId: String) -> Bool {
+    func queueEventSave(_ event: MovieNightEvent, groupId: String, isCreation: Bool = false) -> Bool {
         let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !gid.isEmpty, event.groupId == gid else { return false }
         let token = UUID()
         let saved: MovieNightEvent
+        let entry: MovieNightCloudDirtyJournalEntry
         do {
-            let entry = try dirtyJournal.recordEventSaveConfirmed(event, groupId: gid, token: token)
+            entry = try dirtyJournal.recordEventSaveConfirmed(event, groupId: gid, token: token, isCreation: isCreation)
             guard let payload = entry.event else { return false }
             saved = payload
         } catch {
@@ -141,7 +152,8 @@ final class MovieNightCloudSyncCoordinator {
             return false
         }
         let key = MovieNightEventQueueKey(groupId: gid, eventId: event.id)
-        pendingEventSaves[key] = PendingEventSave(groupId: gid, event: saved, token: token)
+        pendingEventSaves[key] = PendingEventSave(groupId: gid, event: saved, token: token,
+            planningRecords: entry.planningRecords ?? [], planningCreation: entry.planningCreation)
         pendingEventDeletes.removeValue(forKey: key)
         publishPendingCount(for: gid)
         scheduleFlush()
@@ -168,21 +180,28 @@ final class MovieNightCloudSyncCoordinator {
         scheduleFlush()
     }
 
-    func queueResponseSave(_ response: MovieNightResponse, groupId: String) {
+    @discardableResult
+    func queueResponseSave(_ response: MovieNightResponse, groupId: String) -> Bool {
         let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !gid.isEmpty else { return }
+        guard !gid.isEmpty else { return false }
         let token = UUID()
         dirtyJournal.recordResponseSave(response, groupId: gid, token: token)
-        pendingResponseSaves[response.id] = PendingResponseSave(groupId: gid, response: response, token: token)
-        pendingResponseDeletes.removeValue(forKey: response.id)
+        guard dirtyJournal.lastFailure == nil else {
+            if let error = dirtyJournal.lastFailure { batchDidFail(error, gid) }
+            return false
+        }
+        let key = responseQueueKey(groupID: gid, responseID: response.id)
+        pendingResponseSaves[key] = PendingResponseSave(groupId: gid, response: response, token: token)
+        pendingResponseDeletes.removeValue(forKey: key)
         publishPendingCount(for: gid)
         scheduleFlush()
+        return true
     }
 
     func queueResponseDelete(eventId: UUID, userId: UUID, groupId: String) {
         let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !gid.isEmpty else { return }
-        let key = compositeResponseKey(eventId: eventId, userId: userId)
+        let key = responseQueueKey(groupID: gid, responseID: compositeResponseKey(eventId: eventId, userId: userId))
         let token = UUID()
         dirtyJournal.recordResponseDelete(eventId: eventId, userId: userId, groupId: gid, token: token)
         pendingResponseSaves.removeValue(forKey: key)
@@ -253,7 +272,8 @@ final class MovieNightCloudSyncCoordinator {
             case (.event, .save):
                 guard let event = entry.event else { continue }
                 let key = MovieNightEventQueueKey(groupId: gid, eventId: event.id)
-                pendingEventSaves[key] = PendingEventSave(groupId: gid, event: event, token: entry.token)
+                pendingEventSaves[key] = PendingEventSave(groupId: gid, event: event, token: entry.token,
+                    planningRecords: entry.planningRecords ?? [], planningCreation: entry.planningCreation)
                 pendingEventDeletes.removeValue(forKey: key)
 
             case (.event, .delete):
@@ -264,12 +284,14 @@ final class MovieNightCloudSyncCoordinator {
 
             case (.response, .save):
                 guard let response = entry.response else { continue }
-                pendingResponseSaves[response.id] = PendingResponseSave(groupId: gid, response: response, token: entry.token)
-                pendingResponseDeletes.removeValue(forKey: response.id)
+                let key = responseQueueKey(groupID: gid, responseID: response.id)
+                pendingResponseSaves[key] = PendingResponseSave(groupId: gid, response: response, token: entry.token,
+                    planningRecords: entry.planningRecords ?? [])
+                pendingResponseDeletes.removeValue(forKey: key)
 
             case (.response, .delete):
                 guard let eventId = entry.responseEventId, let userId = entry.responseUserId else { continue }
-                let key = compositeResponseKey(eventId: eventId, userId: userId)
+                let key = responseQueueKey(groupID: gid, responseID: compositeResponseKey(eventId: eventId, userId: userId))
                 pendingResponseSaves.removeValue(forKey: key)
                 pendingResponseDeletes[key] = PendingResponseDelete(
                     groupId: gid,
@@ -312,6 +334,8 @@ final class MovieNightCloudSyncCoordinator {
     /// Useful for "I just did a bulk change, please push now" moments.
     func flushImmediately() {
         blockedCompletionGroups.removeAll()
+        blockedPlanningOperations.removeAll()
+        planningRetryCounts.removeAll()
         scheduledFlush?.cancel()
         scheduledFlush = nil
         Task { await self.flushNow() }
@@ -331,7 +355,7 @@ final class MovieNightCloudSyncCoordinator {
         return !requiresGroupContext(groupId)
     }
 
-    private func scheduleFlush() {
+    func scheduleFlush() {
         guard automaticallySchedule else { return }
         scheduledFlush?.cancel()
         scheduledFlush = Task { [debounceNanoseconds] in
@@ -363,7 +387,7 @@ final class MovieNightCloudSyncCoordinator {
 
         // Flush group-by-group so routing (db/zone) stays simple.
         for gid in groupIds {
-            let snapshot = snapshotForGroup(gid)
+            let snapshot = snapshotForGroup(gid).excludingPlanning(blockedPlanningOperations)
             if snapshot.isEmpty { continue }
 
             // WICHTIG: Sharing/Zone Gruppen dürfen niemals in die Public DB fallen.
@@ -380,30 +404,42 @@ final class MovieNightCloudSyncCoordinator {
                 )
 
                 for batch in batches {
+                    let ordinary = try await sendPlanning(from: batch, groupID: gid)
+                    if ordinary.isEmpty { continue }
                     try await cloudStore.modifyBatch(
                         groupId: gid,
-                        saveEvents: batch.eventsToSave,
-                        deleteEventIDs: batch.eventIDsToDelete,
-                        saveResponses: batch.responsesToSave,
-                        deleteResponses: batch.responsesToDelete,
-                        saveActivity: batch.activityToSave,
-                        deleteActivityIDs: batch.activityIDsToDelete,
-                        savePresets: batch.presetsToSave,
-                        deletePresetIDs: batch.presetIDsToDelete
+                        saveEvents: ordinary.eventsToSave,
+                        deleteEventIDs: ordinary.eventIDsToDelete,
+                        saveResponses: ordinary.responsesToSave,
+                        deleteResponses: ordinary.responsesToDelete,
+                        saveActivity: ordinary.activityToSave,
+                        deleteActivityIDs: ordinary.activityIDsToDelete,
+                        savePresets: ordinary.presetsToSave,
+                        deletePresetIDs: ordinary.presetIDsToDelete
                     )
 
-                    try removePendingEntries(from: batch)
+                    try removePendingEntries(from: ordinary)
                     publishPendingCount(for: gid)
                 }
 
-                if !pendingEventSaves.values.contains(where: { $0.groupId == gid && $0.event.completionPayload != nil }) {
+                if !pendingEventSaves.values.contains(where: { $0.groupId == gid && ($0.event.completionPayload != nil || !$0.planningRecords.isEmpty) }),
+                   !pendingResponseSaves.values.contains(where: { $0.groupId == gid && !$0.planningRecords.isEmpty }) {
                     batchDidSucceed(gid)
                 }
 
             } catch {
+                let attempted = activePlanningOperationIDs
+                for id in attempted {
+                    planningRetryCounts[id, default: 0] += 1
+                    if error is MovieNightPlanningError || planningRetryCounts[id, default: 0] >= 3 {
+                        blockedPlanningOperations.insert(id)
+                    }
+                }
+                activePlanningOperationIDs.removeAll()
                 if let failure = error as? MovieNightCompletionError,
                    [.conflict, .invalidPayload, .unsupportedVersion, .completionRemovalNotSupported].contains(failure) {
-                    blockedCompletionGroups.insert(gid)
+                    if attempted.isEmpty { blockedCompletionGroups.insert(gid) }
+                    else { blockedPlanningOperations.formUnion(attempted) }
                 }
                 // Keep failed and superseded pending changes so the UI can show "ausstehend"
                 // and the next flush can retry only what is still locally pending.
@@ -415,7 +451,10 @@ final class MovieNightCloudSyncCoordinator {
 
         // If new changes arrived during the flush, schedule another pass quickly.
         // Aber nur, wenn es auch wirklich eine Gruppe gibt, die wir aktuell routen können.
-        let remainingEligible = pendingGroupIds().filter { isRoutingReady(for: $0) && !blockedCompletionGroups.contains($0) }
+        let remainingEligible = pendingGroupIds().filter {
+            isRoutingReady(for: $0) && !blockedCompletionGroups.contains($0)
+                && !snapshotForGroup($0).excludingPlanning(blockedPlanningOperations).isEmpty
+        }
         if !remainingEligible.isEmpty {
             scheduleFlush()
         }
@@ -423,7 +462,7 @@ final class MovieNightCloudSyncCoordinator {
 
     // MARK: - Pending snapshots
 
-    private enum GroupSnapshotItem {
+    enum GroupSnapshotItem {
         case eventSave(MovieNightEventQueueKey, PendingEventSave)
         case eventDelete(MovieNightEventQueueKey, PendingDelete)
         case responseSave(String, PendingResponseSave)
@@ -434,7 +473,7 @@ final class MovieNightCloudSyncCoordinator {
         case presetDelete(UUID, PendingDelete)
     }
 
-    private struct GroupSnapshot {
+    struct GroupSnapshot {
         var eventSaves: [MovieNightEventQueueKey: PendingEventSave]
         var eventDeletes: [MovieNightEventQueueKey: PendingDelete]
         var responseSaves: [String: PendingResponseSave]
@@ -562,7 +601,7 @@ final class MovieNightCloudSyncCoordinator {
         }
     }
 
-    private func removePendingEntries(from snapshot: GroupSnapshot) throws {
+    func removePendingEntries(from snapshot: GroupSnapshot) throws {
         // Only remove entries that have not been superseded during the flush.
         for (id, sent) in snapshot.eventSaves {
             if let current = pendingEventSaves[id], current.token == sent.token {
@@ -574,6 +613,7 @@ final class MovieNightCloudSyncCoordinator {
                 )
                 pendingEventSaves.removeValue(forKey: id)
                 eventDidSync(sent.event)
+                planningDidSync(Set(sent.planningRecords.map(\.id)))
             }
         }
         for (id, sent) in snapshot.eventDeletes {
@@ -590,13 +630,14 @@ final class MovieNightCloudSyncCoordinator {
 
         for (key, sent) in snapshot.responseSaves {
             if let current = pendingResponseSaves[key], current.token == sent.token {
-                pendingResponseSaves.removeValue(forKey: key)
-                dirtyJournal.remove(
+                try dirtyJournal.removeConfirmed(
                     recordType: .response,
-                    recordId: key,
+                    recordId: sent.response.id,
                     matchingToken: sent.token,
                     groupId: sent.groupId
                 )
+                pendingResponseSaves.removeValue(forKey: key)
+                planningDidSync(Set(sent.planningRecords.map(\.id)))
             }
         }
         for (key, sent) in snapshot.responseDeletes {
@@ -604,7 +645,7 @@ final class MovieNightCloudSyncCoordinator {
                 pendingResponseDeletes.removeValue(forKey: key)
                 dirtyJournal.remove(
                     recordType: .response,
-                    recordId: key,
+                    recordId: compositeResponseKey(eventId: sent.eventId, userId: sent.userId),
                     matchingToken: sent.token,
                     groupId: sent.groupId
                 )
@@ -693,7 +734,7 @@ final class MovieNightCloudSyncCoordinator {
         return ids.sorted()
     }
 
-    private func publishPendingCount(for groupId: String) {
+    func publishPendingCount(for groupId: String) {
         let count = pendingEventSaves.values.filter { $0.groupId == groupId }.count
             + pendingEventDeletes.values.filter { $0.groupId == groupId }.count
             + pendingResponseSaves.values.filter { $0.groupId == groupId }.count
@@ -708,4 +749,6 @@ final class MovieNightCloudSyncCoordinator {
     private func compositeResponseKey(eventId: UUID, userId: UUID) -> String {
         "\(eventId.uuidString)_\(userId.uuidString)"
     }
+
+    func responseQueueKey(groupID: String, responseID: String) -> String { groupID + "/" + responseID }
 }

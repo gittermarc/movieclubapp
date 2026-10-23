@@ -100,6 +100,7 @@ struct MovieNightCalendarContentView: View {
                     day: selectedDay,
                     groupId: groupId,
                     events: currentSnapshot.eventsForSelectedDay,
+                    memberIDs: userStore.currentGroupId == groupId ? Set(userStore.users.map(\.id)) : [],
                     onSelectEvent: { event in
                         guard movieStore.ratingWriteContext == context,
                               currentSnapshot.eventsForSelectedDay.contains(where: { $0.id == event.id }) else { return }

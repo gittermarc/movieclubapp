@@ -94,7 +94,7 @@ struct ClubHomeActionRow<Content: View>: View {
 /// These are formatting labels, never eligibility or response calculations.
 extension ClubHomeMovieNightSnapshot {
     var clubStatusText: String {
-        switch event.status {
+        switch effectiveStatus ?? event.status {
         case .open: return "Vorschlag"
         case .scheduled: return "Geplant"
         case .cancelled: return "Abgesagt"
@@ -102,9 +102,13 @@ extension ClubHomeMovieNightSnapshot {
     }
 
     var clubOwnResponseText: String {
+        if event.planningPayload != nil, event.termIdentity == nil {
+            return "Planungsdaten nicht lesbar. Bitte den Filmabend prüfen."
+        }
         switch ownResponse {
         case .unavailable: return "Wähle dein Profil, um deine Antwort zu sehen."
         case .pending: return "Deine Antwort steht aus."
+        case .needsAnswer: return "Deine Antwort kann nicht bestätigt werden. Bitte den Filmabend prüfen."
         case .accepted: return "Du hast zugesagt."
         case .declined: return "Du hast abgesagt."
         }

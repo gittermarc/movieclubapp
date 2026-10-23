@@ -1,5 +1,22 @@
 # Filmabendabschluss: bestätigte Speichergrenzen und wiederaufnehmbarer Ablauf
 
+## TMC-PLANUNG-PR 01/12: gegenseitige Mutationsgrenze
+
+`MOVIE_NIGHT_PLANNING_CONTRACT.md` ergänzt den Termin-/Antwortbezug. Die bestehende
+Abschlussinstanz registriert eine lesende Sperrprüfung im vorhandenen Nightstore:
+laufende und haltbar angenommene unfertige Abschlussabsichten blockieren neue
+Eventpatches und Antworten. Ein unlesbares Workflowjournal bedeutet keine Freigabe.
+Umgekehrt prüfen Abschlussannahme, Preflight und Eventcommit die laufende
+Planungsreservierung. Alte ursprüngliche Abschlussbaselines werden nach einer
+angenommenen Inhalts-/Terminänderung weiterhin abgewiesen.
+
+Die Snapshotdatei bewahrt zusätzlich versionierte Planungsannahmebelege und deren
+ACK-Marker; normale ältere Writes erhalten diese genauso wie completionPayload
+und pendingCompletionIDs. Ein Cloudabschluss wird nicht durch einen pending
+Planungspatch verdeckt. Keine neue Planungsoperation kann bekannte oder opaque
+Abschlussdaten ändern. Bestehende Abschluss-, Movie-, Rating-, Draft- und
+Handoffbesitzer sowie der ausdrückliche Transferablauf bleiben zuständig.
+
 ## PR 8/8: gemeinsam abgesicherte Ratingnavigation
 
 Die gemeinsame Ratinghandoffgrenze verwendet zusätzlich eine Navigationsrevision

@@ -92,6 +92,7 @@ struct ClubHomeNextMovieNightView: View {
         case .accepted: return "checkmark.circle"
         case .declined: return "xmark.circle"
         case .pending: return "clock"
+        case .needsAnswer: return "arrow.clockwise.circle"
         case .unavailable: return "person.crop.circle"
         }
     }

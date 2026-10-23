@@ -32,6 +32,7 @@ nonisolated struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable, 
     var note: String?
     var status: Status
     var completionPayload: MovieNightCompletionPayload?
+    var planningPayload: MovieNightPlanningPayload?
 
     init(
         id: UUID = UUID(),
@@ -44,7 +45,8 @@ nonisolated struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable, 
         suggestedMovie: MovieNightMovieRef? = nil,
         note: String? = nil,
         status: Status = .open,
-        completionPayload: MovieNightCompletionPayload? = nil
+        completionPayload: MovieNightCompletionPayload? = nil,
+        planningPayload: MovieNightPlanningPayload? = nil
     ) {
         self.id = id
         self.groupId = groupId
@@ -57,11 +59,12 @@ nonisolated struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable, 
         self.note = note
         self.status = status
         self.completionPayload = completionPayload
+        self.planningPayload = planningPayload
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, groupId, proposedStart, createdAt, updatedAt, proposerUserId
-        case proposerName, suggestedMovie, note, status, completionPayload
+        case proposerName, suggestedMovie, note, status, completionPayload, planningPayload
     }
 
     init(from decoder: Decoder) throws {
@@ -78,6 +81,8 @@ nonisolated struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable, 
         status = try c.decode(Status.self, forKey: .status)
         completionPayload = c.contains(.completionPayload)
             ? try c.decode(MovieNightCompletionPayload.self, forKey: .completionPayload) : nil
+        planningPayload = c.contains(.planningPayload)
+            ? try c.decode(MovieNightPlanningPayload.self, forKey: .planningPayload) : nil
     }
 
     var completion: MovieNightCompletion? {

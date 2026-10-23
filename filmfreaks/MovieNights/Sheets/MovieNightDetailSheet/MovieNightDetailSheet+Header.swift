@@ -46,6 +46,15 @@ extension MovieNightDetailSheet {
             if let issue = event.completionIssue ?? movieNightStore.completionIssuesByEvent[event.id] {
                 Text(issue).font(.callout).foregroundStyle(.secondary)
             }
+            if let issue = event.planningIssue ?? movieNightStore.planningIssuesByEvent[MovieNightEventQueueKey(groupId: groupId, eventId: event.id)]
+                ?? movieNightStore.lastCloudSyncErrorByGroup[groupId] ?? planningFeedback {
+                Text(issue).font(.callout).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("movieNight.planning.feedback")
+            }
+            if planningIdentity?.isRetired == true {
+                Text("Gruppe oder Profil wurde geändert. Bitte öffne den Filmabend erneut, um zu antworten.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
         }
         .padding(displaySettings.metrics.cardPadding)
         .movieNightCardSurface()
@@ -83,7 +92,7 @@ extension MovieNightDetailSheet {
 
     func statusText(for event: MovieNightEvent) -> String {
         if event.completionPayload != nil { return event.phaseTitle }
-        switch event.status {
+        switch effectiveStatus(event: event) {
         case .open: return "Vorschlag"
         case .scheduled: return "Geplant"
         case .cancelled: return "Abgesagt"
@@ -93,11 +102,17 @@ extension MovieNightDetailSheet {
     func statusSymbol(for event: MovieNightEvent) -> String {
         if event.completion != nil { return "checkmark.circle.fill" }
         if event.completionPayload != nil { return "exclamationmark.triangle" }
-        switch event.status {
+        switch effectiveStatus(event: event) {
         case .open: return "sparkles"
         case .scheduled: return "checkmark.seal.fill"
         case .cancelled: return "xmark.seal.fill"
         }
+    }
+
+    func effectiveStatus(event: MovieNightEvent) -> MovieNightEvent.Status {
+        MovieNightEffectiveResponses.status(event: event,
+            responses: movieNightStore.responses(for: groupId, eventId: event.id),
+            members: userStore.currentGroupId == groupId ? Set(userStore.users.map(\.id)) : [])
     }
 
     func normalized(_ value: String?) -> String? {

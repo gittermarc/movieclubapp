@@ -66,6 +66,9 @@ extension CloudKitMovieNightStore {
             record[userNameKey] = r.userName as CKRecordValue
             record[decisionKey] = r.decision.rawValue as CKRecordValue
             record[respondedAtKey] = r.respondedAt as CKRecordValue
+            if let payload = r.answerContextPayload?.cloudString {
+                record[MovieNightCloudPlanningField.response] = payload as CKRecordValue
+            }
             if let rootRef { record.parent = rootRef }
             recordsToSave.append(record)
         }

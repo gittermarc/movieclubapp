@@ -1,5 +1,17 @@
 # Start-, Abschluss- und Wiederholungsvertrag
 
+## TMC-PLANUNG-PR 01/12
+
+Planungsannahmen verwenden den vorhandenen MovieNight-Persistenceactor und dessen
+Taskkette. Snapshot-Recovery ergänzt ausschließlich die bestehende Dirty-Queue
+beim bisherigen Storeload bzw. aktuellen Domainrefresh. Die Liveumgebung injiziert
+deren neue Schreibzulassung aus denselben Movie-/User-/Night-/Gruppenbesitzern;
+keine neue Sammlung, Refreshkaskade, Pollingschleife oder automatische Auswahl.
+Originale volle Aktivierung und Discovery-/Account-/Routinggenerationen gelten
+vor/nach Awaits weiter, auch vor Cloudfetch/Save/ACK. Nach Neustart sind persistierte
+Aktivierungen nur Audit und brauchen aktuelle Rechte desselben ausgewählten
+ursprünglichen Mitglieds. Details: MOVIE_NIGHT_PLANNING_CONTRACT.md.
+
 ## Ergänzung TMC-RUNTIME-FIX 1/1
 
 Die Runtimegrenze ist nun im separaten `RUNTIME_ISOLATION_CONTRACT.md` dokumentiert: früh erfasste typisierte Startentscheidung, keine Isolation durch passive Frameworkverfügbarkeit, dauerhafte Sperre bei später nachgewiesenem aktivem Testbetrieb und feste lesbare Gründe. Die nachfolgende Refreshzuständigkeit, Abschluss-/Wiederholungspolitik und Generationen bleiben unverändert. Eine Runtime-Sperre ist weiterhin kein erfolgreicher Gruppenabruf und kein Beleg eines fehlenden Gruppenbestands. Die spätere historische Aussage „DataSafetyRuntime bleibt unverändert“ bezieht sich auf den damaligen Nacharbeit-PR 3.

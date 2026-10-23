@@ -67,7 +67,8 @@ extension CloudKitMovieNightStore {
             suggestedMovie: suggestedMovie,
             note: note,
             status: status,
-            completionPayload: MovieNightCloudCompletionField.decode(record)
+            completionPayload: MovieNightCloudCompletionField.decode(record),
+            planningPayload: MovieNightCloudPlanningField.decode(record, key: MovieNightCloudPlanningField.event)
         )
     }
 
@@ -88,7 +89,8 @@ extension CloudKitMovieNightStore {
             userId: userId,
             userName: userName,
             decision: decision,
-            respondedAt: respondedAt
+            respondedAt: respondedAt,
+            answerContextPayload: MovieNightCloudPlanningField.decode(record, key: MovieNightCloudPlanningField.response)
         )
     }
 

@@ -5,6 +5,7 @@
 //  Created by Marc Fechner on 13.02.26.
 //
 
+import Foundation
 internal import SwiftUI
 
 /// Read-only list of all movie nights for a specific day.
@@ -13,6 +14,7 @@ struct DayEventListView: View {
     let day: Date
     let groupId: String
     let events: [MovieNightEvent]
+    let memberIDs: Set<UUID>?
     let onSelectEvent: ((MovieNightEvent) -> Void)?
 
     @EnvironmentObject private var movieNightStore: MovieNightStore
@@ -28,11 +30,13 @@ struct DayEventListView: View {
         day: Date,
         groupId: String,
         events: [MovieNightEvent],
+        memberIDs: Set<UUID>? = nil,
         onSelectEvent: ((MovieNightEvent) -> Void)? = nil
     ) {
         self.day = day
         self.groupId = groupId
         self.events = events
+        self.memberIDs = memberIDs
         self.onSelectEvent = onSelectEvent
     }
 
@@ -80,7 +84,8 @@ struct DayEventListView: View {
     private func row(for event: MovieNightEvent) -> some View {
         let row = MovieNightEventRow(
             event: event,
-            responses: movieNightStore.responses(for: groupId, eventId: event.id)
+            responses: movieNightStore.responses(for: groupId, eventId: event.id),
+            memberIDs: memberIDs
         )
 
         if let onSelectEvent {

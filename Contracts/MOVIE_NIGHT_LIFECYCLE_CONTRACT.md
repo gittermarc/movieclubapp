@@ -1,5 +1,16 @@
 # Filmabend im Club: begrenzter zeitlicher Fokus
 
+## TMC-PLANUNG-PR 01/12
+
+Die Fokusregel bleibt unverändert. Antwortgültigkeit, aktuelle Mitgliederzahlen
+und automatische Einstimmigkeit folgen jetzt gemeinsam
+`MOVIE_NIGHT_PLANNING_CONTRACT.md`. Neue/verschobene Termine besitzen explizite
+UUID-Bezüge; alte Antworten auf frühere Termine bleiben gespeichert, zählen aber
+offen. Film und Notiz entwerten keine Antwort. Homeinputs behalten beide neuen
+Payloads. Automatische Planung ist eine reine Projektion wirksamer Antworten und
+kein zusätzlicher Eventstatuswrite beim Antworten. Abschluss und Sichtungsdatum
+bleiben ausschließlich beim vorhandenen ausdrücklichen Ablauf.
+
 ## Serienabschluss PR 8/8
 
 Fokus, Kalenderarithmetik und Abwesenheit automatischer Bestätigung bleiben

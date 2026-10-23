@@ -59,11 +59,13 @@ nonisolated struct ClubHomeMovieNightSnapshot: Equatable, Sendable {
     let currentMemberCount: Int
     let ownResponse: ClubHomeOwnResponse
     let timing: ClubHomeMovieNightTiming
+    var effectiveStatus: MovieNightEvent.Status? = nil
 }
 
 nonisolated enum ClubHomeOwnResponse: Equatable, Sendable {
     case unavailable
     case pending
+    case needsAnswer
     case accepted
     case declined
 }

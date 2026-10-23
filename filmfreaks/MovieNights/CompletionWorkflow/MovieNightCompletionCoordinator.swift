@@ -40,10 +40,21 @@ final class MovieNightCompletionCoordinator: ObservableObject {
         self.verifyWriteAccess = verifyWriteAccess
         self.now = now
         self.didReach = didReach
+        nights.planningIsBlocked = { [weak self] group, event in
+            guard let self else { return true }
+            let key = MovieNightCompletion.storageKey(eventID: event, groupID: group)
+            if self.running[key] != nil { return true }
+            guard let intent = try self.journal.entries()[key] else { return false }
+            return intent.stage != .finished
+        }
     }
 
     func complete(_ request: MovieNightCompletionWorkflowRequest) async -> MovieNightCompletionOutcome {
         guard isCurrent(request), !Task.isCancelled else { return invalid(request) }
+        guard !nights.planningBusy.contains(MovieNightEventQueueKey(groupId: request.intent.completion.groupID,
+            eventId: request.intent.completion.eventID)) else {
+            return outcome(.conflict, request.intent, message: MovieNightPlanningError.conflict.localizedDescription)
+        }
         let key = request.intent.key
         // Read-only repetition after acceptance is allowed from another window,
         // even though its old source lease retired when the first window moved

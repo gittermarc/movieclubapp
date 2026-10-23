@@ -22,7 +22,8 @@ extension MovieNightStore {
         activityToSave: [MovieNightActivityEvent],
         eventIDsToDelete: [UUID],
         responseDeletes: [(UUID, UUID)],
-        activityIDsToDelete: [UUID]
+        activityIDsToDelete: [UUID],
+        eventIsCreation: Bool = false
     ) {
         guard let coordinator = cloudSyncCoordinator else { return }
 
@@ -32,7 +33,7 @@ extension MovieNightStore {
         ensureSyncMetaLoaded(forGroupId: gid)
 
         if let eventToSave {
-            coordinator.queueEventSave(eventToSave, groupId: gid)
+            coordinator.queueEventSave(eventToSave, groupId: gid, isCreation: eventIsCreation)
         }
 
         for id in eventIDsToDelete {

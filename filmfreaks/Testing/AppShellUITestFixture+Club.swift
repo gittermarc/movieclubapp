@@ -19,7 +19,10 @@ extension AppShellUITestFixture {
     func prepareClubData() async {
         guard AppShellUITestConfiguration.usesClubHomeData, !clubDataReady else { return }
         await movieNightStore.initialLoadTask?.value
-        for groupID in [Self.groupA, Self.groupB] {
+        userStore.activate(context: movieStore.ratingWriteContext)
+        movieNightStore.activate(context: movieStore.ratingWriteContext)
+        let alreadySeeded = AppShellUITestConfiguration.defaults.bool(forKey: "PlanningRevision_ClubSeeded")
+        for groupID in [Self.groupA, Self.groupB] where !alreadySeeded {
             let events = AppShellUITestClubData.events(groupID: groupID)
             movieNightStore.eventsByGroup[groupID] = movieNightClock?.events(from: events) ?? events
             movieNightStore.responsesByGroup[groupID] = AppShellUITestClubData.responses()
@@ -56,6 +59,7 @@ extension AppShellUITestFixture {
         default: break
         }
         await prepareCompletionTesting()
+        await preparePlanningRevisionTesting()
         clubDataReady = true
         isReady = !AppShellUITestConfiguration.holdsReadiness
     }

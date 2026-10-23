@@ -85,7 +85,8 @@ enum AppShellUITestClubData {
         }
         return members.map { user in
             MovieNightResponse(eventId: nextNightID, userId: user.id, userName: user.name,
-                decision: user.id == members[0].id ? ownDecision : .accepted,
+                decision: user.id == members[0].id ? ownDecision
+                    : (AppShellUITestConfiguration.clubScenario == "proposed" && user.id == members[1].id ? .pending : .accepted),
                 respondedAt: now.addingTimeInterval(-600))
         } + pendingNightIDs.flatMap { id in
             let respondents = AppShellUITestConfiguration.clubScenario == "no-open-tasks" ? members : [members[1]]

@@ -11,13 +11,18 @@ nonisolated struct ClubHomeMovieNightInput: Equatable, Sendable, Identifiable {
     let suggestedMovie: MovieNightMovieRef?
     let note: String?
     let hasCompletionRecord: Bool
+    let planningPayload: MovieNightPlanningPayload?
+
+    var termIdentity: MovieNightTermIdentity? {
+        try? MovieNightTermIdentity.resolve(groupID: groupId, eventID: id, start: proposedStart, payload: planningPayload)
+    }
 
     @MainActor init(event: MovieNightEvent) {
         self.init(
             id: event.id, groupId: event.groupId, proposedStart: event.proposedStart,
             proposerUserId: event.proposerUserId, proposerName: event.proposerName,
             status: event.status, suggestedMovie: event.suggestedMovie, note: event.note,
-            hasCompletionRecord: event.completionPayload != nil
+            hasCompletionRecord: event.completionPayload != nil, planningPayload: event.planningPayload
         )
     }
 
@@ -25,7 +30,7 @@ nonisolated struct ClubHomeMovieNightInput: Equatable, Sendable, Identifiable {
         id: UUID, groupId: String, proposedStart: Date, proposerUserId: UUID,
         proposerName: String, status: MovieNightEvent.Status,
         suggestedMovie: MovieNightMovieRef? = nil, note: String? = nil,
-        hasCompletionRecord: Bool = false
+        hasCompletionRecord: Bool = false, planningPayload: MovieNightPlanningPayload? = nil
     ) {
         self.id = id
         self.groupId = groupId
@@ -36,6 +41,7 @@ nonisolated struct ClubHomeMovieNightInput: Equatable, Sendable, Identifiable {
         self.suggestedMovie = suggestedMovie
         self.note = note
         self.hasCompletionRecord = hasCompletionRecord
+        self.planningPayload = planningPayload
     }
 }
 
@@ -44,19 +50,22 @@ nonisolated struct ClubHomeMovieNightResponseInput: Equatable, Sendable {
     let userId: UUID
     let decision: MovieNightResponse.Decision
     let respondedAt: Date
+    let answerContextPayload: MovieNightPlanningPayload?
 
     @MainActor init(response: MovieNightResponse) {
         self.init(
             eventId: response.eventId, userId: response.userId,
-            decision: response.decision, respondedAt: response.respondedAt
+            decision: response.decision, respondedAt: response.respondedAt, answerContextPayload: response.answerContextPayload
         )
     }
 
-    init(eventId: UUID, userId: UUID, decision: MovieNightResponse.Decision, respondedAt: Date) {
+    init(eventId: UUID, userId: UUID, decision: MovieNightResponse.Decision, respondedAt: Date,
+         answerContextPayload: MovieNightPlanningPayload? = nil) {
         self.eventId = eventId
         self.userId = userId
         self.decision = decision
         self.respondedAt = respondedAt
+        self.answerContextPayload = answerContextPayload
     }
 }
 

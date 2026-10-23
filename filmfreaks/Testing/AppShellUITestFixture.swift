@@ -55,6 +55,7 @@ final class AppShellUITestFixture: ObservableObject {
     var pushRefreshWaiters: [CheckedContinuation<Void, Never>] = []
     var capturedClubAction: ClubHomeActionRequest?
     var clubReadBaseline: AppShellUITestClubReadEvidence?
+    var planningRevisionFixturePrepared = false
     @Published var clubReadState = "not-captured"
 
     @Published var planningUsesLargeText = ProcessInfo.processInfo.arguments.contains("-planning-large-text")
@@ -158,10 +159,8 @@ final class AppShellUITestFixture: ObservableObject {
         userStore.users = Self.members
         userStore.selectedUser = Self.members[0]
         goalsStore.activate(context: movieStore.ratingWriteContext)
-        if AppShellUITestCompletionControl.isEnabled {
-            userStore.activate(context: movieStore.ratingWriteContext)
-            movieNightStore.activate(context: movieStore.ratingWriteContext)
-        }
+        userStore.activate(context: movieStore.ratingWriteContext)
+        movieNightStore.activate(context: movieStore.ratingWriteContext)
     }
 
     func switchProfile() {

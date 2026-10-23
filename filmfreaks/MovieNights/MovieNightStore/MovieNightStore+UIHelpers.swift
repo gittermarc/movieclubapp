@@ -28,7 +28,18 @@ extension MovieNightStore {
     }
 
     func response(for groupId: String, eventId: UUID, userId: UUID) -> MovieNightResponse? {
-        (responsesByGroup[groupId] ?? []).first { $0.eventId == eventId && $0.userId == userId }
+        let event = eventsByGroup[groupId]?.first { $0.id == eventId }
+        return (responsesByGroup[groupId] ?? []).filter { $0.eventId == eventId && $0.userId == userId }
+            .max {
+                guard let event else { return $0.respondedAt < $1.respondedAt }
+                return MovieNightEffectiveResponses.prefers(MovieNightEffectiveResponses.project(event: event, response: $1), at: $1.respondedAt,
+                    over: MovieNightEffectiveResponses.project(event: event, response: $0), at: $0.respondedAt)
+            }
+    }
+
+    func effectiveResponse(for groupId: String, eventId: UUID, userId: UUID) -> MovieNightEffectiveResponses.Value? {
+        guard let event = eventsByGroup[groupId]?.first(where: { $0.id == eventId }) else { return nil }
+        return MovieNightEffectiveResponses.project(event: event, response: response(for: groupId, eventId: eventId, userId: userId))
     }
 
     func activityEvents(for groupId: String) -> [MovieNightActivityEvent] {

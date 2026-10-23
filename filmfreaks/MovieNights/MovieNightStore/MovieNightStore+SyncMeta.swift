@@ -39,8 +39,13 @@ extension MovieNightStore {
     }
 
     func markCloudSyncFailure(_ error: Error, forGroupId groupId: String) {
-        let msg = String(describing: error)
+        let msg = error is MovieNightPlanningError ? error.localizedDescription : String(describing: error)
         lastCloudSyncErrorByGroup[groupId] = msg
+        if error is MovieNightPlanningError, activeContext?.groupId == groupId {
+            for record in planningRecords where record.groupID == groupId && record.cloudPending {
+                planningIssuesByEvent[MovieNightEventQueueKey(groupId: record.groupID, eventId: record.eventID)] = msg
+            }
+        }
         defaults.set(msg, forKey: syncMetaKey(groupId, "lastError"))
     }
 

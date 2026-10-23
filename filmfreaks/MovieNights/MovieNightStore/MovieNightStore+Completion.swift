@@ -6,6 +6,8 @@ extension MovieNightStore {
     func commitCompletion(_ request: MovieNightCompletionRequest,
                           isCurrent: @escaping @MainActor @Sendable () -> Bool) async throws -> MovieNightCompletionReceipt {
         await initialLoadTask?.value
+        guard !planningBusy.contains(MovieNightEventQueueKey(groupId: request.completion.groupID,
+            eventId: request.completion.eventID)) else { throw MovieNightCompletionError.conflict }
         guard !Task.isCancelled, isCurrent(), completionContextIsCurrent(request) else { throw MovieNightCompletionError.superseded }
         try validateCompletionTarget(request)
         if let issue = localPersistenceError { throw MovieNightCompletionError.persistenceUnavailable(issue) }

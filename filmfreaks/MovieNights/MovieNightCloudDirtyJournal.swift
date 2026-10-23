@@ -7,19 +7,19 @@
 
 import Foundation
 
-enum MovieNightCloudDirtyJournalRecordType: String, Codable, Equatable, Hashable {
+nonisolated enum MovieNightCloudDirtyJournalRecordType: String, Codable, Equatable, Hashable, Sendable {
     case event
     case response
     case activity
     case preset
 }
 
-enum MovieNightCloudDirtyJournalOperation: String, Codable, Equatable, Hashable {
+nonisolated enum MovieNightCloudDirtyJournalOperation: String, Codable, Equatable, Hashable, Sendable {
     case save
     case delete
 }
 
-struct MovieNightCloudDirtyJournalEntry: Codable, Equatable, Identifiable {
+nonisolated struct MovieNightCloudDirtyJournalEntry: Codable, Equatable, Identifiable, Sendable {
     let groupId: String
     let recordType: MovieNightCloudDirtyJournalRecordType
     let recordId: String
@@ -32,6 +32,8 @@ struct MovieNightCloudDirtyJournalEntry: Codable, Equatable, Identifiable {
     let responseUserId: UUID?
     let activity: MovieNightActivityEvent?
     let preset: MovieRoulettePreset?
+    var planningRecords: [MovieNightPlanningRecord]? = nil
+    var planningCreation: MovieNightEvent? = nil
 
     var id: String { "\(groupId):\(recordType.rawValue):\(recordId)" }
 }
@@ -43,8 +45,8 @@ final class MovieNightCloudDirtyJournal {
 
     private let rootURL: URL
     private let fileManager: FileManager
-    private let encoder: JSONEncoder
-    private let decoder: JSONDecoder
+    let encoder: JSONEncoder
+    let decoder: JSONDecoder
     private let fileAccess: MovieNightFileAccess
     private(set) var lastFailure: Error?
 
@@ -124,14 +126,27 @@ final class MovieNightCloudDirtyJournal {
 
     @discardableResult
     func recordEventSaveConfirmed(_ event: MovieNightEvent, groupId: String,
-                                  token: UUID = UUID(), updatedAt: Date = Date()) throws -> MovieNightCloudDirtyJournalEntry {
+                                  token: UUID = UUID(), updatedAt: Date = Date(),
+                                  isCreation: Bool = false) throws -> MovieNightCloudDirtyJournalEntry {
         guard event.groupId == groupId else { throw MovieNightCompletionError.invalidPayload }
         var current = try entriesConfirmed(groupId: groupId)
         var event = event
         if let existing = current.first(where: { $0.recordType == .event && $0.recordId == event.id.uuidString })?.event {
+            if existing.planningPayload != nil {
+                var lhs = existing
+                var rhs = event
+                lhs.completionPayload = nil
+                rhs.completionPayload = nil
+                guard try MovieNightEventChange.matches(lhs, rhs) else { throw MovieNightPlanningError.conflict }
+            }
             event = try MovieNightCompletionMerge.preserving(existing, in: event)
         }
-        let entry = eventSaveEntry(event, groupId: groupId, token: token, updatedAt: updatedAt)
+        var entry = eventSaveEntry(event, groupId: groupId, token: token, updatedAt: updatedAt)
+        if let previous = current.first(where: { $0.recordType == .event && $0.recordId == event.id.uuidString }) {
+            entry.planningRecords = previous.planningRecords
+            entry.planningCreation = previous.planningCreation
+        }
+        if isCreation { entry.planningCreation = event }
         current.removeAll { $0.recordType == .event && $0.recordId == event.id.uuidString }
         current.append(entry)
         try writeConfirmed(current, groupId: groupId)
@@ -139,7 +154,7 @@ final class MovieNightCloudDirtyJournal {
         return entry
     }
 
-    private func eventSaveEntry(_ event: MovieNightEvent, groupId: String, token: UUID,
+    func eventSaveEntry(_ event: MovieNightEvent, groupId: String, token: UUID,
                                 updatedAt: Date) -> MovieNightCloudDirtyJournalEntry {
         let entry = MovieNightCloudDirtyJournalEntry(
             groupId: groupId,
@@ -342,7 +357,7 @@ final class MovieNightCloudDirtyJournal {
     }
 }
 
-private extension MovieNightCloudDirtyJournal {
+extension MovieNightCloudDirtyJournal {
     static let fileName = "movie_night_cloud_dirty_journal.json"
 
     func journalURL(groupId: String) -> URL {
@@ -393,7 +408,11 @@ private extension MovieNightCloudDirtyJournal {
 
     func readEntriesConfirmed(at url: URL) throws -> [MovieNightCloudDirtyJournalEntry] {
         guard let data = try fileAccess.read(url) else { return [] }
-        return try decoder.decode([MovieNightCloudDirtyJournalEntry].self, from: data).sorted {
+        let entries = try decoder.decode([MovieNightCloudDirtyJournalEntry].self, from: data)
+        for entry in entries {
+            for record in entry.planningRecords ?? [] { try record.validate() }
+        }
+        return entries.sorted {
             $0.updatedAt == $1.updatedAt ? $0.id < $1.id : $0.updatedAt < $1.updatedAt
         }
     }

@@ -8,6 +8,8 @@ extension MovieNightStore {
                                isCurrent: @escaping @MainActor @Sendable () -> Bool) async throws -> MovieNightLocalPersistence.Snapshot {
         await initialLoadTask?.value
         await persistenceTask?.value
+        guard !planningBusy.contains(MovieNightEventQueueKey(groupId: request.completion.groupID,
+            eventId: request.completion.eventID)) else { throw MovieNightCompletionError.conflict }
         guard isCurrent(), activeContext == request.context,
               activationRevision == request.storeRevision else { throw MovieNightCompletionError.superseded }
         let snapshot = try await persistence.loadConfirmed()

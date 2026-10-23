@@ -25,6 +25,7 @@ struct MovieNightDetailSheet: View {
     @EnvironmentObject var displaySettings: DisplaySettings
     @Environment(\.dismiss) var dismiss
     @Environment(\.movieNightCompletion) var completionCoordinator
+    @Environment(\.movieNightPlanningAccess) var planningAccess
     @Environment(\.movieNightRatingAction) var movieNightRatingAction
     @Environment(\.movieNightPresentationDate) var presentationDate
     @Environment(\.calendar) var calendar
@@ -36,6 +37,9 @@ struct MovieNightDetailSheet: View {
     @State var completionForm: MovieNightCompletionFormModel?
     @State var completionFeedback: String?
     @State var pendingCompletion: MovieNightCompletionIntent?
+    @State var planningIdentity: MovieNightPresentationIdentity?
+    @State var planningIsSaving = false
+    @State var planningFeedback: String?
 
     init(
         groupId: String,
@@ -75,6 +79,9 @@ struct MovieNightDetailSheet: View {
 
     var actionsDisabled: Bool {
         !isOpeningContextCurrent
+            || planningIdentity?.isCurrent != true || planningIsSaving
+            || event?.planningIssue != nil
+            || (pendingCompletion.map { $0.stage != .finished } ?? false)
             || (userStore.currentGroupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 != groupId.trimmingCharacters(in: .whitespacesAndNewlines)
             || (requiresGroupContext && !isGroupContextReady)
@@ -91,6 +98,9 @@ struct MovieNightDetailSheet: View {
         .tint(displaySettings.tintColor)
         .onAppear {
             if openingContext == nil { openingContext = movieStore.ratingWriteContext }
+            if planningIdentity == nil {
+                planningIdentity = MovieNightPresentationIdentity(movies: movieStore, users: userStore, nights: movieNightStore)
+            }
             readCompletionPresentation()
         }
         .onChange(of: event) { _, _ in readCompletionPresentation() }
@@ -153,7 +163,8 @@ struct MovieNightDetailSheet: View {
                 }
 
                 ToolbarItem(placement: .primaryAction) {
-                    if completionForm == nil, let event, event.permitsProposalActions {
+                    if completionForm == nil, let event, event.permitsProposalActions,
+                       userStore.selectedUser?.id == event.proposerUserId {
                       Menu {
                             Button(role: .destructive) {
                                 showDeleteConfirm = true

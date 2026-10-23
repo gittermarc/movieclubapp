@@ -5,6 +5,7 @@
 //  Created by Marc Fechner on 13.02.26.
 //
 
+import Foundation
 internal import SwiftUI
 
 /// Single event row shown inside day list.
@@ -12,6 +13,7 @@ struct MovieNightEventRow: View {
 
     let event: MovieNightEvent
     let responses: [MovieNightResponse]
+    var memberIDs: Set<UUID>? = nil
 
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var textSize
@@ -24,7 +26,7 @@ struct MovieNightEventRow: View {
     private var statusMeta: StatusMeta {
         if event.completion != nil { return StatusMeta(title: event.phaseTitle, symbol: "checkmark.circle.fill") }
         if event.completionPayload != nil { return StatusMeta(title: event.phaseTitle, symbol: "exclamationmark.triangle") }
-        switch event.status {
+        switch MovieNightEffectiveResponses.status(event: event, responses: responses, members: currentMembers) {
         case .open:
             return StatusMeta(title: "Vorschlag", symbol: "hand.raised.fill")
         case .scheduled:
@@ -35,11 +37,11 @@ struct MovieNightEventRow: View {
     }
 
     private var counts: ResponseCounts {
-        let accepted = responses.filter { $0.decision == .accepted }.count
-        let declined = responses.filter { $0.decision == .declined }.count
-        let pending = responses.filter { $0.decision == .pending }.count
-        return ResponseCounts(accepted: accepted, declined: declined, pending: pending)
+        let value = MovieNightEffectiveResponses.counts(event: event, responses: responses, members: currentMembers)
+        return ResponseCounts(accepted: value.accepted, declined: value.declined, pending: value.open, needsAnswer: value.needsAnswer)
     }
+
+    private var currentMembers: Set<UUID> { memberIDs ?? Set(responses.map(\.userId)) }
 
     private var hasNote: Bool {
         let note = event.note?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -101,13 +103,18 @@ struct MovieNightEventRow: View {
             if let issue = event.completionIssue {
                 Text(issue).font(.caption).foregroundStyle(.secondary)
             }
+            if let issue = event.planningIssue { Text(issue).font(.caption).foregroundStyle(.secondary) }
+            if counts.needsAnswer > 0, event.planningIssue == nil {
+                Text("Erneute Antworten nötig: \(counts.needsAnswer).")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
 
         }
     }
 
     @ViewBuilder
     private var responseLine: some View {
-        if responses.isEmpty {
+        if currentMembers.isEmpty {
             Text("Noch keine Antworten")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -140,7 +147,7 @@ struct MovieNightEventRow: View {
         if let movie = event.suggestedMovie { parts.append(movie.title) }
         if hasNote, let note = event.note { parts.append(note) }
         if let issue = event.completionIssue { parts.append(issue) }
-        parts.append(responses.isEmpty ? "Noch keine Antworten"
+        parts.append(currentMembers.isEmpty ? "Noch keine Antworten"
             : "Zusagen: \(counts.accepted), Absagen: \(counts.declined), Offen: \(counts.pending)")
         return parts.joined(separator: ", ")
     }
@@ -163,4 +170,5 @@ private struct ResponseCounts {
     let accepted: Int
     let declined: Int
     let pending: Int
+    let needsAnswer: Int
 }

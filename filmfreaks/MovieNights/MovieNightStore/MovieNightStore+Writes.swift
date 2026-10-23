@@ -21,7 +21,7 @@ extension MovieNightStore {
         proposerName: String
     ) -> MovieNightEvent {
         let now = Date()
-        let event = MovieNightEvent(
+        var event = MovieNightEvent(
             groupId: groupId,
             proposedStart: proposedStart,
             createdAt: now,
@@ -32,6 +32,14 @@ extension MovieNightStore {
             note: note,
             status: .open
         )
+        let operationID = UUID()
+        if let term = try? MovieNightTermIdentity(groupID: groupId, eventID: event.id,
+            revisionID: operationID, start: proposedStart) {
+            event.proposedStart = term.date
+            event.planningPayload = try? MovieNightPlanningPayload(MovieNightPlanningState(term: term, operationID: operationID))
+        } else {
+            event.planningPayload = MovieNightPlanningPayload(cloudString: "invalid start")
+        }
 
         var list = eventsByGroup[groupId] ?? []
         list.append(event)
@@ -59,67 +67,22 @@ extension MovieNightStore {
             activityToSave: [activity],
             eventIDsToDelete: [],
             responseDeletes: [],
-            activityIDsToDelete: []
+            activityIDsToDelete: [],
+            eventIsCreation: true
         )
 
         persist()
         return event
     }
 
+    /// Compatibility entry cannot infer what a caller displayed or its admission.
+    /// Use apply(_:authority:) with the original baseline and operation ID.
+    @discardableResult
     func updateEvent(
-        groupId: String,
-        eventId: UUID,
-        proposedStart: Date? = nil,
-        note: String?? = nil,
-        status: MovieNightEvent.Status? = nil,
-        actorUserId: UUID? = nil,
-        actorName: String? = nil
-    ) {
-        guard var list = eventsByGroup[groupId], let idx = list.firstIndex(where: { $0.id == eventId }) else { return }
-
-        var event = list[idx]
-        let beforeStatus = event.status
-
-        if let proposedStart { event.proposedStart = proposedStart }
-        if let status { event.status = status }
-        if let note { event.note = note }
-        event.updatedAt = .now
-
-        list[idx] = event
-        list.sort(by: { $0.proposedStart < $1.proposedStart })
-        eventsByGroup[groupId] = list
-
-        var activityToSave: [MovieNightActivityEvent] = []
-
-        if let newStatus = status, newStatus != beforeStatus {
-            let activity = MovieNightActivityEvent(
-                groupId: groupId,
-                kind: .statusChanged,
-                createdAt: .now,
-                eventId: event.id,
-                eventStart: event.proposedStart,
-                actorUserId: actorUserId ?? event.proposerUserId,
-                actorName: actorName ?? (actorUserId == nil ? "System" : (actorName ?? event.proposerName)),
-                decision: nil,
-                newStatus: newStatus,
-                note: nil
-            )
-            appendActivity(activity, groupId: groupId)
-            activityToSave.append(activity)
-        }
-
-        queueCloudWrites(
-            groupId: groupId,
-            eventToSave: event,
-            responsesToSave: [],
-            activityToSave: activityToSave,
-            eventIDsToDelete: [],
-            responseDeletes: [],
-            activityIDsToDelete: []
-        )
-
-        persist()
-    }
+        groupId: String, eventId: UUID, proposedStart: Date? = nil,
+        note: String?? = nil, status: MovieNightEvent.Status? = nil,
+        actorUserId: UUID? = nil, actorName: String? = nil
+    ) -> MovieNightPlanningOutcome { .invalidContext }
 
     func deleteEvent(
         groupId: String,
@@ -127,10 +90,25 @@ extension MovieNightStore {
         actorUserId: UUID? = nil,
         actorName: String? = nil
     ) {
+        let key = MovieNightEventQueueKey(groupId: groupId, eventId: eventId)
+        do {
+            if try planningIsBlocked?(groupId, eventId) == true { throw MovieNightPlanningError.completionInProgress }
+        } catch {
+            planningIssuesByEvent[key] = error.localizedDescription
+            return
+        }
+        guard !planningBusy.contains(key), completionPermits.isEmpty,
+              !planningRecords.contains(where: { $0.groupID == groupId && $0.eventID == eventId && $0.cloudPending }) else {
+            planningIssuesByEvent[key] = MovieNightPlanningError.completionInProgress.localizedDescription
+            return
+        }
         if eventsByGroup[groupId]?.first(where: { $0.id == eventId })?.completionPayload != nil {
             completionIssuesByEvent[eventId] = MovieNightCompletionError.completionRemovalNotSupported.localizedDescription
             return
         }
+        guard activeContext?.groupId == groupId,
+              let current = eventsByGroup[groupId]?.first(where: { $0.id == eventId }),
+              current.proposerUserId == actorUserId else { return }
         let removedResponses = (responsesByGroup[groupId] ?? []).filter { $0.eventId == eventId }
 
         let removed: MovieNightEvent? = {
@@ -180,67 +158,11 @@ extension MovieNightStore {
         persist()
     }
 
+    /// An eventId-only callback has no displayed term and is deliberately closed.
+    /// Existing source compatibility does not create new write rights.
+    @discardableResult
     func setResponse(
-        groupId: String,
-        eventId: UUID,
-        userId: UUID,
-        userName: String,
+        groupId: String, eventId: UUID, userId: UUID, userName: String,
         decision: MovieNightResponse.Decision
-    ) {
-        var responses = responsesByGroup[groupId] ?? []
-
-        let updatedResponse: MovieNightResponse
-
-        if let idx = responses.firstIndex(where: { $0.eventId == eventId && $0.userId == userId }) {
-            var existing = responses[idx]
-            existing.decision = decision
-            existing.respondedAt = .now
-            existing.userName = userName
-            responses[idx] = existing
-            updatedResponse = existing
-        } else {
-            let created = MovieNightResponse(
-                eventId: eventId,
-                userId: userId,
-                userName: userName,
-                decision: decision,
-                respondedAt: .now
-            )
-            responses.append(created)
-            updatedResponse = created
-        }
-
-        responsesByGroup[groupId] = responses
-
-        var activityToSave: [MovieNightActivityEvent] = []
-
-        if let event = events(for: groupId).first(where: { $0.id == eventId }) {
-            let activity = MovieNightActivityEvent(
-                groupId: groupId,
-                kind: .responded,
-                createdAt: .now,
-                eventId: eventId,
-                eventStart: event.proposedStart,
-                actorUserId: userId,
-                actorName: userName,
-                decision: decision,
-                newStatus: nil,
-                note: nil
-            )
-            appendActivity(activity, groupId: groupId)
-            activityToSave.append(activity)
-        }
-
-        queueCloudWrites(
-            groupId: groupId,
-            eventToSave: nil,
-            responsesToSave: [updatedResponse],
-            activityToSave: activityToSave,
-            eventIDsToDelete: [],
-            responseDeletes: [],
-            activityIDsToDelete: []
-        )
-
-        persist()
-    }
+    ) -> MovieNightPlanningOutcome { .invalidContext }
 }

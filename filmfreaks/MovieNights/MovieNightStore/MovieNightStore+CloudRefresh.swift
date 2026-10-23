@@ -17,6 +17,7 @@ extension MovieNightStore {
         mergeResponses(delta.changedResponses, deleted: delta.deletedResponseIDs, groupId: groupId)
         mergeActivity(delta.changedActivity, deleted: delta.deletedActivityIDs, groupId: groupId)
         mergeRoulettePresets(delta.changedPresets, deleted: delta.deletedPresetIDs, groupId: groupId)
+        overlayPendingPlanning(groupID: groupId)
         return accepted
     }
 
@@ -28,6 +29,7 @@ extension MovieNightStore {
         mergeResponses(snapshot.responses, deleted: [], groupId: groupId)
         mergeActivity(snapshot.activity, deleted: [], groupId: groupId)
         mergeRoulettePresets(snapshot.presets, deleted: [], groupId: groupId)
+        overlayPendingPlanning(groupID: groupId)
         return accepted
     }
 
@@ -45,13 +47,16 @@ extension MovieNightStore {
             }
             if let local = byId[event.id] {
                 do {
-                    var newest = local.updatedAt >= event.updatedAt ? local : event
+                    var newest = try MovieNightPlanningMerge.preferred(local: local, remote: event, records: planningRecords)
                     if local.completionPayload == nil, let payload = event.completionPayload {
                         newest.completionPayload = payload
                     }
                     // Compare two present facts before selecting ordinary fields.
                     _ = try MovieNightCompletionMerge.preserving(local, in: event)
                     byId[event.id] = try MovieNightCompletionMerge.preserving(local, in: newest)
+                    if byId[event.id]?.planningPayload == nil, let payload = local.planningPayload {
+                        byId[event.id]?.planningPayload = payload
+                    }
                 } catch {
                     completionIssuesByEvent[event.id] = error.localizedDescription
                     accepted = false
@@ -66,6 +71,10 @@ extension MovieNightStore {
             } else if event.completionPayload != nil {
                 completionIssuesByEvent.removeValue(forKey: event.id)
             }
+            if let issue = byId[event.id]?.planningIssue {
+                planningIssuesByEvent[MovieNightEventQueueKey(groupId: groupId, eventId: event.id)] = issue
+                accepted = false
+            }
         }
 
         for id in deleted {
@@ -74,6 +83,7 @@ extension MovieNightStore {
                 accepted = false
                 continue
             }
+            recordPlanningSourceRemoval(groupID: groupId, eventID: id)
             byId.removeValue(forKey: id)
         }
 
@@ -89,8 +99,10 @@ extension MovieNightStore {
 
         for response in changed {
             if let local = byId[response.id] {
-                // respondedAt is our best proxy for "newer".
-                if local.respondedAt >= response.respondedAt {
+                if let event = eventsByGroup[groupId]?.first(where: { $0.id == response.eventId }) {
+                    guard MovieNightEffectiveResponses.prefers(MovieNightEffectiveResponses.project(event: event, response: response), at: response.respondedAt,
+                        over: MovieNightEffectiveResponses.project(event: event, response: local), at: local.respondedAt) else { continue }
+                } else if local.respondedAt >= response.respondedAt {
                     continue
                 }
             }

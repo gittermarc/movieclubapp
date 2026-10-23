@@ -26,6 +26,11 @@ final class MovieNightStore: ObservableObject {
     @Published var localPersistenceError: String?
     @Published var completionIssuesByEvent: [UUID: String] = [:]
     var completionPermits: [UUID: MovieNightCompletionPermit] = [:]
+    @Published var planningIssuesByEvent: [MovieNightEventQueueKey: String] = [:]
+    var planningRecords: [MovieNightPlanningRecord] = []
+    var planningBusy: Set<MovieNightEventQueueKey> = []
+    var planningPermits: [MovieNightEventQueueKey: MovieNightCompletionPermit] = [:]
+    var planningIsBlocked: ((String, UUID) throws -> Bool)?
 
     // MARK: - Sync transparency (per group)
 
@@ -120,12 +125,14 @@ final class MovieNightStore: ObservableObject {
                 self.responsesByGroup = snapshot.responsesByGroup
                 self.activityByGroup = snapshot.activityByGroup
                 self.presetsByGroup = snapshot.presetsByGroup
+                self.planningRecords = snapshot.planningRecords
                 for event in snapshot.eventsByGroup.values.flatMap({ $0 }) {
                     if let issue = event.completionIssue { self.completionIssuesByEvent[event.id] = issue }
                 }
                 self.localPersistenceError = nil
                 self.isLoaded = true
                 self.restoreCompletionSeeds(snapshot)
+                self.restorePlanningSeeds(snapshot)
             } catch {
                 guard !Task.isCancelled else { return }
                 self.localPersistenceError = error.localizedDescription
@@ -152,7 +159,8 @@ final class MovieNightStore: ObservableObject {
                     self?.markCloudSyncFailure(error, forGroupId: groupId)
                 },
                 dirtyJournal: dirtyJournal,
-                eventDidSync: { [weak self] event in self?.acknowledgeCompletion(event) }
+                eventDidSync: { [weak self] event in self?.acknowledgeCompletion(event) },
+                planningDidSync: { [weak self] ids in self?.acknowledgePlanning(ids) }
             )
             self.cloudSyncCoordinator?.restorePendingChangesFromJournal()
         }
@@ -174,12 +182,14 @@ final class MovieNightStore: ObservableObject {
         guard contextProvider.map({ $0() == context }) ?? true else { return }
         guard activeContext != context else { return }
         for permit in completionPermits.values { permit.invalidate() }
+        for permit in planningPermits.values { permit.invalidate() }
         completionPermits.removeAll()
         activeContext = context
         activationRevision = UUID()
     }
 
     func invalidateRefreshSession() {
+        for permit in planningPermits.values { permit.invalidate() }
         refreshSessionID = UUID()
         refreshReceipt = nil
         lastRefreshAtByGroup.removeAll()

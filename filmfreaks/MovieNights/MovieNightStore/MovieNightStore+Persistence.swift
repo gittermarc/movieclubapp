@@ -30,7 +30,8 @@ extension MovieNightStore {
             eventsByGroup: eventsByGroup,
             responsesByGroup: responsesByGroup,
             activityByGroup: activityByGroup,
-            presetsByGroup: presetsByGroup
+            presetsByGroup: presetsByGroup,
+            planningRecords: planningRecords
         )
 
         let previous = persistenceTask

@@ -15,7 +15,10 @@ extension MovieNightDetailSheet {
             Text("Deine Antwort")
                 .font(.headline)
 
-            if requiresGroupContext && !isGroupContextReady {
+            if event.status == .cancelled {
+                Text("Der Filmabend ist abgesagt. Nach dem Wiederöffnen kannst du erneut antworten.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            } else if requiresGroupContext && !isGroupContextReady {
                 Text("Gruppe wird noch geladen – bitte kurz warten oder neu laden.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -26,11 +29,18 @@ extension MovieNightDetailSheet {
                 .controlSize(.small)
             } else if let me = userStore.selectedUser {
                 let myDecision = decision(for: me.id)
+                let displayedResponse = movieNightStore.response(for: groupId, eventId: event.id, userId: me.id)
+                if let issue = displayedResponse?.answerContextIssue(groupID: groupId) {
+                    Text(issue).font(.subheadline).foregroundStyle(.secondary)
+                } else if MovieNightEffectiveResponses.project(event: event, response: displayedResponse).validity == .needsAnswer {
+                    Text("Deine bisherige Antwort kann für diesen Termin nicht bestätigt werden. Bitte antworte erneut.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
 
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) { responseChoices(for: me, event: event, decision: myDecision) }
+                    HStack(spacing: 10) { responseChoices(for: me, event: event, decision: myDecision, baseline: displayedResponse) }
                         .fixedSize(horizontal: true, vertical: false)
-                    VStack(spacing: 10) { responseChoices(for: me, event: event, decision: myDecision) }
+                    VStack(spacing: 10) { responseChoices(for: me, event: event, decision: myDecision, baseline: displayedResponse) }
                 }
             } else {
                 ContentUnavailableView(
@@ -50,7 +60,10 @@ extension MovieNightDetailSheet {
             Text("Teilnehmer")
                 .font(.headline)
 
-            if userStore.users.isEmpty {
+            if userStore.currentGroupId != groupId {
+                Text("Die aktuellen Teilnehmer dieser Gruppe sind gerade nicht verfügbar.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            } else if userStore.users.isEmpty {
                 Text("Noch keine Nutzer in der Gruppe.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -69,22 +82,27 @@ extension MovieNightDetailSheet {
         .movieNightCardSurface()
     }
 
-    private func responseChoices(for user: User, event: MovieNightEvent, decision: MovieNightResponse.Decision) -> some View {
+    private func responseChoices(for user: User, event: MovieNightEvent, decision: MovieNightResponse.Decision,
+                                 baseline: MovieNightResponse?) -> some View {
         Group {
             decisionButton(title: "Dabei", systemImage: "checkmark", isSelected: decision == .accepted) {
-                setDecision(.accepted, for: user, event: event)
+                setDecision(.accepted, for: user, event: event, baseline: baseline)
             }
             decisionButton(title: "Nein", systemImage: "xmark", isSelected: decision == .declined) {
-                setDecision(.declined, for: user, event: event)
+                setDecision(.declined, for: user, event: event, baseline: baseline)
             }
             decisionButton(title: "Offen", systemImage: "hourglass", isSelected: decision == .pending) {
-                setDecision(.pending, for: user, event: event)
+                setDecision(.pending, for: user, event: event, baseline: baseline)
             }
         }
-        .disabled(actionsDisabled)
+        .disabled(actionsDisabled || baseline?.answerContextIssue(groupID: groupId) != nil)
     }
 
     func statusForPill(userId: UUID) -> ParticipantStatusPill.Status {
+        if let event, MovieNightEffectiveResponses.project(event: event,
+            response: movieNightStore.response(for: groupId, eventId: eventId, userId: userId)).validity == .needsAnswer {
+            return .needsAnswer
+        }
         switch decision(for: userId) {
         case .accepted: return .accepted
         case .declined: return .declined
@@ -93,50 +111,29 @@ extension MovieNightDetailSheet {
     }
 
     func decision(for userId: UUID) -> MovieNightResponse.Decision {
-        movieNightStore.response(for: groupId, eventId: eventId, userId: userId)?.decision ?? .pending
+        movieNightStore.effectiveResponse(for: groupId, eventId: eventId, userId: userId)?.decision ?? .pending
     }
 
-    func setDecision(_ decision: MovieNightResponse.Decision, for user: User, event: MovieNightEvent) {
+    func setDecision(_ decision: MovieNightResponse.Decision, for user: User, event: MovieNightEvent,
+                     baseline: MovieNightResponse?) {
         guard isOpeningContextCurrent, !actionsDisabled,
               movieNightStore.events(for: groupId).first(where: { $0.id == event.id })?.permitsProposalActions == true,
               userStore.selectedUser?.id == user.id,
               userStore.users.contains(where: { $0.id == user.id }) else { return }
-        movieNightStore.setResponse(
-            groupId: groupId,
-            eventId: event.id,
-            userId: user.id,
-            userName: user.name,
-            decision: decision
-        )
-
-        applyAutoStatusIfNeeded(event: event, actor: user)
-    }
-
-    func applyAutoStatusIfNeeded(event: MovieNightEvent, actor: User) {
-        // Don't auto-toggle cancelled events.
-        if event.status == .cancelled || event.completionPayload != nil { return }
-
-        let members = userStore.users
-        guard !members.isEmpty else { return }
-
-        let responses = members.map { member in
-            movieNightStore.response(for: groupId, eventId: event.id, userId: member.id)?.decision ?? .pending
-        }
-
-        let anyDeclined = responses.contains(.declined)
-        let allAccepted = responses.allSatisfy { $0 == .accepted }
-
-        let next: MovieNightEvent.Status = allAccepted ? .scheduled : .open
-        if anyDeclined {
-            // Still keep as open to allow re-opening / changing decisions.
-            if event.status != .open {
-                setEventStatus(.open, event: event)
+        do {
+            // Capture the displayed instant before the admission await.
+            let change = try MovieNightAnswerChange(term: event.termIdentity(), userID: user.id, userName: user.name,
+                decision: decision, expectedResponse: baseline)
+            let authority = makePlanningAuthority()
+            planningIsSaving = true
+            Task { @MainActor in
+                defer { planningIsSaving = false }
+                let result = await movieNightStore.answer(change, authority: authority)
+                guard authority.isCurrent, planningIdentity?.isCurrent == true else { return }
+                planningFeedback = result.message
             }
-            return
-        }
-
-        if event.status != next {
-            setEventStatus(next, event: event)
+        } catch {
+            planningFeedback = error.localizedDescription
         }
     }
 

@@ -66,6 +66,7 @@ extension MovieNightStore {
             let persisted = try await persistence.loadConfirmed()
             guard refreshIsCurrent(key), !Task.isCancelled else { return .superseded }
             try mergePersistedCompletions(persisted, groupId: gid)
+            restorePlanningSeeds(persisted)
             let reader: (any MovieNightCloudReading)?
             if let injectedCloudReader { reader = injectedCloudReader }
             else { reader = cloudStore }
