@@ -9,16 +9,24 @@ final class RatingDraftStore: ObservableObject {
     static let shared = RatingDraftStore()
 
     @Published private(set) var errors: [RatingDraftKey: String] = [:]
+    /// Published after the keyed state is coherent, including failures and absence.
+    @Published private(set) var catalogRevision: UInt64 = 0
+    private let catalogChangeSubject = PassthroughSubject<UInt64, Never>()
+    var catalogChanges: AnyPublisher<UInt64, Never> { catalogChangeSubject.eraseToAnyPublisher() }
     private struct PendingWrite {
         let draft: RatingDraft
         let generation: UInt64
     }
 
-    private let disk: RatingDraftDiskStorage
+    let disk: RatingDraftDiskStorage
     private let timing: any RatingSyncTiming
     private let debounce: TimeInterval
-    private var loaded: Set<RatingDraftKey> = []
-    private var drafts: [RatingDraftKey: RatingDraft] = [:]
+    // Owned only here; the reading extension joins the same cache and disk queue.
+    var loaded: Set<RatingDraftKey> = []
+    var drafts: [RatingDraftKey: RatingDraft] = [:]
+    var readFailures: [RatingDraftKey: any Error] = [:]
+    var readVersions: [RatingDraftKey: UUID] = [:]
+    var reads: [RatingDraftKey: RatingDraftReadBatch] = [:]
     private var pending: [RatingDraftKey: PendingWrite] = [:]
     private var generations: [RatingDraftKey: UInt64] = [:]
     private var scheduled: [RatingDraftKey: Task<Void, Never>] = [:]
@@ -42,19 +50,9 @@ final class RatingDraftStore: ObservableObject {
     /// Reading an absent draft does not create a directory, file or editor revision.
     func load(key: RatingDraftKey) async throws -> RatingDraft? {
         if loaded.contains(key) { return drafts[key] }
-        do {
-            let draft = try await disk.load(key: key)
-            // A second overlapping load must not replace an edit accepted meanwhile.
-            if !loaded.contains(key) {
-                drafts[key] = draft
-                loaded.insert(key)
-            }
-            errors.removeValue(forKey: key)
-            return drafts[key]
-        } catch {
-            errors[key] = error.localizedDescription
-            throw error
-        }
+        await readDrafts(keys: [key], retryFailures: true)
+        if loaded.contains(key) { return drafts[key] }
+        throw readFailures[key] ?? RatingDraftPersistenceError.notLoaded
     }
 
     func latestDraft(key: RatingDraftKey) -> RatingDraft? { drafts[key] }
@@ -74,6 +72,7 @@ final class RatingDraftStore: ObservableObject {
         drafts[draft.key] = draft
         pending[draft.key] = PendingWrite(draft: draft, generation: generation)
         schedule(key: draft.key)
+        metadataDidChange(keys: [draft.key])
     }
 
     /// Checkpoints all snapshots present when called. Newer edits remain pending and
@@ -110,7 +109,8 @@ final class RatingDraftStore: ObservableObject {
             guard generations[key] == generation, drafts[key]?.revision == revision else { return false }
             pending.removeValue(forKey: key)
             drafts.removeValue(forKey: key)
-            errors.removeValue(forKey: key)
+            setError(nil, key: key)
+            metadataDidChange(keys: [key])
             return true
         } catch {
             // remove reserved a later generation on the disk queue. Reissue the
@@ -119,8 +119,8 @@ final class RatingDraftStore: ObservableObject {
                 let retryGeneration = nextGeneration(for: key)
                 pending[key] = PendingWrite(draft: draft, generation: retryGeneration)
                 schedule(key: key)
+                recordError(error.localizedDescription, key: key)
             }
-            errors[key] = error.localizedDescription
             throw error
         }
     }
@@ -128,6 +128,7 @@ final class RatingDraftStore: ObservableObject {
     private func nextGeneration(for key: RatingDraftKey) -> UInt64 {
         let next = generations[key, default: 0] + 1
         generations[key] = next
+        readVersions[key] = UUID()
         return next
     }
 
@@ -147,7 +148,7 @@ final class RatingDraftStore: ObservableObject {
             } catch {
                 // persist records the keyed error and retains the pending snapshot.
                 if self?.generations[key] == generation {
-                    self?.errors[key] = error.localizedDescription
+                    self?.recordError(error.localizedDescription, key: key)
                 }
             }
         }
@@ -160,13 +161,32 @@ final class RatingDraftStore: ObservableObject {
             if pending[key]?.generation == snapshot.generation {
                 pending.removeValue(forKey: key)
                 scheduled.removeValue(forKey: key)
-                errors.removeValue(forKey: key)
+                recordError(nil, key: key)
             }
         } catch {
             if generations[key] == snapshot.generation {
-                errors[key] = error.localizedDescription
+                recordError(error.localizedDescription, key: key)
             }
             throw error
         }
+    }
+
+    /// Mutate all cache fields first, then publish exactly one metadata change.
+    func metadataDidChange(keys: Set<RatingDraftKey>) {
+        for key in keys { readVersions[key] = UUID() }
+        catalogRevision &+= 1
+        // @Published emits in willSet. Readers need the fully committed revision.
+        catalogChangeSubject.send(catalogRevision)
+    }
+
+    @discardableResult
+    func setError(_ message: String?, key: RatingDraftKey) -> Bool {
+        guard errors[key] != message else { return false }
+        errors[key] = message
+        return true
+    }
+
+    private func recordError(_ message: String?, key: RatingDraftKey) {
+        if setError(message, key: key) { metadataDidChange(keys: [key]) }
     }
 }

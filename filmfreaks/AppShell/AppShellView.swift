@@ -13,6 +13,7 @@ struct AppShellView: View {
     @EnvironmentObject var displaySettings: DisplaySettings
     @EnvironmentObject var goalsStore: GoalsStore
     @StateObject var clubHomeModel: ClubHomeModel
+    @StateObject var ratingDraftCatalog: RatingDraftCatalogModel
     @StateObject var activityModel = ContentActivityPreviewModel()
     @StateObject var navigation: AppShellState
     @StateObject var ratingHandoff = AppRatingHandoffCoordinator()
@@ -27,7 +28,7 @@ struct AppShellView: View {
     @State var afterSheetDismissal: (() -> Void)?
     @State var afterSheetCancellation: (() -> Void)?
     @State var activePush: AppPushInbox.Request?
-    let draftStore: RatingDraftStore?
+    let draftStore: RatingDraftStore
     let isReady: Bool
     let onRefresh: () async -> Void
     let pushServices: AppPushNavigationServices?
@@ -42,10 +43,13 @@ struct AppShellView: View {
          statsPersonDetailsModel: StatsPersonDetailsModel? = nil,
          pushServices: AppPushNavigationServices? = nil,
          onRefresh: @escaping () async -> Void = {}) {
+        // Resolve the existing live fallback once, at this ownership boundary.
+        let resolvedDraftStore = draftStore ?? .shared
         _navigation = StateObject(wrappedValue: shellState ?? AppShellState())
         _clubHomeModel = StateObject(wrappedValue: clubHomeModel ?? ClubHomeModel())
+        _ratingDraftCatalog = StateObject(wrappedValue: RatingDraftCatalogModel(store: resolvedDraftStore))
         _searchViewModel = StateObject(wrappedValue: searchViewModel ?? MovieSearchViewModel(existingWatched: []))
-        self.draftStore = draftStore
+        self.draftStore = resolvedDraftStore
         self.pushInbox = pushInbox ?? .shared
         self.isReady = isReady
         self.onRefresh = onRefresh
@@ -68,6 +72,7 @@ struct AppShellView: View {
             .environment(\.appContextTransition, contextTransitionAction)
             .environment(\.clubActivityModel, activityModel)
             .environmentObject(clubHomeModel)
+            .environmentObject(ratingDraftCatalog)
             .sheet(item: $navigation.presentation, onDismiss: sheetDidDismiss) { presentation in
                 presentedView(presentation)
                     .environment(\.appShellContextAction, nil)

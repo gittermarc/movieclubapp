@@ -1,5 +1,26 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-ALLTAG-PR 6/8 – Metadaten aus demselben Draft-Store
+
+| Modul | Verantwortung |
+|---|---|
+| `RatingDraftSummary` / `RatingDraftCatalogScope` | Unveränderliche kleine Metadaten, explizite Gesehen-/Gruppen-/Reviewergrenzen und ursprüngliche Aktivierungen. Keine Rohtexte oder Beitragsheuristik. |
+| `RatingDraftCatalogSnapshot` | Originalscope, Request-ID, Storemetadatenrevision und getrennte Lade-/Teil-/Fehlerzustände. Bestätigte Abwesenheit erzeugt keine Zeile. |
+| `RatingDraftStore+Reading` / `RatingDraftReadBatch` | Gemeinsame Receipts für Editor-/Batchreads auf derselben bestehenden Diskqueue, Annahme nach Originalschlüssel und individueller Leserevision. Kein zusätzlicher Entwurfsbesitzer. |
+| `RatingDraftStore+Catalog` | Gebündelte Auflösung unbekannter erlaubter Schlüssel und rein lesende Projektion der vorhandenen Cachewerte/Fehler. |
+| `RatingDraftCatalogModel` / `+Stores` | Fensterbezogene, synchron entwertbare Präsentationsrechte über ausdrücklich injiziertem Draft-Store und vorhandenen Movie-/Userstores. Keine Schreib-/Refresh-/Pollingarbeit. |
+| `AppShellView` / `+Lifecycle` | Einmalige Auflösung des bisherigen Livefallbacks, gleiche Draftinstanz für Editor und Katalog, stabile Modelinstanz, Bind/Stop an bestehenden Shellgrenzen. Noch keine Homefläche. |
+
+Der Draft-Store bleibt alleinige Rohdatenwahrheit. Seine bisherigen Schlüssel, Schema-1-Dateien, Ordner, Pendingwrites, Debounce und Diskgenerationen bleiben kompatibel. Ein Batchjob liest nur ausdrücklich erlaubte unbekannte Schlüssel außerhalb des MainActor und behält pro Datei Erfolg oder Fehler. Laufende Einzelreads werden geteilt. Bekannte In-Memory-/Pendingwerte und bestätigte Abwesenheit/Fehler lösen keine wiederholten Reads aus. Ausdrückliches Fehlerretry liest ausschließlich; weder beschädigte Dateien noch verwaiste/fremde Entwürfe werden gelöscht.
+
+Nach echter Mutation ist zuerst der Cache vollständig kohärent, dann steigt `catalogRevision`, danach sendet `catalogChanges`. Das nachgelagerte Signal verhindert eine um eins veraltete Revision durch die willSet-Semantik von `@Published`. Erfolgreiche Readannahme, tatsächliches Staging, bestätigte Entfernung und relevante Fehleränderung werden sichtbar. Identisches Staging und veraltetes Compare-and-remove ändern nichts. Individuelle Leserevisionen und einmalige Batchannahme verhindern, dass alte Reads eine neue Generation ersetzen. Ein alter Removefehler bleibt ohne Veröffentlichungsrecht gegenüber neuerem Staging; die bisherige Neuausgabe nach aktueller fehlgeschlagener Entfernung bleibt erhalten.
+
+Das Modell erhält keinen `.shared`-Fallback. Die Shell reicht dieselbe aufgelöste Instanz auch an die bestehenden Detail-/Ratinghosts. Bindung verlangt ausgewähltes tatsächliches Mitglied, passende Movie-/Usergruppe und bestätigbaren Sammlungscache. Der Scope enthält volle Movieaktivierung, Profil- und Usergruppenaktivierung und erlaubte UUIDs ohne Backlog. Quellenpublisher entwerten Präsentationsrechte synchron, eine zusammengefasste Modellaufgabe erfasst danach den vollständigen neuen Zustand. Vor Taskbeginn und nach dem Await gelten Scope, ursprüngliche Requestgeneration und Livegates. Nach dem Await wird frisch aus demselben Store projiziert. `snapshot` prüft außerdem aktuelle Quellen beim Lesen; `isCurrent` verlangt auch die Metadatenrevision. Gruppen-/Profil-/Mitgliedsrundläufe können alte Rechte nicht wiederherstellen.
+
+Der Katalog projiziert keine Konfliktwahl oder eigene Beitragsauflösung. Ein gespeicherter Textbeitrag bleibt abgegeben; nur ein echter lokaler Entwurf ergänzt dessen Fortsetzbarkeit. Ohne Entwurf erscheint keine Zeile. Datei-/Versions-/Identitätsfehler bleiben einzeln erhalten und verhindern einen leeren Erfolgsstand. Der maßgebliche neue `Contracts/RATING_CONTINUATION_CONTRACT.md` beschreibt Fehlerzustände, Readretry, Datenschutz, unveränderte Schreibgarantien und den Handoffanschluss für PR 7/8. Homeoberfläche und neue Fortsetzungsaktionen folgen erst in diesen eigenen Aufträgen.
+
+Neue Tests verwenden eigene DataSafetyResources, lokale kontrollierte Dateioperationen, kontrollierte Zeit und suspendierbare Gates. Sie prüfen Lesen ohne Schreibnebenwirkung, Originalschlüssel, Teilerfolge, aktive Bearbeitung, Löschung/Neuausgabe, ältere Fehler und echte Store-/Profil-/Gruppenwechsel. Alle bestehenden Tests, Handoff-/Baseline-/Cleanupmodule, Domainstores, Projektkonfiguration und älteren Verträge bleiben erhalten. Ausgeführte statische und Installerprüfungen stehen im Paket; ohne Swift/Xcode bleiben native Debug/Release, gezielte Tests, Gesamtsuite und spätere UI-/VoiceOver-/Performanceabnahme offen. Kein neues CloudKit-Feld oder Schemaauftrag.
+
 ## TMC-CLUB-ALLTAG-PR 5/8 – Präsentation über der vorhandenen Abschlussgrenze
 
 Dieser Abschnitt ersetzt ausschließlich die bisherige Anschlussplanung „Oberfläche erst in PR 5“. Datenmodell, Ablaufzustände, Zulassung, Diskcommit und Cloudregeln aus PR 3/4 bleiben maßgeblich.

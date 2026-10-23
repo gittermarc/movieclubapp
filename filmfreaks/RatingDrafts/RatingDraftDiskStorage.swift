@@ -21,6 +21,18 @@ nonisolated final class RatingDraftDiskStorage: @unchecked Sendable {
         }
     }
 
+    /// A bounded, serial off-main job. Each key keeps its own result, so one
+    /// damaged file cannot hide other drafts or become an empty success.
+    func load(keys: [RatingDraftKey]) async -> [RatingDraftKey: Result<RatingDraft?, any Error>] {
+        await withCheckedContinuation { continuation in
+            queue.async { [self] in
+                var results: [RatingDraftKey: Result<RatingDraft?, any Error>] = [:]
+                for key in keys { results[key] = Result { try read(key: key) } }
+                continuation.resume(returning: results)
+            }
+        }
+    }
+
     func write(_ draft: RatingDraft, generation: UInt64) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
             queue.async { [self] in

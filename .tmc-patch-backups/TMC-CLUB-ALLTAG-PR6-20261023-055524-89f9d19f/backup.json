@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "patch_id": "TMC-CLUB-ALLTAG-PR6",
+  "project": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "protected": {
+    "filmfreaks.xcodeproj/project.pbxproj": "b75b3e86086d34be598908b67d6d2825c31e6c66f32eee776292f3bedb65c618",
+    "filmfreaks.xcodeproj/xcshareddata/xcschemes/filmfreaks.xcscheme": "aa0cc86a26fb70bd76fe48aeaf3b09661e0663103b41f78c169c865be8a568bc"
+  },
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before": "1c60247f237d59c2d1dc7786b5f1c3b06b6e6a77c4491e34b869c6924a8e7d0f",
+      "after": "e00469e6a52d3ba862c11fde328c46593b1fd245a9008c8a342549bf8b8eec3d",
+      "mode": 420
+    },
+    {
+      "path": "Contracts/RATING_CONTINUATION_CONTRACT.md",
+      "before": null,
+      "after": "a2d7d78e8dd99f1c967e2765d16ed099171478b1138c2c77067ea11ac284535e",
+      "mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before": "4ddfa969f656d2e37b2a7c40b1042e13a1089a27887fb1ec40627045a0cdc97b",
+      "after": "0454dfc15fd854235cea8fddf2fd2cbfb50fbb875cf8b1bbe660aab3e851631f",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+Lifecycle.swift",
+      "before": "eb2cf3184464b699dc4ac5f198741a607678e8bfc36104607325b35a9c926e46",
+      "after": "e785bdcf3bb44a98bdab9df9954b529f3f8e0a1f6dc9741261cddf0ffdae26a4",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView.swift",
+      "before": "092ce712bdc67982a3c6124fde126e330d904e6c0b3fca6ad50ecb0214eda71c",
+      "after": "63235673558b6ed6d6b3408a76b6aca8b505da196899cc48e98ea7ed4fd89eb5",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/RatingDrafts/Catalog/RatingDraftCatalogModel+Stores.swift",
+      "before": null,
+      "after": "84c599730f1fe61edfe72c64a0446d7f3176e89ee8ff3f513426173ccc19c224",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/RatingDrafts/Catalog/RatingDraftCatalogModel.swift",
+      "before": null,
+      "after": "fae58d054f848852fd6de74dc5b06304e1c10ff9d949eae43c88c1c305bf96dc",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/RatingDrafts/Catalog/RatingDraftCatalogSnapshot.swift",
+      "before": null,
+      "after": "d1fb92810974362950e40c87c9735abc903b5c79850d417960ddcce6c480d292",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/RatingDrafts/Catalog/RatingDraftStore+Catalog.swift",
+      "before": null,
+      "after": "f94d8c8e8a61138b6a8f079c70ace4ee0474e8d63e63c933659f37c2fb34c93d",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/RatingDrafts/Catalog/RatingDraftSummary.swift",
+      "before": null,
+      "after": "b4a681a4ead0ed11ccb9adff4f24e35ce9c572343df3bc954bbcfa8e9c5bb945",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/RatingDrafts/RatingDraftDiskStorage.swift",
+      "before": "2826ded484b849698cedcc838b1396301908a494482d6050a5672afbcf7f6806",
+      "after": "d35c1821c8e977387b932c33d87bbf2a5db1fed2898714bb4cd94f6fd4f9e23f",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/RatingDrafts/RatingDraftReadBatch.swift",
+      "before": null,
+      "after": "75853ad8824d803c77160b7b01c25ae0065d38700f0794e775e597a03f80ae81",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/RatingDrafts/RatingDraftStore+Reading.swift",
+      "before": null,
+      "after": "e0e37a28563dd6a1d2a843fc631e490b7d1b29aa5712685290c027eff1414901",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/RatingDrafts/RatingDraftStore.swift",
+      "before": "ecc10a4742a826fdb2f77ba33e3ea6fbecf4529a65d1c51b4c807a921c8d0a22",
+      "after": "77a0bab73bf2724ab053746851b50ef07397dec54173f54aa1e6abdb9659a0d2",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/RatingDrafts/Catalog/RatingDraftCatalogFailureTests.swift",
+      "before": null,
+      "after": "da6bec7163a5493142b4858e652e2024dcea72fd129f26cb183eb7516257b080",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/RatingDrafts/Catalog/RatingDraftCatalogFileAccess.swift",
+      "before": null,
+      "after": "bc82554eb2ef4c1c25e082a5ea68d6d7f96526ce2b96dfc684b18a239c05514b",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/RatingDrafts/Catalog/RatingDraftCatalogGenerationTests.swift",
+      "before": null,
+      "after": "d00550c8d4eb7ce7ff2a74b054ab1d2676d38d562e9d09847bd2fc2cd4beb343",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/RatingDrafts/Catalog/RatingDraftCatalogRaceTests.swift",
+      "before": null,
+      "after": "038f261326f35c84a7937e522a25ce4ffc2f18ccef86b158f3545103e015038b",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/RatingDrafts/Catalog/RatingDraftCatalogReadingTests.swift",
+      "before": null,
+      "after": "620ab233b50c7582ab150966d312506b5bef610ac094780b421724134938a622",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/RatingDrafts/Catalog/RatingDraftCatalogStoreIntegrationTests.swift",
+      "before": null,
+      "after": "e94f1255347c4b941c77d179e8922cf8f19e20a9579406fcf6fc827b02c6e3c9",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/RatingDrafts/Catalog/RatingDraftCatalogStoresFixture.swift",
+      "before": null,
+      "after": "06be0c1751c2707aa8836a47b136915b28e3823e4c7b7a482b1bbde57907e9ec",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/RatingDrafts/Catalog/RatingDraftCatalogTestSupport.swift",
+      "before": null,
+      "after": "5be37133d6b658d79f6ad0146f916579485580ab861c94606b3efe3f15afe407",
+      "mode": 420
+    }
+  ],
+  "created_directories": [
+    "filmfreaks/RatingDrafts/Catalog",
+    "filmfreaksTests/RatingDrafts/Catalog"
+  ]
+}
