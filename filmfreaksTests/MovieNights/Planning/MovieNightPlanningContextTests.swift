@@ -20,7 +20,8 @@ struct MovieNightPlanningContextTests {
             default: f.control.ticket = GroupDiscoveryTicket(requestID: UUID(), runtimeID: UUID(), contextRevision: UUID())
             }
             gate.release()
-            #expect(await task.value == .invalidContext)
+            let outcome = await task.value
+            #expect(outcome == .invalidContext)
             let snapshot = try await f.local.loadConfirmed()
             #expect(snapshot.planningRecords.isEmpty)
             #expect(snapshot.eventsByGroup[f.group] == [f.event])
@@ -69,9 +70,11 @@ struct MovieNightPlanningContextTests {
         try await withPlanningFixture { f in
             f.control.accessError = GroupDiscoveryFailure(kind: .permissionDenied, message: "Nur lesen")
             let change = MovieNightEventChange(baseline: f.event, note: .set("Gesperrt"))
-            #expect(await f.nights.apply(change, authority: f.planningAuthority()) == .permissionDenied)
+            let readOnlyResult = await f.nights.apply(change, authority: f.planningAuthority())
+            #expect(readOnlyResult == .permissionDenied)
             f.control.allowed = false
-            #expect(await f.nights.apply(change, authority: f.planningAuthority()) == .invalidContext)
+            let lostAccessResult = await f.nights.apply(change, authority: f.planningAuthority())
+            #expect(lostAccessResult == .invalidContext)
             let persisted = try await f.local.loadConfirmed()
             #expect(persisted.planningRecords.isEmpty)
         }

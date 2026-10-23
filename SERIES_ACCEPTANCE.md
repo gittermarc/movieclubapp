@@ -25,6 +25,16 @@ mit dem Originalstand, Quell-/Konfigurationsintegrität und Paket-/Installerprü
 wie im gelieferten VALIDATION.md ausgewiesen. Swift, Xcode und Simulator fehlen;
 es wird kein nativer Build oder Testlauf behauptet.
 
+Nachtrag zur lokalen Rückmeldung: App- und Testbuild sind laut Nutzer jetzt erfolgreich;
+der Testlauf meldete in `confirmedChangesSurviveOldSnapshotsOmissionsRestartAndIdempotentRetry`
+eine verlorene Legacy-Antwort. Der Snapshotschutz ist um die fehlende Antwortgeschichte
+des geschützten Events ergänzt; die bestehende Assertion und ihre Testdatei bleiben
+unverändert. Fünf zusätzliche isolierte Testmethoden mit acht Fällen prüfen beide
+Entscheidungen, fehlende/leere Gruppen, ACKs, Neustart/Retry, gebundene/opaque Antworten,
+vollständigen Abschluss, Gruppen-/Eventgrenzen, aktuelle Snapshots und Write-/Read-back-
+Fehler. Statische und Paketprüfungen stehen im Nachtragspaket; dessen nativer Testlauf
+bleibt hier mangels Xcode/Swift offen. Kein zusätzlicher CloudKit-Schritt.
+
 Lokal offen: Debug/Release mit unverändertem Scheme, gezielte MovieNights/Planning-
 Tests und komplette bisherige Unit-/UI-Suite; tatsächliche Antwortwege über Home,
 Kalender und Details, Neustart/pending Sync, zwei Geräte/Fenster und Cloudkonkurrenz;

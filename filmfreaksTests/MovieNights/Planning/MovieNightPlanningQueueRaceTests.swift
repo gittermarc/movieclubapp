@@ -12,9 +12,12 @@ struct MovieNightPlanningQueueRaceTests {
             let event = f.nights.proposeEvent(groupId: f.group, proposedStart: f.control.instant,
                 proposerUserId: f.member.id, proposerName: f.member.name)
             let edit = MovieNightEventChange(baseline: event, note: .set("Schon vor dem ersten Versand"))
-            #expect(await f.nights.apply(edit, authority: f.planningAuthority()) == .acceptedPendingSync(edit.operationID))
+            let editResult = await f.nights.apply(edit, authority: f.planningAuthority())
+            let expectedEditResult: MovieNightPlanningOutcome = .acceptedPendingSync(edit.operationID)
+            #expect(editResult == expectedEditResult)
             let entries = try f.nightJournal.entriesConfirmed(groupId: f.group)
-            let pending = try #require(entries.first(where: { $0.recordType == .event }))
+            let eventEntry = entries.first(where: { $0.recordType == .event })
+            let pending = try #require(eventEntry)
             #expect(pending.planningCreation?.id == event.id)
             await queue.flushNow()
             await f.nights.flushPendingPersistence()
@@ -31,27 +34,35 @@ struct MovieNightPlanningQueueRaceTests {
             try await transport.seed(f.event)
             let queue = installPlanningTestQueue(f, transport: transport)
             let first = MovieNightEventChange(baseline: f.event, proposedStart: f.event.proposedStart.addingTimeInterval(3_600))
-            #expect(await f.nights.apply(first, authority: f.planningAuthority()) == .acceptedPendingSync(first.operationID))
+            let firstResult = await f.nights.apply(first, authority: f.planningAuthority())
+            let expectedFirstResult: MovieNightPlanningOutcome = .acceptedPendingSync(first.operationID)
+            #expect(firstResult == expectedFirstResult)
             let gate = SnapshotBuildTestGate()
             transport.afterEvent = gate
             let flush = Task { await queue.flushNow() }
             try await dataSafetyEventually("Erstes Cloud-ACK muss kontrolliert warten.") { gate.isHolding }
             let second = MovieNightEventChange(baseline: try f.currentPlanningEvent(), note: .set("Nach erster Annahme"))
-            #expect(await f.nights.apply(second, authority: f.planningAuthority()) == .acceptedPendingSync(second.operationID))
-            let entry = try #require(f.nightJournal.entriesConfirmed(groupId: f.group).first)
-            #expect(entry.planningRecords?.map(\.id) == [first.operationID, second.operationID])
+            let secondResult = await f.nights.apply(second, authority: f.planningAuthority())
+            let expectedSecondResult: MovieNightPlanningOutcome = .acceptedPendingSync(second.operationID)
+            #expect(secondResult == expectedSecondResult)
+            let entriesAfterSecondEdit = try f.nightJournal.entriesConfirmed(groupId: f.group)
+            let entry = try #require(entriesAfterSecondEdit.first)
+            let queuedOperationIDs = entry.planningRecords?.map(\.id)
+            #expect(queuedOperationIDs == [first.operationID, second.operationID])
             gate.release()
             await flush.value
             let afterOldACK = try f.nightJournal.entriesConfirmed(groupId: f.group)
             #expect(afterOldACK.first?.token == entry.token)
             let snapshotAfterOldACK = try await f.local.loadConfirmed()
-            #expect(snapshotAfterOldACK.planningRecords.allSatisfy(\.cloudPending))
+            let allRecordsRemainPending = snapshotAfterOldACK.planningRecords.allSatisfy(\.cloudPending)
+            #expect(allRecordsRemainPending)
             await queue.flushNow()
             await f.nights.flushPendingPersistence()
             let entriesAfterSync = try f.nightJournal.entriesConfirmed(groupId: f.group)
             #expect(entriesAfterSync.isEmpty)
             let snapshot = try await f.local.loadConfirmed()
-            #expect(snapshot.planningRecords.map(\.cloudPending) == [false, false])
+            let pendingFlagsAfterSync = snapshot.planningRecords.map(\.cloudPending)
+            #expect(pendingFlagsAfterSync == [false, false])
             let key = MovieNightEventQueueKey(groupId: f.group, eventId: f.event.id)
             let record = try #require(transport.records[key]?.stored)
             let actual = try MovieNightPlanningRecordCodec.event(record, groupID: f.group)
@@ -82,7 +93,8 @@ struct MovieNightPlanningQueueRaceTests {
             let old = try #require(transport.responses.values.first)
             let current = try f.currentPlanningEvent()
             #expect(old.answerContextPayload != nil)
-            #expect(MovieNightEffectiveResponses.project(event: current, response: old).validity == .needsAnswer)
+            let oldAnswerProjection = MovieNightEffectiveResponses.project(event: current, response: old)
+            #expect(oldAnswerProjection.validity == .needsAnswer)
             let counts = MovieNightEffectiveResponses.counts(event: current,
                 responses: f.nights.responses(for: f.group, eventId: f.event.id), members: [f.member.id, f.namesake.id])
             #expect(counts.accepted == 0)
@@ -102,7 +114,8 @@ struct MovieNightPlanningQueueRaceTests {
             try await dataSafetyEventually("Alte Antwort muss ihr ACK verzögern.") { gate.isHolding }
             let second = try f.answerChange(.declined)
             _ = await f.nights.answer(second, authority: f.planningAuthority())
-            let entry = try #require(f.nightJournal.entriesConfirmed(groupId: f.group).first)
+            let entriesAfterSecondAnswer = try f.nightJournal.entriesConfirmed(groupId: f.group)
+            let entry = try #require(entriesAfterSecondAnswer.first)
             let payload = entry.response?.answerContextPayload
             gate.release()
             await flush.value
@@ -115,7 +128,8 @@ struct MovieNightPlanningQueueRaceTests {
             let entriesAfterSync = try f.nightJournal.entriesConfirmed(groupId: f.group)
             #expect(entriesAfterSync.isEmpty)
             let persisted = try await f.local.loadConfirmed()
-            #expect(persisted.planningRecords.map(\.cloudPending) == [false, false])
+            let pendingFlagsAfterResponseSync = persisted.planningRecords.map(\.cloudPending)
+            #expect(pendingFlagsAfterResponseSync == [false, false])
         }
     }
 }

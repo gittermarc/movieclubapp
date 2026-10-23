@@ -1,0 +1,47 @@
+{
+  "phase": "complete",
+  "patch_id": "TMC-PLANUNG-PR01-TESTFIX2",
+  "manifest_sha256": "e4a759fa6f29c5d2ebd34ca771ad2acf8246f83296f7f3151b845158946f2cd9",
+  "root": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "files": [
+    {
+      "path": "filmfreaksTests/MovieNights/Planning/MovieNightPlanningDataSafetyTests.swift",
+      "before_sha256": "6208898a3e54c86bad5f3942fecd20c8d0a256f5a3b49f125bb74511ca4f4332",
+      "after_sha256": "129a191e99772aca4af9d31b64cb28d26cba8af971da60ccbdecf3023e33788d",
+      "after_mode": 420,
+      "size_bytes": 1818,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Planning/MovieNightPlanningPersistenceTests.swift",
+      "before_sha256": "fbd572418ce9e3d92d3007adeb55c4983fa08e70159b7fd608af4ab87138a7ce",
+      "after_sha256": "0f635a47337bcf63afeeb211dc44857a0df40a8219018c7db4af4511132d3c0e",
+      "after_mode": 420,
+      "size_bytes": 6544,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Planning/MovieNightPlanningQueueRaceTests.swift",
+      "before_sha256": "7c7a82e87618da4ba5c43ca6292cc6f032e41e2478bbb2bee219287816fb3cb8",
+      "after_sha256": "185e60e01877f913fff29928e6bf51a41b44eb4e0d02eaeb5c71ac390e1e45db",
+      "after_mode": 420,
+      "size_bytes": 7600,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Planning/MovieNightPlanningTombstoneTests.swift",
+      "before_sha256": "c6b4ff0a3d2259103c11237450796bb632f3ff007dc84bc2c04371a7b6f6948f",
+      "after_sha256": "b86c39875877371e3fd4ec7744316c0df1e4095cd5ef12b8c4028726e65eccd4",
+      "after_mode": 420,
+      "size_bytes": 4331,
+      "before_mode": 420
+    }
+  ],
+  "created_directories": [],
+  "applied": [
+    "filmfreaksTests/MovieNights/Planning/MovieNightPlanningDataSafetyTests.swift",
+    "filmfreaksTests/MovieNights/Planning/MovieNightPlanningPersistenceTests.swift",
+    "filmfreaksTests/MovieNights/Planning/MovieNightPlanningQueueRaceTests.swift",
+    "filmfreaksTests/MovieNights/Planning/MovieNightPlanningTombstoneTests.swift"
+  ]
+}

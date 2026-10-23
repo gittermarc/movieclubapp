@@ -37,7 +37,9 @@ struct MovieNightPlanningPersistenceFaultTests {
         let command = MovieNightEventChange(baseline: event, note: .set("Bestand"))
         _ = try await PlanningTestSupport.commit(.change(command), to: local, actor: event.proposerUserId)
         let url = await local.fileURLForTesting()
-        var json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let snapshotBytes = try Data(contentsOf: url)
+        let decodedSnapshot = try JSONSerialization.jsonObject(with: snapshotBytes) as? [String: Any]
+        var json = try #require(decodedSnapshot)
         var records = try #require(json["planningRecords"] as? [[String: Any]])
         records[0]["schemaVersion"] = 77
         json["planningRecords"] = records

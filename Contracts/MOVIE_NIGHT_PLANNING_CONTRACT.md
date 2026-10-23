@@ -127,6 +127,35 @@ Snapshot stellt einen quittierten Marker nicht wieder her. completionPayload und
 der vorhandene Abschluss-Recoverymarker bleiben unabhängig geschützt. Lesen
 migriert, repariert und schreibt nichts. Fehlerhafte Dateien bleiben erhalten.
 
+### Antwortgeschichte bei verzögerten Snapshots
+
+Ein älterer Snapshot kann einen bereits angenommenen Eventbeleg noch nicht kennen.
+Wenn deshalb der auf Disk vorhandene Event erhalten wird, bleiben auch dessen im
+Snapshot fehlende Teilnahmeantworten erhalten. Das gilt für Legacy-Zu-/Absagen,
+gebundene und opaque Antwortpayloads, auch nach ACK und nach Rückverschieben.
+Ein Eventbeleg enthält selbst keine fremden Antwortdaten; nur Antwortbelege zu
+übernehmen wäre hierfür unzureichend.
+
+Der Persistenceactor entscheidet anhand fehlender Operations-IDs und der exakten
+Gruppe/Event-Identität. `MovieNightPlanningResponseHistory` ergänzt rein lesend
+berechnete fehlende Response-Identitäten aus dem aktuellen Diskstand, ohne einen
+vorhandenen eingehenden Response gleicher Identität zu ersetzen. Die bestehende
+gezielte Sicherung neuer angenommener eigener Antwortbelege bleibt zusätzlich
+maßgeblich. Es entstehen keine neuen Antworten, Zeitstempel oder Terminbindungen;
+historische Entscheidungen bleiben für den neuen Termin effektiv offen.
+
+Das ist kein allgemeiner Union-Merge sämtlicher Gruppen oder Events. Kennt ein
+Snapshot alle gespeicherten Belege, gelten seine tatsächlichen Responseänderungen
+und -entfernungen weiterhin. Für nicht auf Disk vorhandene Events wird keine
+Antwortgeschichte ergänzt; die bestehenden monotonen Quellentombstones behalten
+Vorrang. Belegkenntnis ist die Snapshotgrenze, nicht `savedAt`, Geräteuhr oder
+Cloud-Pending-Status. Lesen bleibt unverändert schreibfrei.
+
+Der Nachtrag ändert keine gespeicherten Modelle, Formatversionen oder Cloudfelder.
+Bereits fehlende Antwortdaten lassen sich aus einem Eventbeleg nicht rekonstruieren;
+dieser Schutz verwendet ausschließlich noch tatsächlich vorhandene gespeicherte
+Antworten. Die normale Cloudzuständigkeit bleibt unverändert.
+
 Ein tatsächlich gelesener Cloudtombstone setzt zusätzlich den monotonen optionalen
 Receiptmarker `sourceRemoved`. Dieselbe Persistence-Tail ordnet dies auch hinter
 einem gerade bestätigten, noch nicht veröffentlichten lokalen Write. Der Event

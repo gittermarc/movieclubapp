@@ -107,6 +107,12 @@ extension MovieNightLocalPersistence {
                     }
                 } else if unseen { list.append(event) }
                 incoming.eventsByGroup[group] = list
+                if unseen {
+                    let responses = incoming.responsesByGroup[group] ?? []
+                    let preserved = MovieNightPlanningResponseHistory.preservingMissing(
+                        stored.responsesByGroup[group] ?? [], in: responses, forEventID: event.id)
+                    if preserved != responses { incoming.responsesByGroup[group] = preserved }
+                }
             }
         }
         for record in stored.planningRecords where !incomingIDs.contains(record.id) {

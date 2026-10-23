@@ -9,8 +9,10 @@ struct MovieNightPlanningRuleTests {
         let accept = MovieNightResponse(eventId: event.id, userId: event.proposerUserId, userName: "A", decision: .accepted)
         let decline = MovieNightResponse(eventId: event.id, userId: UUID(), userName: "B", decision: .declined)
         let raw = [accept, decline]
-        #expect(MovieNightEffectiveResponses.project(event: event, response: accept).decision == .accepted)
-        #expect(MovieNightEffectiveResponses.project(event: event, response: decline).decision == .declined)
+        let acceptedProjection = MovieNightEffectiveResponses.project(event: event, response: accept)
+        #expect(acceptedProjection.decision == .accepted)
+        let declinedProjection = MovieNightEffectiveResponses.project(event: event, response: decline)
+        #expect(declinedProjection.decision == .declined)
         let moved = try MovieNightEventChange(baseline: event, proposedStart: event.proposedStart.addingTimeInterval(86_400))
             .apply(to: event, actorID: event.proposerUserId)
         let returned = try MovieNightEventChange(baseline: moved, proposedStart: event.proposedStart)
@@ -21,8 +23,10 @@ struct MovieNightPlanningRuleTests {
         let returnedTerm = try returned.termIdentity()
         #expect(movedTerm != returnedTerm)
         for response in raw {
-            #expect(MovieNightEffectiveResponses.project(event: moved, response: response).validity == .needsAnswer)
-            #expect(MovieNightEffectiveResponses.project(event: returned, response: response).decision == .pending)
+            let movedProjection = MovieNightEffectiveResponses.project(event: moved, response: response)
+            #expect(movedProjection.validity == .needsAnswer)
+            let returnedProjection = MovieNightEffectiveResponses.project(event: returned, response: response)
+            #expect(returnedProjection.decision == .pending)
         }
         #expect(raw == [accept, decline])
     }
@@ -36,7 +40,8 @@ struct MovieNightPlanningRuleTests {
         let changedTerm = try changed.termIdentity()
         let originalTerm = try event.termIdentity()
         #expect(changedTerm == originalTerm)
-        #expect(MovieNightEffectiveResponses.project(event: changed, response: bound).decision == .accepted)
+        let changedProjection = MovieNightEffectiveResponses.project(event: changed, response: bound)
+        #expect(changedProjection.decision == .accepted)
         let same = try MovieNightEventChange(baseline: changed, proposedStart: changed.proposedStart,
             note: .set("Treffpunkt"), suggestedMovie: .set(movie)).apply(to: changed, actorID: event.proposerUserId)
         #expect(same == changed)
@@ -46,7 +51,8 @@ struct MovieNightPlanningRuleTests {
         #expect(removed.suggestedMovie == nil)
         let removedTerm = try removed.termIdentity()
         #expect(removedTerm == originalTerm)
-        #expect(MovieNightEffectiveResponses.project(event: removed, response: bound).decision == .accepted)
+        let removedProjection = MovieNightEffectiveResponses.project(event: removed, response: bound)
+        #expect(removedProjection.decision == .accepted)
     }
 
     @Test func canonicalInstantsSurviveBothDateCodecsAndTimezoneFormattingDoesNotMove() throws {
@@ -65,7 +71,8 @@ struct MovieNightPlanningRuleTests {
             let response = try decoder.decode(MovieNightResponse.self, from: encoder.encode(answer))
             let decodedTerm = try decoded.termIdentity()
             #expect(decodedTerm == term)
-            #expect(MovieNightEffectiveResponses.project(event: decoded, response: response).decision == .declined)
+            let decodedProjection = MovieNightEffectiveResponses.project(event: decoded, response: response)
+            #expect(decodedProjection.decision == .declined)
         }
         let unchanged = try MovieNightEventChange(baseline: event, proposedStart: Date(timeIntervalSince1970: term.date.timeIntervalSince1970))
             .apply(to: event, actorID: event.proposerUserId)
@@ -77,13 +84,16 @@ struct MovieNightPlanningRuleTests {
         let response = try PlanningTestSupport.bound(.accepted, event: event)
         var oldClientEvent = event
         oldClientEvent.proposedStart = event.proposedStart.addingTimeInterval(3_600)
-        #expect(MovieNightEffectiveResponses.project(event: oldClientEvent, response: response).validity == .needsAnswer)
+        let changedStartProjection = MovieNightEffectiveResponses.project(event: oldClientEvent, response: response)
+        #expect(changedStartProjection.validity == .needsAnswer)
         var oldClientResponse = response
         oldClientResponse.respondedAt = response.respondedAt.addingTimeInterval(1)
-        #expect(MovieNightEffectiveResponses.project(event: event, response: oldClientResponse).validity == .needsAnswer)
+        let changedTimestampProjection = MovieNightEffectiveResponses.project(event: event, response: oldClientResponse)
+        #expect(changedTimestampProjection.validity == .needsAnswer)
         oldClientResponse = response
         oldClientResponse.decision = .declined
-        #expect(MovieNightEffectiveResponses.project(event: event, response: oldClientResponse).decision == .pending)
+        let changedDecisionProjection = MovieNightEffectiveResponses.project(event: event, response: oldClientResponse)
+        #expect(changedDecisionProjection.decision == .pending)
     }
 
     @Test func opaqueFutureAndWrongJSONTypesRoundTripWithoutAuthorizingChanges() throws {

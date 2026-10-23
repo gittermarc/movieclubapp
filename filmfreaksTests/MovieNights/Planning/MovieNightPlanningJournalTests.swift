@@ -11,11 +11,13 @@ struct MovieNightPlanningJournalTests {
         let event = CompletionTestData.event()
         let old = MovieNightResponse(eventId: event.id, userId: event.proposerUserId, userName: "Legacy", decision: .accepted)
         journal.recordResponseSave(old, groupId: event.groupId)
-        let oldEntry = try #require(journal.entriesConfirmed(groupId: event.groupId).first)
+        let legacyEntries = try journal.entriesConfirmed(groupId: event.groupId)
+        let oldEntry = try #require(legacyEntries.first)
         #expect(oldEntry.response?.answerContextPayload == nil)
         let command = try MovieNightAnswerChange(term: event.termIdentity(), userID: event.proposerUserId,
             userName: "Mitglied", decision: .declined, expectedResponse: old)
-        let bound = try #require(command.response(event: event, current: old, actorID: event.proposerUserId))
+        let proposedResponse = try command.response(event: event, current: old, actorID: event.proposerUserId)
+        let bound = try #require(proposedResponse)
         let receipt = MovieNightPlanningRecord(schemaVersion: 1, command: .answer(command), actorID: event.proposerUserId,
             activationID: UUID(), profileActivationID: UUID(), event: nil, response: bound, activity: nil, cloudPending: true)
         let token = UUID()
@@ -40,8 +42,10 @@ struct MovieNightPlanningJournalTests {
             dirtyJournal: journal, routingIsReady: { _ in true }, automaticallySchedule: false)
         let event = CompletionTestData.event()
         let response = MovieNightResponse(eventId: event.id, userId: event.proposerUserId, userName: "Gleich", decision: .accepted)
-        #expect(queue.queueResponseSave(response, groupId: "gruppe-a"))
-        #expect(queue.queueResponseSave(response, groupId: "gruppe-b"))
+        let acceptedGroupA = queue.queueResponseSave(response, groupId: "gruppe-a")
+        #expect(acceptedGroupA)
+        let acceptedGroupB = queue.queueResponseSave(response, groupId: "gruppe-b")
+        #expect(acceptedGroupB)
         #expect(counts["gruppe-a"] == 1)
         #expect(counts["gruppe-b"] == 1)
         await queue.flushNow()
@@ -62,7 +66,8 @@ struct MovieNightPlanningJournalTests {
         _ = try journal.recordPlanningEvents([receipt], token: UUID())
         let url = GroupScopedStorage.movieNightCloudDirtyJournalURL(root: resources.rootURL, groupId: event.groupId)
         let original = try Data(contentsOf: url)
-        var values = try #require(JSONSerialization.jsonObject(with: original) as? [[String: Any]])
+        let decodedOriginalRows = try JSONSerialization.jsonObject(with: original) as? [[String: Any]]
+        var values = try #require(decodedOriginalRows)
         values[0]["planningRecords"] = NSNull()
         let bytes = try JSONSerialization.data(withJSONObject: values)
         try bytes.write(to: url)
@@ -70,7 +75,8 @@ struct MovieNightPlanningJournalTests {
         #expect(throws: (any Error).self) { _ = try journal.recordPlanningEvents([receipt], token: UUID()) }
         let bytesAfterNullRejection = try Data(contentsOf: url)
         #expect(bytesAfterNullRejection == bytes)
-        values = try #require(JSONSerialization.jsonObject(with: original) as? [[String: Any]])
+        let decodedOriginalRowsAgain = try JSONSerialization.jsonObject(with: original) as? [[String: Any]]
+        values = try #require(decodedOriginalRowsAgain)
         var records = try #require(values[0]["planningRecords"] as? [[String: Any]])
         records[0]["schemaVersion"] = 98
         values[0]["planningRecords"] = records

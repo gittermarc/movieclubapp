@@ -74,9 +74,11 @@ struct MovieNightPlanningCloudWriterTests {
         #expect(copiedTerm == term)
         let response = CKRecord(recordType: "MovieNightResponse")
         response[MovieNightCloudPlanningField.response] = answer.answerContextPayload?.cloudString as CKRecordValue?
-        #expect(MovieNightCloudPlanningField.decode(response, key: MovieNightCloudPlanningField.response) == answer.answerContextPayload)
+        let decodedAnswerContext = MovieNightCloudPlanningField.decode(response, key: MovieNightCloudPlanningField.response)
+        #expect(decodedAnswerContext == answer.answerContextPayload)
         response[MovieNightCloudPlanningField.response] = nil
-        #expect(MovieNightCloudPlanningField.decode(response, key: MovieNightCloudPlanningField.response) == nil)
+        let decodedLegacyContext = MovieNightCloudPlanningField.decode(response, key: MovieNightCloudPlanningField.response)
+        #expect(decodedLegacyContext == nil)
     }
 
     @Test func creationRequiresADurableOriginalCreateAndRetainsTheFullPatchChain() async throws {

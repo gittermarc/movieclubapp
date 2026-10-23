@@ -27,6 +27,7 @@ struct MovieNightPlanningLayoutTests {
         #expect(first.width <= width + 1)
         #expect(first.height > 50)
         let second = host.sizeThatFits(in: CGSize(width: width, height: 200_000))
-        #expect(abs(first.height - second.height) <= 1)
+        let heightDifference = abs(first.height - second.height)
+        #expect(heightDifference <= 1)
     }
 }

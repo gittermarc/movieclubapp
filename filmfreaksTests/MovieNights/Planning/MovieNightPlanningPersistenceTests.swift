@@ -11,7 +11,8 @@ struct MovieNightPlanningPersistenceTests {
         let url = await local.fileURLForTesting()
         let original = CompletionTestData.snapshot([CompletionTestData.event()], version: 1)
         let encoded = try CompletionTestData.encode(original)
-        var json = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        let decodedSnapshot = try JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        var json = try #require(decodedSnapshot)
         json.removeValue(forKey: "planningRecords")
         let bytes = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -46,9 +47,11 @@ struct MovieNightPlanningPersistenceTests {
         let loaded = try await restarted.loadConfirmed()
         #expect(loaded.eventsByGroup[event.groupId] == [returned])
         #expect(loaded.responsesByGroup[event.groupId] == [legacy])
-        #expect(loaded.planningRecords.map(\.id) == [first.operationID, second.operationID])
+        let restoredOperationIDs = loaded.planningRecords.map(\.id)
+        #expect(restoredOperationIDs == [first.operationID, second.operationID])
         #expect(loaded.activityByGroup[event.groupId]?.count == 2)
-        #expect(MovieNightEffectiveResponses.project(event: returned, response: legacy).validity == .needsAnswer)
+        let returnedAnswer = MovieNightEffectiveResponses.project(event: returned, response: legacy)
+        #expect(returnedAnswer.validity == .needsAnswer)
         let url = await restarted.fileURLForTesting()
         let before = try Data(contentsOf: url)
         let repeated = try await PlanningTestSupport.commit(.change(first), to: restarted, actor: event.proposerUserId)
@@ -95,7 +98,8 @@ struct MovieNightPlanningPersistenceTests {
         try await local.acknowledgePlanning(operationIDs: [first.operationID, UUID()])
         try await local.commitSnapshot(receipt2.snapshot)
         let current = try await local.loadConfirmed()
-        #expect(current.planningRecords.map(\.cloudPending) == [false, true])
+        let currentPendingFlags = current.planningRecords.map(\.cloudPending)
+        #expect(currentPendingFlags == [false, true])
         #expect(current.eventsByGroup == receipt2.snapshot.eventsByGroup)
     }
 }

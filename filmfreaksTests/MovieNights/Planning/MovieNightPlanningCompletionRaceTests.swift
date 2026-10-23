@@ -40,7 +40,9 @@ struct MovieNightPlanningCompletionRaceTests {
             let completionEntries = try f.journal.entries()
             #expect(completionEntries.isEmpty)
             gate.release()
-            #expect(await edit.value == .confirmed(patch.operationID))
+            let editResult = await edit.value
+            let expectedEditResult: MovieNightPlanningOutcome = .confirmed(patch.operationID)
+            #expect(editResult == expectedEditResult)
             #expect(f.movies.movies == [f.watched])
             #expect(f.movies.backlogMovies == [f.backlog])
         }
@@ -84,7 +86,8 @@ struct MovieNightPlanningCompletionRaceTests {
             f.nights.planningRecords = records
             let completed = try CompletionTestData.completed(f.event)
             let raw = completed.completionPayload
-            #expect(f.nights.mergeEvents([completed], deleted: [], groupId: f.group))
+            let mergedCompletion = f.nights.mergeEvents([completed], deleted: [], groupId: f.group)
+            #expect(mergedCompletion)
             f.nights.overlayPendingPlanning(groupID: f.group)
             let actual = try f.currentPlanningEvent()
             #expect(actual.completionPayload == raw)
