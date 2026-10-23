@@ -10,6 +10,7 @@ extension AppShellView {
                 case .roulette: MovieNightPlanningView(initialSection: .roulette)
                 case .activity: GroupActivityListView()
                 case .pendingMovieNightResponses: ClubPendingResponsesView()
+                case .ratingDrafts: ClubRatingDraftListView()
                 case .movieNight(let selection):
                     if selection.isCurrent(in: movieStore.ratingWriteContext) {
                         MovieNightDetailSheet(groupId: selection.groupID ?? "", eventId: selection.eventID, isEmbedded: true,
@@ -55,7 +56,9 @@ extension AppShellView {
                 onOpenSearch: { finishQuickStart { navigation.request(.discover(focusSearch: true)) } },
                 onDone: { finishQuickStart() }
             )
-        case .rating(let request): MovieRatingFlowHost(request: request, draftStore: draftStore)
+        case .rating(let request):
+            MovieRatingFlowHost(request: request, draftStore: draftStore,
+                resumeAdmission: draftResumeAdmission(for: request))
         }
     }
 }

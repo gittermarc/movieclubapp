@@ -5,6 +5,7 @@ struct ClubHomePersonalTasksView: View {
     let onMembers: () -> Void
     @Environment(\.appNavigation) private var navigate
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.clubRatingDraftSource) private var draftSource
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing + 4) {
@@ -23,7 +24,12 @@ struct ClubHomePersonalTasksView: View {
                 ClubHomeSecondaryButton(title: "Mitglieder & Profil", systemImage: "person.crop.circle", action: onMembers)
                     .accessibilityIdentifier("shell.club.choose-profile")
             } else {
-                ClubHomeRatingsView(snapshot: snapshot, open: open)
+                if let source = draftSource {
+                    ClubHomeDraftTasksView(home: snapshot, open: open,
+                        drafts: source.catalog, movieStore: source.movieStore)
+                } else {
+                    ClubHomeRatingsView(snapshot: snapshot, open: open)
+                }
                 Divider()
                 ClubHomeResponsesView(snapshot: snapshot, open: open)
             }

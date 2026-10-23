@@ -13,10 +13,14 @@ struct MovieRatingFlowUnavailableView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     ContentUnavailableView(
-                        "Film nicht mehr verfügbar", systemImage: "film",
-                        description: Text("Ein vorhandener Bewertungsentwurf bleibt lokal erhalten.")
+                        session.resumeUnavailableMessage == nil ? "Film nicht mehr verfügbar" : "Entwurf nicht mehr verfügbar",
+                        systemImage: "film",
+                        description: Text(session.resumeUnavailableMessage ?? "Ein vorhandener Bewertungsentwurf bleibt lokal erhalten.")
                     )
-                    MovieRatingDraftStatusView(editor: session.editor)
+                    .accessibilityIdentifier("rating.editor.unavailable")
+                    if session.resumeUnavailableMessage == nil {
+                        MovieRatingDraftStatusView(editor: session.editor)
+                    }
                     if let text = session.feedbackText { Text(text).font(.caption) }
                 }
                 .padding()

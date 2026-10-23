@@ -7,6 +7,7 @@ nonisolated enum AppNavigationIntent: Equatable, Sendable {
     case roulette
     case activity
     case pendingMovieNightResponses
+    case ratingDrafts
     case movieNight(UUID)
     case discover(focusSearch: Bool)
     case moviesMissingOwnRatings
@@ -21,6 +22,7 @@ nonisolated enum AppClubDestination: Hashable, Sendable {
     case roulette
     case activity
     case pendingMovieNightResponses
+    case ratingDrafts
     case movieNight(AppMovieNightSelection)
 }
 

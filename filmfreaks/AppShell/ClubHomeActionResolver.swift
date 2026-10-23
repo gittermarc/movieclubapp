@@ -8,11 +8,22 @@ nonisolated enum ClubHomeActionResolver {
         case unavailable(String)
     }
 
-    static func resolve(_ request: ClubHomeActionRequest, input: ClubHomeSnapshotInput?) -> Resolution {
+    static func resolve(_ request: ClubHomeActionRequest, input: ClubHomeSnapshotInput?,
+                        drafts: RatingDraftCatalogSnapshot? = nil) -> Resolution {
         guard let input, input.context == request.context else {
             return .unavailable("Gruppe oder Profil wurde geändert. Bitte öffne die Aktion erneut im Club.")
         }
         switch request.action {
+        case .resumeRating(let selection):
+            return ClubRatingDraftActionResolver.resolve(selection, context: request.context,
+                input: input, catalog: drafts)
+        case .ratingDrafts:
+            guard input.context.hasPersonalContext, input.sourceState.isCollectionAvailable,
+                  let scope = drafts?.scope,
+                  ClubRatingDraftSelection.matches(context: input.context, scope: scope) else {
+                return .unavailable("Deine Entwürfe sind gerade nicht verfügbar. Prüfe Profil und Datenstatus im Club.")
+            }
+            return .navigate(.ratingDrafts)
         case .calendar: return .navigate(.calendar)
         case .roulette: return .navigate(.roulette)
         case .discover: return .navigate(.discover(focusSearch: true))

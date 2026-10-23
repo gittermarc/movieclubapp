@@ -14,8 +14,11 @@ struct MovieRatingFlowHost: View {
     @State private var isNavigationHeld = false
     private let uiDefaults: UserDefaults
 
-    init(request: MovieRatingFlowRequest, draftStore: RatingDraftStore? = nil, uiDefaults: UserDefaults = DataSafetyRuntime.defaults) {
-        _session = StateObject(wrappedValue: MovieRatingFlowSession(request: request, draftStore: draftStore))
+    init(request: MovieRatingFlowRequest, draftStore: RatingDraftStore? = nil,
+         uiDefaults: UserDefaults = DataSafetyRuntime.defaults,
+         resumeAdmission: (@MainActor () -> Bool)? = nil) {
+        _session = StateObject(wrappedValue: MovieRatingFlowSession(request: request, draftStore: draftStore,
+            resumeAdmission: resumeAdmission))
         self.uiDefaults = uiDefaults
     }
 
@@ -79,6 +82,7 @@ struct MovieRatingFlowHost: View {
             }
         }
         .appShellUITestRatingControls()
+        .clubRatingDraftUITestEditorControls()
     }
 
     private var currentContext: RatingDraftEditorContext? {

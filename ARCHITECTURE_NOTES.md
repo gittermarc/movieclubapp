@@ -1,5 +1,26 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-ALLTAG-PR 7/8 – Projektion und geschützte Fortsetzen-Absicht
+
+| Modul | Verantwortung |
+|---|---|
+| `ClubRatingDraftSource` / `ClubHomeDraftTasksView` | Optionale geliehene Shellbesitzer und deren Beobachtung; keine neue Domaininstanz oder Dateiarbeit. Eigenständige Dashboardhosts behalten ihre bisherigen Abhängigkeiten. |
+| `ClubRatingDraftPresentation` | Reine Metadatenverknüpfung mit aktuellen Gesehen-Filmen, maximal drei Fortsetzungen, stabile Ordnung, Änderungskennzeichnung und deduplizierte offene Vorschau bei unverändertem Fehlend-Zähler. |
+| `ClubHomeDraftsView` / `ClubRatingDraftRow` / `ClubRatingDraftReadStatus` | Kleine Poster, vollständige Titel, absolute Änderungszeit, explizite Aktionen, natürliche Höhen und einzelne/partielle Fehler. Keine Rohtextvorschau. |
+| `ClubRatingDraftListView` / `.ratingDrafts` | Vollständiger aktueller Katalog im vorhandenen Club-Navigationsstack mit erhaltenem Rückweg nach dem bestehenden Ratingsheet. |
+| `ClubRatingDraftSelection` / `ClubRatingDraftActionResolver` | Eigene Metadatenabsicht mit vollem ursprünglichem Homekontext, Scope-/Anfrage-/Aktivierungs-/Reviewer- und Draftrevisionsrechten. `.ownRating` bleibt missing-only. |
+| `AppShellView+RatingDrafts` / `consume` | Frische Prüfung bei Tap, nach Ratinghandoff und nach tatsächlichem Sheetende; verständliche Ablehnung statt alter Editorfassung. |
+| `MovieRatingFlowSession` / `MovieRatingFlowHost` | Bestehender einzelner Editor mit zusätzlicher ursprünglicher Zulassung vor/nach seiner asynchronen Erstladung; danach gelten die bisherigen expliziten Member-/Schreibverträge. |
+| DEBUG-Shell-Fixture und neue Tests | Eigene DataSafetyResources, lokal persistierte Neu-/Änderungsentwürfe und beschädigte Datei, Neustart ohne Reseeding, echte Shell-/Editorpfade und kontrollierte Handofffehler. |
+
+Die Home-Domainprojektion bleibt unverändert. Nur die Darstellung verknüpft deren fehlende IDs mit dem katalogisierten lokalen Bearbeitungsstand. Alle fortsetzbaren IDs, auch außerhalb der drei sichtbaren, entfallen in der zusätzlichen offenen Vorschau. Zähler und vollständiger Gesehen-Filter enthalten sie weiter. Ein Entwurf zu einem gespeicherten Textbeitrag bleibt eine angefangene Änderung und verändert keinen Beitragsstatus. Bestätigt null Entwürfe erzeugt keinen zusätzlichen Block; fehlender Kontext bleibt ein Auswahl-/Verfügbarkeitszustand.
+
+Die Shell verwendet ihren einen aufgelösten Draft-Store und ihren vorhandenen Katalog. Eine explizite Modellinjektion darf ausschließlich denselben Store verwenden. Katalogrevision und einzelne Entwurfsrevision sind getrennt: Neuere Metadaten eines anderen Schlüssels oder geklärte Fehler dürfen eine unverändert gültige Zielrevision erhalten, aber niemals eine neue Draft-ID/Revision oder eine frühere Anfrage/Aktivierung übernehmen. Das neueste Katalogsnapshot muss durch `isCurrent` gültig sein. Profil-/Gruppen-/Mitgliedsrundläufe entwerten alte Rechte synchron, auch bei gleichen Namen. Entfernte oder gleichzeitig im Backlog vorhandene Filme fehlen im Scope.
+
+Die Fortsetzenabsicht enthält keinen Drafttext. Der vorhandene Editor löst seine Baseline und mögliche Konflikte selbst auf; seine Rohwerte, Submissiontokens, Compare-and-remove, ACK-/Retry-/Tombstone-Regeln und Checkpoints bleiben erhalten. Eine kurzlebige injizierte Zulassung schließt zusätzlich die Lücke zwischen endgültiger Shellauflösung und späterer Host-/Editoraktivierung. Fehlgeschlagene Erstzulassung zeigt keine alten Entwurfsaktionen. Nach erfolgreicher Zulassung darf derselbe Editor wie bisher neue Revisionen anlegen und einen ausdrücklich gewählten Profilwechsel nach erfolgreichem Checkpoint durchführen.
+
+Es gibt keine neue Viewtask, Pollingschleife, Refreshkaskade, Dateiablage, Cloudspalte oder Migration. DisplaySettings, natürliche Texthöhen und mindestens 44 Punkte hohe Fortsetzen-Aktionen gelten für Home und Liste. Die übrigen Homeplätze und ihre Besitzer bleiben bytegleich. Neue Tests ergänzen bestehende Regressionen; sämtliche bisherigen Unit-/UI-Testdateien, Projektdaten und Build-/Concurrency-Einstellungen bleiben bytegleich. Die tatsächliche statische/Installerprüfung wird im Paket dokumentiert; native Debug/Release-, gesamte Swift-/UI-Suite, VoiceOver und Geräteprüfung bleiben ohne Apple-Toolchain lokal offen. PR 8 erhält diese endgültigen Grenzen auf dem danach erneut gelieferten Projekt.
+
 ## TMC-CLUB-ALLTAG-PR 6/8 – Metadaten aus demselben Draft-Store
 
 | Modul | Verantwortung |

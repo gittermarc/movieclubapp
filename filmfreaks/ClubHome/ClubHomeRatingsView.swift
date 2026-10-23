@@ -3,6 +3,9 @@ internal import SwiftUI
 struct ClubHomeRatingsView: View {
     let snapshot: ClubHomeSnapshot
     let open: (ClubHomeAction) -> Void
+    var missingPreview: [Movie]? = nil
+    var draftMissingCount: Int = 0
+    var hasSubmittedDraftChanges: Bool = false
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
@@ -25,14 +28,21 @@ struct ClubHomeRatingsView: View {
                      ? "1 fehlende Bewertung" : "\(snapshot.missingRatingCount) fehlende Bewertungen")
                     .font(.subheadline).foregroundStyle(.secondary)
                     .accessibilityIdentifier("shell.club.missing-ratings-count")
-                ForEach(snapshot.missingRatingPreview) { movie in
+                if draftMissingCount > 0 {
+                    Text("Davon \(draftMissingCount) als Entwurf. Ein Entwurf zählt erst nach der Abgabe als Bewertung.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("shell.club.missing-ratings-drafts")
+                }
+                ForEach(missingPreview ?? snapshot.missingRatingPreview) { movie in
                     ClubHomeRatingRow(movie: movie, context: snapshot.context) {
                         open(.ownRating(movieID: movie.id))
                     }
                 }
                 allRatings
             case .current:
-                Label("Deine Bewertungen sind auf dem aktuellen Stand", systemImage: "checkmark.circle")
+                Label(hasSubmittedDraftChanges ? "Für jeden Film ist eine Bewertung abgegeben"
+                      : "Deine Bewertungen sind auf dem aktuellen Stand", systemImage: "checkmark.circle")
                     .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .combine)

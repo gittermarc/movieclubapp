@@ -28,6 +28,10 @@ final class AppShellUITestFixture: ObservableObject {
     let refreshGate = AppShellUITestRefreshGate()
     let storeIdentity = UUID().uuidString
     let preparationError: String?
+    let continuationResources: DataSafetyResources?
+    lazy var continuationCatalog = RatingDraftCatalogModel(store: draftStore)
+    var capturedDraftAction: ClubHomeActionRequest?
+    @Published var continuationPreparationError: String?
     private let draftAccess = RatingDraftUITestDraftFileAccess()
     @Published var isReady = !AppShellUITestConfiguration.holdsReadiness
     @Published private(set) var failsDraftWrites = false
@@ -74,7 +78,10 @@ final class AppShellUITestFixture: ObservableObject {
             }
             defaults.set(true, forKey: "AppShellUITest_PreparedDefaults")
         }
-        let persistence = PersistenceManager(baseDir: root, userDefaults: defaults)
+        let resources = ClubRatingDraftUITestData.isEnabled
+            ? DataSafetyResources(appShellSessionID: AppShellUITestConfiguration.sessionID) : nil
+        continuationResources = resources
+        let persistence = resources?.persistence ?? PersistenceManager(baseDir: root, userDefaults: defaults)
         var errorMessage: String?
         do {
             for groupID in [Self.groupA, Self.groupB] + (discoveryReader?.cachedContexts.map(\.id) ?? []) {
@@ -135,6 +142,10 @@ final class AppShellUITestFixture: ObservableObject {
         if AppShellUITestConfiguration.usesClubHomeData { isReady = false }
         if AppShellUITestConfiguration.appRefreshScenario == "held-domain" { refreshGate.hold() }
         if AppShellUITestConfiguration.queuesEarlyPush { enqueuePush() }
+        if ClubRatingDraftUITestData.isEnabled {
+            do { try ClubRatingDraftUITestData.seed(root: root, defaults: defaults, movies: movieStore.movies) }
+            catch { continuationPreparationError = error.localizedDescription }
+        }
     }
 
     func switchGroup() {

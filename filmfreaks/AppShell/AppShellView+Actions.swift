@@ -13,7 +13,9 @@ extension AppShellView {
             reportUnavailableHomeCommand(command.intent)
             return
         }
+        guard admitDraftCommand(command.intent) else { return }
         ratingHandoff.request {
+            guard admitDraftCommand(command.intent) else { return }
             afterClosingSheet {
                 guard movieStore.ratingWriteContext == command.context else {
                     reportUnavailableHomeCommand(command.intent)
@@ -21,7 +23,7 @@ extension AppShellView {
                 }
                 let intent: AppNavigationIntent
                 if case .club(let request) = command.intent {
-                    switch ClubHomeActionResolver.resolve(request, input: clubHomeModel.inputProvider?()) {
+                    switch resolveHomeAction(request) {
                     case .navigate(let resolved): intent = resolved
                     case .unavailable(let message):
                         navigation.feedbackMessage = message

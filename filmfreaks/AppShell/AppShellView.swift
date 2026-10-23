@@ -39,15 +39,18 @@ struct AppShellView: View {
          pushInbox: AppPushInbox? = nil, isReady: Bool = true,
          searchViewModel: MovieSearchViewModel? = nil,
          clubHomeModel: ClubHomeModel? = nil,
+         ratingDraftCatalog: RatingDraftCatalogModel? = nil,
          statsViewModel: StatsViewModel? = nil,
          statsPersonDetailsModel: StatsPersonDetailsModel? = nil,
          pushServices: AppPushNavigationServices? = nil,
          onRefresh: @escaping () async -> Void = {}) {
         // Resolve the existing live fallback once, at this ownership boundary.
-        let resolvedDraftStore = draftStore ?? .shared
+        let resolvedDraftStore = draftStore ?? ratingDraftCatalog?.store ?? .shared
+        precondition(ratingDraftCatalog == nil || ratingDraftCatalog?.store === resolvedDraftStore,
+                     "Shell and catalog must use the same draft owner")
         _navigation = StateObject(wrappedValue: shellState ?? AppShellState())
         _clubHomeModel = StateObject(wrappedValue: clubHomeModel ?? ClubHomeModel())
-        _ratingDraftCatalog = StateObject(wrappedValue: RatingDraftCatalogModel(store: resolvedDraftStore))
+        _ratingDraftCatalog = StateObject(wrappedValue: ratingDraftCatalog ?? RatingDraftCatalogModel(store: resolvedDraftStore))
         _searchViewModel = StateObject(wrappedValue: searchViewModel ?? MovieSearchViewModel(existingWatched: []))
         self.draftStore = resolvedDraftStore
         self.pushInbox = pushInbox ?? .shared
@@ -73,6 +76,8 @@ struct AppShellView: View {
             .environment(\.clubActivityModel, activityModel)
             .environmentObject(clubHomeModel)
             .environmentObject(ratingDraftCatalog)
+            .environment(\.clubRatingDraftSource,
+                         ClubRatingDraftSource(catalog: ratingDraftCatalog, movieStore: movieStore))
             .sheet(item: $navigation.presentation, onDismiss: sheetDidDismiss) { presentation in
                 presentedView(presentation)
                     .environment(\.appShellContextAction, nil)

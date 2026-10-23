@@ -14,11 +14,14 @@ nonisolated struct MovieRatingFlowRequest: Identifiable, Equatable, Sendable {
     let movieId: UUID
     let writeContext: MovieRatingWriteContext
     let entry: Entry
+    let resumeDraft: ClubRatingDraftSelection?
 
-    init(movieId: UUID, writeContext: MovieRatingWriteContext, entry: Entry) {
+    init(movieId: UUID, writeContext: MovieRatingWriteContext, entry: Entry,
+         resumeDraft: ClubRatingDraftSelection? = nil) {
         self.id = UUID()
         self.movieId = movieId
         self.writeContext = writeContext
         self.entry = entry
+        self.resumeDraft = resumeDraft
     }
 }

@@ -34,6 +34,7 @@ struct AppShellUITestFixtureRoot: View {
         AppShellView(shellState: fixture.shellState, draftStore: fixture.draftStore,
                      pushInbox: fixture.pushInbox, isReady: fixture.isReady,
                      searchViewModel: fixture.searchViewModel, clubHomeModel: fixture.clubHomeModel,
+                     ratingDraftCatalog: ClubRatingDraftUITestData.isEnabled ? fixture.continuationCatalog : nil,
                      statsViewModel: fixture.statsViewModel, statsPersonDetailsModel: fixture.statsPersonDetailsModel,
                      pushServices: fixture.pushServices,
                      onRefresh: fixture.refreshForTesting)
@@ -45,6 +46,8 @@ struct AppShellUITestFixtureRoot: View {
             .environmentObject(fixture.goalsStore)
             .environmentObject(fixture.groupStore)
             .environmentObject(fixture.displaySettings)
+            .environment(\.clubRatingDraftUITestActions, ClubRatingDraftUITestData.isEnabled
+                ? ClubRatingDraftUITestActions(fixture: fixture) : nil)
             .environment(\.movieNightCompletion, AppShellUITestCompletionControl.isEnabled ? fixture.movieNightCompletion : nil)
             .modifier(AppShellUITestClubPresentation(fixture: fixture))
             .modifier(AppShellUITestMovieNightEnvironment(clock: fixture.movieNightClock))
@@ -79,6 +82,9 @@ struct AppShellUITestFixtureRoot: View {
                 Text("Isolierte produktive Shell").accessibilityIdentifier("shell.fixture.ready")
             } else {
                 Text("Club-Testdaten werden geladen").accessibilityIdentifier("shell.fixture.preparing")
+            }
+            if let error = fixture.continuationPreparationError {
+                Text(error).accessibilityIdentifier("shell.fixture.drafts.error")
             }
             Text(fixture.storeIdentity).accessibilityIdentifier("shell.fixture.storeIdentity")
                 .font(.system(size: 6))
@@ -155,6 +161,7 @@ struct AppShellUITestFixtureRoot: View {
                     control("Ziele", id: "goals") { fixture.shellState.request(.statistics(.goals)) }
                     control("Geschmack", id: "taste") { fixture.shellState.request(.statistics(.tasteDynamics)) }
                     if AppShellUITestConfiguration.usesClubHomeData { clubControls }
+                    if ClubRatingDraftUITestData.isEnabled { ClubRatingDraftUITestControls(fixture: fixture) }
                     if AppShellUITestConfiguration.appRefreshScenario != nil { refreshControls }
                 }
             }

@@ -74,6 +74,9 @@ final class AppShellState: ObservableObject {
         case .pendingMovieNightResponses:
             selectedTab = .club
             clubPath = [.pendingMovieNightResponses]
+        case .ratingDrafts:
+            selectedTab = .club
+            clubPath = [.ratingDrafts]
         case .movieNight(let id):
             selectedTab = .club
             let destination = AppClubDestination.movieNight(AppMovieNightSelection(eventID: id, context: capturedContext))

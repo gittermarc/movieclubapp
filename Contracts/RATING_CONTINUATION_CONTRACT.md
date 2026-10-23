@@ -1,9 +1,106 @@
-# Bewertungsentwürfe: lesender Katalog und spätere Fortsetzung
+# Bewertungsentwürfe: lesender Katalog und Fortsetzung im Club
 
 Verbindlich ab TMC-CLUB-ALLTAG-PR 6/8. Die bestehenden Entwurfs-, Speicher-,
 Baseline-, Checkpoint-, Rating-Sync-, ACK-, Handoff- und Kontextverträge gelten
-weiter. PR 6 liefert ausschließlich die Leseschnittstelle und ihre Besitzeranbindung.
-Home-Darstellung und neue Fortsetzungsaktionen sind nicht Bestandteil dieses PRs.
+weiter. PR 6 liefert die Leseschnittstelle und ihre Besitzeranbindung. PR 7 ergänzt
+die nachfolgende Home-/Listenprojektion und die eigene Fortsetzen-Absicht.
+
+## Home- und Listenprojektion ab PR 7/8
+
+Die Shell besitzt weiterhin genau ein `RatingDraftCatalogModel` pro Fenster und
+reicht denselben aufgelösten Draft-Store an jeden Ratinghost weiter. Eine optionale
+`ClubRatingDraftSource` verbindet ihre vorhandenen Besitzer mit dem Dashboard.
+Der darin eingebettete Beobachter verwendet ausschließlich diese geliehenen
+Instanzen. Eigenständig gehostete Dashboards ohne Quelle behalten die bisherige
+Bewertungsprojektion; sie konstruieren keinen Ersatzstore. Die reine Berechnung
+von `ClubHomeSnapshotBuilder` und ihre Eingaben bleiben unverändert und ohne I/O.
+
+`ClubRatingDraftPresentation` verknüpft nur aktuelle Metadaten des Katalogs mit den
+aktuellen Gesehen-Filmen und dem vollständigen Homekontext. Scope, Gruppe,
+Reviewer-ID und vollständiger Schreibkontext müssen zusammenpassen. Ohne gültiges
+Profil gilt der bestehende Auswahlhinweis; ein nicht verfügbarer Katalog ist kein
+leerer Erfolg. Bestätigt null Entwürfe blendet den zusätzlichen Homeblock aus.
+
+Unter **Bewertung fortsetzen** stehen höchstens drei tatsächlich fortsetzbare
+Einträge: `updatedAt` absteigend, bei Gleichstand Film-UUID aufsteigend. Kleine
+Poster, vollständige Filmtitel, absolute lokale Änderungszeitpunkte und eine
+ausdrückliche mindestens 44 Punkte hohe Fortsetzen-Aktion haben natürliche Höhen.
+Rezensionstext, Kriterien und Fazit erscheinen nicht in dieser Vorschau.
+Eine vorhandene gespeicherte Bewertung erhält die Kennzeichnung **Angefangene
+Änderung**. Der Beitragsstatus kommt weiterhin aus dem vorhandenen persönlichen
+Kontext und `OwnMovieRatingResolver`, einschließlich reiner Textbeiträge.
+
+Fehlende Beiträge behalten ihre unveränderte vollständige Anzahl und ihren
+unveränderten Gesehen-Filterzugang. Nur die kleine offene Aufgaben-Vorschau lässt
+Filme mit fortsetzbarem Entwurf aus und füllt aus den verbleibenden fehlenden IDs
+auf. Alle fortsetzbaren Entwürfe werden dafür berücksichtigt, auch jenseits der
+drei sichtbaren. Eine Erläuterung nennt die darin enthaltenen Entwürfe und erklärt,
+dass erst Abgabe als Bewertung zählt. Beschädigte Dateien ohne lesbaren Entwurf
+erfüllen keinen Beitrag und unterdrücken keine reguläre offene Aufgabe.
+
+Bei mehr als drei lesbaren Einträgen führt **Alle Entwürfe** zu
+`AppClubDestination.ratingDrafts` im vorhandenen Clubstack. Auch mehr als drei
+Problem-/Ladezeilen behalten so einen vollständigen Zugang. Die Liste verwendet
+denselben Katalog und dieselbe Quelle und bleibt unter dem vorhandenen Ratingsheet
+erhalten. Es gibt keinen zusätzlichen Modalhost oder Domainstore. Einzelne Fehler
+werden mit Film und Ursache sowie als Teilfehler erklärt; andere lesbare Entwürfe
+bleiben bedienbar. Ausdrückliches Lesewiederholen prüft den Originalkontext und
+den aktuellen Katalog und verwendet dessen vorhandenen Retry nur für Lesefehler.
+Schreib-/Löschfehler verbleiben beim bisherigen Editor-/Checkpointbesitzer.
+
+Staging, Abgabe, erfolgreiche Entfernung und Verwerfen aktualisieren ausschließlich
+über `catalogChanges` und die bisherigen Home-Storebeobachter. Bekannte Werte und
+Abwesenheiten bleiben im vorhandenen Cache. Darstellung, Größen-/Schriftänderung,
+Tabwechsel und jede einzelne Eingabe verursachen keine neuen Dateiscans. Die
+neue Übersicht besitzt weder Timer, Zeilentasks noch eine Refreshkaskade.
+Filmabendkarte, Aktivitäten und Jahresfortschritt behalten ihre bisherigen Plätze,
+Modelle und Quellen. Ein nach PR 5 neu gesehener Film bleibt ohne abgegebenen
+Beitrag eine fehlende Bewertung; ein lokaler Entwurf erfüllt ihn nicht.
+
+## Eigene Fortsetzen-Absicht und Handoffs ab PR 7/8
+
+`ClubHomeAction.resumeRating(ClubRatingDraftSelection)` ist von `.ownRating`
+getrennt. Die unveränderte missing-only-Zulassung von `.ownRating` gilt weiter.
+Eine Selection enthält vollständigen ursprünglichen `ClubHomeContext`, den
+ursprünglichen Katalogscope samt Movie-/Profil-/Useraktivierungen, Request-ID,
+beobachtete Storemetadatenrevision sowie Draft-ID, Draftrevision und Änderungszeit.
+Sie enthält keine editierbaren Werte und ist keine dauerhafte Schreibvollmacht.
+
+Beim Tap, nach dem bisherigen Ratingcheckpoint und nach tatsächlichem Ende des
+Root-Sheets wird frisch aufgelöst. Homekontext, ausgewähltes tatsächliches
+Mitglied, ursprünglicher vollständiger `MovieRatingWriteContext` einschließlich
+`activationID`, Katalogscope und Requestgeneration müssen unverändert sein.
+Der Film muss weiterhin in Gesehen und im erlaubten Scope liegen. Der neueste
+Katalog muss für genau diesen Schlüssel dieselbe Draft-ID, Revision und Zeit
+bestätigen. Ältere Katalogrevisionen sind ungültig. Neuere Metadaten eines anderen
+Schlüssels oder die Bereinigung eines Speicherfehlers erteilen keine neuen Rechte,
+entwerten aber auch nicht eine weiterhin identische Zielrevision. Alle Quell- und
+Profilrundläufe entwerten weiterhin die ursprüngliche Requestgeneration synchron.
+
+Entfernte/geänderte Entwürfe, Filme oder Profile erzeugen eine verständliche
+Verfügbarkeitsmeldung und eine aktuelle Übersicht. Sie erzwingen weder eine alte
+Editorfassung noch einen leeren neuen Entwurf. Der bestehende Shellhandoff bleibt
+zuständig: Ein fehlgeschlagener Checkpoint lässt Editor und wartende Navigation
+bis ausdrücklichem Retry oder Abbruch bestehen. Ein späterer Retry prüft erneut
+die ursprünglichen Zielrechte; bloßes Verschwinden ersetzt keinen Checkpoint.
+Die vorhandenen fensterübergreifenden Kontextcheckpoints bleiben unverändert.
+
+Das Ergebnis öffnet ausschließlich `MovieRatingFlowHost` mit einer UUID und der
+Metadatenabsicht. Eine kurzlebige injizierte Zulassungsprüfung schützt zusätzlich
+die Zeit zwischen Shellauflösung, Hostkonstruktion und dem asynchronen Laden des
+vorhandenen Editors. Sie prüft vor und nach diesem Await die Originalrechte und
+nachher die tatsächlich geladene Entwurfsrevision. Eine Fortsetzen-Request ohne
+diese Zulassung scheitert geschlossen. Bei Ablehnung zeigt der Host einen
+verständlichen Zustand ohne alte Entwurfsaktionen. Es wird nichts automatisch
+gespeichert, übernommen, verworfen oder als Konflikt entschieden.
+
+Nach erfolgreicher ursprünglicher Zulassung gelten wieder die bestehenden
+Editor-/Memberselectionverträge. Eigene neue Eingaben dürfen neue Revisionen
+erzeugen. Eine ausdrücklich im Editor gewählte Person durchläuft weiterhin den
+vorhandenen Checkpoint. Aktuelle Baseline, Legacyzuordnung, Konfliktwahl,
+Submissiontoken und Compare-and-remove bleiben vollständig beim bisherigen
+Editor und seinen unveränderten Schreibdiensten. Die Homefläche kopiert keine
+Entwurfsinhalte in einen zweiten Editor.
 
 ## Besitzer und Injektion
 
@@ -130,7 +227,7 @@ Bewertungsspeicherung, reine Textbeiträge und `OwnMovieRatingResolver` bleiben
 unverändert. Keine CloudKit-Felder, keine Migration und keine manuellen
 Development-/Production-Schritte sind für PR 6 erforderlich.
 
-## Anschluss an PR 7/8
+## Anschluss an PR 8/8
 
 PR 7 verwendet ausschließlich das bereits an die Shell gebundene Katalogmodell
 und dessen aktuelle Metadaten. Es darf keine eigenen Datei-/Zeilentasks oder
@@ -151,7 +248,25 @@ Reihenfolge, unveränderte Reads/Dateien, Problemteilerfolge, aktives Staging,
 Entfernung samt Neuausgabe, ältere Fehler, gemeinsame Reads sowie echte
 Movie-/Userstorebindungen und synchrone Rundlaufentwertung. Bestehende Tests,
 Assertions und Timeouts bleiben unverändert. Es gibt in PR 6 keine neue UI;
-UI-/VoiceOverabnahme der Fortsetzungsfläche folgt mit PR 7.
+UI-/VoiceOverabnahme der Fortsetzungsfläche wird ab PR 7 zusätzlich verlangt.
+
+PR 7 ergänzt isolierte Projektions-, Aktions-, Session-, Handoff-, Neustart-,
+Lesewiederverwendungs- und Layouttests unter `filmfreaksTests/ClubHome/Drafts`.
+Die explizite bestehende Shell-UI-Fixture erhält nur mit `-club-rating-drafts`
+lokale Anfangsentwürfe und eine beschädigte Datei. Sie besitzt eigene
+`DataSafetyResources`, deren zusätzlicher DEBUG-Initialisierer ausschließlich die
+bereits verifizierte Shell-UI-Sitzung mit deren isoliertem Pfad und Defaults zulässt.
+Eine Sitzungsmarkierung verhindert erneutes Seeding nach Abgabe/Verwerfen und
+ermöglicht echte Neustartabnahme. Gewöhnliche Starts bleiben unverändert.
+Die neuen UI-Tests prüfen echte Vorschau/Listenziele, Inhalt, Konfliktwahl, Abgabe,
+Verwerfen, gewöhnliches Staging, große Schrift, entfernte Ziele, Profil-/Gruppen-
+rundläufe und die Navigation aus einem Editor mit fehlgeschlagenem Checkpoint.
+Alle bisherigen Unit-/UI-Testdateien und Assertions bleiben bytegleich.
+
+PR 7 benötigt keine CloudKit-Felder, Migration oder Schritte in Development bzw.
+Production. Die unveränderten Voraussetzungen des Filmabendabschlusses aus PR 3/5
+gelten unabhängig davon weiter. PR 8 wird erst mit dem danach aktuellen Projekt
+beauftragt; dessen fachlicher Umfang wird hier nicht vorweggenommen.
 
 Tatsächlich ausgeführte Grammatik-, Quellintegritäts- und Installerprüfungen stehen
 im Lieferpaket. Ohne Apple-Toolchain bleiben Debug/Release, gezielte native Tests,

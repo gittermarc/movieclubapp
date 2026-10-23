@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "project": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before": "e00469e6a52d3ba862c11fde328c46593b1fd245a9008c8a342549bf8b8eec3d",
+      "after": "aa7baa1e43e8d72af559c1aa761f8973cdbf9ccda07117b9a45af2a758730faf",
+      "mode": 420
+    },
+    {
+      "path": "Contracts/RATING_CONTINUATION_CONTRACT.md",
+      "before": "a2d7d78e8dd99f1c967e2765d16ed099171478b1138c2c77067ea11ac284535e",
+      "after": "c339a27a828a4f5442fae194e2e81666987fef3bf3f979a88438127e8ea2a675",
+      "mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before": "0454dfc15fd854235cea8fddf2fd2cbfb50fbb875cf8b1bbe660aab3e851631f",
+      "after": "320b3a349704aecc55fd45c2fc4d6580f5e0011557c00e115668c51ce742eaa1",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppNavigationIntent.swift",
+      "before": "670285956257453589df7ed4f09ba292d58574f853776a224ee368ad71c9022a",
+      "after": "9bb7e58be246ac0da90fd5bc9ae7bf3dd4fb3a745be15d5dc333b381c645c738",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellState.swift",
+      "before": "439509d482c095afb00db3bd93c6f7f6d8738574b4a5d5d7965ad0b9ab905edc",
+      "after": "b1105611417f3c886547cbcfd0c4dc10016155952df75ec13bb5d7d211d42335",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+Actions.swift",
+      "before": "3e202220da7757571b2d876923420a0f5ecfa3797638c9d82271e512d642f4b5",
+      "after": "d743452a5c1640850f1ea4d75eea2c93e23cfbc7c07e5a9971d101383130c891",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+Destinations.swift",
+      "before": "a71c20c317d2079a7925f857196979568c4754a05c80891c0bd68953c43fbb1d",
+      "after": "f9c9d4109cce8f826c8e0dc4151b06deb89d246233186f605626c8f0c2c3b30f",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+RatingDrafts.swift",
+      "before": null,
+      "after": "65f844ebe5cbb80c23f5f92abccf7d362d5e538a93269346f555bf1d9dad02ba",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView.swift",
+      "before": "63235673558b6ed6d6b3408a76b6aca8b505da196899cc48e98ea7ed4fd89eb5",
+      "after": "9d568fd206e49afc6c1491404a59004c248fab874cbc67ce9aacfae51a7787e2",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/ClubHomeActionRequest.swift",
+      "before": "db80c04ae41e2f56653fe63e686ecafe3454b88ae2fa843c62af3ef3544e8855",
+      "after": "8f3fcae086b44056bb3dd1b5149f9448d13f1a2e228cc842a71227a13c0587a4",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/ClubHomeActionResolver.swift",
+      "before": "4d47feae341c78d94ba913c9472975627c432a560141712fb09dd65af7cf307b",
+      "after": "0424cc5d091b218bade0e7c95e026e9c0805f167e29aa53679a9e41d35f46505",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/ClubRatingDraftActionResolver.swift",
+      "before": null,
+      "after": "1823848d8d54e5c398ea9a3696c8b4740ce765e5c13f7ed7cef3763dce8d7089",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/ClubHomePersonalTasksView.swift",
+      "before": "3591a9c55d213bf638895f14aa362110357f826aa9cfcbb43eab231bc114fbcc",
+      "after": "31a6cc51943c53fac98f4b2f9063aa8e8f6f4b05495ae2be2a7b367c1c0962f4",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/ClubHomeRatingsView.swift",
+      "before": "bd9ad05586eccc0db59f3ed4caafbfaf35cba6cdec421a0a036cc03a351299f4",
+      "after": "6934262fb2ef869c43a909db4cd6ec481b6c80f0cab54b84dfb232f9b3099a39",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/Drafts/ClubHomeDraftsView.swift",
+      "before": null,
+      "after": "9616caa957f21b556d4a1ae0419c8ea9ff408f5d3dfd2320bde9f6ebb11d715e",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/Drafts/ClubRatingDraftListView.swift",
+      "before": null,
+      "after": "2c005ec622688072df7f18fc03444d520636a7ebf865e146c76f49fbc07c151d",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/Drafts/ClubRatingDraftPresentation.swift",
+      "before": null,
+      "after": "17ca42ce525bd05f947e6d81e08691500205820c55a99e93c798b886d4db6046",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/Drafts/ClubRatingDraftReadStatus.swift",
+      "before": null,
+      "after": "653dbd2221724ae40c65b9b57033c4fbad8ce874b47e633b8abe297f5a0d3b58",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/Drafts/ClubRatingDraftRow.swift",
+      "before": null,
+      "after": "d1a1566d0983763502d3e4850a00cb356207e1e5e9fb2c390b799f447faac834",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/Drafts/ClubRatingDraftSelection.swift",
+      "before": null,
+      "after": "5bb7ca5d145f8f432df9efe086ce6feb693a13a5f88f8105781610c93273c336",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/Drafts/ClubRatingDraftSource.swift",
+      "before": null,
+      "after": "eb009a4fea96ea75a3e9cacd0a60716f5731d33bc758185b99930be5f1cb450b",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/RatingFlow/MovieRatingFlowHost.swift",
+      "before": "d45ebbc2e835c84fcdc798d260c1af35456a99f8a23bd9f1ffc7b7caa40ce40b",
+      "after": "47d901ff3d85d76a9a3325105a6220477cf4b706dc1ef1f7f542521442e4a122",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/RatingFlow/MovieRatingFlowRequest.swift",
+      "before": "e6bc5af7f68654dfb4f6fc6779b37573ce20c16460d3faa31062e7cb396e120d",
+      "after": "563ff344c129e5a3a6f3ec2706cb0b1bb9a8312091422643ccb4b84bd9722f9c",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/RatingFlow/MovieRatingFlowSession.swift",
+      "before": "8f36ad4678286e8c28f8e838a39e7feec114885c782005c073155e6cf8d23b30",
+      "after": "505c8d5f80bdc23e5b025b7e63b5258b2683a3c849d28bd11a911f6f16da3795",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieDetail/RatingFlow/MovieRatingFlowUnavailableView.swift",
+      "before": "70863ee45a2ed6b11efb3679d1ed3268df856ebc1b54f5b43d938f070d9fcfbd",
+      "after": "804d4c819ec1fba396a99e79680dc81dfd1dc72096b0b02dc136d37e6c11b3b4",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixture+RatingDrafts.swift",
+      "before": null,
+      "after": "949ca5d8f4db8472242dbfd989b4343544816c5062bddd8b3c822f65f2f88db1",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixture.swift",
+      "before": "da18707434a904c2d165958b362d03e5067033d5f1acf50332e424d0b7400a0f",
+      "after": "929bdf014135e64219f36d3b4a67b73c299770e1c95eac98c4ce7c055e7254db",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixtureRoot.swift",
+      "before": "1e8259431c85c5d13cc3350659c1831d716ee734b9fc8e9f0ffe47cc703f7fa7",
+      "after": "11938217d740afc4c7809ccb0f5c8a76ee6315a42543bb1cad05d27dbec84b3a",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/ClubRatingDraftUITestControls.swift",
+      "before": null,
+      "after": "ab1b8dc15ae0eb124301d7696ba09028c741ba8bdffcaa9a1ac5539a81732527",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/ClubRatingDraftUITestData.swift",
+      "before": null,
+      "after": "9c8e9272be3b6347d6f84eb2ccaffcb31a556a84a48859464ca93c19f7ccf7e2",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/DataSafetyRuntime.swift",
+      "before": "4479fa9c339ddab0b65d20901773b577b8758491073a7562c3f13d3d9870f7e2",
+      "after": "a7a517e1d31a845fd8cdd9cabb8ca9981c0f737a619492b8c0e12ae10f1e45d5",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/Drafts/ClubRatingDraftActionTests.swift",
+      "before": null,
+      "after": "fb0dee556a66f1140ccdd3654ee8eeeadd56cb9010ec24f8d74216cb2f964c7e",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/Drafts/ClubRatingDraftFlowTests.swift",
+      "before": null,
+      "after": "54f2d20e43af609740fdea82b52372a5ee50d1fea608db6cb951b84f8260d317",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/Drafts/ClubRatingDraftHandoffTests.swift",
+      "before": null,
+      "after": "536bfb2af5ff7ad5a774899ca204c2efb9463a30c098d84c10b299b4fe10bc0e",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/Drafts/ClubRatingDraftIntegrationFixture.swift",
+      "before": null,
+      "after": "eb21bdaa518bff8cb1f75f9da0b8e3119d38eb95778dae778267cc67c0391a10",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/Drafts/ClubRatingDraftLayoutTests.swift",
+      "before": null,
+      "after": "93984ea413d428a2e800eb1b53710ee0261e152dc98c88c6a66ca42243fbe92a",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/Drafts/ClubRatingDraftProjectionTests.swift",
+      "before": null,
+      "after": "5483edddc457926c9764b03cf2923f0b951214505f42a3f5f0f4cd00686b77b3",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/ClubHome/Drafts/ClubRatingDraftReadReuseTests.swift",
+      "before": null,
+      "after": "80b3487bcb2e8e44aa8c10206a7d748f3b7ed205211d994d1df03d93a6859820",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/ClubRatingDraftHandoffUITests.swift",
+      "before": null,
+      "after": "a83e789c3bc19af4527c4cd5ea8e042d1c982826dee2f995afcacf03d590bf8b",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/ClubRatingDraftPresentationUITests.swift",
+      "before": null,
+      "after": "11a17accf7a2d3e24901990d1b39c661abfda90dc8df08a88a85264ef8014978",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/ClubRatingDraftUITestCase.swift",
+      "before": null,
+      "after": "a0942d8165b2962cffda7fefccfdfee9f5ab7e1a5d239b39da96dca812500b6f",
+      "mode": 420
+    }
+  ],
+  "anchors": {
+    "filmfreaks.xcodeproj/project.pbxproj": "b75b3e86086d34be598908b67d6d2825c31e6c66f32eee776292f3bedb65c618",
+    "filmfreaks.xcodeproj/xcshareddata/xcschemes/filmfreaks.xcscheme": "aa0cc86a26fb70bd76fe48aeaf3b09661e0663103b41f78c169c865be8a568bc",
+    "filmfreaks/RatingDrafts/RatingDraftEditor.swift": "354f2e6f601cf664c20a85b47a6edc8884004c65b8a4d48c58253b67d4209410",
+    "filmfreaks/RatingDrafts/RatingDraftStore.swift": "77a0bab73bf2724ab053746851b50ef07397dec54173f54aa1e6abdb9659a0d2",
+    "filmfreaks/RatingDrafts/Catalog/RatingDraftCatalogModel.swift": "fae58d054f848852fd6de74dc5b06304e1c10ff9d949eae43c88c1c305bf96dc",
+    "filmfreaks/RatingDrafts/Catalog/RatingDraftCatalogModel+Stores.swift": "84c599730f1fe61edfe72c64a0446d7f3176e89ee8ff3f513426173ccc19c224",
+    "filmfreaks/ClubHome/ClubHomeSnapshotBuilder.swift": "ab88d3d2f65bd946be053f6016b9b8df71c6bf44ab1b14c6ed3fcb5e7476401b",
+    "filmfreaks/AppShell/AppRatingHandoffCoordinator.swift": "825e25918dc4a57024e11564ef5a63e16ba5be1db5c9c7056098d3526d535577",
+    "filmfreaks/AppShell/AppWindowRatingHandoffs.swift": "2a442e4f971abf9384f71de5f7f4d37ff293d97806c13f9a03d887de847b5b22",
+    "Contracts/RUNTIME_ISOLATION_CONTRACT.md": "3d3610d50c5f134db686608e6c23713a5ad043fd56dc8ec847600fa94809fca6",
+    "Contracts/APP_REFRESH_CONTRACT.md": "97f69cc81efbb094bc5044d6c302e2cc9d09e4dccecf422d7eb4045e88550eda"
+  },
+  "created_dirs": [
+    "filmfreaks/ClubHome/Drafts",
+    "filmfreaksTests/ClubHome/Drafts"
+  ]
+}

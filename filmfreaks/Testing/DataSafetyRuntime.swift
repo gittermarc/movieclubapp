@@ -98,6 +98,22 @@ final class DataSafetyResources {
         persistence = PersistenceManager(baseDir: rootURL, userDefaults: defaults)
     }
 
+    #if DEBUG
+    /// The explicit UI fixture may retain only its own session across relaunch.
+    /// No caller-supplied path or productive defaults can enter this initializer.
+    init(appShellSessionID: String) {
+        precondition(DataSafetyRuntime.uiFixture?.kind == .appShell
+            && DataSafetyRuntime.uiFixture?.sessionID == appShellSessionID)
+        guard let suite = DataSafetyRuntime.currentSnapshot.defaultsSuiteName else {
+            preconditionFailure("UI fixtures require isolated defaults")
+        }
+        rootURL = AppShellUITestConfiguration.rootURL
+        suiteName = suite
+        defaults = DataSafetyRuntime.defaults
+        persistence = PersistenceManager(baseDir: rootURL, userDefaults: defaults)
+    }
+    #endif
+
     func dispose() throws {
         persistence.flushPendingWritesForTesting()
         persistence.cancelPendingWritesForTesting()

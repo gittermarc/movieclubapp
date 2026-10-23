@@ -10,10 +10,15 @@ final class MovieRatingFlowSession: ObservableObject {
     @Published private(set) var shouldDismiss = false
     @Published private(set) var isSelectingMember = false
     @Published private(set) var memberSelectionError: String?
+    @Published private(set) var resumeUnavailableMessage: String?
+    private let resumeAdmission: (@MainActor () -> Bool)?
+    private var didAdmitResume = false
     private var editorObservation: AnyCancellable?
 
-    init(request: MovieRatingFlowRequest, draftStore: RatingDraftStore? = nil) {
+    init(request: MovieRatingFlowRequest, draftStore: RatingDraftStore? = nil,
+         resumeAdmission: (@MainActor () -> Bool)? = nil) {
         self.request = request
+        self.resumeAdmission = resumeAdmission
         self.editor = RatingDraftEditor(store: draftStore)
         editorObservation = editor.objectWillChange.sink { [weak self] _ in
             self?.objectWillChange.send()
@@ -21,13 +26,17 @@ final class MovieRatingFlowSession: ObservableObject {
     }
 
     func isCurrent(movieStore: MovieStore, userStore: UserStore) -> Bool {
-        !shouldDismiss && request.writeContext == movieStore.ratingWriteContext
+        !shouldDismiss && resumeUnavailableMessage == nil
+            && (request.resumeDraft == nil || didAdmitResume || resumeAdmission?() == true)
+            && request.writeContext == movieStore.ratingWriteContext
             && RatingDraftKey.canonicalGroupId(userStore.currentGroupId)
                 == RatingDraftKey.canonicalGroupId(request.writeContext.groupId)
     }
 
     func movie(in store: MovieStore) -> Movie? {
-        guard !shouldDismiss, request.writeContext == store.ratingWriteContext else { return nil }
+        guard !shouldDismiss, resumeUnavailableMessage == nil,
+              request.writeContext == store.ratingWriteContext,
+              request.resumeDraft == nil || didAdmitResume || resumeAdmission?() == true else { return nil }
         return store.movies.first(where: { $0.id == request.movieId })
             ?? store.backlogMovies.first(where: { $0.id == request.movieId })
     }
@@ -52,6 +61,15 @@ final class MovieRatingFlowSession: ObservableObject {
 
     func activate(movieStore: MovieStore, userStore: UserStore) async {
         guard !Task.isCancelled else { return }
+        let requiresAdmission = request.resumeDraft != nil && !didAdmitResume
+        if requiresAdmission {
+            guard resumeUnavailableMessage == nil, resumeAdmission?() == true,
+                  request.resumeDraft?.summary.key.movieId == request.movieId,
+                  request.resumeDraft?.scope.writeContext == request.writeContext else {
+                rejectResume()
+                return
+            }
+        }
         guard isCurrent(movieStore: movieStore, userStore: userStore) else {
             invalidate()
             return
@@ -63,12 +81,23 @@ final class MovieRatingFlowSession: ObservableObject {
             isAvailable: movie(in: movieStore) != nil,
             isBacklog: movieStore.ratingEligibility(for: request.movieId) == .lockedUntilWatched
         )
+        if requiresAdmission {
+            guard !Task.isCancelled, resumeAdmission?() == true,
+                  let selection = request.resumeDraft,
+                  editor.context == context, editor.context?.key == selection.summary.key,
+                  editor.hasDraft, editor.draftRevision == selection.summary.revision else {
+                rejectResume()
+                return
+            }
+            didAdmitResume = true
+        }
         // Loading may reveal the stable Rating.id of a renamed legacy baseline.
         guard !Task.isCancelled, editor.context == context else { return }
         refresh(movieStore: movieStore, userStore: userStore)
     }
 
     func refresh(movieStore: MovieStore, userStore: UserStore) {
+        guard resumeUnavailableMessage == nil else { return }
         guard isCurrent(movieStore: movieStore, userStore: userStore) else {
             invalidate()
             return
@@ -98,6 +127,11 @@ final class MovieRatingFlowSession: ObservableObject {
 
     // Kept in an extension so presentation, activation and submission stay separate.
     func setFeedback(_ text: String?) { feedbackText = text }
+
+    private func rejectResume() {
+        resumeUnavailableMessage = "Dieser Entwurf ist inzwischen nicht mehr in diesem Profil verfügbar oder wurde geändert. Schließe die Ansicht und wähle den aktuellen Eintrag im Club."
+        editor.refreshSubmittedRating(nil, isAvailable: false, isBacklog: false)
+    }
 
     func beginMemberSelection() {
         memberSelectionError = nil
