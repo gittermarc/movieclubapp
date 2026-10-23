@@ -1,5 +1,94 @@
 # Filmabendabschluss: bestätigte Speichergrenzen und wiederaufnehmbarer Ablauf
 
+## PR 5/8: endgültiger Nutzerablauf
+
+Die unten dokumentierten PR-3/4-Speicher-, Zulassungs-, Journal-, Retry- und
+Cloudverträge gelten unverändert. PR 5 liefert deren Oberfläche; historische
+Aussagen „Oberfläche erst in PR 5“ beschreiben den damaligen Lieferumfang.
+
+1. **Öffnen:** Ein begonnener, nicht abgesagter, nicht abgeschlossener Termin
+   bietet in den bestehenden Details Abend abschließen. Die Home-Fokusfrist ist
+   hierfür keine Grenze. Die bisherige zentrale Zeitprojektion liefert nur
+   lesende Updates. Öffnen, Zeitablauf, Größen-/Schriftwechsel und Rückkehr
+   bestätigen weder Durchführung noch Sichtungsdatum.
+2. **Auswählen:** Das Formular liegt inline im selben Host. Die aktuelle
+   vorgeschlagene Film-UUID und der geplante Termin sind vorbelegt; Ort ist
+   optional. Aus aktuellen Gesehen-/Backlogquellen derselben Aktivierung kann
+   ein anderer Film gewählt werden, ebenso ausdrücklich Ohne Film abschließen.
+   Fehlender Vorschlag verlangt eine Wahl. Eine entfernte Referenz wird erklärt
+   und nicht aus ihrem Snapshot oder per Netzwerksuche rekonstruiert. Bei schon
+   gesehenem Film erklärt die Oberfläche den vollständigen Erhalt seiner
+   Sichtungsdaten; Datum/Ort unten beschreiben ausschließlich diesen Abend.
+3. **Verwerfen:** Vor Annahme sind alle Eingaben flüchtig. Unverändertes Abbrechen
+   schreibt nichts. Geänderte Eingaben verlangen beim Schließen oder blockierten
+   Sheet-Swipe eine Verwerfbestätigung. Während des Commits sind Eingaben,
+   Mehrfachbestätigung und Schließen gesperrt. Die native Delegateweitergabe
+   erhält das tatsächliche Dismissal des bisherigen Sheetbesitzers.
+4. **Bestätigen:** `MovieNightCompletionFormModel` verwendet nur die injizierte
+   Prozessinstanz und deren `prepare`/`complete`. Der vollständige Request wird
+   vor dem ersten Await erfasst. Neue Ortsangaben werden nur bei Erstbestätigung
+   normalisiert; bestehende gespeicherte Absichten werden einschließlich ihrer
+   ursprünglichen Ortswerte exakt fortgesetzt. Die Oberfläche schreibt weder
+   Movie, Event noch Journal und erzeugt keine eigene Queue oder Bewertung.
+5. **Fehler/Fortsetzen:** Lokale Fehler erhalten Eingaben und Meldung. Sobald eine
+   Absicht angenommen oder ihre Annahme nach einem fehlgeschlagenen Journalread
+   nicht ausgeschlossen ist, bleiben die Eingaben gesperrt. Fortsetzen prüft
+   denselben Vorgang; Wiederöffnen übernimmt dessen gespeicherte ID, Film, Datum
+   und Ort. Andere Fenster können keinen angenommenen abweichenden Auftrag
+   ersetzen. Konflikte/fehlende Quellen bleiben sichtbar. Schließen bewahrt
+   angenommene Teilschritte und bezeichnet diese nicht als zurückgenommen.
+6. **Erfolg:** Erst `locallyComplete`/`syncPending` beendet das Formular als Erfolg.
+   Details zeigen Bestätigungszeit, tatsächlichen Film bzw. ohne Film,
+   Sichtungsdatum und optionalen Ort. `syncPending` meldet ausstehenden Versand.
+   Antwort-, Absage-, Wiederöffnen- und Löschaktionen entfallen bei Abschlussdaten;
+   alte Antwortcallbacks prüfen den aktuellen Event vor jeder Mutation erneut.
+   Ein unfertiger angenommener Ablauf wird ausschließlich mit Fortsetzen geprüft.
+7. **Bewerten:** Nur der aktuelle tatsächliche Gesehen-Film nach finalem Abschluss
+   bietet Film bewerten. Ohne Film, nach Entfernung, bei Backlogrückverschiebung
+   oder unklarer Identität gibt es keinen Bewertungsauftrag. Die Route hält
+   ursprünglichen vollen Kontext, Profil-/Mitgliederrechte, Eventrevision und
+   Quellenlease. Kalender und Aktivität schließen erst ihre vorhandene Auswahl;
+   erst deren tatsächliches `onDismiss` reicht die Route weiter. Danach laufen
+   unveränderter Shellcheckpoint und tatsächliches Root-Sheet-Ende, erneute
+   Prüfung und genau der vorhandene `MovieRatingFlowHost` mit aktueller UUID.
+   Kein zweiter Editor, Detail-Metadatenabruf, Tabwechsel oder automatischer Save.
+   Ohne Profil ist die bisherige Mitgliedsauswahl im Ratinghost zuständig.
+8. **Home:** Bestehende Storebeobachter erneuern dieselbe Fokus-/Beitragsprojektion.
+   Der abgeschlossene Event entfällt; nächste Termine bleiben sichtbar. Fehlende
+   Bewertungen folgen ausschließlich dem bestehenden OwnMovieRatingResolver;
+   reine Textbeiträge bleiben Beiträge. Neue Präsentationsmodule starten keine
+   automatischen Cloud-/TMDb-Refreshs. Die ausdrücklichen PR-4-Zulassungsreads und
+   die vorhandene Poster-Pipeline bleiben an ihren bisherigen Grenzen.
+
+Formularidentität und Profil-/Mitgliederwechsel werden synchron entwertet, auch
+bei A → B → A, gleichen Namen und weiterhin sichtbarer View. Die erste volle
+Aktivierung bleibt verbindlich. Film-/Listenrundläufe entwerten die bisherige
+Auswahl ebenfalls; vor Annahme kann der Nutzer sie ausdrücklich neu wählen.
+Nach Suspension darf nur der unverändert gültige Request Feedback veröffentlichen.
+Angenommene Arbeit bleibt im Originalkontext; keine automatische Gruppen-/Profilwahl.
+
+DisplaySettings, vorbereitete Poster und bestehende Planungsflächen bleiben
+gemeinsam. Formulartexte, Fehler und Aktionen wachsen natürlich. Native kompakte
+Datumswahl hat bei geringer Breite/großer Schrift eine umbrechende Alternative;
+Monats-/Jahreswechsel erhalten Uhrzeit und einen gültigen Kalendertag. Hauptaktionen
+sind mindestens 44 Punkte hoch. Überschriften und Beschriftungen geben eine
+natürliche VoiceOver-Reihenfolge vor; deckende Flächen und Konturen berücksichtigen
+Reduce Transparency/hohen Kontrast, neue Bewegungsanimationen werden nicht ergänzt.
+
+Neue isolierte Tests prüfen Eingaben ohne Writes, aktuelle/abweichende/fehlende
+Filme, Gesehen mit nil-Datum, ohne Film, Quellenrundläufe, Retry nach Teilschritten,
+Kontextwechsel vor/während Commit, zwei native Hostingfenster, bestehende
+Homebeitragslogik und natürliche Layoutgrößen. UI-Tests prüfen tatsächliche
+Home-/Kalenderhosts, Abbruch/Swipe, Retry, Profil-/Gruppenwechsel, großen Text und
+direkten Ratingeinstieg. Bestehende Kalender-/Roulette-/Checkpointtests bleiben
+bytegleich. Native Ausführung und VoiceOver-Abnahme sind ohne Apple-Toolchain
+lokal offen; ausgeführte Prüfungen werden ausschließlich im Lieferpaket bestätigt.
+
+PR 5 ergänzt keine CloudKit-Felder. Vor Nutzung der Oberfläche müssen die unten
+unverändert dokumentierten Schritte für `MovieNightEvent.completionPayload` in
+Development und Production erfüllt sein. Es erfolgt keine automatische Schemaaktion.
+PR 6–8 bleiben eigene Folgeaufträge auf dem jeweils erneut gelieferten Projekt.
+
 ## PR 4/8: vollständiger Ablaufdienst, Oberfläche erst in PR 5
 
 Dieser Abschnitt ergänzt die unten unverändert dokumentierte PR-3-Datengrundlage und ersetzt deren damalige Anschlussplanung für PR 4. Die öffentliche Oberfläche bleibt PR 5. Der aktuelle Dienst ist die eine prozessweit besessene Instanz `FilmfreaksLiveAppEnvironment.movieNightCompletion`; sämtliche Domainstores, Inbox-/Handoff-, Rating-, Entwurfs-, Refresh- und Queuebesitzer bleiben dieselben.

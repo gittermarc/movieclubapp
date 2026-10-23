@@ -12,7 +12,7 @@ extension MovieNightDetailSheet {
 
     func headerCard(event: MovieNightEvent) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
+            VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(headerTitle(for: event))
                         .font(.title3.weight(.semibold))
@@ -20,8 +20,6 @@ extension MovieNightDetailSheet {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-
-                Spacer(minLength: 10)
 
                 HStack(spacing: 6) {
                     Image(systemName: statusSymbol(for: event))
@@ -31,18 +29,12 @@ extension MovieNightDetailSheet {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(
-                    Capsule(style: .circular)
-                        .fill(.ultraThinMaterial)
-                )
-                .overlay(
-                    Capsule(style: .circular)
-                        .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-                )
+                .movieNightInsetSurface()
                 .foregroundStyle(.secondary)
             }
 
             if let suggested = event.suggestedMovie {
+                if event.completionPayload != nil { Text("Vorgeschlagener Film").font(.caption).foregroundStyle(.secondary) }
                 MovieNightSelectedMovieRowView(movie: suggested)
             }
 
@@ -56,14 +48,7 @@ extension MovieNightDetailSheet {
             }
         }
         .padding(displaySettings.metrics.cardPadding)
-        .background(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .fill(.thinMaterial)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-        )
+        .movieNightCardSurface()
     }
 
     var contextNotReadyCard: some View {
@@ -89,18 +74,11 @@ extension MovieNightDetailSheet {
             .controlSize(.small)
         }
         .padding(displaySettings.metrics.cardPadding)
-        .background(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .fill(.thinMaterial)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-        )
+        .movieNightCardSurface()
     }
 
     func headerTitle(for event: MovieNightEvent) -> String {
-        Self.headerFormatter.string(from: event.proposedStart)
+        nightDateLabel(event.proposedStart, template: "EEEE, d. MMM · HH:mm")
     }
 
     func statusText(for event: MovieNightEvent) -> String {
@@ -128,10 +106,12 @@ extension MovieNightDetailSheet {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    static let headerFormatter: DateFormatter = {
-        let df = DateFormatter()
-        df.locale = .current
-        df.setLocalizedDateFormatFromTemplate("EEEE, d. MMM · HH:mm")
-        return df
-    }()
+    func nightDateLabel(_ date: Date, template: String) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = dateLocale
+        formatter.calendar = calendar
+        formatter.timeZone = timeZone
+        formatter.setLocalizedDateFormatFromTemplate(template)
+        return formatter.string(from: date)
+    }
 }

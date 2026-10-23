@@ -6,14 +6,16 @@
 //
 
 import Foundation
+import Combine
 internal import SwiftUI
 
-/// P2: Detail sheet for a movie night proposal (local only).
+/// Existing calendar sheet / embedded club destination over shared domain stores.
 struct MovieNightDetailSheet: View {
 
     let groupId: String
     let eventId: UUID
     let isEmbedded: Bool
+    let onRatingRequest: ((MovieNightRatingRoute) -> Void)?
 
     @EnvironmentObject var movieStore: MovieStore
 
@@ -22,19 +24,30 @@ struct MovieNightDetailSheet: View {
     @EnvironmentObject var groupStore: CloudKitGroupStore
     @EnvironmentObject var displaySettings: DisplaySettings
     @Environment(\.dismiss) var dismiss
+    @Environment(\.movieNightCompletion) var completionCoordinator
+    @Environment(\.movieNightRatingAction) var movieNightRatingAction
+    @Environment(\.movieNightPresentationDate) var presentationDate
+    @Environment(\.calendar) var calendar
+    @Environment(\.timeZone) var timeZone
+    @Environment(\.locale) var dateLocale
 
     @State var showDeleteConfirm: Bool = false
     @State private var openingContext: MovieRatingWriteContext?
+    @State var completionForm: MovieNightCompletionFormModel?
+    @State var completionFeedback: String?
+    @State var pendingCompletion: MovieNightCompletionIntent?
 
     init(
         groupId: String,
         eventId: UUID,
         isEmbedded: Bool = false,
-        context: MovieRatingWriteContext? = nil
+        context: MovieRatingWriteContext? = nil,
+        onRatingRequest: ((MovieNightRatingRoute) -> Void)? = nil
     ) {
         self.groupId = groupId
         self.eventId = eventId
         self.isEmbedded = isEmbedded
+        self.onRatingRequest = onRatingRequest
         self._openingContext = State(initialValue: context)
     }
 
@@ -78,6 +91,15 @@ struct MovieNightDetailSheet: View {
         .tint(displaySettings.tintColor)
         .onAppear {
             if openingContext == nil { openingContext = movieStore.ratingWriteContext }
+            readCompletionPresentation()
+        }
+        .onChange(of: event) { _, _ in readCompletionPresentation() }
+        .onReceive(completionCoordinator?.$outcomes.eraseToAnyPublisher()
+            ?? Just([String: MovieNightCompletionOutcome]()).eraseToAnyPublisher()) { outcomes in
+            readCompletionPresentation()
+            if let completion = event?.completion,
+               let result = outcomes[completion.storageKey], result.operationID == completion.completionID,
+               result.isLocallyComplete { completionFeedback = result.message }
         }
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             showDeleteConfirm = false
@@ -87,16 +109,27 @@ struct MovieNightDetailSheet: View {
 
     private var detailContent: some View {
             Group {
-                if let event {
+                if let form = completionForm {
+                    MovieNightCompletionFormView(model: form,
+                        onClose: { completionForm = nil; readCompletionPresentation() },
+                        onSuccess: { result in
+                            guard completionForm?.id == form.id, form.identity.isCurrent else { return }
+                            completionFeedback = result.message
+                            completionForm = nil
+                            readCompletionPresentation()
+                        })
+                } else if let event {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
                             if requiresGroupContext && !isGroupContextReady {
                                 contextNotReadyCard
                             }
                             headerCard(event: event)
-                            myResponseCard(event: event)
+                            completionCard(event: event)
+                            if event.permitsProposalActions { myResponseCard(event: event) }
                             participantsCard(event: event)
                         }
+                        .appSectionReadableWidth()
                         .padding(.horizontal, 16)
                         .padding(.vertical, 14)
                     }
@@ -114,14 +147,14 @@ struct MovieNightDetailSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    if !isEmbedded {
+                    if !isEmbedded && completionForm == nil {
                         Button("Fertig") { dismiss() }
                     }
                 }
 
                 ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        if let event {
+                    if completionForm == nil, let event, event.permitsProposalActions {
+                      Menu {
                             Button(role: .destructive) {
                                 showDeleteConfirm = true
                             } label: {
@@ -143,11 +176,11 @@ struct MovieNightDetailSheet: View {
                                     Label("Absagen", systemImage: "xmark.circle")
                                 }
                             }
-                        }
-                    } label: {
+                      } label: {
                         Image(systemName: "ellipsis.circle")
                     }
-                    .disabled(actionsDisabled || event?.permitsProposalActions == false)
+                      .disabled(actionsDisabled)
+                    }
                 }
             }
             .confirmationDialog(

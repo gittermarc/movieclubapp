@@ -62,6 +62,8 @@ struct AppShellView: View {
         shellTabs
             .environment(\.appShellContextAction, contextAction)
             .environment(\.appNavigation, navigationAction)
+            .environment(\.movieNightRatingAction, MovieNightRatingAction { route in openMovieNightRating(route) })
+            .environment(\.movieNightPresentationDate, clubHomeModel.snapshot?.generatedAt)
             .environment(\.appRatingHandoff, ratingHandoff)
             .environment(\.appContextTransition, contextTransitionAction)
             .environment(\.clubActivityModel, activityModel)
@@ -70,6 +72,8 @@ struct AppShellView: View {
                 presentedView(presentation)
                     .environment(\.appShellContextAction, nil)
                     .environment(\.appNavigation, navigationAction)
+                    .environment(\.movieNightRatingAction, MovieNightRatingAction { route in openMovieNightRating(route) })
+                    .environment(\.movieNightPresentationDate, clubHomeModel.snapshot?.generatedAt)
                     .environment(\.appRatingHandoff, ratingHandoff)
                     .environment(\.appContextTransition, contextTransitionAction)
                     .appShellUITestSettingsAction { navigationAction(.settings) }

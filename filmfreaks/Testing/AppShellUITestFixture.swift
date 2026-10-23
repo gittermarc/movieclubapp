@@ -20,6 +20,8 @@ final class AppShellUITestFixture: ObservableObject {
     let statsPersonDetailsModel: StatsPersonDetailsModel?
     let clubHomeModel: ClubHomeModel
     let movieNightClock: AppShellUITestMovieNightClock?
+    let completionControl = AppShellUITestCompletionControl()
+    lazy var movieNightCompletion = makeCompletionCoordinator()
     let shellState = AppShellState()
     let pushInbox = AppPushInbox()
     lazy var refreshCoordinator = makeRefreshCoordinator()
@@ -145,6 +147,10 @@ final class AppShellUITestFixture: ObservableObject {
         userStore.users = Self.members
         userStore.selectedUser = Self.members[0]
         goalsStore.activate(context: movieStore.ratingWriteContext)
+        if AppShellUITestCompletionControl.isEnabled {
+            userStore.activate(context: movieStore.ratingWriteContext)
+            movieNightStore.activate(context: movieStore.ratingWriteContext)
+        }
     }
 
     func switchProfile() {

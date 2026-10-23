@@ -45,6 +45,7 @@ struct FilmfreaksLiveAppRoot: View {
             }
         }
         .environmentObject(displaySettings)
+        .environment(\.movieNightCompletion, state.movieNightCompletion)
         .environment(\.appRefreshAction, { reason, context in
             await state.appRefresh.request(reason: reason, context: context)
         })

@@ -23,9 +23,11 @@ private struct GroupActivityListContent: View {
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.movieNightRatingAction) private var ratingAction
 
     @State private var selectedMovieNight: MovieNightSheetSelection? = nil
     @State private var selectedMovieNightContext: MovieRatingWriteContext?
+    @State private var pendingRating: MovieNightRatingRoute?
 
     private var movieNightSelection: Binding<MovieNightSheetSelection?> {
         let context = movieStore.ratingWriteContext
@@ -83,9 +85,19 @@ private struct GroupActivityListContent: View {
                                userStore: userStore, displaySettings: displaySettings)
             markViewed()
         }
-        .sheet(item: $selectedMovieNight) { selection in
+        .sheet(item: $selectedMovieNight, onDismiss: {
+            let route = pendingRating
+            pendingRating = nil
+            if let route { ratingAction(route) }
+        }) { selection in
           if let context = selectedMovieNightContext, movieStore.ratingWriteContext == context {
-            MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id, context: context)
+            MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id, context: context,
+                onRatingRequest: { route in
+                    guard route.isCurrent, route.request.writeContext == context,
+                          selectedMovieNight?.id == selection.id else { return }
+                    pendingRating = route
+                    selectedMovieNight = nil
+                })
                 .environmentObject(movieNightStore)
                 .environmentObject(userStore)
                 .environmentObject(displaySettings)
@@ -94,6 +106,7 @@ private struct GroupActivityListContent: View {
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             selectedMovieNight = nil
             selectedMovieNightContext = nil
+            pendingRating = nil
         }
         .onChange(of: userStore.selectedUser?.id) { _, _ in
             markViewed()

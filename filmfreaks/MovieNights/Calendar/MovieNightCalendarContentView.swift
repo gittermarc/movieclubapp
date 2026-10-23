@@ -21,14 +21,21 @@ struct MovieNightCalendarContentView: View {
     @EnvironmentObject private var groupStore: CloudKitGroupStore
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.movieNightRatingAction) private var movieNightRatingAction
 
-    @State private var monthAnchor: Date = Calendar.current.startOfMonth(for: .now)
-    @State private var selectedDay: Date = Calendar.current.startOfDay(for: .now)
+    @State private var monthAnchor: Date
+    @State private var selectedDay: Date
     @State private var snapshot = MovieNightCalendarSnapshot()
     @State private var snapshotInput: MovieNightCalendarSnapshotInput?
 
     @State private var proposal: ProposalPresentation?
     @State private var selectedEvent: SelectedEvent? = nil
+    @State private var pendingRating: MovieNightRatingRoute?
+
+    init(initialDate: Date = .now) {
+        _monthAnchor = State(initialValue: Calendar.current.startOfMonth(for: initialDate))
+        _selectedDay = State(initialValue: Calendar.current.startOfDay(for: initialDate))
+    }
 
     private var m: DisplaySettings.LayoutMetrics { displaySettings.metrics }
 
@@ -123,6 +130,7 @@ struct MovieNightCalendarContentView: View {
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             proposal = nil
             selectedEvent = nil
+            pendingRating = nil
             updateSnapshot()
         }
         .onChange(of: monthAnchor) { _, newValue in
@@ -160,14 +168,27 @@ struct MovieNightCalendarContentView: View {
                 .environmentObject(displaySettings)
           }
         }
-        .sheet(item: $selectedEvent) { selection in
+        .sheet(item: $selectedEvent, onDismiss: detailDidDismiss) { selection in
           if movieStore.ratingWriteContext == selection.context {
-            MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id, context: selection.context)
+            MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id, context: selection.context,
+                onRatingRequest: { route in
+                    guard route.isCurrent, route.request.writeContext == selection.context,
+                          selectedEvent?.id == selection.id else { return }
+                    pendingRating = route
+                    selectedEvent = nil
+                })
                 .environmentObject(movieNightStore)
                 .environmentObject(userStore)
                 .environmentObject(displaySettings)
           }
         }
+    }
+
+    private func detailDidDismiss() {
+        let route = pendingRating
+        pendingRating = nil
+        guard let route else { return }
+        movieNightRatingAction(route)
     }
 
     private var headerCard: some View {

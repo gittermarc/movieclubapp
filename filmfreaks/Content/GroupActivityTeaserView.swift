@@ -13,6 +13,7 @@ struct GroupActivityTeaserView: View {
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.movieNightRatingAction) private var ratingAction
 
     /// Default is collapsed to save vertical space.
     @AppStorage("groupActivityTeaserExpanded", store: DataSafetyRuntime.defaults) private var isExpanded: Bool = false
@@ -21,6 +22,7 @@ struct GroupActivityTeaserView: View {
     let onOpenAll: () -> Void
 
     @State private var selectedMovieNight: MovieNightSheetSelection? = nil
+    @State private var pendingRating: MovieNightRatingRoute?
 
     private var m: DisplaySettings.LayoutMetrics { displaySettings.metrics }
 
@@ -57,8 +59,17 @@ struct GroupActivityTeaserView: View {
             RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
                 .stroke(Color.primary.opacity(0.06), lineWidth: 1)
         )
-        .sheet(item: $selectedMovieNight) { selection in
-            MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id)
+        .sheet(item: $selectedMovieNight, onDismiss: {
+            let route = pendingRating
+            pendingRating = nil
+            if let route { ratingAction(route) }
+        }) { selection in
+            MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id,
+                onRatingRequest: { route in
+                    guard route.isCurrent, selectedMovieNight?.id == selection.id else { return }
+                    pendingRating = route
+                    selectedMovieNight = nil
+                })
                 .environmentObject(movieNightStore)
                 .environmentObject(userStore)
                 .environmentObject(displaySettings)

@@ -55,6 +55,7 @@ extension AppShellUITestFixture {
         case "members-unavailable": userStore.currentGroupId = "shell-ui-other-members"
         default: break
         }
+        await prepareCompletionTesting()
         clubDataReady = true
         isReady = !AppShellUITestConfiguration.holdsReadiness
     }

@@ -27,21 +27,10 @@ extension MovieNightDetailSheet {
             } else if let me = userStore.selectedUser {
                 let myDecision = decision(for: me.id)
 
-                HStack(spacing: 10) {
-                    decisionButton(title: "Dabei", systemImage: "checkmark", isSelected: myDecision == .accepted) {
-                        setDecision(.accepted, for: me, event: event)
-                    }
-                    .disabled(actionsDisabled)
-
-                    decisionButton(title: "Nein", systemImage: "xmark", isSelected: myDecision == .declined) {
-                        setDecision(.declined, for: me, event: event)
-                    }
-                    .disabled(actionsDisabled)
-
-                    decisionButton(title: "Offen", systemImage: "hourglass", isSelected: myDecision == .pending) {
-                        setDecision(.pending, for: me, event: event)
-                    }
-                    .disabled(actionsDisabled)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { responseChoices(for: me, event: event, decision: myDecision) }
+                        .fixedSize(horizontal: true, vertical: false)
+                    VStack(spacing: 10) { responseChoices(for: me, event: event, decision: myDecision) }
                 }
             } else {
                 ContentUnavailableView(
@@ -53,14 +42,7 @@ extension MovieNightDetailSheet {
             }
         }
         .padding(displaySettings.metrics.cardPadding)
-        .background(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .fill(.thinMaterial)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-        )
+        .movieNightCardSurface()
     }
 
     func participantsCard(event: MovieNightEvent) -> some View {
@@ -84,14 +66,22 @@ extension MovieNightDetailSheet {
             }
         }
         .padding(displaySettings.metrics.cardPadding)
-        .background(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .fill(.thinMaterial)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-        )
+        .movieNightCardSurface()
+    }
+
+    private func responseChoices(for user: User, event: MovieNightEvent, decision: MovieNightResponse.Decision) -> some View {
+        Group {
+            decisionButton(title: "Dabei", systemImage: "checkmark", isSelected: decision == .accepted) {
+                setDecision(.accepted, for: user, event: event)
+            }
+            decisionButton(title: "Nein", systemImage: "xmark", isSelected: decision == .declined) {
+                setDecision(.declined, for: user, event: event)
+            }
+            decisionButton(title: "Offen", systemImage: "hourglass", isSelected: decision == .pending) {
+                setDecision(.pending, for: user, event: event)
+            }
+        }
+        .disabled(actionsDisabled)
     }
 
     func statusForPill(userId: UUID) -> ParticipantStatusPill.Status {
@@ -108,6 +98,7 @@ extension MovieNightDetailSheet {
 
     func setDecision(_ decision: MovieNightResponse.Decision, for user: User, event: MovieNightEvent) {
         guard isOpeningContextCurrent, !actionsDisabled,
+              movieNightStore.events(for: groupId).first(where: { $0.id == event.id })?.permitsProposalActions == true,
               userStore.selectedUser?.id == user.id,
               userStore.users.contains(where: { $0.id == user.id }) else { return }
         movieNightStore.setResponse(
@@ -159,6 +150,7 @@ extension MovieNightDetailSheet {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
+            .frame(minHeight: 44)
         }
         .buttonStyle(.bordered)
         .tint(isSelected ? displaySettings.tintColor : .secondary)

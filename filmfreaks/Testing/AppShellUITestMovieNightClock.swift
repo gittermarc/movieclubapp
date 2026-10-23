@@ -21,7 +21,7 @@ final class AppShellUITestMovieNightClock {
         start = AppShellUITestClubData.now.addingTimeInterval(11 * 3_600 + 1_800)
         end = start.addingTimeInterval(6 * 3_600)
         switch AppShellUITestConfiguration.clubScenario {
-        case "night-before": now = start.addingTimeInterval(-1)
+        case "night-before", "night-completion-before": now = start.addingTimeInterval(-1)
         case "night-overnight": now = start.addingTimeInterval(3_600)
         default: now = start.addingTimeInterval(60)
         }

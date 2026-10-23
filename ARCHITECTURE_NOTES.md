@@ -1,5 +1,35 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-ALLTAG-PR 5/8 – Präsentation über der vorhandenen Abschlussgrenze
+
+Dieser Abschnitt ersetzt ausschließlich die bisherige Anschlussplanung „Oberfläche erst in PR 5“. Datenmodell, Ablaufzustände, Zulassung, Diskcommit und Cloudregeln aus PR 3/4 bleiben maßgeblich.
+
+| Modul | Verantwortung |
+|---|---|
+| `MovieNightCompletionEnvironment` | Optionale Injektion des einen Livekoordinators, fensterbezogene Ratingaktion und lesender Zeitwert der vorhandenen Home-Projektion. Keine Fallback-Domainstores. |
+| `MovieNightCompletionFormModel` / `Draft` | Flüchtige Eingaben, Originalaktivierung, Profil-/Quellenrechte, stabile Vorgangs-ID, Sperren und ergebnisgeprüfte Bestätigung/Fortsetzung. Kein Domainwrite oder Journalcodec. |
+| `MovieNightPresentationIdentity` | Bestehende PR-3-Session plus synchron veröffentlichte dauerhafte Entwertung bei Profil-/Gruppen-/Mitgliedsrundlauf. Namen bleiben Anzeige. |
+| `MovieNightCompletionCoordinator+Presentation` | Strikter, rein lesender Zugang zu bestehenden Absichten für die Oberfläche. Keine zusätzliche Queue oder Recovery. |
+| `MovieNightCompletionFormView` / `FieldsView` / `MoviePicker` | Inline im vorhandenen Host, ausdrückliche lokale Auswahl, Feedback und natürlich wachsende Hauptaktion. |
+| `MovieNightCompletionDatePicker` / `DateSelection` | Nativer Picker, wenn er passt; sonst zugängliche Komponentenmenüs. Kalenderrechnung begrenzt den Tag korrekt bei Monats-/Jahreswechsel und erhält die geplante Uhrzeit. |
+| `MovieNightDismissalGuard` | Bestätigungsdialog bei interaktivem Verwerfen im vorhandenen Sheet; sichert/wiederherstellt dessen vorherigen Delegate. Während Commit kein Verwerfen. |
+| `MovieNightDetailSheet+Completion` | Detailaktion, finale Fakten, aktuelle Filmauflösung und Ratingroute; liest ausschließlich vorhandene Besitzer. |
+| `MovieNightRatingRoute` | Exakte aktuelle Gesehen-UUID, ursprüngliche Aktivierung, Profil-/Event-/Quellenlease für alle verzögerten Übergaben. Fehlendes Profil bleibt dem Ratinghost überlassen. |
+| Kalender-/Aktivitäts-Sheet-Hosts | Bestehende Auswahl schließen, reale `onDismiss`-Grenze abwarten, dann die Route an dieselbe Shell übergeben. |
+| `AppShellView+MovieNightRating` | Bestehenden Ratingcheckpoint und tatsächliches Root-Sheet-Ende durchlaufen, Ziel erneut prüfen, ausschließlich bisherigen Ratinghost präsentieren. |
+
+Vor Annahme bleiben sämtliche Eingaben lokal im Formular. Bestätigung erfasst den Request synchron vor der ersten Suspension. Nach jedem Await gelten ursprüngliche Aktivierung, Profil-/Mitgliedsrechte und Requestgültigkeit; ein entwerteter Task veröffentlicht keinen Erfolg. Angenommene Arbeit bleibt unter der Originalgruppe gespeichert. Eine entfernte oder zwischenzeitlich ersetzte Quelle erfordert vor Annahme eine ausdrückliche neue Wahl; nach Annahme entscheidet ausschließlich der bestehende Ablaufdienst über Retry/Konflikt. Wiederöffnen liest dessen Absicht einschließlich unveränderter ID und Ortswerte. Ungeklärte Journalreads nach einem Commitversuch lassen Eingaben vorsichtig gesperrt.
+
+Abgeschlossene Details zeigen tatsächliche statt nur vorgeschlagene Sichtung. Vorschlag und Abschluss bleiben getrennt. Antwort-/Vorschlagsaktionen sind dann unsichtbar und deren alte Callbacks erneut gesperrt. Ein noch nicht final bestätigter Ablauf darf nur über Fortsetzen denselben Auftrag prüfen; er erzeugt keine neue Abschlussabsicht. Lokaler Erfolg und ausstehender Cloudversand bleiben verschiedene Meldungen.
+
+Die Ratingroute trägt Rechte durch das echte innere Sheet-Ende und den unveränderten Shell-Handoff. Die Domainauflösung erfolgt per UUID aus dem aktuellen Store, ohne Detail-View, TMDb-Metadatenauftrag, neue Bewertung oder Tabwechsel. Der vorhandene `MovieRatingFlowHost` behält Profilwahl, Entwurf, Save, Checkpoints und sämtliche Skalen. Die alten beiden Handoffkoordinatoren bleiben bytegleich.
+
+Die vorhandenen Homebeobachter projizieren die Filmübernahme und den Eventabschluss; Beitragserkennung bleibt beim bisherigen Resolver. Der neue lesende Zeitwert wird an vorhandenen zentralen Grenzen erneuert und erzeugt keinen Timer. Kalenderinitialisierung, neue Darstellung und Formularänderungen starten keine zusätzlichen automatischen Domain-/TMDb-Reads. PR-4-Zulassungsreads erfolgen weiterhin erst im ausdrücklich bestätigten Abschlussdienst; Poster verwenden ausschließlich die vorhandene Pipeline.
+
+Neue Tests verwenden `CompletionWorkflowFixture` mit eigenen DataSafetyResources, lokale Fault-/Gate-/Transportquellen und explizit lokale Bildclients beim nativen Hosting. Die opt-in Shell-Fixture ergänzt ausschließlich `night-completion*`-Szenarien mit kontrollierter Uhr, lokalen Abbrüchen und Commitgates. Zwei native Hostingfenster teilen dieselben Domainstores und denselben Koordinator. Alle bisherigen Testquellen und Fachassertions bleiben erhalten. Apple-Typprüfung, Debug/Release, gezielte und gesamte native Suite, VoiceOver und Performance sind hier ohne Toolchain offen; ausgeführte statische und Installerprüfungen sind im Lieferpaket benannt.
+
+PR 5 ändert keine Projekt-/Build-/Signing-/Concurrencyeinstellung, kein Datenformat, keinen Cloudrecord und keinen Refreshbesitz. Das bereits in PR 3 eingeführte optionale CloudKit-String-Feld muss in Development und Production wie dort dokumentiert vorhanden sein. PR 6–8 sind nicht vorgezogen und müssen die nun vollständigen Abschluss- und Handoffverträge erhalten.
+
 ## TMC-CLUB-ALLTAG-PR 4/8 – Bestätigte storeübergreifende Absicht
 
 `Contracts/MOVIE_NIGHT_COMPLETION_CONTRACT.md` ist die maßgebliche Zustands- und Fehlergrenze. PR 3s Codec, kompletter Eventrevisionsmerge, bedingter Cloudwrite, Outboxmarker und Tokenregeln bleiben erhalten; PR 4 ergänzt den getesteten Ablauf ohne Oberfläche.

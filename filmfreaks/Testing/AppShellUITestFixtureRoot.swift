@@ -45,6 +45,7 @@ struct AppShellUITestFixtureRoot: View {
             .environmentObject(fixture.goalsStore)
             .environmentObject(fixture.groupStore)
             .environmentObject(fixture.displaySettings)
+            .environment(\.movieNightCompletion, AppShellUITestCompletionControl.isEnabled ? fixture.movieNightCompletion : nil)
             .modifier(AppShellUITestClubPresentation(fixture: fixture))
             .modifier(AppShellUITestMovieNightEnvironment(clock: fixture.movieNightClock))
             .environmentObject(NetworkMonitor.shared)
@@ -113,6 +114,11 @@ struct AppShellUITestFixtureRoot: View {
             }
             if let clock = fixture.movieNightClock {
                 AppShellUITestMovieNightControls(clock: clock, refresh: fixture.clubHomeModel.refresh)
+            }
+            if AppShellUITestCompletionControl.isEnabled {
+                AppShellUITestCompletionStatus(movies: fixture.movieStore, nights: fixture.movieNightStore)
+                AppShellUITestCompletionControls(control: fixture.completionControl,
+                    openCalendar: { fixture.shellState.request(.calendar) })
             }
             if let progress = fixture.discoveryProgress {
                 AppShellUITestDiscoveryProgressControls(source: progress)

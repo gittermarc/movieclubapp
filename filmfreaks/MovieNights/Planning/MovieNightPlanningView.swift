@@ -12,6 +12,7 @@ internal import SwiftUI
 struct MovieNightPlanningView: View {
 
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.movieNightCompletion) private var completionCoordinator
     @State private var selectedSection: MovieNightPlanningSection
 
     init(initialSection: MovieNightPlanningSection = .defaultSection) {
@@ -31,7 +32,7 @@ struct MovieNightPlanningView: View {
     private var sectionContent: some View {
         switch selectedSection {
         case .calendar:
-            MovieNightCalendarContentView()
+            MovieNightCalendarContentView(initialDate: completionCoordinator?.now() ?? .now)
         case .roulette:
             MovieRouletteView()
         }

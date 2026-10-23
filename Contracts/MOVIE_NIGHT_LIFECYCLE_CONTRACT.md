@@ -1,5 +1,32 @@
 # Filmabend im Club: begrenzter zeitlicher Fokus
 
+## PR 5/8: bewusster Abschluss im vorhandenen Detail
+
+Die zeitliche Fokusregel unten bleibt unverändert. Jeder begonnene, nicht
+abgesagte und noch nicht abgeschlossene Termin hat in seinen Details die Aktion
+**Abend abschließen**. Für diese Detailaktion gilt kein Home-Fokusende: Alte
+Termine sind über den Kalender ausdrücklich abschließbar. Zukünftige oder
+abgesagte Termine und vorhandene, auch unlesbare Abschlussfelder geben keine
+neue Abschlussabsicht frei. Zeitablauf allein schreibt weiterhin nichts.
+
+Die Bestätigung bleibt inline im vorhandenen Detail-/Sheet-Host. Datumsvorschlag
+ist der geplante Termin; Filmvorschlag ist die aktuelle Quelle derselben UUID.
+Gesehen, Backlog oder ausdrücklich ohne Film sind die einzigen Auswahlen. Ohne
+aktuelle Quelle gibt es eine Erklärung und eine erforderliche neue Wahl. Datum,
+Ort und Wahl bleiben bis zur Bestätigung flüchtig. Der endgültige Formular-,
+Retry-, Identitäts- und Ratingübergabevertrag steht ergänzend im Abschlussvertrag.
+
+Nach bestätigtem lokalem Erfolg verlässt der Event den Home-Fokus nach derselben
+Projektion, und der vorhandene nächste Termin übernimmt. Der nun gesehene Film
+erscheint für Mitglieder ohne Beitrag in der unveränderten Für-dich-Projektion;
+Textbeiträge bleiben Beiträge. Kein Tabwechsel und keine zweite Aufgabenliste.
+
+Abgeschlossene Details zeigen Bestätigungszeit, tatsächlichen Film bzw. ohne
+Film, Sichtungsdatum und optionalen Ort. Antwort-/Absage-/Wiederöffnen-/Löschaktionen
+entfallen. Rating gibt es ausschließlich für eine aktuelle Gesehen-UUID nach
+finalem Abschluss. Die bestehende zentrale Zeitprojektion erreicht Details als
+lesender Wert; diese Oberfläche besitzt keinen Timer oder automatischen Refresh.
+
 Verbindlich ab TMC-CLUB-ALLTAG-PR 2/8, ergänzt durch PR 3/8. Dieser Vertrag ersetzt die frühere reine
 Upcoming-Regel für die hervorgehobene Club-Karte und deren Einmalzeitplanung.
 `WATCHED_DATE_CONTRACT.md`, die bestehenden Rating-/Entwurfs-/Queueverträge sowie
@@ -11,7 +38,7 @@ Ein erreichter Terminbeginn ist kein Nachweis einer Durchführung. Home speicher
 keinen Abschluss, verschiebt keinen Film und setzt kein Sichtungsdatum. Die
 gespeicherten Statuswerte bleiben Vorschlag (`open`), Geplant (`scheduled`) oder
 Abgesagt (`cancelled`). Abgesagte Termine sind aus Fokus und offenen Antworten
-ausgeschlossen. PR 3 ergänzt optionale Abschlussdaten nach `MOVIE_NIGHT_COMPLETION_CONTRACT.md`, ohne einen vierten Status-Raw-Value. Ein bestätigter Abschluss hat unabhängig vom Status die Phase Abgeschlossen. Vorhandene Abschlussfelder, auch gesperrte unbekannte/beschädigte Daten, sind zusätzlich aus Fokus, kommenden Antworten und Home-Aktionszulassung ausgeschlossen. Eine öffentliche Abschlussaktion folgt erst nach PR 4 in PR 5.
+ausgeschlossen. PR 3 ergänzt optionale Abschlussdaten nach `MOVIE_NIGHT_COMPLETION_CONTRACT.md`, ohne einen vierten Status-Raw-Value. Ein bestätigter Abschluss hat unabhängig vom Status die Phase Abgeschlossen. Vorhandene Abschlussfelder, auch gesperrte unbekannte/beschädigte Daten, sind zusätzlich aus Fokus, kommenden Antworten und Home-Aktionszulassung ausgeschlossen. PR 5 bindet den vollständigen PR-4-Ablauf wie oben beschrieben an die vorhandenen Details an.
 
 Für einen passenden offenen/geplanten Termin gilt nach seinem Start:
 
