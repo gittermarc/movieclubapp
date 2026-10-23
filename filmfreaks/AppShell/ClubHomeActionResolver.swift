@@ -40,7 +40,7 @@ nonisolated enum ClubHomeActionResolver {
                 return .unavailable("Wähle zuerst dein Profil, um deine offenen Antworten zu sehen.")
             }
             return .navigate(.pendingMovieNightResponses)
-        case .missingRatings:
+        case .missingRatings, .startRatingRun:
             guard input.context.hasPersonalContext, input.sourceState.isCollectionAvailable else {
                 return .unavailable("Deine fehlenden Bewertungen sind gerade nicht verfügbar. Prüfe Profil und Datenstatus im Club.")
             }

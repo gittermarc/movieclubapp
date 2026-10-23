@@ -14,6 +14,10 @@ extension AppShellView {
             return
         }
         guard admitDraftCommand(command.intent) else { return }
+        if case .club(let request) = command.intent, request.action == .startRatingRun {
+            startRatingContinuation(request)
+            return
+        }
         ratingHandoff.request {
             guard admitDraftCommand(command.intent) else { return }
             afterClosingSheet {
@@ -74,6 +78,7 @@ extension AppShellView {
     }
 
     func sheetDidDismiss() {
+        let dismissedPresentation = lastPresentation
         if lastPresentation == .quickStart {
             hasSeenQuickStart = true
             quickStartCoordinator.release(windowID: windowID)
@@ -82,6 +87,9 @@ extension AppShellView {
         let operation = afterSheetDismissal
         afterSheetDismissal = nil
         afterSheetCancellation = nil
+        if case .rating(let request)? = dismissedPresentation {
+            ratingHandoff.didDismiss(id: request.id)
+        }
         operation?()
         coordinateStartup()
     }

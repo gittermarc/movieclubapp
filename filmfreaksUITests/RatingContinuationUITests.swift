@@ -1,0 +1,109 @@
+import XCTest
+
+final class RatingContinuationUITests: ClubRatingDraftUITestCase {
+    @MainActor
+    func testExistingFilterEntryStaysAFilterAndNormalSaveKeepsTheEditorOpen() {
+        let app = launchDrafts()
+        tapClub("missing-ratings", in: app)
+        waitLabel("shell.fixture.selectedTab", equals: "movies", in: app)
+        XCTAssertFalse(app.buttons["rating.editor.close"].exists)
+        selectTab("Club", rawValue: "club", in: app)
+        tapClub("start-rating-run", in: app)
+        assertRaw(rawNew, in: app)
+        let title = app.staticTexts["rating.flow.movieTitle"].label
+        let normal = app.buttons["rating.editor.save"]
+        reveal(normal, in: app)
+        XCTAssertTrue(normal.isEnabled)
+        normal.tap()
+        XCTAssertTrue(app.staticTexts["rating.flow.feedback"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["rating.editor.close"].exists)
+        XCTAssertEqual(app.staticTexts["rating.flow.movieTitle"].label, title)
+        XCTAssertFalse(app.alerts["Bewertungsdurchlauf abgeschlossen"].exists)
+        XCTAssertFalse(app.buttons["rating.editor.saveAndContinue"].isEnabled)
+        closeEditor(in: app)
+    }
+
+    @MainActor
+    func testThreeDraftsContinueInOrderAndLastSaveEndsOnlyAfterExplicitSubmission() {
+        let app = launchDrafts()
+        tapClub("start-rating-run", in: app)
+        assertRaw(rawNew, in: app)
+        waitLabel("rating.continuation.remaining", equals: "Danach noch 2 Bewertungen", in: app)
+        saveAndContinue(in: app, nextTitle: "Noch offener Club-Film 5")
+        assertRaw("Weiterer lokaler Entwurf 2", in: app)
+        waitLabel("rating.continuation.remaining", equals: "Danach noch 1 Bewertung", in: app)
+        saveAndContinue(in: app, nextTitle: "Noch offener Club-Film 6")
+        assertRaw("Weiterer lokaler Entwurf 3", in: app)
+        waitLabel("rating.continuation.remaining", equals: "Letzte Bewertung in diesem Durchlauf", in: app)
+        let last = app.buttons["rating.editor.saveAndContinue"]
+        XCTAssertEqual(last.label, "Speichern & abschließen")
+        XCTAssertTrue(app.buttons["rating.editor.save"].exists)
+        reveal(last, in: app)
+        last.tap()
+        let complete = app.alerts["Bewertungsdurchlauf abgeschlossen"]
+        XCTAssertTrue(complete.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["rating.continuation.complete"].label.contains("keine weiteren"))
+        XCTAssertFalse(app.buttons["rating.editor.close"].exists)
+        complete.buttons["OK"].tap()
+        XCTAssertTrue(complete.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["rating.editor.saveAndContinue"].exists)
+    }
+
+    @MainActor
+    func testEditorCanStartAContinuationWhileKeyboardIsVisible() {
+        let app = launchDrafts()
+        resume(missingMovieID, in: app)
+        let comment = app.textViews["rating.editor.comment"]
+        reveal(comment, in: app)
+        comment.tap()
+        comment.typeText("\nEine bewusste Ergänzung mit Tastatur.")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        let normal = app.buttons["rating.editor.save"]
+        let next = app.buttons["rating.editor.saveAndContinue"]
+        XCTAssertTrue(normal.isHittable)
+        XCTAssertTrue(next.isHittable)
+        XCTAssertGreaterThanOrEqual(normal.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(next.frame.height, 44)
+        XCTAssertLessThanOrEqual(next.frame.maxY, app.keyboards.firstMatch.frame.minY + 1)
+        next.tap()
+        waitLabel("rating.flow.movieTitle", equals: "Noch offener Club-Film 5", in: app)
+        XCTAssertEqual(app.textViews.matching(identifier: "rating.editor.comment").count, 1)
+    }
+
+    @MainActor
+    func testLargeTextStacksBothActionsAndGroupReaderStillHasItsOwnNavigation() {
+        let app = launchDrafts(arguments: ["-shell-ui-start-narrow", "-UIPreferredContentSizeCategoryName",
+            "UICTContentSizeCategoryAccessibilityXXXL"])
+        tapClub("start-rating-run", in: app)
+        assertRaw(rawNew, in: app)
+        let normal = app.buttons["rating.editor.save"]
+        let next = app.buttons["rating.editor.saveAndContinue"]
+        XCTAssertTrue(normal.isHittable && next.isHittable)
+        XCTAssertGreaterThanOrEqual(normal.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(next.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(next.frame.minY, normal.frame.maxY)
+        let group = app.buttons["rating.area.group"].exists
+            ? app.buttons["rating.area.group"] : app.buttons["Gruppe"]
+        group.tap()
+        XCTAssertFalse(normal.exists)
+        XCTAssertFalse(next.exists)
+        let own = app.buttons["rating.area.own"].exists
+            ? app.buttons["rating.area.own"] : app.buttons["Meine Bewertung"]
+        own.tap()
+        XCTAssertTrue(normal.isHittable && next.isHittable)
+        next.tap()
+        waitLabel("rating.flow.movieTitle", equals: "Noch offener Club-Film 5", in: app)
+        XCTAssertEqual(app.buttons.matching(identifier: "rating.editor.close").count, 1)
+    }
+
+    @MainActor
+    private func saveAndContinue(in app: XCUIApplication, nextTitle: String) {
+        let next = app.buttons["rating.editor.saveAndContinue"]
+        reveal(next, in: app)
+        XCTAssertEqual(next.label, "Speichern & weiter")
+        XCTAssertTrue(next.isEnabled)
+        next.tap()
+        waitLabel("rating.flow.movieTitle", equals: nextTitle, in: app)
+        XCTAssertEqual(app.buttons.matching(identifier: "rating.editor.close").count, 1)
+    }
+}

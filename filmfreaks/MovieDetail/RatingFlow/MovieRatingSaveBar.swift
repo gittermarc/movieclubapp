@@ -7,6 +7,9 @@ struct MovieRatingSaveBar: View {
     let isBusy: Bool
     let feedbackText: String?
     let onSave: () -> Void
+    var continuation: MovieRatingContinuationPresentation? = nil
+    var onSaveAndContinue: (() -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -31,7 +34,39 @@ struct MovieRatingSaveBar: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Button(action: onSave) {
+            if let continuation {
+                Text(continuation.progressText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("rating.continuation.remaining")
+            }
+            if dynamicTypeSize.isAccessibilitySize {
+                verticalActions
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        saveButton.fixedSize(horizontal: true, vertical: false)
+                        continuationButton.fixedSize(horizontal: true, vertical: false)
+                    }
+                    .frame(maxWidth: .infinity)
+                    verticalActions
+                }
+            }
+        }
+        .frame(maxWidth: 660)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+    }
+
+    private var verticalActions: some View {
+        VStack(spacing: 8) { saveButton; continuationButton }
+    }
+
+    private var saveButton: some View {
+        Button(action: onSave) {
                 HStack(spacing: 8) {
                     if editor.isSaving { ProgressView().tint(.white) }
                     Text(editor.isSaving ? "Wird gespeichert" : "Bewertung speichern")
@@ -43,11 +78,22 @@ struct MovieRatingSaveBar: View {
             .buttonStyle(.borderedProminent)
             .disabled(!isContextCurrent || !editor.canSubmit || isBusy)
             .accessibilityIdentifier("rating.editor.save")
+    }
+
+    @ViewBuilder
+    private var continuationButton: some View {
+        if let continuation, let onSaveAndContinue {
+            Button(action: onSaveAndContinue) {
+                Text(continuation.actionTitle)
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .disabled(!isContextCurrent || !editor.canSubmit || isBusy)
+            .accessibilityLabel(continuation.actionTitle)
+            .accessibilityHint("Speichert nur diesen Beitrag. Öffnet den nächsten passenden Film erst nach erfolgreichem Speicher- und Editorabschluss.")
+            .accessibilityIdentifier("rating.editor.saveAndContinue")
         }
-        .frame(maxWidth: 660)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
     }
 }

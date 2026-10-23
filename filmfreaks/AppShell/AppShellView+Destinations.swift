@@ -58,7 +58,8 @@ extension AppShellView {
             )
         case .rating(let request):
             MovieRatingFlowHost(request: request, draftStore: draftStore,
-                resumeAdmission: draftResumeAdmission(for: request))
+                resumeAdmission: draftResumeAdmission(for: request),
+                continuationAdmission: continuationAdmission(for: request))
         }
     }
 }

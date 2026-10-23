@@ -59,6 +59,7 @@ internal extension View {
 }
 
 private struct ContentRoutingModifier: ViewModifier {
+    @Environment(\.appRatingHandoff) private var ratingHandoff
 
     @Binding var route: ContentRoute?
     @Binding var hasSeenQuickStart: Bool
@@ -85,12 +86,16 @@ private struct ContentRoutingModifier: ViewModifier {
     }
 
     private func handleDismiss() {
+        let dismissedRoute = lastPresentedRoute
         if lastPresentedRoute == .quickStart {
             // Matches the previous behavior: once the quick start is dismissed,
             // it should not be shown again on next launch.
             hasSeenQuickStart = true
         }
         lastPresentedRoute = nil
+        if case .movieRating(let request)? = dismissedRoute {
+            ratingHandoff?.didDismiss(id: request.id)
+        }
     }
 
     @ViewBuilder

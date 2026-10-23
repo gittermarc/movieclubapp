@@ -11,6 +11,7 @@ nonisolated enum ClubHomeAction: Equatable, Sendable {
     case movieNight(eventID: UUID)
     case allResponses
     case missingRatings
+    case startRatingRun
     case ownRating(movieID: UUID)
     case resumeRating(ClubRatingDraftSelection)
     case ratingDrafts

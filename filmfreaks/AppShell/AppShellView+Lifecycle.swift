@@ -14,6 +14,9 @@ extension AppShellView {
         clubHomeModel.bind(movieStore: movieStore, movieNightStore: movieNightStore,
                            userStore: userStore, goalsStore: goalsStore,
                            displaySettings: displaySettings, activityModel: activityModel)
+        let home = clubHomeModel
+        ratingContinuation.bind(movieStore: movieStore, userStore: userStore, handoff: ratingHandoff, navigation: navigation,
+                                contextProvider: { [weak home] in home?.contextProvider?() })
         pushInbox.handoffs.register(windowID: windowID, coordinator: ratingHandoff)
         navigation.activate(context: movieStore.ratingWriteContext)
         ContentOnboarding.updateCompletionFlagIfNeeded(for: onboarding)
@@ -22,6 +25,7 @@ extension AppShellView {
 
     func disappear() {
         hasAppeared = false
+        ratingContinuation.stop()
         ratingDraftCatalog.stop()
         clubHomeModel.stop()
         pushInbox.handoffs.unregister(windowID: windowID)

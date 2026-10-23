@@ -1,5 +1,15 @@
 # Filmabend im Club: begrenzter zeitlicher Fokus
 
+## Serienabschluss PR 8/8
+
+Fokus, Kalenderarithmetik und Abwesenheit automatischer Bestätigung bleiben
+unverändert. Die gemeinsam benutzte Ratingnavigation wartet nun ausdrücklich
+auf den onDismiss des jeweiligen Sheetbesitzers und verwendet eine gemeinsame
+Navigationsrevision für globale Aufträge und Speichern & weiter. Die unveränderten
+Filmabend-/Transfer-/Recoveryregeln und die Integration stehen im Abschlussvertrag;
+die neue bewusste Weiteraktion steht in RATING_CONTINUATION_CONTRACT.md.
+SERIES_ACCEPTANCE.md trennt Quellprüfung und noch offene native Serienabnahme.
+
 ## PR 5/8: bewusster Abschluss im vorhandenen Detail
 
 Die zeitliche Fokusregel unten bleibt unverändert. Jeder begonnene, nicht

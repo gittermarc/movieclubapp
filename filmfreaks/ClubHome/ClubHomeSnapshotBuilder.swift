@@ -113,7 +113,7 @@ nonisolated enum ClubHomeSnapshotBuilder {
         return result
     }
 
-    private static func missingRatingOrder(_ lhs: Movie, _ rhs: Movie) -> Bool {
+    static func missingRatingOrder(_ lhs: Movie, _ rhs: Movie) -> Bool {
         if lhs.watchedDate != rhs.watchedDate {
             switch (lhs.watchedDate, rhs.watchedDate) {
             case (.some(let left), .some(let right)): return left > right

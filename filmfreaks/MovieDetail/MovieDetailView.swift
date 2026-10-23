@@ -16,6 +16,7 @@ struct MovieDetailView: View {
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var displaySettings: DisplaySettings
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appRatingHandoff) private var ratingHandoff
     @Environment(\.movieDetailPresentationOverrides) private var presentationOverrides
 
     // Watch Providers Region (Land)
@@ -53,6 +54,7 @@ struct MovieDetailView: View {
     let externalRatingStatusRevision: UUID?
     @StateObject var ratingDraftStatus: MovieRatingDraftStatusProjection
     @State var ratingFlowRequest: MovieRatingFlowRequest?
+    @State private var presentedRatingID: UUID?
     @State var ratingStatusRevision = 0
 
     init(
@@ -158,8 +160,14 @@ struct MovieDetailView: View {
                 }
             }
         }
-        .sheet(item: $ratingFlowRequest, onDismiss: { ratingStatusRevision += 1 }) { request in
+        .sheet(item: $ratingFlowRequest, onDismiss: {
+            ratingStatusRevision += 1
+            let id = presentedRatingID
+            presentedRatingID = nil
+            if let id { ratingHandoff?.didDismiss(id: id) }
+        }) { request in
             MovieRatingFlowHost(request: request, draftStore: ratingDraftStore, uiDefaults: ratingUIDefaults)
+                .onAppear { presentedRatingID = request.id }
         }
         .sheet(item: personalInfoEditor.dateSelectionPresentation) { selection in
             MovieWatchedDateEditorView(selection: selection, editor: personalInfoEditor)

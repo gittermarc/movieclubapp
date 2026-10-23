@@ -1,0 +1,179 @@
+internal import SwiftUI
+
+/// One navigation context for the compact editor, group ratings and full reviews.
+/// The shared flow session remains the sole owner of editable rating content.
+struct MovieRatingsSheetView: View {
+    @EnvironmentObject private var displaySettings: DisplaySettings
+    @EnvironmentObject private var userStore: UserStore
+    @Environment(\.dismiss) private var dismiss
+    @Binding var movie: Movie
+    @ObservedObject var draftEditor: RatingDraftEditor
+    var isEditorContextCurrent: Bool = true
+    var saveFeedbackText: String? = nil
+    var onClose: (() async -> Bool)? = nil
+    var entry: MovieRatingFlowRequest.Entry = .ownRating
+    var onEdit: () -> Void = {}
+    var eligibleMembers: [User] = []
+    var onSelectMember: ((UUID) async -> Bool)? = nil
+    var isSelectingMember: Bool = false
+    var memberSelectionError: String? = nil
+    var isNavigationTransitioning: Bool = false
+    var isNavigationHeld: Bool = false
+    var uiDefaults: UserDefaults = DataSafetyRuntime.defaults
+    let onSave: () -> Void
+
+    @Namespace private var reviewTransitionNamespace
+    @State private var reviewPath: [MovieRatingReviewRoute] = []
+    @State private var selectedArea: MovieRatingFlowRequest.Entry
+    @State private var isClosing = false
+
+    init(
+        movie: Binding<Movie>, draftEditor: RatingDraftEditor,
+        isEditorContextCurrent: Bool = true, saveFeedbackText: String? = nil,
+        onClose: (() async -> Bool)? = nil, entry: MovieRatingFlowRequest.Entry = .ownRating,
+        onEdit: @escaping () -> Void = {}, eligibleMembers: [User] = [],
+        onSelectMember: ((UUID) async -> Bool)? = nil, isSelectingMember: Bool = false,
+        memberSelectionError: String? = nil, isNavigationTransitioning: Bool = false,
+        isNavigationHeld: Bool = false,
+        uiDefaults: UserDefaults = DataSafetyRuntime.defaults,
+        onSave: @escaping () -> Void
+    ) {
+        _movie = movie
+        self.draftEditor = draftEditor
+        self.isEditorContextCurrent = isEditorContextCurrent
+        self.saveFeedbackText = saveFeedbackText
+        self.onClose = onClose
+        self.entry = entry
+        self.onEdit = onEdit
+        self.eligibleMembers = eligibleMembers
+        self.onSelectMember = onSelectMember
+        self.isSelectingMember = isSelectingMember
+        self.memberSelectionError = memberSelectionError
+        self.isNavigationTransitioning = isNavigationTransitioning
+        self.isNavigationHeld = isNavigationHeld
+        self.uiDefaults = uiDefaults
+        self.onSave = onSave
+        _selectedArea = State(initialValue: entry)
+    }
+
+    var body: some View {
+        NavigationStack(path: $reviewPath) {
+            VStack(spacing: 0) {
+                areaPicker
+                ScrollView {
+                    Group {
+                        if selectedArea == .ownRating { ownRatingContent }
+                        else { groupRatingsContent }
+                    }
+                    .frame(maxWidth: 660)
+                    .padding(16)
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollDismissesKeyboard(.interactively)
+            }
+            .background(Color(.systemGroupedBackground))
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if selectedArea == .ownRating, reviewPath.isEmpty {
+                    MovieRatingSaveBar(
+                        editor: draftEditor, isContextCurrent: isEditorContextCurrent,
+                        isBusy: isClosing || isSelectingMember || isNavigationTransitioning,
+                        feedbackText: saveFeedbackText, onSave: onSave
+                    )
+                }
+            }
+            .navigationTitle("Bewertungen")
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: MovieRatingReviewRoute.self) { route in
+                MovieRatingReviewDestinationView(
+                    movie: movie, route: route,
+                    reviewTransitionNamespace: reviewTransitionNamespace
+                )
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if reviewPath.isEmpty {
+                        Button("Schließen", action: close)
+                            .disabled(isClosing || isSelectingMember || isNavigationTransitioning)
+                            .accessibilityIdentifier("rating.editor.close")
+                    }
+                }
+            }
+        }
+        .tint(displaySettings.tintColor)
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(isClosing || isSelectingMember || isNavigationTransitioning || isNavigationHeld)
+    }
+
+    private var areaPicker: some View {
+        Picker("Bewertungsbereich", selection: $selectedArea) {
+            Text("Meine Bewertung")
+                .tag(MovieRatingFlowRequest.Entry.ownRating)
+                .accessibilityIdentifier("rating.area.own")
+            Text("Gruppe")
+                .tag(MovieRatingFlowRequest.Entry.groupRatings)
+                .accessibilityIdentifier("rating.area.group")
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 660)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var ownRatingContent: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            MovieRatingCompactHeaderView(movie: movie)
+            MovieRatingMemberSelectionView(
+                members: eligibleMembers,
+                selectedMember: eligibleMembers.first { $0.id == userStore.selectedUser?.id },
+                groupId: userStore.currentGroupId, tintColor: displaySettings.tintColor,
+                isSelecting: isSelectingMember, errorMessage: memberSelectionError,
+                onSelect: onSelectMember
+            )
+            .disabled(isNavigationTransitioning)
+            if !isEditorContextCurrent || draftEditor.isLoading {
+                ProgressView("Bewertung wird geladen")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                MovieDetailRatingInputSection(
+                    hasSelectedUser: draftEditor.context != nil,
+                    localScores: Binding(get: { draftEditor.content.scores }, set: { onEdit(); draftEditor.editScores($0) }),
+                    localComment: Binding(get: { draftEditor.content.comment }, set: { onEdit(); draftEditor.editComment($0) }),
+                    localFazitScore: Binding(get: { draftEditor.content.fazitScore }, set: { onEdit(); draftEditor.editFazit($0) }),
+                    uiDefaults: uiDefaults
+                )
+                .disabled(!draftEditor.canEdit || isClosing || isSelectingMember || isNavigationTransitioning)
+                MovieRatingDraftStatusView(editor: draftEditor)
+                    .disabled(isClosing || isSelectingMember || draftEditor.isSaving || isNavigationTransitioning)
+            }
+        }
+        .accessibilityIdentifier("rating.area.content.own")
+    }
+
+    private var groupRatingsContent: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(movie.title)
+                .font(.title3.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("rating.flow.movieTitle")
+            MovieDetailRatingsListSection(
+                ratings: movie.ratings, selectedUserID: userStore.selectedUser?.id,
+                selectedUserName: userStore.selectedUser?.name,
+                reviewTransitionNamespace: reviewTransitionNamespace
+            )
+        }
+        .accessibilityIdentifier("rating.area.content.group")
+    }
+
+    private func close() {
+        isClosing = true
+        Task {
+            let saved: Bool
+            if let onClose { saved = await onClose() }
+            else { saved = await draftEditor.flush() }
+            isClosing = false
+            if saved { dismiss() }
+        }
+    }
+}

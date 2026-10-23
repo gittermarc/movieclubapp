@@ -12,13 +12,37 @@ final class MovieRatingFlowSession: ObservableObject {
     @Published private(set) var memberSelectionError: String?
     @Published private(set) var resumeUnavailableMessage: String?
     private let resumeAdmission: (@MainActor () -> Bool)?
+    private let continuationAdmission: (@MainActor () -> Bool)?
+    private var didAdmitContinuation = false
     private var didAdmitResume = false
     private var editorObservation: AnyCancellable?
+    var profileRevision = UUID()
+    private weak var identityUserStore: UserStore?
+    private var identityObservations: Set<AnyCancellable> = []
+    var saveOperationID = UUID()
+    private(set) var hasDeparted = false
+
+    func didDisappear() { hasDeparted = true }
+
+    func bindSubmissionIdentity(userStore: UserStore) {
+        guard identityUserStore !== userStore else { return }
+        identityObservations.removeAll()
+        identityUserStore = userStore
+        profileRevision = UUID()
+        userStore.$selectedUser.map { $0?.id }.removeDuplicates().dropFirst().sink { [weak self] _ in
+            self?.profileRevision = UUID()
+        }.store(in: &identityObservations)
+        userStore.$users.removeDuplicates().dropFirst().sink { [weak self] _ in
+            self?.profileRevision = UUID()
+        }.store(in: &identityObservations)
+    }
 
     init(request: MovieRatingFlowRequest, draftStore: RatingDraftStore? = nil,
-         resumeAdmission: (@MainActor () -> Bool)? = nil) {
+         resumeAdmission: (@MainActor () -> Bool)? = nil,
+         continuationAdmission: (@MainActor () -> Bool)? = nil) {
         self.request = request
         self.resumeAdmission = resumeAdmission
+        self.continuationAdmission = continuationAdmission
         self.editor = RatingDraftEditor(store: draftStore)
         editorObservation = editor.objectWillChange.sink { [weak self] _ in
             self?.objectWillChange.send()
@@ -27,6 +51,7 @@ final class MovieRatingFlowSession: ObservableObject {
 
     func isCurrent(movieStore: MovieStore, userStore: UserStore) -> Bool {
         !shouldDismiss && resumeUnavailableMessage == nil
+            && (request.continuationID == nil || didAdmitContinuation || continuationAdmission?() == true)
             && (request.resumeDraft == nil || didAdmitResume || resumeAdmission?() == true)
             && request.writeContext == movieStore.ratingWriteContext
             && RatingDraftKey.canonicalGroupId(userStore.currentGroupId)
@@ -36,6 +61,7 @@ final class MovieRatingFlowSession: ObservableObject {
     func movie(in store: MovieStore) -> Movie? {
         guard !shouldDismiss, resumeUnavailableMessage == nil,
               request.writeContext == store.ratingWriteContext,
+              request.continuationID == nil || didAdmitContinuation || continuationAdmission?() == true,
               request.resumeDraft == nil || didAdmitResume || resumeAdmission?() == true else { return nil }
         return store.movies.first(where: { $0.id == request.movieId })
             ?? store.backlogMovies.first(where: { $0.id == request.movieId })
@@ -60,7 +86,13 @@ final class MovieRatingFlowSession: ObservableObject {
     }
 
     func activate(movieStore: MovieStore, userStore: UserStore) async {
+        bindSubmissionIdentity(userStore: userStore)
         guard !Task.isCancelled else { return }
+        let requiresContinuation = request.continuationID != nil && !didAdmitContinuation
+        if requiresContinuation, continuationAdmission?() != true {
+            rejectContinuation()
+            return
+        }
         let requiresAdmission = request.resumeDraft != nil && !didAdmitResume
         if requiresAdmission {
             guard resumeUnavailableMessage == nil, resumeAdmission?() == true,
@@ -81,6 +113,14 @@ final class MovieRatingFlowSession: ObservableObject {
             isAvailable: movie(in: movieStore) != nil,
             isBacklog: movieStore.ratingEligibility(for: request.movieId) == .lockedUntilWatched
         )
+        if requiresContinuation {
+            guard !Task.isCancelled, continuationAdmission?() == true,
+                  editor.context == context else {
+                rejectContinuation()
+                return
+            }
+            didAdmitContinuation = true
+        }
         if requiresAdmission {
             guard !Task.isCancelled, resumeAdmission?() == true,
                   let selection = request.resumeDraft,
@@ -130,6 +170,11 @@ final class MovieRatingFlowSession: ObservableObject {
 
     private func rejectResume() {
         resumeUnavailableMessage = "Dieser Entwurf ist inzwischen nicht mehr in diesem Profil verfügbar oder wurde geändert. Schließe die Ansicht und wähle den aktuellen Eintrag im Club."
+        editor.refreshSubmittedRating(nil, isAvailable: false, isBacklog: false)
+    }
+
+    private func rejectContinuation() {
+        resumeUnavailableMessage = "Dieser Film ist für den ursprünglichen Bewertungsdurchlauf nicht mehr verfügbar. Schließe die Ansicht und prüfe die aktuellen Aufgaben im Club."
         editor.refreshSubmittedRating(nil, isAvailable: false, isBacklog: false)
     }
 

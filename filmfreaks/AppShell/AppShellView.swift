@@ -17,6 +17,7 @@ struct AppShellView: View {
     @StateObject var activityModel = ContentActivityPreviewModel()
     @StateObject var navigation: AppShellState
     @StateObject var ratingHandoff = AppRatingHandoffCoordinator()
+    @StateObject var ratingContinuation = MovieRatingContinuationModel()
     @StateObject var pushNavigation = AppPushNavigationCoordinator()
     @StateObject var searchViewModel: MovieSearchViewModel
     @ObservedObject var pushInbox: AppPushInbox
@@ -72,6 +73,7 @@ struct AppShellView: View {
             .environment(\.movieNightRatingAction, MovieNightRatingAction { route in openMovieNightRating(route) })
             .environment(\.movieNightPresentationDate, clubHomeModel.snapshot?.generatedAt)
             .environment(\.appRatingHandoff, ratingHandoff)
+            .environment(\.movieRatingContinuation, ratingContinuationAction)
             .environment(\.appContextTransition, contextTransitionAction)
             .environment(\.clubActivityModel, activityModel)
             .environmentObject(clubHomeModel)
@@ -85,19 +87,29 @@ struct AppShellView: View {
                     .environment(\.movieNightRatingAction, MovieNightRatingAction { route in openMovieNightRating(route) })
                     .environment(\.movieNightPresentationDate, clubHomeModel.snapshot?.generatedAt)
                     .environment(\.appRatingHandoff, ratingHandoff)
+                    .environment(\.movieRatingContinuation, ratingContinuationAction)
                     .environment(\.appContextTransition, contextTransitionAction)
                     .appShellUITestSettingsAction { navigationAction(.settings) }
                     .onAppear { lastPresentation = presentation }
             }
             .onAppear(perform: appear)
-            .alert("Aktion nicht mehr verfügbar", isPresented: Binding(
-                get: { navigation.feedbackMessage != nil },
-                set: { if !$0 { navigation.feedbackMessage = nil } }
+            .alert(ratingContinuation.completionMessage == nil ? "Aktion nicht mehr verfügbar" : "Bewertungsdurchlauf abgeschlossen", isPresented: Binding(
+                get: { navigation.feedbackMessage != nil || ratingContinuation.completionMessage != nil },
+                set: {
+                    if !$0 {
+                        navigation.feedbackMessage = nil
+                        ratingContinuation.completionMessage = nil
+                    }
+                }
             )) {
-                Button("OK", role: .cancel) { navigation.feedbackMessage = nil }
+                Button("OK", role: .cancel) {
+                    navigation.feedbackMessage = nil
+                    ratingContinuation.completionMessage = nil
+                }
             } message: {
-                Text(navigation.feedbackMessage ?? "Bitte öffne die Aktion erneut im Club.")
-                    .accessibilityIdentifier("shell.navigation.unavailable")
+                Text(ratingContinuation.completionMessage ?? navigation.feedbackMessage ?? "Bitte öffne die Aktion erneut im Club.")
+                    .accessibilityIdentifier(ratingContinuation.completionMessage == nil
+                        ? "shell.navigation.unavailable" : "rating.continuation.complete")
             }
             .onDisappear(perform: disappear)
             .onChange(of: isReady) { _, _ in coordinateStartup() }

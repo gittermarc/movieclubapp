@@ -20,6 +20,8 @@ struct MovieRatingsSheetView: View {
     var isNavigationTransitioning: Bool = false
     var isNavigationHeld: Bool = false
     var uiDefaults: UserDefaults = DataSafetyRuntime.defaults
+    var continuation: MovieRatingContinuationPresentation? = nil
+    var onSaveAndContinue: (() -> Void)? = nil
     let onSave: () -> Void
 
     @Namespace private var reviewTransitionNamespace
@@ -36,6 +38,8 @@ struct MovieRatingsSheetView: View {
         memberSelectionError: String? = nil, isNavigationTransitioning: Bool = false,
         isNavigationHeld: Bool = false,
         uiDefaults: UserDefaults = DataSafetyRuntime.defaults,
+        continuation: MovieRatingContinuationPresentation? = nil,
+        onSaveAndContinue: (() -> Void)? = nil,
         onSave: @escaping () -> Void
     ) {
         _movie = movie
@@ -52,6 +56,8 @@ struct MovieRatingsSheetView: View {
         self.isNavigationTransitioning = isNavigationTransitioning
         self.isNavigationHeld = isNavigationHeld
         self.uiDefaults = uiDefaults
+        self.continuation = continuation
+        self.onSaveAndContinue = onSaveAndContinue
         self.onSave = onSave
         _selectedArea = State(initialValue: entry)
     }
@@ -76,8 +82,9 @@ struct MovieRatingsSheetView: View {
                 if selectedArea == .ownRating, reviewPath.isEmpty {
                     MovieRatingSaveBar(
                         editor: draftEditor, isContextCurrent: isEditorContextCurrent,
-                        isBusy: isClosing || isSelectingMember || isNavigationTransitioning,
-                        feedbackText: saveFeedbackText, onSave: onSave
+                        isBusy: isClosing || isSelectingMember || isNavigationTransitioning || continuation?.isBusy == true,
+                        feedbackText: saveFeedbackText, onSave: onSave,
+                        continuation: continuation, onSaveAndContinue: onSaveAndContinue
                     )
                 }
             }
@@ -93,7 +100,7 @@ struct MovieRatingsSheetView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     if reviewPath.isEmpty {
                         Button("Schließen", action: close)
-                            .disabled(isClosing || isSelectingMember || isNavigationTransitioning)
+                            .disabled(isClosing || isSelectingMember || isNavigationTransitioning || continuation?.isBusy == true)
                             .accessibilityIdentifier("rating.editor.close")
                     }
                 }
@@ -102,7 +109,7 @@ struct MovieRatingsSheetView: View {
         .tint(displaySettings.tintColor)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .interactiveDismissDisabled(isClosing || isSelectingMember || isNavigationTransitioning || isNavigationHeld)
+        .interactiveDismissDisabled(isClosing || isSelectingMember || isNavigationTransitioning || isNavigationHeld || continuation?.isBusy == true)
     }
 
     private var areaPicker: some View {

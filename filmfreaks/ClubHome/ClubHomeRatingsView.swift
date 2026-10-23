@@ -40,6 +40,11 @@ struct ClubHomeRatingsView: View {
                     }
                 }
                 allRatings
+                ClubHomeSecondaryButton(title: "Fehlende nacheinander bewerten", systemImage: "text.badge.checkmark") {
+                    open(.startRatingRun)
+                }
+                .accessibilityHint("Startet einen Durchlauf der jetzt fehlenden eigenen Bewertungen. Jede Bewertung wird einzeln bestätigt.")
+                .accessibilityIdentifier("shell.club.start-rating-run")
             case .current:
                 Label(hasSubmittedDraftChanges ? "Für jeden Film ist eine Bewertung abgegeben"
                       : "Deine Bewertungen sind auf dem aktuellen Stand", systemImage: "checkmark.circle")

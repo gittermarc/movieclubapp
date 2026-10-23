@@ -13,7 +13,8 @@ struct MovieRatingFlowUnavailableView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     ContentUnavailableView(
-                        session.resumeUnavailableMessage == nil ? "Film nicht mehr verfügbar" : "Entwurf nicht mehr verfügbar",
+                        session.resumeUnavailableMessage == nil ? "Film nicht mehr verfügbar"
+                            : (session.request.continuationID == nil ? "Entwurf nicht mehr verfügbar" : "Bewertungsdurchlauf nicht mehr verfügbar"),
                         systemImage: "film",
                         description: Text(session.resumeUnavailableMessage ?? "Ein vorhandener Bewertungsentwurf bleibt lokal erhalten.")
                     )

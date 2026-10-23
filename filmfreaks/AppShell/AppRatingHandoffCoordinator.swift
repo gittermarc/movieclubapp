@@ -16,9 +16,11 @@ final class AppRatingHandoffCoordinator: ObservableObject {
     @Published private(set) var hasPendingRequest = false
     @Published private(set) var checkpointFailed = false
     @Published private(set) var activeSessionID: UUID?
+    @Published private(set) var navigationRevision = UUID()
     private var registration: Registration?
     private var pendingOperation: (@MainActor () -> Void)?
     private var pendingCancellation: (@MainActor () -> Void)?
+    private var pendingAdmission: (@MainActor () -> Bool)?
     private var awaitingDismissal = false
     private var disappearedWhileClosing = false
 
@@ -38,13 +40,17 @@ final class AppRatingHandoffCoordinator: ObservableObject {
     /// At most one held navigation intent. A newer explicit action replaces it.
     func request(
         _ operation: @escaping @MainActor () -> Void,
-        onCancel: (@MainActor () -> Void)? = nil
+        onCancel: (@MainActor () -> Void)? = nil,
+        id: UUID = UUID(),
+        admission: (@MainActor () -> Bool)? = nil
     ) {
+        navigationRevision = id
         let superseded = pendingCancellation
         pendingCancellation = nil
         superseded?()
         pendingOperation = operation
         pendingCancellation = onCancel
+        pendingAdmission = admission
         hasPendingRequest = true
         checkpointFailed = false
         beginHandoffIfNeeded()
@@ -57,9 +63,15 @@ final class AppRatingHandoffCoordinator: ObservableObject {
     }
 
     func cancelPending() {
+        navigationRevision = UUID()
+        clearPending()
+    }
+
+    private func clearPending() {
         let cancellation = pendingCancellation
         pendingOperation = nil
         pendingCancellation = nil
+        pendingAdmission = nil
         hasPendingRequest = false
         checkpointFailed = false
         if disappearedWhileClosing && !isTransitioning {
@@ -111,6 +123,13 @@ final class AppRatingHandoffCoordinator: ObservableObject {
                 }
                 return
             }
+            // The checkpoint can suspend while the editor receives another
+            // binding update. Validate the CURRENT intent after its last await.
+            guard self.pendingAdmission?() != false else {
+                self.isTransitioning = false
+                self.clearPending()
+                return
+            }
             self.awaitingDismissal = true
             if self.disappearedWhileClosing {
                 self.didDismiss(id: registration.id)
@@ -124,6 +143,7 @@ final class AppRatingHandoffCoordinator: ObservableObject {
         guard let operation = pendingOperation else { return }
         pendingOperation = nil
         pendingCancellation = nil
+        pendingAdmission = nil
         hasPendingRequest = false
         checkpointFailed = false
         operation()

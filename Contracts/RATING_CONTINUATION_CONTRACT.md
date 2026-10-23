@@ -1,4 +1,124 @@
-# Bewertungsentwürfe: lesender Katalog und Fortsetzung im Club
+# Bewertungsentwürfe und sicherer endlicher Bewertungsdurchlauf
+
+## Serienabschluss ab TMC-CLUB-ALLTAG-PR 8/8
+
+Dieser Abschnitt ergänzt die unveränderten PR-6/7-Lese-, Entwurfs- und
+Fortsetzenregeln unten. Die Serie ist implementiert; native Abnahme ist getrennt
+in `SERIES_ACCEPTANCE.md` ausgewiesen. Frühere Anschlusspläne beschreiben den
+damaligen Stand. Keine neue Cloudspalte, persistierte Durchlaufwarteschlange,
+Migration oder Schemaaktion in Development/Production entsteht durch PR 8.
+
+### Auswahl und Fensterbesitz
+
+Die Shell besitzt genau einen `MovieRatingContinuationModel` pro Fenster.
+Er leiht dieselben Movie-/Userstores, den bestehenden persönlichen Homekontext
+und denselben `AppRatingHandoffCoordinator`. Sein flüchtiger Run enthält UUID,
+vollständigen ursprünglichen ClubHomeContext inklusive MovieRatingWriteContext
+mit activationID und persönlicher Aktivierung, ursprüngliche Reviewer-ID über
+diesen Kontext, Usergruppenaktivierung, aktuelle Request-/Film-ID und endliche
+übrige Film-IDs. Es gibt keinen neuen Domain-, Entwurfs- oder Syncbesitzer.
+
+**Alle fehlenden Bewertungen** bleibt der bisherige Filtereinstieg nach Gesehen.
+Daneben startet **Fehlende nacheinander bewerten** eine Momentaufnahme. Im Editor
+kann **Speichern & weiter** denselben Durchlauf beginnen. Dessen geöffneter
+erster Film darf bereits einen Beitrag haben; alle Folgefilme müssen eindeutig
+fehlende eigene Beiträge in der aktuellen Gesehen-Sammlung sein. Backlog,
+fremde Gruppenfelder und mehrdeutige Zuordnungen werden nicht aufgenommen.
+Textbeiträge zählen weiterhin als Beiträge. Der bestehende OwnMovieRatingResolver
+und persönliche Kontext bestimmen den Beitragsstatus; lokale Entwürfe zählen
+nicht als Abgabe und werden ausschließlich vom vorhandenen Editor geladen.
+
+Die Anfangsordnung benutzt unmittelbar dieselbe `missingRatingOrder` wie Home:
+bekannte Sichtung absteigend, unbekannte danach, Titelvergleich ohne Groß-/Klein-
+und Akzentunterscheidung mit en_US_POSIX, schließlich UUID aufsteigend.
+Später hinzugefügte Filme werden nicht angehängt. Direkt vor jeder Präsentation
+nach dem tatsächlichen Sheetende werden alle übrigen IDs aus dem aktuellen
+Store neu geprüft. Entfernte, anderweitig bewertete, fremde und Backlogziele
+werden endgültig übersprungen. Eine verbrauchte ID wird nie wieder eingesetzt.
+Der Restzähler liest nur diese noch passenden IDs aus dem Speicher.
+
+### Submission und Abschlussbeleg
+
+**Bewertung speichern** bleibt separat und schließt den Editor nicht.
+Beide Aktionen verwenden genau denselben `submit`-Pfad mit `beginSubmission`,
+`MovieStore.upsertRating` und `completeSubmission`. `.saved` und
+`.savedPendingSync` sind lokal angenommen; ein Cloud-ACK ist keine Voraussetzung
+für das bewusste Weitergehen. Nil, leere neue Formulare, lokale Fehler,
+notAllowed und ungelöste Konflikte erteilen keine Weiterberechtigung.
+
+`MovieRatingFlowSaveReceipt` ergänzt den bestehenden Submissionvertrag um
+Session-ID, Saveoperation-ID, ursprüngliche Profilrevision/Usergruppenaktivierung
+und die Eingaberevision. Die vollständige RatingDraftSubmission trägt weiterhin
+Originalkontext, Reviewer, Film, Editoraktivierung, Entwurfslinie und Draftrevision.
+`RatingDraftEditor.hasCompleted` verlangt die tatsächlich erfolgreich bereinigte
+ursprüngliche Submission, unveränderte Eingaberevision, aktuelle Editoraktivierung,
+passenden Kontext, Bearbeitbarkeit, keinen verbleibenden Entwurf und keinen Fehler.
+Die erwartete erfolgreiche Entfernung darf draftRevision auf nil setzen, ohne
+eine neue Eingabe vorzutäuschen. Eine eigene flüchtige inputRevision verändert
+sich bei Benutzeränderung, Konfliktwahl, Verwerfen oder Aktivierung, nicht durch
+erfolgreiches Save-Cleanup. Zurücktippen auf denselben Wert bleibt eine neue Revision.
+
+Vor dem Handoff und nochmals nach seinem letzten asynchronen Checkpoint werden
+Sitzung, Film, Reviewer, komplette Aktivierung, Saveoperation, Profilrevision,
+Usergruppenaktivierung, aktueller gespeicherter Beitragsinhalt und Editorzustand
+geprüft. Eine neuere Eingabe bleibt erhalten und verlangt ausdrücklich einen
+erneuten Save. Cleanupfehler werden als solche angezeigt; die lokal angenommene
+Bewertung wird nicht zurückgenommen. Der nicht bereinigte Entwurf erhält keine
+Abschlussquittung. Die bestehende Konfliktwahl bleibt bei einem späteren
+abweichenden Baselinestand erforderlich; es gibt keine automatische Wahl.
+
+### Eine Navigationsgrenze und tatsächliches Dismissal
+
+Die unveränderliche MovieRatingFlowRequest wird nie umfunktioniert. Erst am Ende
+des vorhandenen Checkpoint-/Dismissprotokolls entsteht eine neue Request mit neuer
+UUID und Run-ID. Alle beteiligten Sheetbesitzer (Shell, Contentrouter, Filmdetail)
+melden `didDismiss` aus ihrem tatsächlichen `onDismiss`. Das onDisappear des Hosts
+sichert weiterhin den Entwurf und entwertet seine sichtbare Session, öffnet aber
+allein keinen Folgehost. Niemals zwei Ratingeditoren oder verschachtelte Sheets.
+
+Der vorhandene AppRatingHandoffCoordinator erhält dafür eine Navigationsrevision
+und eine optionale finale Zulassungsprüfung nach erfolgreichem Checkpoint vor
+Dismissal. Ein neuer globaler Auftrag ersetzt diese Prüfung zusammen mit seiner
+Operation und Cancellation. Alle alten Retry-/Fehler-/Cancelregeln bleiben gültig.
+Eine abgewiesene Weiterprüfung lässt den aktuellen Editor offen, erhält den
+endlichen Run und meldet den erforderlichen erneuten Save. Root-Sheet-Handoffs
+prüfen zusätzlich nach dem tatsächlichen Ende noch Run, Originalkontext und
+neueste Navigationsrevision. Ein neuerer Push, Tabauftrag oder Shellbefehl
+entwertet den alten Run synchron; er kann später kein zweites Ziel öffnen.
+
+Profil-/Mitglieds-/Gruppenwechsel, ursprüngliche Usergruppenaktivierung sowie
+Movieactivation und persönliche Homeaktivierung begrenzen jeden Auftrag.
+A → B → A, gleiche Namen oder lokale/namentliche default-Gruppen reaktivieren
+keine Rechte. Die Session beobachtet Profil-/Mitgliederwechsel zusätzlich synchron
+für die Veröffentlichung von Savefeedback. Doppeltaps teilen keinen zweiten Save;
+die bereits belegte Operation wird abgewiesen. Andere Fenster besitzen eigene
+Runs; appweite Kontext-/Pushaktionen verwenden dieselbe bestehende Registry und
+warten auf alle beteiligten Checkpoints und tatsächlichen Sheetabschlüsse.
+
+Beim letzten passenden Film heißt die Aktion **Speichern & abschließen** und
+verwendet denselben Closepfad. Ein ausdrücklicher Erfolgsdialog bestätigt, dass
+keine weiteren eigenen Bewertungen fehlen. Sind inzwischen neue Filme hinzugekommen,
+erklärt der Dialog den beendeten Durchlauf und die separat offenen Aufgaben.
+Kein Timer schließt Erfolg oder Fehler. Die Savebar bleibt in der Keyboard-Safe-Area,
+verwendet natürliche Höhen und mindestens 44 Punkte hohe Aktionen und stapelt bei
+schmalem Angebot oder Accessibility-Schrift beide Buttons. Bestehende DisplaySettings,
+Tints, Savehaptik und Reduce-Motion-Regeln bleiben erhalten; keine neue Animation.
+Gruppe und vollständige Rezensionen behalten ihren bestehenden Navigationsstack.
+
+### Abnahme PR 8
+
+Neue Tests unter `filmfreaksTests/MovieDetail/Continuation` besitzen jeweils eigene
+DataSafetyResources, injizierte Persistenz/Defaults und ausschließlich lokale
+Ratingtransporte/-reader, Dateigrenzen, Uhren und kontrollierte Gates. Sie prüfen
+drei Filme, lokalen Textentwurf, Textabgabe, beide lokalen Erfolgswerte, lokale und
+Cleanupfehler, Konfliktwahl, neue/identisch erneuerte Eingaberevisionen, finalen
+Checkpoint, Doppeltap, spätes Ergebnis, entfernte/geänderte Ziele, Profil-/Gruppen-
+rundläufe, Push während Save, supersedierte Navigation und zwei Fenster.
+Neue UI-Tests ergänzen Filter/normalen Save gegenüber Durchlauf, letzte Bewertung,
+Tastatur, schmale Breite, große Schrift und die erhaltene Gruppenbereichsnavigation.
+Alle vorherigen Testdateien und Assertions bleiben bytegleich. Grammatik-,
+Integritäts- und Installerprüfungen ersetzen keinen nativen Testlauf;
+ausgeführte und lokal offene Prüfungen stehen im Lieferpaket und SERIES_ACCEPTANCE.
 
 Verbindlich ab TMC-CLUB-ALLTAG-PR 6/8. Die bestehenden Entwurfs-, Speicher-,
 Baseline-, Checkpoint-, Rating-Sync-, ACK-, Handoff- und Kontextverträge gelten
@@ -227,7 +347,7 @@ Bewertungsspeicherung, reine Textbeiträge und `OwnMovieRatingResolver` bleiben
 unverändert. Keine CloudKit-Felder, keine Migration und keine manuellen
 Development-/Production-Schritte sind für PR 6 erforderlich.
 
-## Anschluss an PR 8/8
+## Historischer Anschluss an PR 8/8
 
 PR 7 verwendet ausschließlich das bereits an die Shell gebundene Katalogmodell
 und dessen aktuelle Metadaten. Es darf keine eigenen Datei-/Zeilentasks oder

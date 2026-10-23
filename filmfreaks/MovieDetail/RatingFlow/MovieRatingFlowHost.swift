@@ -9,6 +9,7 @@ struct MovieRatingFlowHost: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appRatingHandoff) private var ratingHandoff
+    @Environment(\.movieRatingContinuation) private var continuation
     @StateObject private var session: MovieRatingFlowSession
     @State private var isHandingOff = false
     @State private var isNavigationHeld = false
@@ -16,14 +17,62 @@ struct MovieRatingFlowHost: View {
 
     init(request: MovieRatingFlowRequest, draftStore: RatingDraftStore? = nil,
          uiDefaults: UserDefaults = DataSafetyRuntime.defaults,
-         resumeAdmission: (@MainActor () -> Bool)? = nil) {
+         resumeAdmission: (@MainActor () -> Bool)? = nil,
+         continuationAdmission: (@MainActor () -> Bool)? = nil) {
         _session = StateObject(wrappedValue: MovieRatingFlowSession(request: request, draftStore: draftStore,
-            resumeAdmission: resumeAdmission))
+            resumeAdmission: resumeAdmission, continuationAdmission: continuationAdmission))
         self.uiDefaults = uiDefaults
     }
 
     var body: some View {
         Group {
+            if let continuation {
+                MovieRatingContinuationScope(model: continuation.model, request: session.request) { presentation in
+                    ratingContent(presentation: presentation, onContinue: {
+                        Task {
+                            await continuation.model.saveAndContinue(session: session,
+                                openNext: continuation.openNext, feedback: notifySaveFeedback)
+                        }
+                    })
+                }
+            } else {
+                ratingContent(presentation: nil, onContinue: nil)
+            }
+        }
+        .onAppear {
+            registerNavigationHandoff()
+            continuation?.model.hostDidAppear(session.request)
+        }
+        .task(id: currentContext) { await session.activate(movieStore: movieStore, userStore: userStore) }
+        .onChange(of: movieStore.movies) { _, _ in refresh() }
+        .onChange(of: movieStore.backlogMovies) { _, _ in refresh() }
+        .onChange(of: userStore.users) { _, _ in refresh() }
+        .onChange(of: movieStore.ratingWriteContext) { _, _ in refresh() }
+        .onChange(of: userStore.currentGroupId) { _, _ in refresh() }
+        .onChange(of: session.shouldDismiss) { _, close in if close { dismiss() } }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { session.checkpoint() } }
+        .onDisappear {
+            session.didDisappear()
+            session.checkpoint()
+            continuation?.model.hostDidDisappear(session.request)
+            // The sheet owner acknowledges actual dismissal in its onDismiss.
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let ratingHandoff {
+                MovieRatingNavigationHandoffStatusView(
+                    coordinator: ratingHandoff,
+                    onTransitionEnded: { isHandingOff = false },
+                    onPendingChanged: { isNavigationHeld = $0 }
+                )
+            }
+        }
+        .appShellUITestRatingControls()
+        .clubRatingDraftUITestEditorControls()
+    }
+
+    @ViewBuilder
+    private func ratingContent(presentation: MovieRatingContinuationPresentation?,
+                               onContinue: (() -> Void)?) -> some View {
             if let movie = session.movie(in: movieStore) {
                 MovieRatingsSheetView(
                     movie: .constant(movie), draftEditor: session.editor,
@@ -39,14 +88,14 @@ struct MovieRatingFlowHost: View {
                     memberSelectionError: session.memberSelectionError,
                     isNavigationTransitioning: isHandingOff,
                     isNavigationHeld: isNavigationHeld,
-                    uiDefaults: uiDefaults
+                    uiDefaults: uiDefaults,
+                    continuation: presentation, onSaveAndContinue: onContinue
                 ) {
                     Task {
                         if let result = await session.save(movieStore: movieStore, userStore: userStore),
                            session.isCurrent(movieStore: movieStore, userStore: userStore),
                            session.feedbackText == result.feedbackText {
-                            let feedback = UINotificationFeedbackGenerator()
-                            feedback.notificationOccurred(result.isLocallyAccepted ? .success : .warning)
+                            notifySaveFeedback(result)
                         }
                     }
                 }
@@ -58,35 +107,15 @@ struct MovieRatingFlowHost: View {
                     onClose: { await closeFromEditor() }
                 )
             }
-        }
-        .onAppear { registerNavigationHandoff() }
-        .task(id: currentContext) { await session.activate(movieStore: movieStore, userStore: userStore) }
-        .onChange(of: movieStore.movies) { _, _ in refresh() }
-        .onChange(of: movieStore.backlogMovies) { _, _ in refresh() }
-        .onChange(of: userStore.users) { _, _ in refresh() }
-        .onChange(of: movieStore.ratingWriteContext) { _, _ in refresh() }
-        .onChange(of: userStore.currentGroupId) { _, _ in refresh() }
-        .onChange(of: session.shouldDismiss) { _, close in if close { dismiss() } }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { session.checkpoint() } }
-        .onDisappear {
-            session.checkpoint()
-            ratingHandoff?.didDismiss(id: session.request.id)
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if let ratingHandoff {
-                MovieRatingNavigationHandoffStatusView(
-                    coordinator: ratingHandoff,
-                    onTransitionEnded: { isHandingOff = false },
-                    onPendingChanged: { isNavigationHeld = $0 }
-                )
-            }
-        }
-        .appShellUITestRatingControls()
-        .clubRatingDraftUITestEditorControls()
     }
 
     private var currentContext: RatingDraftEditorContext? {
         session.context(movieStore: movieStore, userStore: userStore)
+    }
+
+    private func notifySaveFeedback(_ result: MovieRatingSaveResult) {
+        let feedback = UINotificationFeedbackGenerator()
+        feedback.notificationOccurred(result.isLocallyAccepted ? .success : .warning)
     }
 
     private func refresh() { session.refresh(movieStore: movieStore, userStore: userStore) }

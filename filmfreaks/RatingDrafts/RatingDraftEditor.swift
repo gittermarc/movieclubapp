@@ -26,6 +26,17 @@ final class RatingDraftEditor: ObservableObject {
     private var submissions: [UUID: RatingDraftSubmission] = [:]
     private var completingSubmissions: Set<UUID> = []
     private var errorObservation: AnyCancellable?
+    private var completedSubmissionID: UUID?
+    private(set) var inputRevision = UUID()
+
+    /// Cleanup may legitimately turn draftRevision into nil. Only this receipt
+    /// proves that the exact submitted revision was removed by this editor.
+    func hasCompleted(_ token: RatingDraftSubmission, inputRevision: UUID) -> Bool {
+        completedSubmissionID == token.id && generation == token.editorGeneration
+            && context == token.context && self.inputRevision == inputRevision
+            && currentDraft == nil && !hasDraft && !hasPendingChanges
+            && canEdit && !isSaving && errorMessage == nil
+    }
 
     var canEdit: Bool {
         context != nil && isAvailable && !isBacklog && !isLoading && !needsConflictChoice && canAccessDraftStorage
@@ -67,6 +78,8 @@ final class RatingDraftEditor: ObservableObject {
         // keys before loading; a rapid A → B → C switch still completes A's write.
         let activation = UUID()
         generation = activation
+        inputRevision = UUID()
+        completedSubmissionID = nil
         context = nextContext
         submittedRating = nextRating
         self.isAvailable = isAvailable
@@ -173,6 +186,7 @@ final class RatingDraftEditor: ObservableObject {
     func continueDraft() {
         guard needsConflictChoice, let draft = currentDraft, context != nil else { return }
         var continued = draft
+        inputRevision = UUID()
         continued.baseline = submittedRating
         continued.revision = UUID()
         continued.updatedAt = timing.now
@@ -197,6 +211,7 @@ final class RatingDraftEditor: ObservableObject {
                 return
             }
             currentDraft = nil
+            inputRevision = UUID()
             content = Self.content(from: submittedRating)
             hasDraft = false
             hasPendingChanges = false
@@ -232,6 +247,7 @@ final class RatingDraftEditor: ObservableObject {
 
     func beginSubmission() -> RatingDraftSubmission? {
         guard canSubmit, let context, let draft = currentDraft else { return nil }
+        completedSubmissionID = nil
         let comment = content.comment.trimmingCharacters(in: .whitespacesAndNewlines)
         let scores = Dictionary(uniqueKeysWithValues: RatingCriterion.allCases.map { ($0, content.scores[$0] ?? 0) })
         var rating = Rating(
@@ -292,6 +308,7 @@ final class RatingDraftEditor: ObservableObject {
                     hasPendingChanges = false
                     needsConflictChoice = false
                     operationError = nil
+                    completedSubmissionID = token.id
                 }
             } catch {
                 if generation == token.editorGeneration, context == token.context {
@@ -306,6 +323,7 @@ final class RatingDraftEditor: ObservableObject {
 
     private func recordEdit(_ edited: RatingDraftContent) {
         guard let context else { return }
+        inputRevision = UUID()
         let baseline: Rating?
         if let currentDraft { baseline = currentDraft.baseline } else { baseline = submittedRating }
         let draft = RatingDraft(

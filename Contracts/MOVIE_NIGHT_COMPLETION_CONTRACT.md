@@ -1,5 +1,26 @@
 # Filmabendabschluss: bestätigte Speichergrenzen und wiederaufnehmbarer Ablauf
 
+## PR 8/8: gemeinsam abgesicherte Ratingnavigation
+
+Die gemeinsame Ratinghandoffgrenze verwendet zusätzlich eine Navigationsrevision
+und eine finale Zulassung nach dem letzten Checkpoint. Ein neuer globaler Auftrag
+verdrängt eine wartende Bewertungsfortsetzung. Shell-, Content- und Detail-Sheet
+bestätigen das tatsächliche Ende ausschließlich aus ihrem `onDismiss`; ein bloßes
+Host-onDisappear erfüllt die Grenze nicht. Die bestehende fensterübergreifende
+Registry und ihre Checkpointfehler-/Retry-/Cancelregeln bleiben maßgeblich, auch
+für Abschlussannahme und Transfermutation. PR 4s damalige Aussage zu unveränderten
+Handoffquelldateien ist historisch; dieses eng begrenzte Protokollplus erhält ihre
+Semantik und verschärft die Präsentationsbestätigung.
+
+Abschlussdaten, Journal, Transfer, Recovery, Event-ACKs und der PR-5-Ratingeinstieg
+bleiben unverändert. Der im bestehenden Host ausdrücklich gestartete Durchlauf
+folgt `RATING_CONTINUATION_CONTRACT.md`; der Filmabendabschluss gibt selbst keine
+Bewertung ab und beginnt keinen Durchlauf automatisch. Keine neue CloudKit-
+Schemaaktion in PR 8. Die unten dokumentierten manuellen Schritte für
+MovieNightEvent.completionPayload bleiben Voraussetzung in Development/Production.
+Die Serienabnahme einschließlich lokal offener nativer Schritte steht in
+`SERIES_ACCEPTANCE.md`.
+
 ## PR 5/8: endgültiger Nutzerablauf
 
 Die unten dokumentierten PR-3/4-Speicher-, Zulassungs-, Journal-, Retry- und

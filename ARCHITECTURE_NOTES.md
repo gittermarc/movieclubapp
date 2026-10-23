@@ -1,5 +1,57 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-CLUB-ALLTAG-PR 8/8 – Revisionsgebundener Saveabschluss vor Editorwechsel
+
+Der aktuelle Serienabschluss ergänzt die bisherigen PR-1–7-Verträge. Frühere
+Angaben zu noch nicht implementierten Folge-PRs beschreiben ihren damaligen Stand.
+
+| Modul | Verantwortung |
+|---|---|
+| MovieRatingContinuationRun / Presentation | Endliche Film-ID-Momentaufnahme, voller persönlicher Originalkontext, Usergruppenaktivierung, Run-/Requestidentitäten und lesender Restzähler. Keine Persistenz. |
+| MovieRatingContinuationModel | Fensterbesessene Auswahl und Originalrechte über dieselben Movie-/User-/Home-/Handoffbesitzer, synchrone Entwertung sowie aktuelle Zielauflösung nach tatsächlichem Sheetende. |
+| MovieRatingContinuationModel+Submission | Doppeltapsperre vor Await, derselbe Submissionpfad, aktueller Abschlussbeleg und gemeinsame Handoffpriorität. |
+| MovieRatingFlowSaveReceipt / Session+Submission | Exakter Submission-/Eingabe-/Profil-/Operationsbeleg zusätzlich zum lokalen Saveergebnis; normale Save-API unverändert. |
+| RatingDraftEditor | Bestehendes Raw-Draft-/Baseline-/Cleanupverfahren plus flüchtige Eingaberevision und tatsächliche Abschlussquittung. Erfolgreiches Cleanup auf nil gilt nicht als neue Eingabe. |
+| AppRatingHandoffCoordinator | Bestehende einzige Navigationsgrenze plus Navigationsrevision und finale optionale Zulassung nach letztem Checkpoint. Neue globale Aufträge ersetzen auch die alte Weiterzulassung. |
+| AppShellView+RatingContinuation | Bestehender Shell-/Sheetbesitz, neuer bewusster Homeeinstieg, letzter Kontext-/Prioritätscheck und neue unveränderliche Ratingrequest. |
+| MovieRatingFlowHost / MovieRatingsSheetView / SaveBar | Gemeinsamer Editor, separate Saveaktionen, keyboardgebundene adaptive Aktionsanordnung und erhaltene Gruppen-/Rezensionsnavigation. |
+
+Home und Durchlauf verwenden unmittelbar denselben deterministischen Comparator.
+Ein geöffneter erster Film kann bereits bewertet sein; Folgeziele sind nur aktuelle
+fehlende eigene Beiträge in Gesehen. Entwürfe werden weiterhin vom einen Editor
+geladen, Textbeiträge von OwnMovieRatingResolver erkannt. Revalidierung entfernt
+entfallene Ziele aus der endlichen Auswahl, fügt keine späteren Filme hinzu und
+führt keine Metadaten-, Datei-, Refresh- oder Pollingarbeit aus der Darstellung aus.
+
+Die lokale Annahme allein berechtigt nicht zum Weitergehen. Session, ursprünglicher
+voller Schreib-/Profilkontext, Movie/Reviewer, Saveoperation, Editoraktivierung,
+Eingaberevision, aktuelle Beitragsbaseline und erfolgreiche ursprüngliche Bereinigung
+müssen vor dem Handoff und nach dem letzten asynchronen Checkpoint passen. Eingaben
+während des Saves bleiben möglich. Neuere Revisionen einschließlich identischer
+erneuter Werte sowie Cleanup-/Checkpointfehler verhindern den Wechsel. Kein
+automatischer Submit, keine neue Konfliktwahl und kein Warten auf Cloud-ACKs.
+
+Alle drei produktiven Rating-Sheetbesitzer bestätigen tatsächliches onDismiss.
+Host-onDisappear sichert nur und entwertet die sichtbare Session. Root-Sheetende
+und danach aktuelle Navigationsrevision/Originalrechte bleiben zusätzlich geschützt.
+Fensterbesitz, Shared-Domainstores, fünf Tabs, dauerhafte Split-/Featureinstanzen,
+exklusive Pushinbox und globale Mehrfensterregistry bleiben bestehen. Frühere
+PR-4-Aussagen zu bytegleichen Handoffimplementierungen gelten für dessen damaligen
+Stand; die Protokollsemantik wird hier an denselben Besitzern vervollständigt.
+
+Die bestehende normale Save-Rückgabe bleibt MovieRatingSaveResult?. Die neue
+interne gemeinsame Submission liefert zusätzlich einen optionalen Abschlussbeleg;
+nil, lokaler Fehler, notAllowed oder Konflikt erzeugen keinen. Fehler bei der
+Draftbereinigung bleiben sichtbar. JSON, Ratingmaßstäbe, Checkpoints, Syncqueues,
+ACK-/Tombstone-/Retryregeln und die zentrale Refreshzuständigkeit werden erhalten.
+
+Neue Tests verwenden eigene DataSafetyResources und vollständig lokale Quellen.
+Alle bisherigen Unit-/UI-Testdateien und Assertions bleiben bytegleich. Tatsächlich
+ausgeführte statische und Installerprüfungen sind im Paket dokumentiert; native
+Debug/Release-Builds, gezielte und vollständige Suite sowie VoiceOver-/Geräteprüfung
+bleiben mangels Apple-Toolchain offen. SERIES_ACCEPTANCE.md enthält die gesamte
+Serienzuordnung. Keine neuen CloudKit-Felder oder Schemaaktionen in PR 8.
+
 ## TMC-CLUB-ALLTAG-PR 7/8 – Projektion und geschützte Fortsetzen-Absicht
 
 | Modul | Verantwortung |
