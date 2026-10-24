@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "package_id": "TMC-PLANUNG-PR02-TESTBUILD-FIX01",
+  "root": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "installed",
+  "manifest_sha256": "4a8ac65e95b9062f6322fef34c0a6aa79eec7e71fd8154e52416ed2ec99bff66",
+  "completed": [
+    "ARCHITECTURE_NOTES.md",
+    "PROJECT_CONTEXT.md",
+    "SERIES_ACCEPTANCE.md",
+    "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityTestLookup.swift",
+    "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityTests.swift",
+    "filmfreaksTests/MovieNights/Editing/MovieNightEditFailureTests.swift",
+    "filmfreaksTests/MovieNights/Editing/MovieNightEditFormTests.swift"
+  ],
+  "inflight": null,
+  "modes": {
+    "ARCHITECTURE_NOTES.md": 420,
+    "PROJECT_CONTEXT.md": 420,
+    "SERIES_ACCEPTANCE.md": 420,
+    "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityTests.swift": 420,
+    "filmfreaksTests/MovieNights/Editing/MovieNightEditFailureTests.swift": 420,
+    "filmfreaksTests/MovieNights/Editing/MovieNightEditFormTests.swift": 420
+  }
+}

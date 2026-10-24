@@ -59,8 +59,10 @@ final class MovieNightPlanningSourceLease {
         guard !movies.isRepairingMovieCache,
               (try? movies.requireReadableMovieCache(groupId: command.groupID)) != nil,
               !movies.movies.contains(where: { $0.id == selected.movieId }) else { return false }
+        let eligible = MovieNightEditMovieCatalog.choices(backlog: backlog,
+            watched: movies.movies, groupID: command.groupID)
         guard matches.count == 1, let movie = matches.first,
-              movie.groupId == nil || movie.groupId == command.groupID,
+              eligible.contains(where: { $0.id == selected.movieId }),
               movies.ratingWriteContext.groupId == command.groupID else { return false }
         return MovieNightMovieRef(movie: movie) == selected
     }

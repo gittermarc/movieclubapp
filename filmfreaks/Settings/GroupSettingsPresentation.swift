@@ -74,6 +74,7 @@ struct GroupSettingsPresentation {
 
         case .movieNight(let movieNightEvent):
             let actor = normalizedActorName(movieNightEvent.actorName)
+            if let verb = movieNightEvent.editVerb { return "\(actor) \(verb)" }
             switch movieNightEvent.kind {
             case .proposed:
                 return "\(actor) hat einen Filmabend vorgeschlagen"

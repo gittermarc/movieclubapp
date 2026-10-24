@@ -5,6 +5,8 @@ internal import SwiftUI
 /// calendar, a wrapping menu layout supplies an accessible narrow alternative.
 struct MovieNightCompletionDatePicker: View {
     @Binding var date: Date
+    var title: String = "Sichtungsdatum"
+    var accessibilityPrefix: String = "movieNight.completion.date"
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var textSize
@@ -14,20 +16,20 @@ struct MovieNightCompletionDatePicker: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(dateLabel())
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("movieNight.completion.date-value")
+                .accessibilityIdentifier(accessibilityPrefix + "-value")
             if textSize.isAccessibilitySize { components }
             else {
                 ViewThatFits(in: .horizontal) {
-                    DatePicker("Sichtungsdatum", selection: $date, displayedComponents: .date)
+                    DatePicker(title, selection: $date, displayedComponents: .date)
                         .datePickerStyle(.compact).labelsHidden()
                         .frame(minHeight: 44).fixedSize()
-                        .accessibilityLabel("Sichtungsdatum")
+                        .accessibilityLabel(title)
                     components
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityIdentifier("movieNight.completion.date")
+        .accessibilityIdentifier(accessibilityPrefix)
     }
 
     private var effectiveCalendar: Calendar {

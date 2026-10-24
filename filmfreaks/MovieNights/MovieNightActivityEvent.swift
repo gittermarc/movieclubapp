@@ -9,7 +9,7 @@ import Foundation
 
 /// Activity stream events for movie night planning.
 ///
-/// P2: Local-only. Will later be synced via CloudKit.
+/// Uses the existing group-scoped persistence and CloudKit activity queue.
 nonisolated struct MovieNightActivityEvent: Identifiable, Hashable, Codable, Sendable {
 
     nonisolated enum Kind: String, Codable, Sendable {
@@ -39,10 +39,12 @@ nonisolated struct MovieNightActivityEvent: Identifiable, Hashable, Codable, Sen
     var decision: MovieNightResponse.Decision?
     var newStatus: MovieNightEvent.Status?
     var note: String?
+    var editPayload: MovieNightPlanningPayload? = nil
 
     // MARK: - Convenience
 
     var systemImage: String {
+        if let editDetails { return editDetails.previousStartMilliseconds == nil ? "pencil" : "calendar.badge.clock" }
         switch kind {
         case .proposed: return "calendar.badge.plus"
         case .responded: return "checkmark.seal"
@@ -52,6 +54,7 @@ nonisolated struct MovieNightActivityEvent: Identifiable, Hashable, Codable, Sen
     }
 
     var titleText: String {
+        if let editDetails { return editDetails.previousStartMilliseconds == nil ? "Filmabend bearbeitet" : "Filmabend verschoben" }
         switch kind {
         case .proposed:
             return "Filmabend vorgeschlagen"

@@ -26,6 +26,7 @@ struct MovieNightActivityRowView: View {
     }
 
     private var verbText: String {
+        if let verb = event.editVerb { return verb }
         switch event.kind {
         case .proposed:
             return "hat einen Filmabend vorgeschlagen"
@@ -85,7 +86,12 @@ struct MovieNightActivityRowView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(headlineAttributedText)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let summary = event.editSummary() {
+                    Text(summary).font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
                 Text(relativeTimeText)
                     .font(.caption)

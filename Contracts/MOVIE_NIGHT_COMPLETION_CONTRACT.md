@@ -1,5 +1,17 @@
 # Filmabendabschluss: bestätigte Speichergrenzen und wiederaufnehmbarer Ablauf
 
+## TMC-PLANUNG-PR 02/12: gemeinsamer Inlinehost
+
+Die beiden bestehenden Detailhosts bieten zusätzlich den flüchtigen Planungseditor.
+Er und das Abschlussformular sind gegenseitig ausgeschlossen; Ratingroute und
+tatsächliche Sheet-onDismiss-Handoffs bleiben erhalten. Angenommene oder laufende
+Abschlussabsichten und unlesbare Journale geben keine Bearbeitung frei. Das
+bestehende running-Dictionary veröffentlicht jetzt lediglich seine Änderungen
+für die lesende Verfügbarkeit. Checkpoints, Vorbereitung, Intentannahme, Transfer,
+Eventcommit, Recovery und Ergebnisse behalten ihre bisherigen Regeln. Planung
+schreibt keine Sichtungs-/Film-/Rating-/Entwurfsdaten. Die endgültigen Editor-
+zustände und die additive Activityspalte stehen im Planungsvertrag.
+
 ## TMC-PLANUNG-PR 01/12: gegenseitige Mutationsgrenze
 
 `MOVIE_NIGHT_PLANNING_CONTRACT.md` ergänzt den Termin-/Antwortbezug. Die bestehende

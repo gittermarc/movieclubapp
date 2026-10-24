@@ -8,7 +8,7 @@
 import Foundation
 internal import SwiftUI
 
-/// P2: Create a new movie night proposal (local only).
+/// Create a new proposal through the existing group-scoped store.
 struct ProposeMovieNightSheet: View {
 
     let groupId: String
@@ -107,12 +107,7 @@ struct ProposeMovieNightSheet: View {
                 }
 
                 Section {
-                    DatePicker(
-                        "Start",
-                        selection: $proposedStart,
-                        displayedComponents: [.date, .hourAndMinute]
-                    )
-                    .datePickerStyle(.compact)
+                    MovieNightStartFieldsView(start: $proposedStart)
                 } header: {
                     Text("Wann?")
                 }

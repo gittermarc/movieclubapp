@@ -40,6 +40,7 @@ struct MovieNightDetailSheet: View {
     @State var planningIdentity: MovieNightPresentationIdentity?
     @State var planningIsSaving = false
     @State var planningFeedback: String?
+    @State var editForm: MovieNightEditFormModel?
 
     init(
         groupId: String,
@@ -113,13 +114,22 @@ struct MovieNightDetailSheet: View {
         }
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             showDeleteConfirm = false
-            if !isEmbedded { dismiss() }
+            if !isEmbedded && editForm == nil { dismiss() }
         }
     }
 
     private var detailContent: some View {
             Group {
-                if let form = completionForm {
+                if let form = editForm {
+                    MovieNightEditFormView(model: form,
+                        onClose: { if editForm?.id == form.id { editForm = nil } },
+                        onSuccess: { result in
+                            guard editForm?.id == form.id, form.isCurrent else { return }
+                            planningFeedback = result.message
+                            editForm = nil
+                            readCompletionPresentation()
+                        })
+                } else if let form = completionForm {
                     MovieNightCompletionFormView(model: form,
                         onClose: { completionForm = nil; readCompletionPresentation() },
                         onSuccess: { result in
@@ -135,6 +145,7 @@ struct MovieNightDetailSheet: View {
                                 contextNotReadyCard
                             }
                             headerCard(event: event)
+                            editingEntry(event: event)
                             completionCard(event: event)
                             if event.permitsProposalActions { myResponseCard(event: event) }
                             participantsCard(event: event)
@@ -153,17 +164,17 @@ struct MovieNightDetailSheet: View {
                     .padding()
                 }
             }
-            .navigationTitle("Filmabend")
+            .navigationTitle(editForm == nil ? "Filmabend" : "Filmabend bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    if !isEmbedded && completionForm == nil {
+                    if !isEmbedded && completionForm == nil && editForm == nil {
                         Button("Fertig") { dismiss() }
                     }
                 }
 
                 ToolbarItem(placement: .primaryAction) {
-                    if completionForm == nil, let event, event.permitsProposalActions,
+                    if completionForm == nil, editForm == nil, let event, event.permitsProposalActions,
                        userStore.selectedUser?.id == event.proposerUserId {
                       Menu {
                             Button(role: .destructive) {

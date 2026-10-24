@@ -32,7 +32,8 @@ struct MovieNightPlanningPersistenceTests {
         let local = MovieNightLocalPersistence(baseDirectory: resources.rootURL)
         let event = CompletionTestData.event()
         var original = CompletionTestData.snapshot([event])
-        let legacy = MovieNightResponse(eventId: event.id, userId: event.proposerUserId, userName: "Mitglied", decision: .accepted)
+        let legacy = MovieNightResponse(eventId: event.id, userId: event.proposerUserId, userName: "Mitglied",
+            decision: .accepted, respondedAt: event.createdAt.addingTimeInterval(0.125))
         original.responsesByGroup[event.groupId] = [legacy]
         try await local.commitSnapshot(original)
         let first = MovieNightEventChange(baseline: event, proposedStart: event.proposedStart.addingTimeInterval(86_400))

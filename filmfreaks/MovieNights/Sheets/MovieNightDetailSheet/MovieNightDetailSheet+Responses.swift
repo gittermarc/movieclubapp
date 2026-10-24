@@ -33,7 +33,7 @@ extension MovieNightDetailSheet {
                 if let issue = displayedResponse?.answerContextIssue(groupID: groupId) {
                     Text(issue).font(.subheadline).foregroundStyle(.secondary)
                 } else if MovieNightEffectiveResponses.project(event: event, response: displayedResponse).validity == .needsAnswer {
-                    Text("Deine bisherige Antwort kann für diesen Termin nicht bestätigt werden. Bitte antworte erneut.")
+                    Text("Erneut antworten: Deine bisherige Antwort gilt für den früheren Termin.")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
 

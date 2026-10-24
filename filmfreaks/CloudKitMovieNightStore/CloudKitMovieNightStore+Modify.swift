@@ -88,6 +88,7 @@ extension CloudKitMovieNightStore {
             record[decisionKey] = a.decision?.rawValue as CKRecordValue?
             record[newStatusKey] = a.newStatus?.rawValue as CKRecordValue?
             record[noteKey] = a.note as CKRecordValue?
+            try MovieNightEditActivityCloudField.write(a.editPayload, to: record)
             if let rootRef { record.parent = rootRef }
             recordsToSave.append(record)
         }

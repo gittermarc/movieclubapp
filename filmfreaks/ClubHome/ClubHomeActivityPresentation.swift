@@ -22,6 +22,7 @@ struct ClubHomeActivityPresentation {
         case .movie(let movie):
             return movie.kind == .movieAdded ? "hat einen Film hinzugefügt" : "hat einen Film bewertet"
         case .movieNight(let night):
+            if let verb = night.editVerb { return verb }
             switch night.kind {
             case .proposed: return "hat einen Filmabend vorgeschlagen"
             case .responded:

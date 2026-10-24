@@ -1,4 +1,168 @@
-# TMC-PLANUNG-PR 01/12 – Terminrevisionen und Antwortgültigkeit
+# TMC-PLANUNG – Terminrevisionen, Antwortgültigkeit und Bearbeiten
+
+## Präzisierung der Testgrenzen – PR-02-Testnachtrag 02
+
+Planungsaktivitäten sind Bestandteil der vollständigen Belege unter
+MovieNightCloudDirtyJournalEntry.planningRecords[].activity des .event/.save-
+Eintrags. Das gewöhnliche activity-Feld bleibt dafür nil. Der vorhandene Sender
+liest diese Belege vor dem passenden ACK. Tests verlangen die exakte ursprüngliche
+Gruppe, Event-ID, Operations-ID, Actor, Pendingzustand und vollständige Aktivität;
+ein zusätzliches eigenständiges Activityjournal ist kein Annahmenachweis.
+
+Der vorhandene Snapshotcodec bleibt unverändert bei Double-Unixsekunden.
+Deterministische Fixtures verwenden exakt darstellbare Sekundenbruchteile.
+Tests beliebiger Bruchteile vergleichen nach dem ersten bestätigten Diskread
+exakt gegen diesen tatsächlich gespeicherten Ausgangswert und verlangen dessen
+unveränderten Erhalt durch alte Snapshots, Neustart und Retry. Zusätzlich bleibt
+der Millisekundenwert gegenüber der Eingabe gleich. Das ist keine globale
+Gleichheitstoleranz oder Änderung der bisherigen Commit-/Datenerhaltungsregeln.
+Beide gemeldeten Assertions bleiben fachlich erhalten; Appcode und Datenformate
+werden durch diesen Testnachtrag nicht geändert.
+
+## TMC-PLANUNG-PR 02/12 – Bearbeiten im vorhandenen Detailhost
+
+Stand: 23.10.2026. PR 01/02 sind im Quellstand implementiert. Die nachfolgenden
+PR-01-Speicher-/Revisions- und Zulassungsgrenzen bleiben verbindlich; dessen
+frühere Aussagen zu einer erst folgenden Oberfläche sind historisch. Keine
+manuelle Festlegung, Umfragen, Erinnerungen oder automatische Nachrichten.
+
+### Einstieg, Felder und Lebensdauer
+
+`Filmabend bearbeiten` liegt in beiden bestehenden Detailhosts: eingebettete
+Clubroute und Kalender-/Aktivitätssheet. Nur das aktuell ausgewählte tatsächliche
+vorschlagende Mitglied erhält den Einstieg. Der Editor ersetzt inline den
+Detailinhalt; die Filmauswahl liegt im selben Navigationsstack. Kein neuer Stack,
+Modalhost, Domainstore, Refresh, Poller oder Ratingentwurf. Abschlussformular und
+Editor sind gegenseitig ausgeschlossen. Film bewerten verwendet weiterhin den
+bestehenden Handoff und die tatsächlichen Sheet-onDismiss-Grenzen.
+
+Abschlussdaten, Quarantäne, entfernte Quellen, unfertige angenommene Abschluss-
+absichten und unlesbare Workflowjournale geben keine Bearbeitung frei. Abgesagte
+Events müssen zuerst ausdrücklich wieder geöffnet werden. Bereits begonnene,
+noch nicht abgeschlossene Abende dürfen auch auf einen vergangenen Start
+korrigiert werden. Der Hinweis dazu bestätigt weder Durchführung noch Sichtung.
+
+Das flüchtige `MovieNightEditFormModel` hält volle Originalaktivierung, Mitglied,
+Präsentationsidentität und originale Discoveryzulassung. Kurzlebige Schreib-
+autoritäten ersetzen diese zusätzliche Originalprüfung nicht. Gruppen-/Profil-/
+Mitglieder-/Routingrundläufe entwerten Rechte. Eingaben bleiben im Originalformular
+sichtbar, soweit der übergeordnete Navigationsbesitzer die Route noch zeigt; sie
+werden nie einer anderen Gruppe zugeordnet. Schließen und blockierter Sheet-Swipe
+bieten Verwerfen/Weiter bearbeiten. Während des Commits sind Felder und Schließen
+gesperrt. Es gibt kein neues dauerhaftes allgemeines Entwurfsfeature.
+
+Start einschließlich Uhrzeit, kompletter Filmbezug und originale Notiz werden
+vorbefüllt. Die kleinen gemeinsamen Startfelder werden auch beim Vorschlagen
+verwendet; der adaptive Datumspicker behält seine bisherigen Completion-Defaults.
+Unberührte optionale Werte bleiben exakt erhalten. `unchanged`, `remove` und `set`
+bleiben verschieden, auch bei alter leerer Notiz. Rückgängig gemachte Eingaben
+ergeben No-op ohne Vorgang, Aktivität oder Queueeintrag.
+
+Neue Filmquellen stammen nur aus der aktuell geladenen Originalgruppe und dem
+`MovieRouletteBacklogIndex`. nil/leere/Whitespace-Legacygruppen folgen dessen Regel;
+gleichzeitig gesehene oder mehrfache UUIDs sind ausgeschlossen. Die API-Sourcelease
+benutzt denselben reinen Katalog. Lokale Suche nach Titel/Jahr, kleine Poster,
+vollständige Titel/Jahre und ausdrücklich benannter Auswahlstatus benutzen die
+vorhandene Bildpipeline. Keine TMDb-Suche oder Vollanreicherung. Ein alter
+entfernter/gesehener Bezug bleibt erklärt sichtbar und unverändert speicherbar;
+eine Referenz rekonstruiert niemals einen Film. Ein neuer Ersatz hat ab Auswahl
+eine zusätzliche Quellenlease. Entfernen/Wiedereinsetzen belebt sie nicht. Die
+bisherige API prüft Originalgruppe, Quelle und Storebaseline am letzten Commit.
+
+### UI-Zustände und bestätigte Grenzen
+
+Vor Speichern stehen ursprünglicher/geänderter Termin und der Umfang:
+**Alle müssen für den neuen Termin erneut antworten** bei echter Terminänderung;
+ansonsten bei Film/Notiz **Die bisherigen Teilnahmeantworten bleiben bestehen**.
+Keine automatische Zusage des Bearbeitenden. Details, Teilnehmer, Kalender und
+Home verwenden die eine unveränderte PR-01-Projektion. Ungültige Altantworten
+heißen ausdrücklich **Erneut antworten**.
+
+| Zustand | Verhalten |
+|---|---|
+| Unverändert/ungültige neue Quelle | Speichern deaktiviert; kein Auftrag. |
+| Gültige Änderung | Patch, Baseline, Zeitpunkt und stabile Operations-ID werden vor dem Await erfasst. |
+| Wird gesichert | Kein zweiter Write durch Doppeltap; Felder/Schließen gesperrt. |
+| confirmed | Nach bestätigter APIrückgabe zurück zu Details mit Gespeichert. |
+| acceptedPendingSync | Zurück zu Details mit Lokal gespeichert – Synchronisierung ausstehend; kein behaupteter Cloud-ACK. |
+| storageFailure | Eingaben und exakt derselbe Command bleiben eingefroren; Speicherung prüfen liest/sichert dieselbe ID erneut. Möglicherweise geschriebene Bytes erteilen kein Recht auf einen neuen Auftrag. |
+| Fremde Änderung/conflict | Eingaben bleiben erhalten; aktueller Storetermin, Film, vollständige Notiz und Status erscheinen separat. Speichern bleibt gesperrt. |
+| Diesen Stand als Ausgangslage übernehmen | Erst diese ausdrückliche Aktion übernimmt die gezeigte Baseline und erhält nur ausdrücklich geänderte Felder. Danach erneut prüfen und separat speichern. Abschluss/Absage/Quarantäne erteilen kein Rebaserecht. |
+| Fehlende Berechtigung/ungültiger Kontext | Verständliche Meldung, kein Erfolg und keine automatische Gruppen-/Profilwahl. |
+
+Kein automatisches Rebase. Das Vergleichspanel nennt ausdrücklich den aktuellen
+**Storestand**, keinen garantiert frischen Serverread. Haltbar angenommene
+Cloudkonflikte bleiben beim vorhandenen Journal/Syncfehler sichtbar. Der Editor
+erfindet keinen ACK oder konfliktfreien Serverstand und startet keine Kaskade.
+
+Der Abschlusskoordinator veröffentlicht jetzt Änderungen seiner laufenden Aufträge;
+keine Ablaufregel ändert sich. Der Editor beobachtet dies lesend. Formularwerte
+lesen keine Workflowdatei aus `body`. Strikte Workflowprüfung bleibt bei Öffnen,
+ausdrücklicher Konfliktprüfung und der bisherigen APIannahme. Ergebnis-/Journal-
+meldungen erneuern den lesenden Zustand. Eine extern unbemerkt beschädigte Datei
+wird spätestens an der strikten Schreibgrenze gesperrt, niemals als leer gelesen.
+
+### Additive Aktivitätscodierung
+
+Ein angenommener Patch erzeugt weiterhin genau eine Aktivität mit seiner
+Operations-ID im selben atomaren Snapshotcommit. No-op/Retry/Doppeltap erzeugen
+keine zweite Aktivität. Der Raw-Value `statusChanged` bleibt bestehen; reine
+Absage/Wiederöffnung behält ihre bisherigen Texte. Inhalts-/Terminänderungen
+ergänzen optional `editPayload` in der verlustfreien `MovieNightPlanningPayload`-
+Hülle. Das String-JSON in Schema 1 enthält:
+
+| Feld | Inhalt |
+|---|---|
+| schemaVersion | Integer, genau 1 |
+| eventID / groupID | Exakte Event-UUID / Gruppe |
+| previousStartMilliseconds | Optional Int64; alter Unixmillisekundenstart nur bei echter Verschiebung |
+| newStartMilliseconds | Int64; muss zum eventStart derselben Aktivität passen |
+| changedMovie / changedNote | Bool; tatsächliche Änderung des jeweiligen Felds |
+
+Fehlend ist Legacy ohne erfundene Details. Vorhandenes null, falsche Typen,
+unbekannte Versionen/Zusatzschlüssel oder inkonsistente IDs bleiben in Snapshot,
+Receipts und Dirty-Journal erhalten. Renderer zeigen generische Aktualisierung
+mit Erklärung. Die Cloudfeldgrenze bewahrt unbekannte Strings exakt und weist
+nicht als String übertragbare Quarantänewerte ab. Keine leeren Ersatzwerte.
+
+Detailhinweis, volle Aktivität und Homeaktivität zeigen Inhaltsänderungen; bei
+Verschiebung alten/neuen vollständigen Start in der Anzeigezeitzone und erneute
+Antwortpflicht. Texte wachsen natürlich. Äußere Snapshotversion 3 und Receipt-
+version 1 bleiben unverändert; ältere Daten ohne das optionale Aktivitätsfeld
+bleiben lesbar. Keine Migration, kein Rewrite beim Lesen, keine zweite Sammlung.
+
+### Manuelle CloudKit-Schritte für PR 02
+
+Am vorhandenen Typ **MovieNightActivity** genau **editPayload**, optionaler
+**String**, ergänzen. Kein neuer Typ, Pflichtwert oder Queryindex. Aktivitäts-UUID,
+Gruppenroute und Root-Parent bleiben unverändert; kein Public-Fallback bei
+fehlendem Routing bekannter UUID-Gruppen und keine Rechteänderung.
+
+1. In **Development** das Feld ergänzen und speichern. Die PR-01-Felder
+   MovieNightEvent.planningPayload / MovieNightResponse.answerContextPayload und
+   die vorhandene Completionvoraussetzung müssen bereits eingerichtet sein.
+2. Mit isolierten privaten/geteilten Gruppen Termin-/Informationsänderung,
+   Altaktivität ohne Feld, Sync ausstehend/Retry und zwei konkurrierende Geräte
+   prüfen. Legacyrouten behalten ihre bisherigen Grenzen.
+3. Nur diese additive Änderung nach **Production** bereitstellen, den Stringtyp
+   kontrollieren und den passenden Production-/TestFlight-Build prüfen. Keine
+   Bestände löschen oder neu anlegen.
+
+Ältere Clients erkennen den unveränderten Aktivitätstyp und zeigen generisch
+aktualisiert. Sie ignorieren Details/erneute Antwortdarstellung; ihre lokalen
+Vollsnapshotwrites können unbekannte Felder verlieren. Ein Downgrade ist keine
+geschützte Migration. Die unten beschriebenen Grenzen alter Terminwrites gelten
+zusätzlich. Hier wurde kein Schema bereitgestellt.
+
+Neue isolierte Tests unter MovieNights/Editing prüfen Felder/No-op, Originalrechte,
+Quellen, fremde Edits/Abschlüsse, echte Write-/Read-back-/Journalgrenzen, Neustart,
+Aktivitäten, Datenerhalt und Layout. Neue UI-Tests nutzen die bestehende isolierte
+Shell-Fixture, beide echten Hosts und anschließenden Abschluss/Rating-Handoff.
+Bestehende Tests/Timeouts und sämtliche Projekt-/Build-/Concurrencyeinstellungen
+bleiben unverändert. Ausgeführte statische/Paketchecks und offene native Schritte
+stehen in VALIDATION.md des Pakets und SERIES_ACCEPTANCE.md.
+
+## Grundlage aus TMC-PLANUNG-PR 01/12 – Terminrevisionen und Antwortgültigkeit
 
 Stand: 23.10.2026. Implementiert sind ausschließlich die Revisions-, Schreib-,
 Persistenz-/Syncgrenzen und die lesenden Anschlüsse dieses PRs. Kein neuer
@@ -283,10 +447,11 @@ alten Startänderung werden gebundene Antworten immer als unpassend erkannt.
 
 ## Anschluss und Abnahme
 
-PR 2 muss im vorhandenen Detailhost den angezeigten Eventstand und die unveränderte
-Operations-ID bis zur Bestätigung behalten, Patchoperationen ausdrücklich wählen
-und erklären: **Terminänderungen verlangen neue Teilnahmeantworten; Film und
-Notiz ändern nur Informationen.** Konflikte/Sync ausstehend sind getrennte Zustände.
+PR 2 verwendet im vorhandenen Detailhost den angezeigten Eventstand und behält die
+unveränderte Operations-ID bis zur Bestätigung bzw. geklärtem IO-Retry. Die
+endgültigen UI-Zustände und ausdrücklichen Patch-/Konfliktaktionen stehen oben:
+**Terminänderungen verlangen neue Teilnahmeantworten; Film und Notiz ändern nur
+Informationen.** Konflikte/Sync ausstehend bleiben getrennte Zustände.
 PR 3 erweitert ausdrücklich die zentrale Statusprojektion für bewusste Festlegung;
 dieser PR implementiert weder diese Regel noch eine Oberfläche dafür. Erweiterte
 Payloadschemas benötigen wiederum explizite Versions-/Migrationsregeln.

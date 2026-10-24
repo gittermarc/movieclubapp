@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "package_id": "TMC-PLANUNG-PR02-TESTFIX02",
+  "root": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "installed",
+  "manifest_sha256": "78969ffd5caf3fc789380bae3ec89cf65684bbca86a9d973ffdede1a9c6bd4f8",
+  "completed": [
+    "ARCHITECTURE_NOTES.md",
+    "Contracts/MOVIE_NIGHT_PLANNING_CONTRACT.md",
+    "PROJECT_CONTEXT.md",
+    "SERIES_ACCEPTANCE.md",
+    "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityJournalTests.swift",
+    "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityTestLookup.swift",
+    "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityTests.swift",
+    "filmfreaksTests/MovieNights/Planning/MovieNightPlanningPersistenceTests.swift",
+    "filmfreaksTests/MovieNights/Planning/MovieNightPlanningResponsePrecisionTests.swift"
+  ],
+  "inflight": null,
+  "modes": {
+    "ARCHITECTURE_NOTES.md": 420,
+    "Contracts/MOVIE_NIGHT_PLANNING_CONTRACT.md": 420,
+    "PROJECT_CONTEXT.md": 420,
+    "SERIES_ACCEPTANCE.md": 420,
+    "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityTestLookup.swift": 420,
+    "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityTests.swift": 420,
+    "filmfreaksTests/MovieNights/Planning/MovieNightPlanningPersistenceTests.swift": 420
+  }
+}

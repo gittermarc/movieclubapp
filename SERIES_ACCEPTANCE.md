@@ -1,4 +1,91 @@
-# TMC-PLANUNG – PR 01/12 und integrierte Vorgängerserie
+# TMC-PLANUNG – PR 01/02 und integrierte Vorgängerserie
+
+## PR-02-Testnachtrag 02 – 24.10.2026
+
+Der Nutzer bestätigt Appbuild/Betrieb und nun ausgeführte Testassertions. Die
+gemeldeten Fehler betreffen eine falsche Journalfeldannahme und eine implizite
+Date.now-Testzeit. Der Nachtrag liest den vollständigen verschachtelten
+Planungsbeleg mit strikter Identität und erhält die bisherige vollständige
+Antwortgleichheit mit deterministischer Fixture. Zusätzliche isolierte Tests
+prüfen alte ACKs/Neustart/Retry und schwierig darstellbare Sekundenbruchteile
+gegen deren erstmals bestätigten Diskstand. Keine App-/Format-/Schemaänderung,
+kein deaktivierter Test und keine erhöhten Timeouts.
+
+Native Nachprüfung: MovieNightEditActivityTests, MovieNightEditActivityJournalTests,
+MovieNightPlanningPersistenceTests und MovieNightPlanningResponsePrecisionTests;
+danach bestehende Editing-/Planning-/Completiontests und Gesamtsuite. Swift/Xcode
+fehlen hier; tatsächlich ausgeführte Checks stehen im Nachtragspaket. Kein neuer
+CloudKit-Schritt und kein hier behaupteter nativer Testerfolg.
+
+## PR-02-Testbuild-Nachtrag – 24.10.2026
+
+Laut Nutzer kompiliert und läuft die App. Der Testbuild meldet einen SIL-
+Function-type-mismatch an der Aktivitätsfilterung. Im Nachtrag sind genau drei
+PR-02-Testdateien auf konkrete nichtwerfende Aktivitäts-/Journalsuchen umgestellt;
+ein kleiner Testhelfer kommt hinzu. Die bisherigen fachlichen Erwartungen und
+31 PR-02-Testmethoden bleiben erhalten; keine bisherigen Tests werden deaktiviert,
+keine Timeouts erhöht. Appquellen/CloudKit/Projektkonfiguration bleiben bytegleich.
+
+Lokal zu prüfen: zuerst Testbuild, danach MovieNightEditActivityTests,
+MovieNightEditFormTests und MovieNightEditFailureTests; anschließend die übrigen
+Editing-/Planning-/Completiontests und die bestehende Gesamtsuite. Hier sind nur
+die im Nachtragspaket protokollierten statischen/Paket-/Installerchecks möglich;
+Swift/Xcode/Simulator fehlen. Kein neuer CloudKit-Schritt.
+
+## Abschluss TMC-PLANUNG-PR 02/12
+
+Stand: 23.10.2026. Im Quellstand umgesetzt: vollständiger flüchtiger Editor im
+bestehenden eingebetteten und Sheet-Detailhost, gezielte Patches über PR 01,
+lokale Backlogsuche, explizites Entfernen, Änderungsumfang, geschützte Originalrechte,
+Konfliktprüfung, gleicher Command bei IO-Retry und lesbare Änderungsaktivitäten.
+Keine Festlegung oder Umfragen aus PR 03–12.
+
+| Abnahme | Neue gezielte Tests unter MovieNights/Editing |
+|---|---|
+| Vollständiges Vorbefüllen, optionale Felder/no-op | DraftTests, FormTests |
+| Verschieben mit erneuter Antwort, Informationsedit ohne Verlust | FormTests, PresentationTests; bestehende PR-01-Projektionstests bleiben erhalten |
+| Alter Film weg/gesehen, unzulässiger neuer Ersatz, Legacygruppe | MovieSourceTests |
+| Fremdes Fenster, letzter Commit, Event entfernen/wieder einsetzen | ConflictTests |
+| Laufender/angenommener Abschluss, beschädigtes Journal, Quarantäne | ConflictTests, ContextTests |
+| Write-/Read-back-Fehler, stabile ID, Doppeltap, pending Sync/Neustart | FailureTests, ActivityTests |
+| Voller Originalkontext, Profil/Mitglied/Account/Routing | ContextTests |
+| Nil-Daten, Dateibytes, echte Entwürfe und vorhandene Outboxes | DataSafetyTests |
+| Schmale Breiten, Split View, große Schrift, natürliche Höhen | LayoutTests; UI-Tests in MovieNightEditUITests |
+| Beide echten Hosts mit Verwerfen und erhaltenem Abschluss/Rating-Handoff | MovieNightEditUITests; frühere Completion-/Rating-UI-Tests bleiben bytegleich |
+
+Hier fehlen Swift, Xcode und Simulator. Es wurde kein nativer Build, Testlauf,
+VoiceOverlauf oder Performancegewinn behauptet. Die ausgeführten Quellintegritäts-,
+Datei-/Paket- und Installerprüfungen stehen in VALIDATION.md des Lieferpakets.
+Bestehende Testdateien, Timeouts und alle Projekt-/Scheme-/Signing-/Deployment-/
+Entitlement-/Sprach-/Concurrencyeinstellungen bleiben bytegleich.
+
+Manueller kurzer Abnahmeweg:
+
+1. Als tatsächliches vorschlagendes Mitglied einen Abend aus Home öffnen,
+   Filmabend bearbeiten wählen: vollständige Angaben, Speichern zunächst aus.
+   Notiz ändern/Film entfernen, Abbrechen → Weiter bearbeiten → Eingaben verwerfen.
+2. Erneut bearbeiten, nur Film/Notiz sichern: bestehende Antworten bleiben. Dann
+   Datum/Uhrzeit verschieben: alter/neuer Start, alle erneut offen, auch eigener
+   Altwert in Details/Home/Kalender ausdrücklich Erneut antworten. Keine Zusage
+   für den Bearbeitenden und kein Sichtungsdatum/Filmtransfer.
+3. Über Kalender als Sheet denselben Ablauf prüfen. Begonnenen Abend korrigieren;
+   anschließend ausdrücklich abschließen und Film bewerten: genau ein vorhandener
+   Ratinghost nach tatsächlichem Sheetende. Abgesagt/abgeschlossen/Quarantäne sperrt.
+4. Zwei Fenster/Geräte: anderer Edit oder Abschluss während Eingabe. Eingaben
+   bleiben; aktueller Storestand muss ausdrücklich geprüft werden. Schreibfehler
+   behalten dieselbe ID für Speicherung prüfen, pending Sync bleibt getrennt.
+5. Profil-/Gruppenrundlauf, entfernten/verschobenen Ersatzfilm, Neustart und
+   ausstehenden Versand prüfen. Keine automatische Gruppe/Profilauswahl.
+6. Unverändertes Scheme Debug/Release bauen, neue Editing- und bestehende Planning- /
+   Completion-/Rating-Tests, danach komplette Unit-/UI-Suite ausführen. Schmales
+   iPhone, iPad/Split View, Accessibility XXXL, VoiceOver, Hell/Dunkel und Reduce
+   Motion nativ prüfen; diese Schritte sind hier offen.
+
+CloudKit: zusätzlich zu den vorhandenen Voraussetzungen genau ein optionaler
+String MovieNightActivity.editPayload, kein Index. Zuerst Development ergänzen und
+mit isolierten privaten/geteilten Gruppen prüfen, danach gezielt Production und
+passenden Build prüfen. Die Einzelschritte und Grenzen älterer Clients stehen im
+Planungsvertrag. Keine Schema-/Rechteänderung wurde ausgeführt.
 
 ## Abschluss TMC-PLANUNG-PR 01/12
 

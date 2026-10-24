@@ -133,7 +133,8 @@ extension CloudKitMovieNightStore {
             actorName: actorName,
             decision: decision,
             newStatus: newStatus,
-            note: note
+            note: note,
+            editPayload: MovieNightEditActivityCloudField.read(record)
         )
     }
 

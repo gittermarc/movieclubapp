@@ -43,6 +43,12 @@ extension MovieNightDetailSheet {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            if let change = movieNightStore.activityEvents(for: groupId).first(where: { $0.eventId == event.id && $0.editPayload != nil }),
+               let summary = change.editSummary(locale: dateLocale, calendar: calendar, timeZone: timeZone) {
+                Text("Änderung").font(.subheadline.weight(.semibold))
+                Text(summary).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("movieNight.edit.last-change")
+            }
             if let issue = event.completionIssue ?? movieNightStore.completionIssuesByEvent[event.id] {
                 Text(issue).font(.callout).foregroundStyle(.secondary)
             }

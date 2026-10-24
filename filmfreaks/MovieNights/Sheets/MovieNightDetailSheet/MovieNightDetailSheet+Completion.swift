@@ -73,14 +73,14 @@ extension MovieNightDetailSheet {
     }
 
     func openCompletionForm(event: MovieNightEvent) {
-        guard isOpeningContextCurrent, !actionsDisabled, completionForm == nil,
+        guard isOpeningContextCurrent, !actionsDisabled, completionForm == nil, editForm == nil,
               let coordinator = completionCoordinator else { return }
         do { completionForm = try MovieNightCompletionFormModel(event: event, coordinator: coordinator) }
         catch { completionFeedback = error.localizedDescription }
     }
 
     func openCompletedMovieRating(event: MovieNightEvent) {
-        guard isOpeningContextCurrent, !actionsDisabled, completionForm == nil, pendingCompletion == nil,
+        guard isOpeningContextCurrent, !actionsDisabled, completionForm == nil, editForm == nil, pendingCompletion == nil,
               let current = self.event, current.id == event.id,
               let route = MovieNightRatingRoute(event: current, movies: movieStore, users: userStore, nights: movieNightStore),
               route.isCurrent else { return }

@@ -21,7 +21,7 @@ final class MovieNightCompletionCoordinator: ObservableObject {
     let now: @MainActor () -> Date
     /// A controlled local seam for fault/restart tests; live performs no work.
     let didReach: @MainActor (MovieNightCompletionOutcome.Boundary) async throws -> Void
-    var running: [String: Running] = [:]
+    @Published var running: [String: Running] = [:]
     @Published private(set) var outcomes: [String: MovieNightCompletionOutcome] = [:]
     @Published private(set) var journalIssue: String?
 

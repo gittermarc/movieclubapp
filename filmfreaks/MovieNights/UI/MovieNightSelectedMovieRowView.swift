@@ -20,7 +20,7 @@ struct MovieNightSelectedMovieRowView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(movie.title)
                     .font(.body.weight(.semibold))
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text(movie.year)
                     .font(.footnote)
@@ -37,6 +37,7 @@ struct MovieNightSelectedMovieRowView: View {
                         .symbolRenderingMode(.hierarchical)
                         .imageScale(.large)
                         .foregroundStyle(.secondary)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Filmauswahl entfernen")

@@ -30,6 +30,10 @@ struct ClubHomeActivityLabel: View {
                         Image(systemName: "calendar").accessibilityHidden(true)
                     }
                     .font(.subheadline.weight(.medium))
+                    if let summary = night.editSummary(locale: locale, calendar: calendar, timeZone: timeZone) {
+                        Text(summary).font(.callout).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Text(event.date, format: dateFormat.day().month(.abbreviated).year().hour().minute())
                     .font(.caption).foregroundStyle(.secondary)

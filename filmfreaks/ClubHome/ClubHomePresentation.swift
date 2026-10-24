@@ -108,7 +108,7 @@ extension ClubHomeMovieNightSnapshot {
         switch ownResponse {
         case .unavailable: return "Wähle dein Profil, um deine Antwort zu sehen."
         case .pending: return "Deine Antwort steht aus."
-        case .needsAnswer: return "Deine Antwort kann nicht bestätigt werden. Bitte den Filmabend prüfen."
+        case .needsAnswer: return "Erneut antworten: Bitte den aktuellen Termin prüfen."
         case .accepted: return "Du hast zugesagt."
         case .declined: return "Du hast abgesagt."
         }

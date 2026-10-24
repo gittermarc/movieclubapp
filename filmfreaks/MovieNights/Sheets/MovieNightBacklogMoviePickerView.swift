@@ -75,7 +75,7 @@ struct MovieNightBacklogMoviePickerView: View {
     }
 }
 
-private struct MovieNightBacklogMovieRow: View {
+struct MovieNightBacklogMovieRow: View {
 
     let movie: Movie
     let isSelected: Bool
@@ -91,7 +91,7 @@ private struct MovieNightBacklogMovieRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(movie.title)
                         .font(.body.weight(.semibold))
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Text(movie.year)
                         .font(.footnote)
@@ -106,9 +106,13 @@ private struct MovieNightBacklogMovieRow: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isSelected ? "Ausgewählt" : "Nicht ausgewählt")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

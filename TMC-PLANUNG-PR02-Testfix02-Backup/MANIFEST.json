@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "package_id": "TMC-PLANUNG-PR02-TESTFIX02",
+  "created": "2026-10-24",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before": "a292b6142e501bbbd5c5866d22c41df3d39a558a988d869001b5477e0c6ecf13",
+      "after": "632022474f6234ef7d202c2f9a92cd442898f16d5670e36819b605c520ed1173",
+      "size": 297662
+    },
+    {
+      "path": "Contracts/MOVIE_NIGHT_PLANNING_CONTRACT.md",
+      "before": "c3e06178474444305dfbae2bb653242f3c0a487b4d3eed909603473ac58fe33c",
+      "after": "ef0ab9501fb20ac99219636b738c3aa3b2e18789e2ba35bbe36d5882a0ece508",
+      "size": 31033
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before": "817920d89e65c6c2ad41c5913c094c005a9603adf90239e6383750f44564ab65",
+      "after": "cc003e6ccc09b5a01d1d11a03907f4530a6f3a973f3403cc059b979ee2b253cb",
+      "size": 227062
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before": "0491a4942747640647f5f1546a7de944e05725d57b1fcbe59ace9c92799f3e89",
+      "after": "c98cc00a21473db685ed7a1a8e992eb27b2089c25c20ffd54d870b925b9eff90",
+      "size": 14479
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityJournalTests.swift",
+      "before": null,
+      "after": "38ef1486e1b9c49928abd2601f207f37c96daa315fc0df002872c806b06e09ee",
+      "size": 5214
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityTestLookup.swift",
+      "before": "c9b7051abc91189e3d2301d0ddfa33fb416094322cbf2ba4cd36befbe12667da",
+      "after": "e538c261123572ba49ad29071698bc4db8bb7e276e9fb576f1e5efb791b81a02",
+      "size": 2612
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityTests.swift",
+      "before": "26768d398aab951507bb4203ebac2d62485b183cb098b4d53c340cd0b6079f06",
+      "after": "adfc03642bae38a212eda6ddcf9ce3700761b0a75eb5f89518510128b628f7d0",
+      "size": 6127
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Planning/MovieNightPlanningPersistenceTests.swift",
+      "before": "e81532c149502cef9017e8d55f7fe3ee31b7758582999fd8c7b80591d140ebfb",
+      "after": "3f5b059e6510ddbf9819ed615feebe560c29ca4fadd7553cde91b1e0a0c9bef1",
+      "size": 6706
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Planning/MovieNightPlanningResponsePrecisionTests.swift",
+      "before": null,
+      "after": "47e952290fed032289041bc5059806851f4d279b30ee12e4235d4394b48746d2",
+      "size": 3197
+    }
+  ],
+  "guards": [
+    {
+      "path": "filmfreaks.xcodeproj/project.pbxproj",
+      "sha256": "b75b3e86086d34be598908b67d6d2825c31e6c66f32eee776292f3bedb65c618"
+    },
+    {
+      "path": "filmfreaks.xcodeproj/xcshareddata/xcschemes/filmfreaks.xcscheme",
+      "sha256": "aa0cc86a26fb70bd76fe48aeaf3b09661e0663103b41f78c169c865be8a568bc"
+    },
+    {
+      "path": "filmfreaks/Info.plist",
+      "sha256": "44740a10952649de6b25956ada737ba8bee8379f4ed993de72d89dd54f825002"
+    },
+    {
+      "path": "filmfreaks/filmfreaks.entitlements",
+      "sha256": "c51bf6062336eb8b9748b23fe1f470e2dd282eba1ad4c46b26dd65afebb6ac1a"
+    },
+    {
+      "path": "filmfreaks/MovieNights/MovieNightLocalPersistence.swift",
+      "sha256": "dddd449e5732a18dbf0987ca27cade6d1c30e28be8e100c12de147473138170c"
+    },
+    {
+      "path": "filmfreaks/MovieNights/MovieNightResponse.swift",
+      "sha256": "17adc1b89780a3ed6b2f3111c5f9c2b93167c2580dadd5410c3372dae4bd70d9"
+    },
+    {
+      "path": "filmfreaks/MovieNights/Revision/MovieNightCloudDirtyJournal+Planning.swift",
+      "sha256": "ed51cc898818acc21ee0ace7e5214a18e83aa1d12aeb39b162ae770c510d0ac2"
+    },
+    {
+      "path": "filmfreaks/MovieNights/Revision/MovieNightCloudSyncCoordinator+PlanningDelivery.swift",
+      "sha256": "a6ccbe18fc539643590d81885b744173014a27f59733825daf4566dd3256cf75"
+    },
+    {
+      "path": "filmfreaks/MovieNights/Revision/MovieNightPlanningResponseHistory.swift",
+      "sha256": "8916034a60c7658a06b7f38879458b641b972565ae560b35258c29e209099f6b"
+    }
+  ],
+  "package_files": [
+    {
+      "path": "COMMIT_MESSAGE.txt",
+      "sha256": "74abd4befb2d8bd4c95b9eab0976fb544c0edd966206d4d667c5f9a313b25ba9"
+    },
+    {
+      "path": "DATEILISTE.md",
+      "sha256": "51b980ed3b043335b811bcf2895645d3bd019ca0ff0f6d7d9e90ca8977e00274"
+    },
+    {
+      "path": "Installieren.command",
+      "sha256": "16ca8e3377679a2803f8a331b0fe6ea39d7f167417e94b7dfe46ffa7dbb3f2aa"
+    },
+    {
+      "path": "README.md",
+      "sha256": "0b1a37592c43a2b0d52fe698d8ac32b612636fce4395606690a27e5b987cfe28"
+    },
+    {
+      "path": "Rollback.command",
+      "sha256": "85724e2d58ad7eeeaac90a84fbee3123e366db99196e53be898208a8a7803206"
+    },
+    {
+      "path": "VALIDATION.md",
+      "sha256": "913fdd3dfe5e37f7dfc894f836b143c5f4fc0857a9d2958f990159dbf3e7e0d4"
+    },
+    {
+      "path": "installer/common.py",
+      "sha256": "ad854ac53b49abf6274c53a48c637fbf33b274ee04b223c8111a02201ee65950"
+    },
+    {
+      "path": "installer/install.py",
+      "sha256": "df3a7931a8fb858c9719a16a5a69b2c5da580ac574c7e9b756f8666173baaf87"
+    },
+    {
+      "path": "installer/main.py",
+      "sha256": "662257a5d5d93c6915be5c75dd9587aef077b54438611d00f70e02c0cfa3c3e7"
+    },
+    {
+      "path": "installer/rollback.py",
+      "sha256": "1d31f63cc89a361965f1df31375939ee4d13e81815b4d33dc34c44ce385f766a"
+    }
+  ]
+}

@@ -33,10 +33,15 @@ extension MovieNightLocalPersistence {
                 resultResponse = nil
                 events[index] = next
                 snapshot.eventsByGroup[command.groupID] = events
-                activity = MovieNightActivityEvent(id: command.id, groupId: command.groupID, kind: .statusChanged,
+                var editActivity = MovieNightActivityEvent(id: command.id, groupId: command.groupID, kind: .statusChanged,
                     createdAt: change.requestedAt, eventId: event.id, eventStart: next.proposedStart,
                     actorUserId: actorID, actorName: event.proposerName, decision: nil,
                     newStatus: next.status == event.status ? nil : next.status, note: nil)
+                let details = try MovieNightEditActivity(change: change, result: next)
+                if details.previousStartMilliseconds != nil || details.changedMovie || details.changedNote {
+                    editActivity.editPayload = try MovieNightPlanningPayload(details)
+                }
+                activity = editActivity
             case .answer(let answer):
                 var responses = snapshot.responsesByGroup[command.groupID] ?? []
                 let current = responses.first { $0.eventId == event.id && $0.userId == actorID }

@@ -1,5 +1,15 @@
 # Filmabend im Club: begrenzter zeitlicher Fokus
 
+## TMC-PLANUNG-PR 02/12
+
+Der neue Editor im vorhandenen Detailhost darf auch begonnene, nicht abgeschlossene
+Abende korrigieren. Der Vergangenheits-Hinweis bestätigt weder Durchführung noch
+Sichtungsdatum. Die Fokusregel, Zeitbesitzer und wirksamen PR-01-Zählungen bleiben
+unverändert. Eine Altantwort nach Verschiebung heißt in Details/Home/Kalender
+ausdrücklich Erneut antworten. Termin-/Informationsaktivitäten werden aus einer
+additiven optionalen Hülle gelesen, ohne zusätzliche Erinnerungen, Nachrichten
+oder Refreshs. Zustände und Cloudfeld: MOVIE_NIGHT_PLANNING_CONTRACT.md.
+
 ## TMC-PLANUNG-PR 01/12
 
 Die Fokusregel bleibt unverändert. Antwortgültigkeit, aktuelle Mitgliederzahlen

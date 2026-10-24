@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "package_id": "TMC-PLANUNG-PR02-TESTBUILD-FIX01",
+  "created": "2026-10-24",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before": "66dffe229addda97cebedfb7815c7b9f125666bfce910fdd822ec4b19344b33e",
+      "after": "a292b6142e501bbbd5c5866d22c41df3d39a558a988d869001b5477e0c6ecf13",
+      "size": 296303
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before": "83f6d7728c0791305aa15b4e21ef7427d84e5fdb92c062dd9db3ae391a719f28",
+      "after": "817920d89e65c6c2ad41c5913c094c005a9603adf90239e6383750f44564ab65",
+      "size": 225424
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before": "8f53267c77c00e62069adbff82a885652eef0ef450f17e75d82a4cfc2dc04518",
+      "after": "0491a4942747640647f5f1546a7de944e05725d57b1fcbe59ace9c92799f3e89",
+      "size": 13439
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityTestLookup.swift",
+      "before": null,
+      "after": "c9b7051abc91189e3d2301d0ddfa33fb416094322cbf2ba4cd36befbe12667da",
+      "size": 1444
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Editing/MovieNightEditActivityTests.swift",
+      "before": "e713ef10e1e422aac54f2bd68be77cf17910646bf71c6712a46dd300c67db26a",
+      "after": "26768d398aab951507bb4203ebac2d62485b183cb098b4d53c340cd0b6079f06",
+      "size": 4922
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Editing/MovieNightEditFailureTests.swift",
+      "before": "c37cbdd64003cb2488dac71619fb32f18ef8e90d1ce13ee958c5189aa9a60843",
+      "after": "23fe779598e9ff36156ccc5f2fb0b1de9bd0780282481e9020d83dc9b0e039e1",
+      "size": 4715
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Editing/MovieNightEditFormTests.swift",
+      "before": "85ee72a1903a910b0504a85b73849a387eed5a3627b5a220d04d319e04f5a218",
+      "after": "3f07ed1b2599ef1833d7b0473c198546bb41a01ea918d5235dd9acb70c80555b",
+      "size": 5991
+    }
+  ],
+  "guards": [
+    {
+      "path": "filmfreaks.xcodeproj/project.pbxproj",
+      "sha256": "b75b3e86086d34be598908b67d6d2825c31e6c66f32eee776292f3bedb65c618"
+    },
+    {
+      "path": "filmfreaks.xcodeproj/xcshareddata/xcschemes/filmfreaks.xcscheme",
+      "sha256": "aa0cc86a26fb70bd76fe48aeaf3b09661e0663103b41f78c169c865be8a568bc"
+    },
+    {
+      "path": "filmfreaks/filmfreaks.entitlements",
+      "sha256": "c51bf6062336eb8b9748b23fe1f470e2dd282eba1ad4c46b26dd65afebb6ac1a"
+    },
+    {
+      "path": "filmfreaks/Info.plist",
+      "sha256": "44740a10952649de6b25956ada737ba8bee8379f4ed993de72d89dd54f825002"
+    },
+    {
+      "path": "filmfreaks/MovieNights/Revision/MovieNightEventChange.swift",
+      "sha256": "2a90a2c9d3ea0fe6da042681ab0fda4547cd877fdcbab5b78ca9ca58c696f80a"
+    },
+    {
+      "path": "filmfreaks/MovieNights/Revision/MovieNightStore+Planning.swift",
+      "sha256": "d91fb1444eb853386d787475838556cd245252c185c0a4f94e972ce19a59a4ac"
+    },
+    {
+      "path": "filmfreaks/MovieNights/Revision/MovieNightPlanningAuthority.swift",
+      "sha256": "78471dd69390293c73420a3a81c06df5f31917655e35e74045c8410a3f2ff756"
+    },
+    {
+      "path": "filmfreaks/MovieNights/MovieNightLocalPersistence.swift",
+      "sha256": "dddd449e5732a18dbf0987ca27cade6d1c30e28be8e100c12de147473138170c"
+    },
+    {
+      "path": "filmfreaks/MovieNights/Editing/MovieNightEditFormModel.swift",
+      "sha256": "29656ecabbcae00b3d5c34259f8f029a6d7c04cbaef6dc5d847326bc5041a2a0"
+    },
+    {
+      "path": "filmfreaks/MovieNights/MovieNightActivityEvent.swift",
+      "sha256": "8c3eaa848880c8747547eb9aaa02e19c45300ada82b603c476db742ba80e206a"
+    }
+  ],
+  "package_files": [
+    {
+      "path": "COMMIT_MESSAGE.txt",
+      "sha256": "de824aaa8c2b6cc178eb74eb4bab2095c7dcdb4af99020066ad2c3c01326dbef"
+    },
+    {
+      "path": "DATEILISTE.md",
+      "sha256": "bb4ad449bb67f3cbd653bc42640f4e35145ccb9ca342cf2ee928a6f6420d26e4"
+    },
+    {
+      "path": "Installieren.command",
+      "sha256": "16ca8e3377679a2803f8a331b0fe6ea39d7f167417e94b7dfe46ffa7dbb3f2aa"
+    },
+    {
+      "path": "README.md",
+      "sha256": "a3a09e9483e9d7fc3f106768b510934fbc069d0bc936f7ad66eca1f07f535d1b"
+    },
+    {
+      "path": "Rollback.command",
+      "sha256": "85724e2d58ad7eeeaac90a84fbee3123e366db99196e53be898208a8a7803206"
+    },
+    {
+      "path": "VALIDATION.md",
+      "sha256": "23e10a1e32e48af09899feeec667ab17dc0820a6e051f5ec776321e994d1e036"
+    },
+    {
+      "path": "installer/common.py",
+      "sha256": "e94caa454388c06f30b4c02b4fe0aff1ee84285a1e0a55175756d915cddc48ec"
+    },
+    {
+      "path": "installer/install.py",
+      "sha256": "df3a7931a8fb858c9719a16a5a69b2c5da580ac574c7e9b756f8666173baaf87"
+    },
+    {
+      "path": "installer/main.py",
+      "sha256": "662257a5d5d93c6915be5c75dd9587aef077b54438611d00f70e02c0cfa3c3e7"
+    },
+    {
+      "path": "installer/rollback.py",
+      "sha256": "1d31f63cc89a361965f1df31375939ee4d13e81815b4d33dc34c44ce385f766a"
+    }
+  ]
+}

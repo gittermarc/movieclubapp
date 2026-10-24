@@ -105,7 +105,7 @@ struct MovieNightEventRow: View {
             }
             if let issue = event.planningIssue { Text(issue).font(.caption).foregroundStyle(.secondary) }
             if counts.needsAnswer > 0, event.planningIssue == nil {
-                Text("Erneute Antworten nötig: \(counts.needsAnswer).")
+                Text("Erneut antworten: \(counts.needsAnswer) bisherige Antworten gelten nicht für diesen Termin.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -147,6 +147,7 @@ struct MovieNightEventRow: View {
         if let movie = event.suggestedMovie { parts.append(movie.title) }
         if hasNote, let note = event.note { parts.append(note) }
         if let issue = event.completionIssue { parts.append(issue) }
+        if counts.needsAnswer > 0 { parts.append("Erneut antworten: \(counts.needsAnswer)") }
         parts.append(currentMembers.isEmpty ? "Noch keine Antworten"
             : "Zusagen: \(counts.accepted), Absagen: \(counts.declined), Offen: \(counts.pending)")
         return parts.joined(separator: ", ")

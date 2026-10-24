@@ -1,5 +1,68 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-PLANUNG-PR 02 – Journal- und Zeitfixtures im Testnachtrag 02
+
+Der vorhandene Eventjournaleintrag trägt die vollständigen Planungsbelege unter
+planningRecords. Deren activity wird vom vorhandenen sendPlanningActivities vor
+dem passenden ACK versandt. Ein zusätzliches gewöhnliches activity-Feld oder
+ein separater Activityjournaleintrag wird dafür nicht benötigt. Der Testhelfer
+trennt diese beiden Strukturen jetzt ausdrücklich: planningRecord prüft außen
+Gruppe/Event-ID/.event/.save und innen dieselbe Operation/Gruppe/Event-ID.
+Die Tests prüfen den vollständigen Beleg und dessen Aktivität über Neustart/Retry;
+ein altes Journal-ACK darf neuere verschachtelte Belege nicht entfernen.
+
+Die MovieNight-Snapshotdatei codiert Unixsekunden als Double. Exakte Dategleichheit
+mit einem ursprünglichen Date.now kann an feinsten binären Epochendifferenzen
+scheitern; die produktive Abschlussbaseline berücksichtigt diese Codecgrenze
+bereits. Der Testnachtrag ändert ausschließlich die nondeterministische Legacy-
+Fixture auf einen exakt darstellbaren Zeitpunkt. Zusätzliche Bruchteilsfälle
+prüfen volle Gleichheit zum ersten realen Diskread und identische Millisekunden
+zum Eingabewert. Keine globale Datumstoleranz, Codec-/Format-/Produktionsänderung.
+Die bisherigen Tests bleiben aktiv; native Ausführung des Nachtrags ist offen.
+
+## TMC-PLANUNG-PR 02 – Compiler-Nachtrag für Aktivitätstests, 24.10.2026
+
+`filmfreaksTests/MovieNights/Editing/MovieNightEditActivityTestLookup.swift` kapselt
+ausschließlich die bisher identischen UUID-Suchen für Aktivitäten, Journalbelege
+und pending Planungsbelege. Konkrete nichtwerfende for-Schleifen ersetzen die vom
+Compiler beanstandeten generischen Predicate-Spezialisierungen. Reihenfolge,
+erstes Journalmatching und exakte UUID-/cloudPending-Kriterien bleiben gleich.
+ActivityTests, FormTests und FailureTests werten die Ergebnisse vor den Makros
+aus; ihre fachlichen Erwartungen, echten isolierten IO-/Recoverygrenzen und
+Timeouts bleiben erhalten. Keine App-, Store-, Format- oder Buildoptionänderung.
+Der native Buildbefund stammt vom Nutzer; die native Bestätigung des Nachtrags
+ist mangels Swift/Xcode hier offen.
+
+## TMC-PLANUNG-PR 02/12 – Präsentation über der bestätigten Planungsgrenze
+
+| Modul | Verantwortung |
+|---|---|
+| Editing/MovieNightEditDraft | Flüchtige Werte, exakte Unverändert-/Setzen-/Entfernen-Patches und ausschließlich ausdrücklich ausgelöste Prüfung einer neu gezeigten Baseline. Kein IO. |
+| Editing/MovieNightEditFormModel | Originalrechte, lokale Eingabe, Quellenlease ab Auswahl, ein Command während Save/IO-Retry; einzig MovieNightStore.apply mutiert Domain/Persistenz. |
+| Editing/MovieNightStore+Editing | Lesende fachliche Verfügbarkeit. Strikter Workflowread an Aktionsgrenzen; Renderabfragen bleiben ohne IO. Commit prüft unverändert nochmals über PR 01. |
+| Editing/MovieNightEditMovieCatalog | Vorhandener MovieRouletteBacklogIndex plus Ausschluss gesehener/mehrdeutiger UUIDs. Auch die API-Sourcelease verwendet diese Regel. |
+| Editing/*View / UI/MovieNightStartFieldsView | Kleine adaptive Formular-, Vergleichs-, Umfangs- und lokale Suchflächen im vorhandenen Stack; wiederverwendbare Startfelder mit bestehenden Datumspicker-Defaults. |
+| MovieNightDetailSheet+Editing | Gemeinsamer Inlineeinstieg beider Hosts, unveränderte Dauerstores und tatsächliche Rating-/Sheet-Handoffbesitzer. |
+| Editing/MovieNightEditActivity / ActivityEvent+Coding/+Editing | Versionierte optionale Detailhülle unter dem vorhandenen Aktivitätstyp; verlustfreie Legacy-/Quarantänedaten und natürliche alte/neue Termindarstellung. |
+| MovieNightEditActivityCloudField | Ein optionales Stringfeld am vorhandenen Activityrecord; opaque nicht als String übertragbare Werte werden gesperrt. Kein Container in lokalen Tests. |
+| CompletionWorkflow-Koordinator | Laufende Aufträge sind zusätzlich Published für die lesende Verfügbarkeit. Annahme-, Checkpoint-, Transfer-, Retry- und Recoveryregeln bleiben gleich. |
+
+Es gibt keine zweite Mutation oder Persistenz im Editor. No-op, stabile Operation,
+Read-back, Receipt, Dirty-Journal, ACK und gegenseitige Abschlusssperre liegen bei
+den bestehenden PR-01-Besitzern. Formularprojektionen lesen keine Workflowdateien
+aus body. Kontext-/Profilrundläufe und neue Discoverygenerationen bleiben gesperrt,
+auch wenn wieder dieselben sichtbaren IDs gewählt sind. Konflikte erhalten Werte;
+erst ausdrückliche Prüfung übernimmt eine aktuelle Storebaseline. Eine ungeklärte
+Speicherung friert denselben Command ein, bevor weitere Eingaben erlaubt werden.
+
+Snapshotschema 3 und Receiptschema 1 bleiben erhalten; editPayload ist additiv im
+bestehenden Activitymodell/Journal. Genau eine neue optionale CloudKit-Spalte:
+MovieNightActivity.editPayload, String ohne neuen Index. Kein Typ-/Routing-/Rechte-
+oder Schemadeployment. Vollständige UI-/Versions-/Altclient-/Abnahmegrenzen stehen
+in MOVIE_NIGHT_PLANNING_CONTRACT.md und SERIES_ACCEPTANCE.md. Native Builds/Tests
+bleiben hier ohne Swift/Xcode offen. Die spätere manuelle Festlegung und Umfragen
+sind nicht implementiert. Ältere Anschlussplanungen darunter bleiben historisch.
+
 ## TMC-PLANUNG-PR 01/12 – Eine Terminrevision über bestehenden Besitzern
 
 `Contracts/MOVIE_NIGHT_PLANNING_CONTRACT.md` ist der neue verbindliche Anschluss für PR 2/3. Ältere Local-only- und Anschlussplanungen darunter bleiben historisch.
