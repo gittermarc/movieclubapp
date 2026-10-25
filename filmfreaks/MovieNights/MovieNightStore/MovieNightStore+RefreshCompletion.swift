@@ -63,30 +63,75 @@ extension MovieNightStore {
             endSync()
         }
         do {
+            await persistenceTask?.value
             let persisted = try await persistence.loadConfirmed()
             guard refreshIsCurrent(key), !Task.isCancelled else { return .superseded }
             try mergePersistedCompletions(persisted, groupId: gid)
             restorePlanningSeeds(persisted)
+            adoptPollSnapshot(persisted)
+            restorePollSeeds(persisted)
             let reader: (any MovieNightCloudReading)?
             if let injectedCloudReader { reader = injectedCloudReader }
             else { reader = cloudStore }
             guard let reader else { return .skipped }
+            let readPermit = MovieNightCompletionPermit()
+            let permitKey = "read." + UUID().uuidString
+            pollPermits[permitKey] = readPermit
+            defer { pollPermits.removeValue(forKey: permitKey) }
+            let migrationKey = MovieNightPollBackfill.key(groupID: gid, defaults: defaults)
+            let needsBackfill = reader.supportsMovieNightPolls &&
+                (pollBackfillVersions[migrationKey] ?? 0) < MovieNightPollBackfill.version
+            var pollBatches: [MovieNightPollCloudBatch] = []
+            var pollFailure: Error?
+            var commitToken: (@MainActor () -> Void)?
+            if needsBackfill {
+                do {
+                    let backfill = try await reader.fetchMovieNightPollBackfill(forGroupId: gid)
+                    guard refreshIsCurrent(key), readPermit.isValid, !Task.isCancelled else { return .superseded }
+                    guard backfill.isFullSnapshot else { throw MovieNightPollCloudProblem.unavailable }
+                    pollBatches.append(backfill)
+                } catch {
+                    guard refreshIsCurrent(key), !Task.isCancelled else { return .superseded }
+                    pollFailure = error
+                }
+            }
+            var domainAccepted = true
+            var pollRead: MovieNightPollCloudRead = .notRequested
             if GroupContextStore.context(forGroupId: gid, defaults: defaults) != nil {
                 let changes = try await reader.fetchMovieNightChanges(forGroupId: gid)
                 guard refreshIsCurrent(key), !Task.isCancelled else { return .superseded }
-                guard applyCloudChanges(changes, groupId: gid) else {
-                    persist()
-                    throw MovieNightCompletionError.conflict
-                }
+                domainAccepted = applyCloudChanges(changes, groupId: gid)
+                pollRead = changes.pollRead
+                commitToken = changes.commitToken
             } else {
                 let snapshot = try await reader.fetchMovieNightSnapshot(forGroupId: gid)
                 guard refreshIsCurrent(key), !Task.isCancelled else { return .superseded }
-                guard applyCloudSnapshot(snapshot, groupId: gid) else {
-                    persist()
-                    throw MovieNightCompletionError.conflict
+                domainAccepted = applyCloudSnapshot(snapshot, groupId: gid)
+                pollRead = snapshot.pollRead
+            }
+            eventCloudReadByGroup[gid] = domainAccepted ? .succeeded : .failure(MovieNightCompletionError.conflict)
+            if reader.supportsMovieNightPolls {
+                switch pollRead {
+                case .complete(let batch): pollBatches.append(batch)
+                case .failed(let problem): pollFailure = problem
+                case .notRequested: pollFailure = MovieNightPollCloudProblem.unavailable
                 }
             }
-            persist()
+            guard refreshIsCurrent(key), readPermit.isValid, !Task.isCancelled else { return .superseded }
+            let batch = reader.supportsMovieNightPolls && pollFailure == nil
+                ? MovieNightPollReadMerge.combined(pollBatches) : nil
+            try await commitMovieNightRead(pollBatch: batch, groupID: gid,
+                backfillKey: needsBackfill && pollFailure == nil ? migrationKey : nil, permit: readPermit)
+            guard refreshIsCurrent(key), readPermit.isValid, !Task.isCancelled else { return .superseded }
+            if let pollFailure {
+                pollIssuesByGroup[gid] = pollFailure.localizedDescription
+                pollCloudReadByGroup[gid] = .failure(pollFailure)
+                throw pollFailure
+            }
+            pollCloudReadByGroup[gid] = reader.supportsMovieNightPolls ? .succeeded : .skipped
+            clearResolvedPollReadIssue(groupID: gid)
+            guard domainAccepted else { throw MovieNightCompletionError.conflict }
+            commitToken?()
             lastRefreshAtByGroup[gid] = Date()
             markCloudSyncSuccess(forGroupId: gid)
             result = .succeeded

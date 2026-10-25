@@ -1,5 +1,33 @@
 # PROJECT_CONTEXT.md
 
+## TMC-PLANUNG-PR 04 – Testnachtrag 03 vom 25.10.2026
+
+- Nutzer bestätigt erfolgreichen App- und Testbuild. Vier Assertions im nativen Testlauf betreffen veraltete Versionsannahmen und die Darstellung einer vollständig gelöschten Pollgruppe.
+- Die bestehenden LocalPersistence-Tests behalten echte Version-2-Fixture bzw. Version-3-Preset-Eingabe und vollständige Payloadgleichheit; der erwartete geschriebene Stand und der Legacy-Fallback sind ausdrücklich Version 4. Der Korruptionsfall verlangt zusätzlich einen fehlschlagenden strikten Read und bytegleichen Erhalt der kaputten Datei, damit der Fallback kein bestätigter leerer Bestand wird.
+- Der Poll-Löschtest prüft nach strengem Lesen/Neustart die fachliche Leere unabhängig vom optionalen Dictionarybucket. Zusätzlich werden der exakte dauerhafte gruppengebundene Tombstone, genau ein Annahmebeleg und dessen Originalcommand/Operations-/Gruppenbezug sowie sourceRemoved verlangt. Die Konfliktprüfungen für alten Create und späte Stimme bleiben erhalten.
+- Nur zwei Testdateien und Dokumentation geändert; keine Produktionsquelle, Codec-, Migrations-, CloudKit- oder Projektkonfigurationsänderung. Decoder bleibt 1 bis 4, Writes bleiben Version 4. Keine Timeouts erhöht und keine Tests deaktiviert. Statische und Installer-/Rollbackprüfungen stehen im Nachtragspaket; native Wiederholung bleibt hier ohne Swift/Xcode offen.
+
+## TMC-PLANUNG-PR 04 – Testbuild-Nachtrag 02 vom 25.10.2026
+
+- Nutzerbefund: Appbuild weiterhin erfolgreich; der Testbuild meldet Invalid redeclaration of content in MovieNightPollJournalTests. Der vorherige Nachtrag hatte den Pollinhalt in einer schon für den späteren Ballotinhalt benannten lokalen Variable abgelegt.
+- Nur diese erste Variable heißt jetzt pollContent; der Optionalcheck verwendet denselben Optionswert. Der spätere Ballotinhalt und sämtliche Assertions bleiben unverändert. Alle 15 expliziten try-Grenzen des ersten Nachtrags bleiben erhalten.
+- Ein Testfile und Dokumentation geändert. Appquellen, Fachregeln, Persistenz, CloudKit, übrige Tests und Projekt-/Buildkonfiguration bleiben bytegleich zur neu beigefügten Ausgangsbasis. Keine Schemaaktion. Quell-/Paket-/Installerprüfungen sind im Nachtragspaket dokumentiert; ohne Swift/Xcode bleibt der native Testbuild hier offen.
+
+## TMC-PLANUNG-PR 04 – Testbuild-Nachtrag vom 25.10.2026
+
+- Nutzerbefund: Appbuild funktioniert; der native Testbuild meldet einen fehlenden try im generierten require-Makro von MovieNightPollBackfillReaderTests. Ein äußeres try am Makro deckt den verschachtelten werfenden Unarchiveraufruf in dessen Expansion nicht ab.
+- Der Nachtrag wertet alle 15 gleichartigen Aufrufe in neun neuen Polltestdateien vor dem Makro mit explizitem try aus: CKRecord-Unarchivierung, JSON-/Dateireads, Commandanwendung und Datecontent-Lesen. require prüft danach den unveränderten optionalen Ergebniswert. Assertions, Testfälle, Fehlererwartungen und Timeouts bleiben erhalten; keine Abschwächung oder Deaktivierung.
+- Appquellen, Persistenz-/Cloudformate, Verträge und sämtliche Projekt-/Scheme-/Signing-/Deployment-/Concurrencydateien bleiben bytegleich. Keine CloudKit-Aktion nötig. Statische Quell-/Makro-/Paket-/Installerprüfungen sind im Nachtragspaket dokumentiert; native Bestätigung bleibt hier ohne Swift/Xcode offen.
+
+## TMC-PLANUNG-PR 04/12 – Terminabstimmungen dauerhaft speichern
+
+- PR 04 ist im Quellstand implementiert: gemeinsame Date-Polls, getrennte eigene Ballots, reine Auswertung, bestätigte Storeannahme, Snapshot-/Journal-Recovery, bedingter Cloudtransport und zentraler Backfill. Noch keine Oberfläche und kein Ergebnisabend; PR 5/6 bleiben getrennte Folgeaufträge. Verbindlich: Contracts/MOVIE_NIGHT_POLL_CONTRACT.md.
+- Zwei bis zwölf stabile unterschiedliche UTC-Minutenoptionen, ursprüngliche Planungszeitzone, benannte Textgrenzen, unveränderlicher Inhalt und terminaler Abbruch. Informationsänderungen erhalten Stimmen. Ganze eigene Antwortmengen besitzen exakte Baselines; explizit leer ist eine revisionierte Rücknahme. Aktuelle Mitgliedschaft, sichtbare Gleichstände und verwendete Ballotrevisionen gehören zur reinen Auswertung.
+- Derselbe MovieNightStore, Persistenceactor, bestätigte Taskkette, Dirty-Journal und Cloudkoordinator bleiben Besitzer. Snapshotguard liest tatsächlich 1 bis 4; alle Writes erzeugen Version 4. Einzelne defekte/unbekannte Pollinhalte und Cloudrecordarchive bleiben isoliert erhalten. Abschlussdaten, Sichtungsnil, Bewertungen, Entwürfe und bisherige Identitäten sind geschützt.
+- Ursprüngliche volle Aktivierung, ausgewähltes aktuelles Mitglied und bestehende Discovery-/Account-/Routingprüfung gelten nach Awaits erneut. Eigene Ballots verwenden Compare-and-replace ohne Union/LWW. Alte Uploads/ACKs, Abbruch und gruppengebundene Tombstones erhalten neue Revisionen; angenommene Offlinearbeit bleibt Recovery für dieselbe Dirty-Queue.
+- MovieNightPoll und MovieNightPollBallot sind zwei neue CloudKit-Recordtypen mit je einem groupId-Queryable-Index. Ein route-/accountgebundener vollständiger Backfill liest beide trotz fortgeschrittenem movieNights-Token. Basis und Delta werden gemeinsam bestätigt; Marker und Token folgen erst nach Write/Read-back unter ursprünglicher Authority. Capability-/Teilreadfehler sind vom Eventread getrennt. Kein Schema/Recht wurde geändert; manuelle Schritte stehen im neuen Vertrag.
+- Neue isolierte Fach-, Datei-, Journal-, Transport-, Store- und Refreshtests ergänzen die bytegleichen vorherigen Tests. Hier ausgeführt: statische Quell-/Konfigurationskontrollen und Installer-/Rollbackprüfungen. Swift, Xcode und Simulator fehlen; native Builds/Tests bleiben offen. Projektdatei, Schemes, Signing, Entitlements, Deployment und Sprach-/Concurrencyeinstellungen bleiben unverändert.
+
 ## TMC-PLANUNG-PR 03/12 – Termine bewusst festlegen
 
 - Meilenstein A ist im Quellstand implementiert: bearbeiten, revisioniert erneut antworten und bewusst festlegen. Nur dieser PR und notwendige Anschlüsse sind ergänzt; Umfragen und PR 04–12 bleiben offen. Maßgeblich ist der aktuelle Abschnitt in Contracts/MOVIE_NIGHT_PLANNING_CONTRACT.md.

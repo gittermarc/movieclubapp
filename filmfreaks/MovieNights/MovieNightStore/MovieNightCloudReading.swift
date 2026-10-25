@@ -2,11 +2,22 @@ import Foundation
 
 @MainActor
 protocol MovieNightCloudReading {
+    var supportsMovieNightPolls: Bool { get }
     func fetchMovieNightChanges(forGroupId groupId: String) async throws -> CloudKitMovieNightStore.MovieNightChanges
     func fetchMovieNightSnapshot(forGroupId groupId: String) async throws -> CloudKitMovieNightStore.MovieNightSnapshot
+    func fetchMovieNightPollBackfill(forGroupId groupId: String) async throws -> MovieNightPollCloudBatch
 }
 
-extension CloudKitMovieNightStore: MovieNightCloudReading {}
+extension MovieNightCloudReading {
+    var supportsMovieNightPolls: Bool { false }
+    func fetchMovieNightPollBackfill(forGroupId groupId: String) async throws -> MovieNightPollCloudBatch {
+        throw MovieNightPollCloudProblem.unavailable
+    }
+}
+
+extension CloudKitMovieNightStore: MovieNightCloudReading {
+    var supportsMovieNightPolls: Bool { true }
+}
 
 nonisolated struct MovieNightRefreshKey: Equatable, Sendable {
     let groupId: String

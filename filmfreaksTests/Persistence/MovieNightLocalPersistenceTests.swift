@@ -12,11 +12,12 @@ struct MovieNightLocalPersistenceTests {
             named: "MovieNights/movie-night-snapshot-v2.json",
             using: TestFixtureDecoders.movieNightDecoder()
         )
+        #expect(snapshot.schemaVersion == 2)
 
         await persistence.save(snapshot)
         let loaded = await persistence.load()
 
-        #expect(loaded.schemaVersion == snapshot.schemaVersion)
+        #expect(loaded.schemaVersion == 4)
         #expect(loaded.eventsByGroup == snapshot.eventsByGroup)
         #expect(loaded.responsesByGroup == snapshot.responsesByGroup)
         #expect(loaded.activityByGroup == snapshot.activityByGroup)
@@ -32,15 +33,21 @@ struct MovieNightLocalPersistenceTests {
             withIntermediateDirectories: true
         )
 
-        try Data("{ invalid snapshot payload }".utf8).write(to: fileURL, options: [.atomic])
+        let invalidData = Data("{ invalid snapshot payload }".utf8)
+        try invalidData.write(to: fileURL, options: [.atomic])
 
         let loaded = await persistence.load()
 
-        #expect(loaded.schemaVersion == 3)
+        #expect(loaded.schemaVersion == 4)
         #expect(loaded.eventsByGroup.isEmpty)
         #expect(loaded.responsesByGroup.isEmpty)
         #expect(loaded.activityByGroup.isEmpty)
         #expect(loaded.presetsByGroup.isEmpty)
+        await #expect(throws: (any Error).self) {
+            _ = try await persistence.loadConfirmed()
+        }
+        let retainedData = try Data(contentsOf: fileURL)
+        #expect(retainedData == invalidData)
     }
 
     @Test func saveAndLoadRoundTripPreservesPresetGroups() async throws {
@@ -67,7 +74,7 @@ struct MovieNightLocalPersistenceTests {
         await persistence.save(snapshot)
         let loaded = await persistence.load()
 
-        #expect(loaded.schemaVersion == 3)
+        #expect(loaded.schemaVersion == 4)
         #expect(loaded.presetsByGroup == snapshot.presetsByGroup)
     }
 

@@ -1,5 +1,70 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-PLANUNG-PR 04 – Testnachtrag 03: aktuelle Speichererwartungen
+
+writeVerified erzeugt seit PR 04 ausdrücklich Snapshotversion 4. Lesen alter
+Versionen bleibt unterstützt; ein darauffolgender Write erhält aber nicht deren
+ältere äußere Versionsnummer. Die bestehenden Roundtrip-/Fallback-/Presettests
+prüfen jetzt diese tatsächliche Grenze bei unveränderten alten Eingaben und
+vollständigem Nutzdatenvergleich. Ein kaputtes File muss vom strikten Reader
+weiterhin abgewiesen und unverändert aufbewahrt werden.
+
+Der Snapshotdecoder baut Pollgruppen aus tatsächlich enthaltenen Einträgen auf;
+ein leerer Bucket kann beim Roundtrip fehlen. Der Löschtest prüft deshalb die
+fachliche Abwesenheit und zusätzlich den expliziten Tombstone samt exaktem
+widerrufenem Annahmebeleg. Erst der strikte Read bestätigt den Bestand, nicht die
+Arraylänge oder der Dictionarykey. Keine Produktions-/Codec-/Cloudänderung.
+
+## TMC-PLANUNG-PR 04 – Testbuild-Nachtrag 02: eindeutiger lokaler Name
+
+In withdrawalRetainsOrderedBaselineAndOldACKCannotRemoveIt war content nach dem
+ersten Makrofix zweimal im selben Scope deklariert: als Pollinhalt und als
+späterer Rücknahmeballotinhalt. Der erste Wert heißt jetzt pollContent. Der
+zugehörige require-Check liest weiter dieselbe Option; alle späteren Prüfungen
+und expliziten Fehlergrenzen bleiben erhalten. Keine Domain-/Format-/Cloud- oder
+Buildänderung. Native Bestätigung ist hier mangels Swift/Xcode nicht möglich.
+
+## TMC-PLANUNG-PR 04 – Explizite Fehlergrenzen in Testmakros
+
+Der Testbuild-Nachtrag trennt 15 werfende Auswertungen vom anschließend weiterhin
+werfenden require-Optionalcheck. Lokale Werte enthalten das Ergebnis der originalen
+CKRecord-/JSON-/Datei-/Command-/Datecontent-Aufrufe; das Makro bekommt nur deren
+nichtwerfende Projektion. Ein nativer Compilerfehler der ursprünglichen Expansion
+ist dadurch im Quellcode gezielt korrigiert. Alle fachlichen Erwartungen und
+Testabläufe bleiben erhalten. Neun neue PR-04-Testdateien und Dokumentation sind
+betroffen; Apparchitektur, Datenformate, CloudKit und Buildkonfiguration bleiben
+unverändert. Native Wiederholung des Testbuilds ist hier mangels Swift/Xcode offen.
+
+## TMC-PLANUNG-PR 04/12 – Poll-Domain im vorhandenen Besitzer
+
+MovieNightPoll und MovieNightPollBallot sind gemeinsame versionierte Umschläge;
+DateContent, DateCommands und DatePollEvaluation enthalten die Terminregeln.
+Rohpayloads und unbekannte Zusatzfelder bleiben erhalten und schreibgesperrt.
+Command erfasst Originalbaseline und Operations-ID; der kanonische Unixcodec
+gleicht die erste persistierte Date-Repräsentation exakt ab. performPoll verwendet
+MovieNightPlanningAuthority und PollSourceLease. Keine zweite Domain oder UI.
+
+Snapshot 4 ergänzt Polls, Ballots, Receipts, Quarantäne, Backfillversionen und
+gruppengebundene Tombstones. Der echte Guard liest 1 bis 4; alle Write-/ACK-/
+Abschlusswege verwenden writeVerified mit Version 4. Kleine Persistence-/Merge-
+Module ergänzen dieselbe Actorgrenze. Belege reparieren dasselbe Dirty-Journal.
+Coordinator-/Journal-Pollmodule liefern unabhängige geordnete Recordketten,
+erneute Actorzulassung und gruppen-/tokengebundene ACKs. Kein LWW/Union/Rebase.
+
+Der Cloudwriter verwendet bestehenden Recordzugang, Fachbaseline und bedingte
+Saves. Getrennte Ballots schützen parallele Profile. Es gibt keine atomare
+Cross-Record-Transaktion mit Abbruch; Root-Parent und Routing bleiben bestehen.
+Der zentrale Read liest erforderlichen vollständigen Backfill vor dem Delta;
+PollReadMerge kombiniert vor dauerhaftem Commit. Nachfolgende Cancel/Delete
+gewinnen. Marker bezeichnet Version 1 je Route/Accountnamespace; commitToken
+verschiebt die frühe Zonentokenquittung hinter Write/Read-back und Kontextprüfung.
+Getrennte Event-/Pollzustände verhindern falschen Erfolg bei Capabilityfehlern.
+
+Schema, Migration, Abnahme und PR-5/6-Anschluss stehen im neuen Pollvertrag und
+SERIES_ACCEPTANCE.md. Kein Schemadeployment. Fünf Tabs und bestehende Refresh-,
+Rating-, Completion- und Mehrfensterbesitzer bleiben. Swift/Xcode fehlen hier;
+statische und Paketchecks ersetzen keine native Typprüfung oder Swift-Testläufe.
+
 ## TMC-PLANUNG-PR 03/12 – Ausdrücklicher Fakt auf derselben Planungsgrenze
 
 MovieNightSchedulingState enthält einen schema- und terminbezogenen established-

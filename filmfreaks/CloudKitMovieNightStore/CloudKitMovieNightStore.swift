@@ -29,6 +29,8 @@ struct CloudKitMovieNightStore {
     let responseRecordType = "MovieNightResponse"
     let activityRecordType = "MovieNightActivity"
     let presetRecordType = "MovieRoulettePreset"
+    let pollRecordType = "MovieNightPoll"
+    let ballotRecordType = "MovieNightPollBallot"
 
     // Common keys
     let groupIdKey = "groupId"

@@ -1,4 +1,81 @@
-# TMC-PLANUNG – Meilenstein A (PR 01–03) und integrierte Vorgängerserie
+# TMC-PLANUNG – PR 01–04 und integrierte Vorgängerserie
+
+## PR 04 – Testnachtrag 03 vom 25.10.2026
+
+App- und Testbuild funktionieren laut Nutzer. Vier Laufzeitassertions erwarteten
+noch alte Snapshotversionen oder zwingend einen leeren Pollgruppenbucket. Die
+zwei betroffenen Testdateien verlangen jetzt explizit geschriebene Version 4
+bei weiterhin echten Legacy-Eingaben und unveränderter Nutzdatenparität. Der
+Korruptionsfallback wird zusätzlich vom fehlschlagenden strikten Read und
+bytegleichem Dateierhalt abgegrenzt. Der Poll-Löschtest verlangt Leere nach
+bestätigtem Neustartread plus exaktem Tombstone und gruppen-/operationsgebundenem
+sourceRemoved-Beleg; alte Create-/Ballot-Konflikte bleiben geprüft.
+
+Keine Produktionsdatei, Speicherversion, Fachregel, CloudKit-Einstellung oder
+Projektkonfiguration wird in diesem Nachtrag geändert. Keine Testdeaktivierung,
+Toleranz oder Timeouterhöhung. Ausgeführte Quell-/Paket-/Installer-/Rollbackchecks
+stehen im Fixpaket. Ohne Swift/Xcode bleiben die native Wiederholung der vier
+betroffenen Testmethoden und der gesamte Testlauf auf dem Mac offen.
+
+## PR 04 – Testbuild-Nachtrag 02 vom 25.10.2026
+
+Der native Testbuild meldete nach dem ersten Makrofix eine doppelte lokale
+content-Deklaration im Journal-Rücknahmetest. Die erste Deklaration und ihr
+Optionszugriff verwenden jetzt den eindeutigen Namen pollContent. Alle
+Testmethoden, Assertions, Fehlererwartungen, Timeouts und die vorherigen
+try-Korrekturen bleiben erhalten. Nur dieses Testfile und Dokumentation ändern
+sich gegenüber dem erneut beigefügten Projekt. Appquellen, übrige Tests und
+Projekt-/Sprach-/Concurrencyeinstellungen bleiben bytegleich.
+
+Ausgeführt sind statische Quell-/Deklarationskontrollen und Paket-/Installer-/
+Rollbackprüfungen gegen diese aktuelle Basis. Details im Fixpaket. Ohne
+Swift/Xcode bleiben nativer Testbuild sowie gezielte und gesamte Suite offen.
+
+## PR 04 – Testbuild-Nachtrag vom 25.10.2026
+
+Der Appbuild funktioniert laut Nutzer. Der Testbuild meldet einen fehlenden try
+in der generierten require-Expansion des Backfilltests. Alle 15 gleichartigen
+werfenden Aufrufe in neun neuen Polltestdateien werden jetzt ausdrücklich vor
+dem Makro ausgewertet. Die 74 Testmethoden, sämtliche Assertions, Fehlererwartungen
+und Timeouts bleiben erhalten. Vorherige Tests außerhalb dieser neun Dateien,
+Appquellen, Datenformate, CloudKit und Projekt-/Sprach-/Concurrencyeinstellungen
+bleiben bytegleich; kein zusätzlicher Schema- oder Rechtewechsel.
+
+Ausgeführt: lexikalische Quellkontrolle, Makrostellenprüfung, Datei-/Assertion-
+Zählvergleich und Installer-/Rollbackprüfungen gegen die integrierte PR-04-Basis.
+Details im Nachtragspaket. Swift/Xcode fehlen; nativer Testbuild, gezielte Polltests
+und gesamter Testlauf sind weiterhin auf dem Mac zu bestätigen.
+
+## PR 04/12 – Terminabstimmungen speichern und synchronisieren, 25.10.2026
+
+PR 04 ist im Quellstand implementiert; es ergänzt keine Oberfläche und keinen
+Ergebnisabend. PR 5 und spätere PRs bleiben offen. Der vorherige Meilenstein A
+und die Vorgängerserie bleiben erhalten. Maßgeblich ist der neue Pollvertrag.
+
+| Abnahmegegenstand | Implementierter Nachweis / neue isolierte Tests |
+|---|---|
+| Fachregeln und Versionen | Date-Poll-/Ballotumschläge, UTC-Minuten/Zeitzone, Bounds, immutable Optionen, Status/opaque Daten, Regel-/Codec-/Auswertungstests |
+| Eigene Antworten und Rennen | Ganze Antwortmengen, Baselines, revisionierte leere Rücknahme; parallele Mitglieder, Multi-Device-CAS, alte Uploads/ACKs, Gruppen-/UUID-Kollisionen |
+| Lokale Annahme | Snapshot 4, Read/Write/Read-back, Receipt-/Journal-/ACK-Fehler, Offline/Neustart, alte Snapshots, Rücknahme/Cancel/Tombstones |
+| Cloudtransport | Zwei neue Typen, Root-Parent/bestehende Route, CAS, Präfixretry, ungültige Optionen/Versionen, Quarantäne lesbarer Nachbarn |
+| Upgrade/Domainread | Backfill trotz fortgeschrittenem Token, Marker/Token erst nach Commit; fehlende Capability/Teilread, Legacy-Full, Cancel/Delete, Account-/A → B → A-Grenzen |
+| Bestehende Daten | Bekannte/opaque completionPayloads, Recoverymarker, unbekannte Sichtung, Filme, Ratings und Drafts unabhängig; alte Testdateien unverändert |
+
+Hier tatsächlich ausgeführt: lexikalische Quellkontrolle, Schutzprüfung aller
+Projekt-/Scheme-/Entitlementdateien, Originaltestvergleich und Paket-/Manifestcheck;
+15 Installer-/Rollbackfälle sowie vollständiger Bytevergleich einer Installation
+und ihres Rollbacks auf dem hochgeladenen Ausgangsprojekt. Details: VALIDATION.md
+im Paket. Swift, Xcode und Simulator fehlen; keine native Grammatik-/Typprüfung,
+kein Build und kein Swift-Testlauf wird behauptet.
+
+Lokal offen: Debug/Release mit unverändertem Scheme bauen, MovieNights/Polls und
+gesamte bisherige Unit-/UI-Suite ausführen. Zwei Mitglieder, zwei Geräte desselben
+Profils, Rücknahme, Offline/Neustart, Abbruch/Uploadrennen und Upgradebackfill mit
+altem movieNights-Token in isolierten Development-Testgruppen prüfen. Die zwei
+CloudKit-Typen und groupId-Queryable-Indizes manuell erst in Development, nach
+Abnahme in Production bereitstellen. Feldliste und manueller Weg stehen in
+Contracts/MOVIE_NIGHT_POLL_CONTRACT.md. Kein Schema und keine Rechte wurden hier
+geändert. Neue Bedienungs-/Accessibilityabnahme folgt mit PR 5.
 
 ## PR 03/12 – Bewusst festlegen, 24.10.2026
 

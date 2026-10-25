@@ -12,6 +12,8 @@ nonisolated enum MovieNightCloudDirtyJournalRecordType: String, Codable, Equatab
     case response
     case activity
     case preset
+    case poll
+    case pollBallot
 }
 
 nonisolated enum MovieNightCloudDirtyJournalOperation: String, Codable, Equatable, Hashable, Sendable {
@@ -34,6 +36,7 @@ nonisolated struct MovieNightCloudDirtyJournalEntry: Codable, Equatable, Identif
     let preset: MovieRoulettePreset?
     var planningRecords: [MovieNightPlanningRecord]? = nil
     var planningCreation: MovieNightEvent? = nil
+    var pollRecords: [MovieNightPollRecord]? = nil
 
     var id: String { "\(groupId):\(recordType.rawValue):\(recordId)" }
 }
@@ -409,6 +412,8 @@ extension MovieNightCloudDirtyJournal {
     func readEntriesConfirmed(at url: URL) throws -> [MovieNightCloudDirtyJournalEntry] {
         guard let data = try fileAccess.read(url) else { return [] }
         let entries = try decoder.decode([MovieNightCloudDirtyJournalEntry].self, from: data)
+        let pollEntries = entries.filter { $0.recordType == .poll || $0.recordType == .pollBallot }
+        guard Set(pollEntries.map(\.id)).count == pollEntries.count else { throw MovieNightPollError.unreadable }
         for entry in entries {
             for record in entry.planningRecords ?? [] { try record.validate() }
         }

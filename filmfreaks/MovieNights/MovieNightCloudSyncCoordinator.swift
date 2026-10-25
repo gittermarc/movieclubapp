@@ -72,6 +72,12 @@ final class MovieNightCloudSyncCoordinator {
     var blockedPlanningOperations: Set<UUID> = []
     var activePlanningOperationIDs: Set<UUID> = []
     var blockedCompletionGroups: Set<String> = []
+    let pollDidSync: (String, Set<UUID>) -> Void
+    var pollAdmission: (@MainActor ([MovieNightPollRecord]) async throws -> MovieNightPlanningAuthority)?
+    var pendingPollSaves: [MovieNightPollQueueKey: MovieNightPendingPollSave] = [:]
+    var blockedPollOperations: Set<MovieNightPollOperationKey> = []
+    var activePollOperationIDs: Set<MovieNightPollOperationKey> = []
+    var pollRetryCounts: [MovieNightPollOperationKey: Int] = [:]
 
     private let debounceNanoseconds: UInt64
 
@@ -103,7 +109,8 @@ final class MovieNightCloudSyncCoordinator {
         routingIsReady: ((String) -> Bool)? = nil,
         automaticallySchedule: Bool = true,
         eventDidSync: @escaping (MovieNightEvent) -> Void = { _ in },
-        planningDidSync: @escaping (Set<UUID>) -> Void = { _ in }
+        planningDidSync: @escaping (Set<UUID>) -> Void = { _ in },
+        pollDidSync: @escaping (String, Set<UUID>) -> Void = { _, _ in }
     ) {
         self.cloudStore = cloudStore
         self.beginSync = beginSync
@@ -117,6 +124,7 @@ final class MovieNightCloudSyncCoordinator {
         self.automaticallySchedule = automaticallySchedule
         self.eventDidSync = eventDidSync
         self.planningDidSync = planningDidSync
+        self.pollDidSync = pollDidSync
 
         let ns = max(0.05, debounce) * 1_000_000_000
         self.debounceNanoseconds = UInt64(ns)
@@ -319,6 +327,16 @@ final class MovieNightCloudSyncCoordinator {
                 guard let presetId = UUID(uuidString: entry.recordId) else { continue }
                 pendingPresetSaves.removeValue(forKey: presetId)
                 pendingPresetDeletes[presetId] = PendingDelete(groupId: gid, token: entry.token)
+            case (.poll, .save), (.pollBallot, .save):
+                if let first = entry.pollRecords?.first, let key = try? MovieNightPollQueueKey(record: first) {
+                    pendingPollSaves[key] = MovieNightPendingPollSave(groupID: entry.groupId, records: entry.pollRecords ?? [], token: entry.token)
+                    touchedGroupIds.insert(entry.groupId)
+                    blockedPollOperations.formUnion((entry.pollRecords ?? []).filter { $0.sourceRemoved == true }.map(MovieNightPollOperationKey.init))
+                }
+            case (.poll, .delete), (.pollBallot, .delete):
+                // PR 04 retains cancellation/withdrawal as CAS records; hard
+                // deletes cannot be invented from an unsupported journal row.
+                batchDidFail(MovieNightPollError.unreadable, gid)
             }
         }
 
@@ -336,6 +354,8 @@ final class MovieNightCloudSyncCoordinator {
         blockedCompletionGroups.removeAll()
         blockedPlanningOperations.removeAll()
         planningRetryCounts.removeAll()
+        blockedPollOperations.removeAll()
+        pollRetryCounts.removeAll()
         scheduledFlush?.cancel()
         scheduledFlush = nil
         Task { await self.flushNow() }
@@ -388,7 +408,7 @@ final class MovieNightCloudSyncCoordinator {
         // Flush group-by-group so routing (db/zone) stays simple.
         for gid in groupIds {
             let snapshot = snapshotForGroup(gid).excludingPlanning(blockedPlanningOperations)
-            if snapshot.isEmpty { continue }
+            if snapshot.isEmpty && !hasEligiblePolls(groupID: gid) { continue }
 
             // WICHTIG: Sharing/Zone Gruppen dürfen niemals in die Public DB fallen.
             // Wenn der GroupContext noch nicht geladen ist, behalten wir die Changes lokal
@@ -399,6 +419,7 @@ final class MovieNightCloudSyncCoordinator {
             }
 
             do {
+                try await sendPolls(groupID: gid)
                 let batches = snapshot.cloudKitModificationBatches(
                     maxItemsPerBatch: Self.maxCloudKitModificationsPerOperation
                 )
@@ -423,11 +444,13 @@ final class MovieNightCloudSyncCoordinator {
                 }
 
                 if !pendingEventSaves.values.contains(where: { $0.groupId == gid && ($0.event.completionPayload != nil || !$0.planningRecords.isEmpty) }),
-                   !pendingResponseSaves.values.contains(where: { $0.groupId == gid && !$0.planningRecords.isEmpty }) {
+                   !pendingResponseSaves.values.contains(where: { $0.groupId == gid && !$0.planningRecords.isEmpty }),
+                   !pendingPollSaves.values.contains(where: { $0.groupID == gid }) {
                     batchDidSucceed(gid)
                 }
 
             } catch {
+                recordPollDeliveryFailure(error)
                 let attempted = activePlanningOperationIDs
                 for id in attempted {
                     planningRetryCounts[id, default: 0] += 1
@@ -453,7 +476,7 @@ final class MovieNightCloudSyncCoordinator {
         // Aber nur, wenn es auch wirklich eine Gruppe gibt, die wir aktuell routen können.
         let remainingEligible = pendingGroupIds().filter {
             isRoutingReady(for: $0) && !blockedCompletionGroups.contains($0)
-                && !snapshotForGroup($0).excludingPlanning(blockedPlanningOperations).isEmpty
+                && (!snapshotForGroup($0).excludingPlanning(blockedPlanningOperations).isEmpty || hasEligiblePolls(groupID: $0))
         }
         if !remainingEligible.isEmpty {
             scheduleFlush()
@@ -731,6 +754,7 @@ final class MovieNightCloudSyncCoordinator {
         ids.formUnion(pendingActivityDeletes.values.map { $0.groupId })
         ids.formUnion(pendingPresetSaves.values.map { $0.groupId })
         ids.formUnion(pendingPresetDeletes.values.map { $0.groupId })
+        ids.formUnion(pendingPollSaves.values.map { $0.groupID })
         return ids.sorted()
     }
 
@@ -743,6 +767,7 @@ final class MovieNightCloudSyncCoordinator {
             + pendingActivityDeletes.values.filter { $0.groupId == groupId }.count
             + pendingPresetSaves.values.filter { $0.groupId == groupId }.count
             + pendingPresetDeletes.values.filter { $0.groupId == groupId }.count
+            + pendingPollSaves.values.filter { $0.groupID == groupId }.count
         pendingCountDidChange(count, groupId)
     }
 

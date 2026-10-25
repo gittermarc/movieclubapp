@@ -32,6 +32,20 @@ final class MovieNightStore: ObservableObject {
     var planningPermits: [MovieNightEventQueueKey: MovieNightCompletionPermit] = [:]
     var planningIsBlocked: ((String, UUID) throws -> Bool)?
 
+    @Published var pollsByGroup: [String: [MovieNightPoll]] = [:]
+    @Published var pollBallotsByGroup: [String: [MovieNightPollBallot]] = [:]
+    @Published var pollIssuesByGroup: [String: String] = [:]
+    @Published var pollCloudReadByGroup: [String: DomainRefreshResult] = [:]
+    @Published var eventCloudReadByGroup: [String: DomainRefreshResult] = [:]
+    var pollRecords: [MovieNightPollRecord] = []
+    var pollBackfillVersions: [String: Int] = [:]
+    var pollStoredIssues: [MovieNightPollStoredIssue] = []
+    var pollCloudOpaqueRecords: [MovieNightPollCloudOpaqueRecord] = []
+    var pollRemovedKeys: Set<String> = []
+    var pollBallotRemovedKeys: Set<String> = []
+    var pollBusy: Set<String> = []
+    var pollPermits: [String: MovieNightCompletionPermit] = [:]
+
     // MARK: - Sync transparency (per group)
 
     /// Combined sync state (fetch + upload). We use a counter to avoid flicker.
@@ -126,6 +140,7 @@ final class MovieNightStore: ObservableObject {
                 self.activityByGroup = snapshot.activityByGroup
                 self.presetsByGroup = snapshot.presetsByGroup
                 self.planningRecords = snapshot.planningRecords
+                self.adoptPollSnapshot(snapshot)
                 for event in snapshot.eventsByGroup.values.flatMap({ $0 }) {
                     if let issue = event.completionIssue { self.completionIssuesByEvent[event.id] = issue }
                 }
@@ -133,6 +148,7 @@ final class MovieNightStore: ObservableObject {
                 self.isLoaded = true
                 self.restoreCompletionSeeds(snapshot)
                 self.restorePlanningSeeds(snapshot)
+                self.restorePollSeeds(snapshot)
             } catch {
                 guard !Task.isCancelled else { return }
                 self.localPersistenceError = error.localizedDescription
@@ -160,7 +176,8 @@ final class MovieNightStore: ObservableObject {
                 },
                 dirtyJournal: dirtyJournal,
                 eventDidSync: { [weak self] event in self?.acknowledgeCompletion(event) },
-                planningDidSync: { [weak self] ids in self?.acknowledgePlanning(ids) }
+                planningDidSync: { [weak self] ids in self?.acknowledgePlanning(ids) },
+                pollDidSync: { [weak self] group, ids in self?.acknowledgePolls(groupID: group, operationIDs: ids) }
             )
             self.cloudSyncCoordinator?.restorePendingChangesFromJournal()
         }
@@ -183,6 +200,7 @@ final class MovieNightStore: ObservableObject {
         guard activeContext != context else { return }
         for permit in completionPermits.values { permit.invalidate() }
         for permit in planningPermits.values { permit.invalidate() }
+        for permit in pollPermits.values { permit.invalidate() }
         completionPermits.removeAll()
         activeContext = context
         activationRevision = UUID()
@@ -190,6 +208,10 @@ final class MovieNightStore: ObservableObject {
 
     func invalidateRefreshSession() {
         for permit in planningPermits.values { permit.invalidate() }
+        for permit in pollPermits.values { permit.invalidate() }
+        // Account notifications use this existing invalidation boundary.
+        // A fresh account namespace requires its own successful one-time read.
+        defaults.set(UUID().uuidString, forKey: MovieNightPollBackfill.accountNamespaceKey)
         refreshSessionID = UUID()
         refreshReceipt = nil
         lastRefreshAtByGroup.removeAll()

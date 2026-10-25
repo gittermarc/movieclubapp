@@ -4,7 +4,7 @@ extension MovieNightCloudDirtyJournalEntry {
     private enum CodingKeys: String, CodingKey {
         case groupId, recordType, recordId, operation, token, updatedAt
         case event, response, responseEventId, responseUserId, activity, preset
-        case planningRecords, planningCreation
+        case planningRecords, planningCreation, pollRecords
     }
 
     init(from decoder: Decoder) throws {
@@ -21,7 +21,8 @@ extension MovieNightCloudDirtyJournalEntry {
             activity: try c.decodeIfPresent(MovieNightActivityEvent.self, forKey: .activity),
             preset: try c.decodeIfPresent(MovieRoulettePreset.self, forKey: .preset),
             planningRecords: c.contains(.planningRecords) ? try c.decode([MovieNightPlanningRecord].self, forKey: .planningRecords) : nil,
-            planningCreation: c.contains(.planningCreation) ? try c.decode(MovieNightEvent.self, forKey: .planningCreation) : nil)
+            planningCreation: c.contains(.planningCreation) ? try c.decode(MovieNightEvent.self, forKey: .planningCreation) : nil,
+            pollRecords: c.contains(.pollRecords) ? try c.decode([MovieNightPollRecord].self, forKey: .pollRecords) : nil)
         let ids = (planningRecords ?? []).map(\.id)
         guard Set(ids).count == ids.count else { throw MovieNightPlanningError.unreadable }
         for record in planningRecords ?? [] {
@@ -30,6 +31,21 @@ extension MovieNightCloudDirtyJournalEntry {
                 throw MovieNightPlanningError.unreadable
             }
         }
+        if recordType == .poll || recordType == .pollBallot {
+            guard operation == .save, let records = pollRecords, !records.isEmpty,
+                  Set(records.map(\.id)).count == records.count,
+                  event == nil, response == nil, responseEventId == nil, responseUserId == nil,
+                  activity == nil, preset == nil, planningRecords == nil, planningCreation == nil else {
+                throw MovieNightPollError.unreadable
+            }
+            for record in records {
+                try record.validate()
+                let key = try MovieNightPollQueueKey(record: record)
+                guard key.groupID == groupId, key.recordType == recordType, key.recordID == recordId else {
+                    throw MovieNightPollError.unreadable
+                }
+            }
+        } else if pollRecords != nil { throw MovieNightPollError.unreadable }
     }
 
     func encode(to encoder: Encoder) throws {
@@ -48,5 +64,6 @@ extension MovieNightCloudDirtyJournalEntry {
         try c.encodeIfPresent(preset, forKey: .preset)
         try c.encodeIfPresent(planningRecords, forKey: .planningRecords)
         try c.encodeIfPresent(planningCreation, forKey: .planningCreation)
+        try c.encodeIfPresent(pollRecords, forKey: .pollRecords)
     }
 }

@@ -1,5 +1,16 @@
 # Start-, Abschluss- und Wiederholungsvertrag
 
+## TMC-PLANUNG-PR 04/12
+
+Polls/Ballots verwenden denselben MovieNight-Domainread und dieselbe Dirty-Queue.
+Ein versionierter vollständiger Backfill vor dem Delta gleicht bereits durch
+Altclients fortgeschrittene movieNights-Tokens aus. Erst der bestätigte gemeinsame
+Snapshotwrite unter ursprünglicher Aktivierung und Account-/Routinggeneration
+markiert die Migration und quittiert den deferred Zonentoken. Poll-Capability- und
+Teilreadfehler sind kein leerer Erfolg; Eventread und Pollread haben getrennte
+tatsächliche Zustände. Keine neue Refreshkaskade, Viewpolling oder automatische
+Gruppen-/Profilwahl. Details: MOVIE_NIGHT_POLL_CONTRACT.md.
+
 ## TMC-PLANUNG-PR 01/12
 
 Planungsannahmen verwenden den vorhandenen MovieNight-Persistenceactor und dessen

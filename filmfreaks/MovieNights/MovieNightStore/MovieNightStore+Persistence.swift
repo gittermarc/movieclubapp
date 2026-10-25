@@ -25,13 +25,21 @@ extension MovieNightStore {
 
     func persist() {
         let snapshot = MovieNightLocalPersistence.Snapshot(
-            schemaVersion: 3,
+            schemaVersion: 4,
             savedAt: .now,
             eventsByGroup: eventsByGroup,
             responsesByGroup: responsesByGroup,
             activityByGroup: activityByGroup,
             presetsByGroup: presetsByGroup,
-            planningRecords: planningRecords
+            planningRecords: planningRecords,
+            pollsByGroup: pollsByGroup,
+            pollBallotsByGroup: pollBallotsByGroup,
+            pollRecords: pollRecords,
+            pollBackfillVersions: pollBackfillVersions,
+            pollIssues: pollStoredIssues,
+            pollCloudOpaqueRecords: pollCloudOpaqueRecords,
+            pollRemovedKeys: pollRemovedKeys,
+            pollBallotRemovedKeys: pollBallotRemovedKeys
         )
 
         let previous = persistenceTask

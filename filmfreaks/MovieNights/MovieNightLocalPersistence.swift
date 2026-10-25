@@ -36,8 +36,16 @@ actor MovieNightLocalPersistence {
         /// matching cloud ACK. They are not a second transport queue.
         var pendingCompletionIDs: [String: UUID]
         var planningRecords: [MovieNightPlanningRecord]
+        var pollsByGroup: [String: [MovieNightPoll]]
+        var pollBallotsByGroup: [String: [MovieNightPollBallot]]
+        var pollRecords: [MovieNightPollRecord]
+        var pollBackfillVersions: [String: Int]
+        var pollIssues: [MovieNightPollStoredIssue]
+        var pollCloudOpaqueRecords: [MovieNightPollCloudOpaqueRecord]
+        var pollRemovedKeys: Set<String>
+        var pollBallotRemovedKeys: Set<String>
 
-        static func empty(schemaVersion: Int = 3) -> Snapshot {
+        static func empty(schemaVersion: Int = 4) -> Snapshot {
             Snapshot(
                 schemaVersion: schemaVersion,
                 savedAt: .now,
@@ -56,7 +64,15 @@ actor MovieNightLocalPersistence {
             activityByGroup: [String: [MovieNightActivityEvent]],
             presetsByGroup: [String: [MovieRoulettePreset]],
             pendingCompletionIDs: [String: UUID] = [:],
-            planningRecords: [MovieNightPlanningRecord] = []
+            planningRecords: [MovieNightPlanningRecord] = [],
+            pollsByGroup: [String: [MovieNightPoll]] = [:],
+            pollBallotsByGroup: [String: [MovieNightPollBallot]] = [:],
+            pollRecords: [MovieNightPollRecord] = [],
+            pollBackfillVersions: [String: Int] = [:],
+            pollIssues: [MovieNightPollStoredIssue] = [],
+            pollCloudOpaqueRecords: [MovieNightPollCloudOpaqueRecord] = [],
+            pollRemovedKeys: Set<String> = [],
+            pollBallotRemovedKeys: Set<String> = []
         ) {
             self.schemaVersion = schemaVersion
             self.savedAt = savedAt
@@ -66,6 +82,14 @@ actor MovieNightLocalPersistence {
             self.presetsByGroup = presetsByGroup
             self.pendingCompletionIDs = pendingCompletionIDs
             self.planningRecords = planningRecords
+            self.pollsByGroup = pollsByGroup
+            self.pollBallotsByGroup = pollBallotsByGroup
+            self.pollRecords = pollRecords
+            self.pollBackfillVersions = pollBackfillVersions
+            self.pollIssues = pollIssues
+            self.pollCloudOpaqueRecords = pollCloudOpaqueRecords
+            self.pollRemovedKeys = pollRemovedKeys
+            self.pollBallotRemovedKeys = pollBallotRemovedKeys
         }
 
         // Backwards compatibility: Snapshot schema v1 didn't have `activityByGroup`.
@@ -73,7 +97,7 @@ actor MovieNightLocalPersistence {
             let c = try decoder.container(keyedBy: CodingKeys.self)
 
             self.schemaVersion = c.contains(.schemaVersion) ? try c.decode(Int.self, forKey: .schemaVersion) : 1
-            guard (1...3).contains(schemaVersion) else { throw MovieNightCompletionError.unsupportedVersion }
+            guard (1...4).contains(schemaVersion) else { throw MovieNightCompletionError.unsupportedVersion }
             self.savedAt = c.contains(.savedAt) ? try c.decode(Date.self, forKey: .savedAt) : .now
             self.eventsByGroup = try c.decode([String: [MovieNightEvent]].self, forKey: .eventsByGroup)
             self.responsesByGroup = try c.decode([String: [MovieNightResponse]].self, forKey: .responsesByGroup)
@@ -84,6 +108,83 @@ actor MovieNightLocalPersistence {
                 ? try c.decode([MovieNightPlanningRecord].self, forKey: .planningRecords) : []
             guard Set(planningRecords.map(\.id)).count == planningRecords.count else { throw MovieNightPlanningError.unreadable }
             for record in planningRecords { try record.validate() }
+            let polls = c.contains(.pollsByGroup)
+                ? try c.decode([String: [MovieNightPollStoredItem<MovieNightPoll>]].self, forKey: .pollsByGroup) : [:]
+            let ballots = c.contains(.pollBallotsByGroup)
+                ? try c.decode([String: [MovieNightPollStoredItem<MovieNightPollBallot>]].self, forKey: .pollBallotsByGroup) : [:]
+            let receipts = c.contains(.pollRecords)
+                ? try c.decode([MovieNightPollStoredItem<MovieNightPollRecord>].self, forKey: .pollRecords) : []
+            self.pollsByGroup = [:]
+            self.pollBallotsByGroup = [:]
+            self.pollRecords = []
+            self.pollIssues = []
+            for (group, items) in polls {
+                for item in items {
+                    if let value = item.value, value.groupId == group,
+                       !(pollsByGroup[group] ?? []).contains(where: { $0.id == value.id }) {
+                        pollsByGroup[group, default: []].append(value)
+                    } else { pollIssues.append(.init(kind: .poll, groupID: group, raw: item.raw)) }
+                }
+            }
+            for (group, items) in ballots {
+                for item in items {
+                    if let value = item.value, value.groupId == group,
+                       !(pollBallotsByGroup[group] ?? []).contains(where: { $0.pollID == value.pollID && $0.memberID == value.memberID }) {
+                        pollBallotsByGroup[group, default: []].append(value)
+                    } else { pollIssues.append(.init(kind: .ballot, groupID: group, raw: item.raw)) }
+                }
+            }
+            for item in receipts {
+                if let value = item.value, (try? value.validate()) != nil,
+                   !pollRecords.contains(where: { $0.groupID == value.groupID && $0.id == value.id }) { pollRecords.append(value) }
+                else { pollIssues.append(.init(kind: .receipt, groupID: nil, raw: item.raw)) }
+            }
+            self.pollBackfillVersions = c.contains(.pollBackfillVersions)
+                ? try c.decode([String: Int].self, forKey: .pollBackfillVersions) : [:]
+            self.pollCloudOpaqueRecords = c.contains(.pollCloudOpaqueRecords)
+                ? try c.decode([MovieNightPollCloudOpaqueRecord].self, forKey: .pollCloudOpaqueRecords) : []
+            self.pollRemovedKeys = c.contains(.pollRemovedKeys)
+                ? try c.decode(Set<String>.self, forKey: .pollRemovedKeys) : []
+            self.pollBallotRemovedKeys = c.contains(.pollBallotRemovedKeys)
+                ? try c.decode(Set<String>.self, forKey: .pollBallotRemovedKeys) : []
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case schemaVersion, savedAt, eventsByGroup, responsesByGroup, activityByGroup, presetsByGroup
+            case pendingCompletionIDs, planningRecords, pollsByGroup, pollBallotsByGroup, pollRecords
+            case pollBackfillVersions, pollCloudOpaqueRecords
+            case pollRemovedKeys, pollBallotRemovedKeys
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(schemaVersion, forKey: .schemaVersion)
+            try c.encode(savedAt, forKey: .savedAt)
+            try c.encode(eventsByGroup, forKey: .eventsByGroup)
+            try c.encode(responsesByGroup, forKey: .responsesByGroup)
+            try c.encode(activityByGroup, forKey: .activityByGroup)
+            try c.encode(presetsByGroup, forKey: .presetsByGroup)
+            try c.encode(pendingCompletionIDs, forKey: .pendingCompletionIDs)
+            try c.encode(planningRecords, forKey: .planningRecords)
+            var polls = pollsByGroup.mapValues { $0.map { MovieNightPollStoredItem<MovieNightPoll>($0) } }
+            var ballots = pollBallotsByGroup.mapValues { $0.map { MovieNightPollStoredItem<MovieNightPollBallot>($0) } }
+            var receipts = pollRecords.map { MovieNightPollStoredItem<MovieNightPollRecord>($0) }
+            for issue in pollIssues {
+                switch issue.kind {
+                case .poll:
+                    if let group = issue.groupID { polls[group, default: []].append(.init(raw: issue.raw)) }
+                case .ballot:
+                    if let group = issue.groupID { ballots[group, default: []].append(.init(raw: issue.raw)) }
+                case .receipt: receipts.append(.init(raw: issue.raw))
+                }
+            }
+            try c.encode(polls, forKey: .pollsByGroup)
+            try c.encode(ballots, forKey: .pollBallotsByGroup)
+            try c.encode(receipts, forKey: .pollRecords)
+            try c.encode(pollBackfillVersions, forKey: .pollBackfillVersions)
+            try c.encode(pollCloudOpaqueRecords, forKey: .pollCloudOpaqueRecords)
+            try c.encode(pollRemovedKeys.sorted(), forKey: .pollRemovedKeys)
+            try c.encode(pollBallotRemovedKeys.sorted(), forKey: .pollBallotRemovedKeys)
         }
     }
 

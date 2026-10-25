@@ -1,5 +1,15 @@
 # TMC-PLANUNG – Terminrevisionen, Bearbeiten und bewusstes Festlegen
 
+## Anschluss TMC-PLANUNG-PR 04/12
+
+Gemeinsame Terminabstimmungen sind eine getrennte Poll-/Ballotdomain im selben
+MovieNightStore. Sie verwenden weder MovieNightEvent noch MovieNightResponse und
+erzeugen keinen Termin oder Aktivität. Die vorhandenen Planungs-/Antwort-/
+Festlegungsregeln bleiben unverändert. Snapshotversion ist jetzt 4 mit echtem
+Rückwärtsguard 1 bis 4; bestehende Abschluss-/Planningreceipts bleiben geschützt.
+Zentrale Read-/Tokenbestätigung und neue zwei Recordtypen sind ausschließlich im
+MOVIE_NIGHT_POLL_CONTRACT.md beschrieben. PR 5/6 folgen getrennt.
+
 ## TMC-PLANUNG-PR 03/12 – Meilenstein A
 
 Stand: 24.10.2026. PR 01–03 sind im Quellstand implementiert: bearbeiten,

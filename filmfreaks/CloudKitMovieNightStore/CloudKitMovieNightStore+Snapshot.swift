@@ -17,6 +17,17 @@ extension CloudKitMovieNightStore {
         let responses: [MovieNightResponse]
         let activity: [MovieNightActivityEvent]
         let presets: [MovieRoulettePreset]
+        let pollRead: MovieNightPollCloudRead
+
+        init(events: [MovieNightEvent], responses: [MovieNightResponse],
+             activity: [MovieNightActivityEvent], presets: [MovieRoulettePreset],
+             pollRead: MovieNightPollCloudRead = .notRequested) {
+            self.events = events
+            self.responses = responses
+            self.activity = activity
+            self.presets = presets
+            self.pollRead = pollRead
+        }
     }
 
     /// Loads a full snapshot via queries (used for public/legacy groups).
@@ -32,7 +43,11 @@ extension CloudKitMovieNightStore {
         let activity = try await fetchAllActivity(predicate: predicate, database: route.db, zoneID: route.zoneID, fallbackGroupId: groupId)
         let presets = try await fetchAllPresets(predicate: predicate, database: route.db, zoneID: route.zoneID, fallbackGroupId: groupId)
 
-        return MovieNightSnapshot(events: events, responses: responses, activity: activity, presets: presets)
+        let pollRead: MovieNightPollCloudRead
+        do { pollRead = .complete(try await fetchMovieNightPollBackfill(forGroupId: groupId)) }
+        catch { pollRead = .failed(pollCloudProblem(error)) }
+        return MovieNightSnapshot(events: events, responses: responses, activity: activity, presets: presets,
+                                  pollRead: pollRead)
     }
 
     // MARK: - Query helpers (snapshot)
@@ -84,6 +99,7 @@ extension CloudKitMovieNightStore {
     func queryAllRecords(database: CKDatabase, query: CKQuery, zoneID: CKRecordZone.ID?) async throws -> [CKRecord] {
         try await withCheckedThrowingContinuation { cont in
             var collected: [CKRecord] = []
+            var itemFailure: Error?
 
             func run(cursor: CKQueryOperation.Cursor?) {
                 let op: CKQueryOperation
@@ -95,15 +111,18 @@ extension CloudKitMovieNightStore {
                 }
 
                 op.recordMatchedBlock = { _, result in
-                    if case .success(let record) = result {
-                        collected.append(record)
+                    switch result {
+                    case .success(let record): collected.append(record)
+                    case .failure(let error): if itemFailure == nil { itemFailure = error }
                     }
                 }
 
                 op.queryResultBlock = { result in
                     switch result {
                     case .success(let nextCursor):
-                        if let nextCursor {
+                        if let itemFailure {
+                            cont.resume(throwing: itemFailure)
+                        } else if let nextCursor {
                             run(cursor: nextCursor)
                         } else {
                             cont.resume(returning: collected)

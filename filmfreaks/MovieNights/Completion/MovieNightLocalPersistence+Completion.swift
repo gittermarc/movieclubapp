@@ -9,6 +9,10 @@ extension MovieNightLocalPersistence {
     /// All ordinary snapshots use this same actor turn and preserve every
     /// already stored completion, even when the incoming snapshot predates it.
     func commitSnapshot(_ snapshot: Snapshot) throws {
+        try writeVerified(mergedSnapshot(snapshot))
+    }
+
+    func mergedSnapshot(_ snapshot: Snapshot) throws -> Snapshot {
         let stored = try loadConfirmed()
         var copy = snapshot
         for (group, events) in stored.eventsByGroup {
@@ -25,7 +29,8 @@ extension MovieNightLocalPersistence {
         // Only acknowledgeCompletion can remove an existing recovery seed.
         copy.pendingCompletionIDs = stored.pendingCompletionIDs
         try preservePlanning(stored: stored, incoming: &copy)
-        try writeVerified(copy)
+        try preservePolls(stored: stored, incoming: &copy)
+        return copy
     }
 
     func commitCompletion(_ completion: MovieNightCompletion, expectedEvent: MovieNightEvent,
@@ -67,6 +72,7 @@ extension MovieNightLocalPersistence {
 
     func writeVerified(_ snapshot: Snapshot) throws {
         var copy = snapshot
+        copy.schemaVersion = 4
         copy.savedAt = .now
         let data = try encoder.encode(copy)
         try fileAccess.write(data, fileURL)

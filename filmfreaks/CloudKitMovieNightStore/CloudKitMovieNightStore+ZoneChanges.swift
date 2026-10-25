@@ -27,6 +27,29 @@ extension CloudKitMovieNightStore {
         let deletedPresetIDs: [UUID]
 
         let isInitial: Bool
+        let pollRead: MovieNightPollCloudRead
+        /// The consumer calls this only after confirmed durable adoption.
+        /// An abandoned/failed read is replayed from the previous token.
+        let commitToken: (@MainActor () -> Void)?
+
+        init(changedEvents: [MovieNightEvent], deletedEventIDs: [UUID],
+             changedResponses: [MovieNightResponse], deletedResponseIDs: [String],
+             changedActivity: [MovieNightActivityEvent], deletedActivityIDs: [UUID],
+             changedPresets: [MovieRoulettePreset], deletedPresetIDs: [UUID],
+             isInitial: Bool, pollRead: MovieNightPollCloudRead = .notRequested,
+             commitToken: (@MainActor () -> Void)? = nil) {
+            self.changedEvents = changedEvents
+            self.deletedEventIDs = deletedEventIDs
+            self.changedResponses = changedResponses
+            self.deletedResponseIDs = deletedResponseIDs
+            self.changedActivity = changedActivity
+            self.deletedActivityIDs = deletedActivityIDs
+            self.changedPresets = changedPresets
+            self.deletedPresetIDs = deletedPresetIDs
+            self.isInitial = isInitial
+            self.pollRead = pollRead
+            self.commitToken = commitToken
+        }
     }
 
     /// Holt inkrementelle Aenderungen fuer Zone-basierte Gruppen.
@@ -57,6 +80,7 @@ extension CloudKitMovieNightStore {
         let scope: CloudKitZoneChangeTokenStore.Scope = (ctx.scope == .shared) ? .shared : .private
         let namespace = "movieNights"
         let previous = CloudKitZoneChangeTokenStore.token(namespace: namespace, scope: scope, zoneID: zoneID)
+        let routingRevision = GroupContextStore.revision()
 
         let fetchResult = try await CloudKitTokenRecovery.fetchZoneChangesWithSingleRecovery(
             database: route.db,
@@ -67,12 +91,13 @@ extension CloudKitMovieNightStore {
             }
         )
         let result = fetchResult.changes
-        CloudKitZoneChangeTokenStore.setToken(result.newChangeToken, namespace: namespace, scope: scope, zoneID: zoneID)
 
         var changedEvents: [MovieNightEvent] = []
         var changedResponses: [MovieNightResponse] = []
         var changedActivity: [MovieNightActivityEvent] = []
         var changedPresets: [MovieRoulettePreset] = []
+        var pollBatch = MovieNightPollCloudBatch(isFullSnapshot: !fetchResult.usedPreviousToken)
+        var pollProblem: MovieNightPollCloudProblem?
 
         changedEvents.reserveCapacity(16)
         changedResponses.reserveCapacity(16)
@@ -97,6 +122,9 @@ extension CloudKitMovieNightStore {
                 if let preset = decodePreset(record: record, fallbackGroupId: groupId) {
                     changedPresets.append(preset)
                 }
+            case pollRecordType, ballotRecordType:
+                do { try appendPollRecord(record, groupID: groupId, to: &pollBatch) }
+                catch { pollProblem = pollCloudProblem(error) }
             default:
                 break
             }
@@ -125,11 +153,23 @@ extension CloudKitMovieNightStore {
                 }
             case presetRecordType:
                 if let uuid = UUID(uuidString: rid.recordName) { deletedPresetIDs.append(uuid) }
+            case pollRecordType:
+                pollBatch.deletedOpaqueRecordNames.append(rid.recordName)
+                if let parsed = MovieNightPollIdentity.parsePollRecordName(rid.recordName), parsed.groupID == groupId {
+                    pollBatch.deletedPollIDs.append(parsed.pollID)
+                }
+            case ballotRecordType:
+                pollBatch.deletedOpaqueRecordNames.append(rid.recordName)
+                if let parsed = MovieNightPollIdentity.parseBallotRecordName(rid.recordName), parsed.groupID == groupId {
+                    pollBatch.deletedBallotIDs.append(rid.recordName)
+                }
             default:
                 break
             }
         }
 
+        let pollRead: MovieNightPollCloudRead = pollProblem.map { .failed($0) } ?? .complete(pollBatch)
+        let canCommitPolls = pollProblem == nil
         return MovieNightChanges(
             changedEvents: changedEvents,
             deletedEventIDs: deletedEventIDs,
@@ -139,7 +179,12 @@ extension CloudKitMovieNightStore {
             deletedActivityIDs: deletedActivityIDs,
             changedPresets: changedPresets,
             deletedPresetIDs: deletedPresetIDs,
-            isInitial: !fetchResult.usedPreviousToken
+            isInitial: !fetchResult.usedPreviousToken,
+            pollRead: pollRead,
+            commitToken: {
+                guard canCommitPolls, GroupContextStore.revision() == routingRevision else { return }
+                CloudKitZoneChangeTokenStore.setToken(result.newChangeToken, namespace: namespace, scope: scope, zoneID: zoneID)
+            }
         )
     }
 }
