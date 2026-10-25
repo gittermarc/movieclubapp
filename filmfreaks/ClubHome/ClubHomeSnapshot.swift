@@ -60,6 +60,8 @@ nonisolated struct ClubHomeMovieNightSnapshot: Equatable, Sendable {
     let ownResponse: ClubHomeOwnResponse
     let timing: ClubHomeMovieNightTiming
     var effectiveStatus: MovieNightEvent.Status? = nil
+    var declinedMemberCount: Int = 0
+    var openMemberCount: Int = 0
 }
 
 nonisolated enum ClubHomeOwnResponse: Equatable, Sendable {

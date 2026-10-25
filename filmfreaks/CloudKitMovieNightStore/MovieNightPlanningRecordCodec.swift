@@ -27,6 +27,7 @@ enum MovieNightPlanningRecordCodec {
         return MovieNightEvent(id: id, groupId: groupID, proposedStart: start, createdAt: created, updatedAt: updated,
             proposerUserId: actor, proposerName: name, suggestedMovie: movie, note: record["note"] as? String,
             status: status, completionPayload: MovieNightCloudCompletionField.decode(record),
-            planningPayload: MovieNightCloudPlanningField.decode(record, key: MovieNightCloudPlanningField.event))
+            planningPayload: MovieNightCloudPlanningField.decode(record, key: MovieNightCloudPlanningField.event),
+            schedulingPayload: MovieNightCloudSchedulingField.decode(record))
     }
 }

@@ -12,6 +12,17 @@ nonisolated struct ClubHomeMovieNightInput: Equatable, Sendable, Identifiable {
     let note: String?
     let hasCompletionRecord: Bool
     let planningPayload: MovieNightPlanningPayload?
+    let schedulingPayload: MovieNightPlanningPayload?
+
+    /// A value copy for the same central planning rules used by details and
+    /// calendar. The synthetic audit dates are never persisted or displayed.
+    var planningEvent: MovieNightEvent {
+        MovieNightEvent(id: id, groupId: groupId, proposedStart: proposedStart,
+            createdAt: proposedStart, updatedAt: proposedStart,
+            proposerUserId: proposerUserId, proposerName: proposerName,
+            suggestedMovie: suggestedMovie, note: note, status: status,
+            planningPayload: planningPayload, schedulingPayload: schedulingPayload)
+    }
 
     var termIdentity: MovieNightTermIdentity? {
         try? MovieNightTermIdentity.resolve(groupID: groupId, eventID: id, start: proposedStart, payload: planningPayload)
@@ -22,7 +33,8 @@ nonisolated struct ClubHomeMovieNightInput: Equatable, Sendable, Identifiable {
             id: event.id, groupId: event.groupId, proposedStart: event.proposedStart,
             proposerUserId: event.proposerUserId, proposerName: event.proposerName,
             status: event.status, suggestedMovie: event.suggestedMovie, note: event.note,
-            hasCompletionRecord: event.completionPayload != nil, planningPayload: event.planningPayload
+            hasCompletionRecord: event.completionPayload != nil, planningPayload: event.planningPayload,
+            schedulingPayload: event.schedulingPayload
         )
     }
 
@@ -30,7 +42,8 @@ nonisolated struct ClubHomeMovieNightInput: Equatable, Sendable, Identifiable {
         id: UUID, groupId: String, proposedStart: Date, proposerUserId: UUID,
         proposerName: String, status: MovieNightEvent.Status,
         suggestedMovie: MovieNightMovieRef? = nil, note: String? = nil,
-        hasCompletionRecord: Bool = false, planningPayload: MovieNightPlanningPayload? = nil
+        hasCompletionRecord: Bool = false, planningPayload: MovieNightPlanningPayload? = nil,
+        schedulingPayload: MovieNightPlanningPayload? = nil
     ) {
         self.id = id
         self.groupId = groupId
@@ -42,6 +55,7 @@ nonisolated struct ClubHomeMovieNightInput: Equatable, Sendable, Identifiable {
         self.note = note
         self.hasCompletionRecord = hasCompletionRecord
         self.planningPayload = planningPayload
+        self.schedulingPayload = schedulingPayload
     }
 }
 

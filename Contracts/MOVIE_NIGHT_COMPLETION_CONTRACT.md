@@ -1,5 +1,19 @@
 # Filmabendabschluss: bestätigte Speichergrenzen und wiederaufnehmbarer Ablauf
 
+## TMC-PLANUNG-PR 03/12: vollständige Planungsbaseline
+
+Das additive optionale Eventfeld schedulingPayload gehört zur vollständigen
+fachlichen Eventbaseline und zur bereits vorhandenen vollständigen Codable-
+Eventrevision. Ein parallel vorbereiteter Abschluss erkennt Festlegen/Lösen
+deshalb als geänderte Planung. Snapshot-/Journal-/Cloudabschlusswrites erhalten
+den lesbaren oder unbekannten Festlegungswert exakt. Ein fieldloser Produzent
+entfernt ihn nicht. Planungsaktionen können den unabhängigen endgültigen
+completionPayload nicht entfernen oder wieder öffnen. Bestehende Reservierungen,
+Absicht, Recovery, Filmtransfer und Rating-Handoffs ändern sich nicht. Gezielte
+neue Completion-Revision-/Persistenztests ergänzen diese Grenze. Das zusätzliche
+optionale CloudKit-Stringfeld und manuelle Schritte stehen im Planungsvertrag;
+hier wurde kein Schema bereitgestellt.
+
 ## TMC-PLANUNG-PR 02/12: gemeinsamer Inlinehost
 
 Die beiden bestehenden Detailhosts bieten zusätzlich den flüchtigen Planungseditor.

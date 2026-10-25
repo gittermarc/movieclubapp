@@ -1,5 +1,15 @@
 # Filmabend im Club: begrenzter zeitlicher Fokus
 
+## TMC-PLANUNG-PR 03/12
+
+Festgelegt ist eine zusätzliche Darstellung von scheduled mit gültigem explizitem
+terminbezogenem Fakt. Automatisch Geplant bleibt scheduled ohne solchen Fakt.
+Die gemeinsame effektive Statusregel und unabhängigen Teilnehmerzahlen werden in
+Home, Kalender und Details verwendet. Festlegung verändert keine Zeitgrenze,
+Sichtung, Bewertung oder Abschlussphase. Antworten und Mitgliedswechsel ändern
+einen gültigen Fakt nicht; Verschieben/Absage entwerten ihn ausdrücklich. Lesen
+erzeugt keine Statuswrites. Details und Schema: MOVIE_NIGHT_PLANNING_CONTRACT.md.
+
 ## TMC-PLANUNG-PR 02/12
 
 Der neue Editor im vorhandenen Detailhost darf auch begonnene, nicht abgeschlossene

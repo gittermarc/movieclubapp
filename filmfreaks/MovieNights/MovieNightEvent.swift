@@ -33,6 +33,7 @@ nonisolated struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable, 
     var status: Status
     var completionPayload: MovieNightCompletionPayload?
     var planningPayload: MovieNightPlanningPayload?
+    var schedulingPayload: MovieNightPlanningPayload?
 
     init(
         id: UUID = UUID(),
@@ -46,7 +47,8 @@ nonisolated struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable, 
         note: String? = nil,
         status: Status = .open,
         completionPayload: MovieNightCompletionPayload? = nil,
-        planningPayload: MovieNightPlanningPayload? = nil
+        planningPayload: MovieNightPlanningPayload? = nil,
+        schedulingPayload: MovieNightPlanningPayload? = nil
     ) {
         self.id = id
         self.groupId = groupId
@@ -60,11 +62,12 @@ nonisolated struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable, 
         self.status = status
         self.completionPayload = completionPayload
         self.planningPayload = planningPayload
+        self.schedulingPayload = schedulingPayload
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, groupId, proposedStart, createdAt, updatedAt, proposerUserId
-        case proposerName, suggestedMovie, note, status, completionPayload, planningPayload
+        case proposerName, suggestedMovie, note, status, completionPayload, planningPayload, schedulingPayload
     }
 
     init(from decoder: Decoder) throws {
@@ -83,6 +86,8 @@ nonisolated struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable, 
             ? try c.decode(MovieNightCompletionPayload.self, forKey: .completionPayload) : nil
         planningPayload = c.contains(.planningPayload)
             ? try c.decode(MovieNightPlanningPayload.self, forKey: .planningPayload) : nil
+        schedulingPayload = c.contains(.schedulingPayload)
+            ? try c.decode(MovieNightPlanningPayload.self, forKey: .schedulingPayload) : nil
     }
 
     var completion: MovieNightCompletion? {
@@ -100,6 +105,9 @@ nonisolated struct MovieNightEvent: Identifiable, Codable, Equatable, Hashable, 
     var phaseTitle: String {
         if completion != nil { return "Abgeschlossen" }
         if completionPayload != nil { return "Abschluss nicht lesbar" }
+        if status == .cancelled { return "Abgesagt" }
+        if schedulingIssue != nil { return "Festlegung nicht lesbar" }
+        if hasExplicitScheduling { return "Festgelegt" }
         switch status {
         case .open: return "Vorschlag"
         case .scheduled: return "Geplant"

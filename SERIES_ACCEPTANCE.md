@@ -1,4 +1,44 @@
-# TMC-PLANUNG – PR 01/02 und integrierte Vorgängerserie
+# TMC-PLANUNG – Meilenstein A (PR 01–03) und integrierte Vorgängerserie
+
+## PR 03/12 – Bewusst festlegen, 24.10.2026
+
+Meilenstein A ist im gelieferten Quellstand vollständig implementiert. Native
+Abnahme bleibt getrennt offen. TMC-CLUB-ALLTAG bleibt integriert; PR 04–12 dieser
+Planungsserie werden nicht vorweggenommen.
+
+Kurzer manueller Abnahmeweg mit isolierter Testgruppe:
+
+1. Vier gültige Zusagen, eine Absage und nach Bedarf offene Mitglieder anlegen.
+   Als Vorschlagender Termin festlegen öffnen. Zahlen und Hinweis prüfen,
+   zuerst abbrechen, danach festlegen. Niemand erhält eine neue Antwort.
+2. Home, Kalender und Detail zeigen Festgelegt. Eigene Antwort danach auf Nein
+   ändern: Zahlen ändern sich, Festgelegt bleibt. Mitglied hinzufügen/entfernen;
+   Status bleibt ausdrücklich festgelegt.
+3. Aufheben bei Absage/offener Antwort ergibt Vorschlag. Bei ausschließlich
+   gültigen Zusagen bleibt automatisch Geplant. Dialogerklärung prüfen.
+4. Erneut festlegen; Film/Notiz bearbeiten erhält den Fakt. Verschieben und
+   zurückverschieben: Vorschlag, erneut antworten, kein Wiederbeleben. Absagen
+   und Wiederöffnen stellt die Festlegung ebenfalls nicht wieder her.
+5. Offline nach bereits bestätigter Zulassung festlegen, App neustarten und
+   Sync ausstehend/Retry prüfen. Zwei Geräte mit konkurrierendem Lösen/Festlegen
+   und parallelem Abschluss: Konflikt statt Überschreiben, alter ACK entfernt
+   keinen neuen Auftrag. Abschluss bleibt endgültig und separat.
+6. Beide Detailhosts, schmale iPhones, iPad/Split View, Accessibility-Schrift,
+   VoiceOver, Hell/Dunkel und Reduce Motion prüfen. Fokusfenster, fünf Tabs und
+   anschließender Abschluss-/Rating-Handoff bleiben erhalten.
+
+In Development und gezielt Production ausschließlich das neue optionale Stringfeld
+MovieNightEvent.schedulingPayload ohne Index/Recordtyp/Rechtewechsel ergänzen.
+Vorgängerfelder müssen bestehen. Alle aktiv planenden Geräte aktualisieren;
+Einzelschritte und Altclientgrenzen stehen im Planungsvertrag. Kein Schema wurde
+automatisch verändert.
+
+Neue Scheduling-Fach-/Persistenz-/Journal-/Cloudfake-/Kontext-/Abschluss-/Form-/
+Projektions-/Layouttests ergänzen den Bestand. Ausgeführte Quell-, Grammatik-,
+Integritäts- und Installerchecks stehen in VALIDATION.md im Paket. Hier fehlen
+Swift/Xcode/Simulator. Debug/Release, gezielte neue und vorhandene Planning-/Editing-/
+Completion-/Home-/Kalenderregressionen, danach gesamte native Unit-/UI-Suite und
+Geräteabnahme bleiben offen. Kein grüner nativer Lauf oder Messgewinn wird behauptet.
 
 ## PR-02-Testnachtrag 02 – 24.10.2026
 

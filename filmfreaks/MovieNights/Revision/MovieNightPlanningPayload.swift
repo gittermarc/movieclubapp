@@ -21,10 +21,10 @@ nonisolated struct MovieNightPlanningPayload: Codable, Hashable, Sendable {
         return value
     }
 
-    func decode<T: Decodable>(_ type: T.Type, keys: Set<String>) throws -> T {
+    func decode<T: Decodable>(_ type: T.Type, keys: Set<String>, expectedVersion: Int = 1) throws -> T {
         guard let cloudString, let data = cloudString.data(using: .utf8),
               let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let version = object["schemaVersion"] as? Int, version == 1,
+              let version = object["schemaVersion"] as? Int, version == expectedVersion,
               Set(object.keys).isSubset(of: keys) else { throw MovieNightPlanningError.unreadable }
         if let term = object["term"] as? [String: Any],
            !Set(term.keys).isSubset(of: MovieNightTermIdentity.keys) { throw MovieNightPlanningError.unreadable }

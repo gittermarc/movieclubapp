@@ -24,6 +24,7 @@ extension MovieNightEventCloudWriter {
                   try MovieNightEventChange.matches(creation, first.baseline) else { throw MovieNightPlanningError.conflict }
             record = CKRecord(recordType: "MovieNightEvent", recordID: recordID)
             current = creation
+            try MovieNightCloudSchedulingField.apply(creation.schedulingPayload, to: record)
             applyOrdinaryFields(creation, to: record)
         }
         // A lost ACK after a completed chain is a read-confirmed repetition.
@@ -46,7 +47,7 @@ extension MovieNightEventCloudWriter {
         expected.completionPayload = nil
         guard try MovieNightEventChange.matches(current, expected) else { throw MovieNightPlanningError.conflict }
         if fetched != nil, current == original, finalEvent.completionPayload == nil { return }
-        applyPlanningDifference(from: original, to: current, record: record)
+        try applyPlanningDifference(from: original, to: current, record: record)
         try MovieNightCloudCompletionField.apply(finalEvent, to: record)
         if finalEvent.completionPayload != nil { record["updatedAt"] = finalEvent.updatedAt as CKRecordValue }
         if let parent { record.parent = parent }
@@ -54,13 +55,19 @@ extension MovieNightEventCloudWriter {
         guard isCurrent(), !Task.isCancelled else { throw MovieNightPlanningError.invalidContext }
     }
 
-    private func applyPlanningDifference(from before: MovieNightEvent, to after: MovieNightEvent, record: CKRecord) {
+    private func applyPlanningDifference(from before: MovieNightEvent, to after: MovieNightEvent, record: CKRecord) throws {
         if before.proposedStart != after.proposedStart { record["proposedStart"] = after.proposedStart as CKRecordValue }
         if before.note != after.note { record["note"] = after.note as CKRecordValue? }
         if before.status != after.status { record["status"] = after.status.rawValue as CKRecordValue }
         if before.suggestedMovie != after.suggestedMovie { applyMovie(after.suggestedMovie, to: record) }
         if before.planningPayload != after.planningPayload, let payload = after.planningPayload?.cloudString {
             record[MovieNightCloudPlanningField.event] = payload as CKRecordValue
+        }
+        if before.schedulingPayload != after.schedulingPayload {
+            // Establish/release/move/cancel are typed baseline-checked patches.
+            // A released marker removes the fact without losing the operation.
+            try MovieNightCloudSchedulingField.apply(after.schedulingPayload, to: record)
+            if after.schedulingPayload == nil { record[MovieNightCloudSchedulingField.name] = nil }
         }
         record["updatedAt"] = after.updatedAt as CKRecordValue
     }

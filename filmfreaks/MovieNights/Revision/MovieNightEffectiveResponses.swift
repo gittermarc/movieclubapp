@@ -52,6 +52,9 @@ nonisolated enum MovieNightEffectiveResponses {
 
     static func status(event: MovieNightEvent, responses: [MovieNightResponse], members: Set<UUID>) -> MovieNightEvent.Status {
         guard event.status != .cancelled, event.completionPayload == nil else { return event.status }
+        if event.hasExplicitScheduling { return .scheduled }
+        // An opaque scheduling value must not be interpreted as an absent fact.
+        if event.schedulingIssue != nil { return event.status }
         let value = counts(event: event, responses: responses, members: members)
         return automaticStatus(accepted: value.accepted, members: members.count)
     }

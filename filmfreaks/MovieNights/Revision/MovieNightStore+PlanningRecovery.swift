@@ -41,6 +41,10 @@ extension MovieNightStore {
             guard let latest = chain.last, latest.cloudPending, latest.sourceRemoved != true,
                   let pending = latest.event else { continue }
             if let index = events.firstIndex(where: { $0.id == id }) {
+                if let issue = events[index].schedulingIssue {
+                    planningIssuesByEvent[MovieNightEventQueueKey(groupId: groupID, eventId: id)] = issue
+                    continue
+                }
                 if events[index].completionPayload != nil {
                     planningIssuesByEvent[MovieNightEventQueueKey(groupId: groupID, eventId: id)] = MovieNightPlanningError.conflict.localizedDescription
                     continue

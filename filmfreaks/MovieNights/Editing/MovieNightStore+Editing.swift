@@ -12,6 +12,7 @@ extension MovieNightStore {
         if current.completionPayload != nil { return "Ein abgeschlossener oder nicht lesbarer Abschluss kann nicht bearbeitet werden." }
         if current.status == .cancelled { return "Öffne den abgesagten Filmabend zuerst ausdrücklich wieder." }
         if let issue = current.planningIssue { return issue }
+        if let issue = current.schedulingIssue { return issue }
         if planningRecords.contains(where: { $0.groupID == event.groupId && $0.eventID == event.id && $0.sourceRemoved == true }) {
             return "Dieser Filmabend wurde entfernt."
         }

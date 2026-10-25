@@ -41,6 +41,7 @@ struct MovieNightDetailSheet: View {
     @State var planningIsSaving = false
     @State var planningFeedback: String?
     @State var editForm: MovieNightEditFormModel?
+    @State var schedulingForm: MovieNightSchedulingFormModel?
 
     init(
         groupId: String,
@@ -114,13 +115,22 @@ struct MovieNightDetailSheet: View {
         }
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             showDeleteConfirm = false
-            if !isEmbedded && editForm == nil { dismiss() }
+            if !isEmbedded && editForm == nil && schedulingForm == nil { dismiss() }
         }
     }
 
     private var detailContent: some View {
             Group {
-                if let form = editForm {
+                if let form = schedulingForm {
+                    MovieNightSchedulingFormView(model: form,
+                        onClose: { if schedulingForm?.id == form.id { schedulingForm = nil } },
+                        onSuccess: { result in
+                            guard schedulingForm?.id == form.id, form.isCurrent else { return }
+                            planningFeedback = result.message
+                            schedulingForm = nil
+                            readCompletionPresentation()
+                        })
+                } else if let form = editForm {
                     MovieNightEditFormView(model: form,
                         onClose: { if editForm?.id == form.id { editForm = nil } },
                         onSuccess: { result in
@@ -164,24 +174,26 @@ struct MovieNightDetailSheet: View {
                     .padding()
                 }
             }
-            .navigationTitle(editForm == nil ? "Filmabend" : "Filmabend bearbeiten")
+            .navigationTitle(schedulingForm?.title ?? (editForm == nil ? "Filmabend" : "Filmabend bearbeiten"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    if !isEmbedded && completionForm == nil && editForm == nil {
+                    if !isEmbedded && completionForm == nil && editForm == nil && schedulingForm == nil {
                         Button("Fertig") { dismiss() }
                     }
                 }
 
                 ToolbarItem(placement: .primaryAction) {
-                    if completionForm == nil, editForm == nil, let event, event.permitsProposalActions,
+                    if completionForm == nil, editForm == nil, schedulingForm == nil, let event, event.permitsProposalActions,
                        userStore.selectedUser?.id == event.proposerUserId {
                       Menu {
+                            schedulingMenu(event: event)
                             Button(role: .destructive) {
                                 showDeleteConfirm = true
                             } label: {
                                 Label("Vorschlag löschen", systemImage: "trash")
                             }
+                            .disabled(event.schedulingIssue != nil)
 
                             Divider()
 
@@ -191,17 +203,20 @@ struct MovieNightDetailSheet: View {
                                 } label: {
                                     Label("Wieder öffnen", systemImage: "arrow.counterclockwise")
                                 }
+                                .disabled(event.schedulingIssue != nil)
                             } else {
                                 Button {
                                     setEventStatus(.cancelled, event: event)
                                 } label: {
                                     Label("Absagen", systemImage: "xmark.circle")
                                 }
+                                .disabled(event.schedulingIssue != nil)
                             }
                       } label: {
                         Image(systemName: "ellipsis.circle")
                     }
                       .disabled(actionsDisabled)
+                      .accessibilityIdentifier("movieNight.actions")
                     }
                 }
             }

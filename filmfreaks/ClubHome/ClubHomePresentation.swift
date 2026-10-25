@@ -94,9 +94,12 @@ struct ClubHomeActionRow<Content: View>: View {
 /// These are formatting labels, never eligibility or response calculations.
 extension ClubHomeMovieNightSnapshot {
     var clubStatusText: String {
+        if event.planningEvent.schedulingIssue != nil, event.status != .cancelled {
+            return "Festlegung nicht lesbar"
+        }
         switch effectiveStatus ?? event.status {
         case .open: return "Vorschlag"
-        case .scheduled: return "Geplant"
+        case .scheduled: return event.planningEvent.hasExplicitScheduling ? "Festgelegt" : "Geplant"
         case .cancelled: return "Abgesagt"
         }
     }
@@ -124,6 +127,6 @@ extension ClubHomeMovieNightSnapshot {
     }
 
     var clubAcceptanceText: String {
-        "Zusagen: \(acceptedMemberCount). Aktuelle Mitglieder: \(currentMemberCount)."
+        "\(acceptedMemberCount) dabei · \(declinedMemberCount) abgesagt · \(openMemberCount) offen"
     }
 }

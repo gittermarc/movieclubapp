@@ -36,10 +36,14 @@ extension MovieNightLocalPersistence {
                 var editActivity = MovieNightActivityEvent(id: command.id, groupId: command.groupID, kind: .statusChanged,
                     createdAt: change.requestedAt, eventId: event.id, eventStart: next.proposedStart,
                     actorUserId: actorID, actorName: event.proposerName, decision: nil,
-                    newStatus: next.status == event.status ? nil : next.status, note: nil)
-                let details = try MovieNightEditActivity(change: change, result: next)
-                if details.previousStartMilliseconds != nil || details.changedMovie || details.changedNote {
-                    editActivity.editPayload = try MovieNightPlanningPayload(details)
+                    newStatus: change.scheduling != nil || next.status != event.status ? next.status : nil, note: nil)
+                if change.scheduling != nil {
+                    editActivity.editPayload = try MovieNightPlanningPayload(MovieNightSchedulingActivity(change: change, result: next))
+                } else {
+                    let details = try MovieNightEditActivity(change: change, result: next)
+                    if details.previousStartMilliseconds != nil || details.changedMovie || details.changedNote {
+                        editActivity.editPayload = try MovieNightPlanningPayload(details)
+                    }
                 }
                 activity = editActivity
             case .answer(let answer):
@@ -106,10 +110,15 @@ extension MovieNightLocalPersistence {
                 }
                 var list = incoming.eventsByGroup[group] ?? []
                 if let index = list.firstIndex(where: { $0.id == event.id }) {
+                    let opaqueScheduling = list[index].schedulingIssue != nil ? list[index].schedulingPayload : nil
                     if unseen, list[index].completionPayload == nil { list[index] = event }
                     else if list[index].planningPayload == nil, event.planningPayload != nil {
                         list[index].planningPayload = event.planningPayload
                     }
+                    if event.schedulingIssue == nil, let opaqueScheduling {
+                        list[index].schedulingPayload = opaqueScheduling
+                    }
+                    list[index] = MovieNightSchedulingMerge.preserving(event, in: list[index])
                 } else if unseen { list.append(event) }
                 incoming.eventsByGroup[group] = list
                 if unseen {

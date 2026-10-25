@@ -26,11 +26,14 @@ struct MovieNightEventRow: View {
     private var statusMeta: StatusMeta {
         if event.completion != nil { return StatusMeta(title: event.phaseTitle, symbol: "checkmark.circle.fill") }
         if event.completionPayload != nil { return StatusMeta(title: event.phaseTitle, symbol: "exclamationmark.triangle") }
+        if event.status != .cancelled, event.schedulingIssue != nil {
+            return StatusMeta(title: "Festlegung nicht lesbar", symbol: "exclamationmark.triangle")
+        }
         switch MovieNightEffectiveResponses.status(event: event, responses: responses, members: currentMembers) {
         case .open:
             return StatusMeta(title: "Vorschlag", symbol: "hand.raised.fill")
         case .scheduled:
-            return StatusMeta(title: "Geplant", symbol: "checkmark.seal.fill")
+            return StatusMeta(title: event.hasExplicitScheduling ? "Festgelegt" : "Geplant", symbol: "checkmark.seal.fill")
         case .cancelled:
             return StatusMeta(title: "Abgesagt", symbol: "xmark.seal.fill")
         }
@@ -87,6 +90,11 @@ struct MovieNightEventRow: View {
             Label(event.proposerName, systemImage: "person.fill")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if event.completionPayload == nil, event.status != .cancelled,
+               let scheduling = event.explicitScheduling {
+                Text("Festgelegt von \(scheduling.memberName)")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
 
             if let m = event.suggestedMovie {
                 Label(m.title, systemImage: "film")
@@ -104,6 +112,7 @@ struct MovieNightEventRow: View {
                 Text(issue).font(.caption).foregroundStyle(.secondary)
             }
             if let issue = event.planningIssue { Text(issue).font(.caption).foregroundStyle(.secondary) }
+            if let issue = event.schedulingIssue { Text(issue).font(.caption).foregroundStyle(.secondary) }
             if counts.needsAnswer > 0, event.planningIssue == nil {
                 Text("Erneut antworten: \(counts.needsAnswer) bisherige Antworten gelten nicht für diesen Termin.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -147,6 +156,9 @@ struct MovieNightEventRow: View {
         if let movie = event.suggestedMovie { parts.append(movie.title) }
         if hasNote, let note = event.note { parts.append(note) }
         if let issue = event.completionIssue { parts.append(issue) }
+        if event.completionPayload == nil, event.status != .cancelled,
+           let scheduling = event.explicitScheduling { parts.append("Festgelegt von \(scheduling.memberName)") }
+        if let issue = event.schedulingIssue { parts.append(issue) }
         if counts.needsAnswer > 0 { parts.append("Erneut antworten: \(counts.needsAnswer)") }
         parts.append(currentMembers.isEmpty ? "Noch keine Antworten"
             : "Zusagen: \(counts.accepted), Absagen: \(counts.declined), Offen: \(counts.pending)")

@@ -24,15 +24,22 @@ nonisolated enum ClubHomeSnapshotBuilder {
         let members = input.context.hasCurrentMembers ? input.context.personalRatingContext.members : []
         let memberIDs = Set(members.map(\.id))
         func nightSnapshot(_ event: ClubHomeMovieNightInput) -> ClubHomeMovieNightSnapshot {
-            let accepted = responses[event.id]?.values.filter {
-                effective(event: event, response: $0).decision == .accepted && memberIDs.contains($0.userId)
-            }.count ?? 0
+            let eventResponses = (responses[event.id].map { Array($0.values) } ?? []).map { value in
+                MovieNightResponse(eventId: value.eventId, userId: value.userId, userName: "",
+                    decision: value.decision, respondedAt: value.respondedAt,
+                    answerContextPayload: value.answerContextPayload)
+            }
+            let planningEvent = event.planningEvent
+            let counts = MovieNightEffectiveResponses.counts(event: planningEvent,
+                responses: eventResponses, members: memberIDs)
             return ClubHomeMovieNightSnapshot(
-                event: event, acceptedMemberCount: accepted, currentMemberCount: memberIDs.count,
+                event: event, acceptedMemberCount: counts.accepted, currentMemberCount: memberIDs.count,
                 ownResponse: ownResponse(input: input, event: event, responses: responses),
                 timing: ClubHomeMovieNightTiming(start: event.proposedStart, now: input.now,
                     calendar: calendar, timeZone: input.timeZone),
-                effectiveStatus: MovieNightEffectiveResponses.automaticStatus(accepted: accepted, members: memberIDs.count)
+                effectiveStatus: MovieNightEffectiveResponses.status(event: planningEvent,
+                    responses: eventResponses, members: memberIDs),
+                declinedMemberCount: counts.declined, openMemberCount: counts.open
             )
         }
         let nights = upcoming.map(nightSnapshot)

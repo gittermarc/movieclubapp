@@ -22,14 +22,16 @@ nonisolated struct MovieNightEventChange: Codable, Hashable, Sendable {
     let proposedStart: Date?
     let note: MovieNightOptionalChange<String>
     let suggestedMovie: MovieNightOptionalChange<MovieNightMovieRef>
-    /// Existing cancel/reopen only. Explicit scheduling belongs to PR 3.
+    /// Existing cancel/reopen. Explicit scheduling has its own typed intent.
     let status: MovieNightEvent.Status?
+    let scheduling: MovieNightSchedulingAction?
     let requestedAt: Date
 
     init(operationID: UUID = UUID(), baseline: MovieNightEvent, proposedStart: Date? = nil,
          note: MovieNightOptionalChange<String> = .unchanged,
          suggestedMovie: MovieNightOptionalChange<MovieNightMovieRef> = .unchanged,
-         status: MovieNightEvent.Status? = nil, requestedAt: Date = .now) {
+         status: MovieNightEvent.Status? = nil, scheduling: MovieNightSchedulingAction? = nil,
+         requestedAt: Date = .now) {
         schemaVersion = 1
         self.operationID = operationID
         self.baseline = baseline
@@ -37,6 +39,7 @@ nonisolated struct MovieNightEventChange: Codable, Hashable, Sendable {
         self.note = note
         self.suggestedMovie = suggestedMovie
         self.status = status
+        self.scheduling = scheduling
         self.requestedAt = requestedAt
     }
 
@@ -46,7 +49,31 @@ nonisolated struct MovieNightEventChange: Codable, Hashable, Sendable {
         guard current.completionPayload == nil else { throw MovieNightPlanningError.conflict }
         guard try Self.matches(current, baseline) else { throw MovieNightPlanningError.conflict }
         _ = try current.termIdentity()
+        _ = try current.schedulingState()
         guard status != .scheduled else { throw MovieNightPlanningError.permissionDenied }
+        if let scheduling {
+            guard current.status != .cancelled, proposedStart == nil,
+                  note == .unchanged, suggestedMovie == .unchanged, status == nil else {
+                throw MovieNightPlanningError.conflict
+            }
+            var next = current
+            switch scheduling {
+            case .establish:
+                guard !current.hasExplicitScheduling else { return current }
+                next.status = .scheduled
+                next.schedulingPayload = try schedulingPayload(kind: .established, event: next)
+            case .release(let automaticStatus):
+                guard automaticStatus != .cancelled else { throw MovieNightPlanningError.unreadable }
+                guard current.hasExplicitScheduling else { return current }
+                next.status = automaticStatus
+                next.schedulingPayload = try schedulingPayload(kind: .released, event: next)
+            }
+            let term = try current.planningState()?.term ?? current.termIdentity()
+            next.planningPayload = try MovieNightPlanningPayload(MovieNightPlanningState(term: term,
+                operationID: operationID))
+            next.updatedAt = requestedAt
+            return next
+        }
         var next = current
         next.note = note.applying(to: current.note)
         next.suggestedMovie = suggestedMovie.applying(to: current.suggestedMovie)
@@ -69,8 +96,22 @@ nonisolated struct MovieNightEventChange: Codable, Hashable, Sendable {
             let term = try current.planningState()?.term ?? current.termIdentity()
             next.planningPayload = try MovieNightPlanningPayload(MovieNightPlanningState(term: term, operationID: operationID))
         }
+        // Keep release evidence. An omitted optional field alone cannot prove
+        // that a remote producer intentionally removed an explicit fact.
+        if current.schedulingPayload != nil,
+           moved || current.status == .cancelled || next.status == .cancelled {
+            next.schedulingPayload = try schedulingPayload(kind: .released, event: next)
+        }
         next.updatedAt = requestedAt
         return next
+    }
+
+    private func schedulingPayload(kind: MovieNightSchedulingState.Kind,
+                                   event: MovieNightEvent) throws -> MovieNightPlanningPayload {
+        try MovieNightPlanningPayload(MovieNightSchedulingState(kind: kind,
+            term: event.termIdentity(), operationID: operationID,
+            memberID: event.proposerUserId, memberName: event.proposerName,
+            changedAt: requestedAt))
     }
 
     /// Date codecs can round Unix/reference epoch conversion by a fraction of a
@@ -82,6 +123,7 @@ nonisolated struct MovieNightEventChange: Codable, Hashable, Sendable {
             && a.proposerUserId == b.proposerUserId && a.proposerName == b.proposerName
             && a.suggestedMovie == b.suggestedMovie && a.note == b.note && a.status == b.status
             && a.planningPayload == b.planningPayload && a.completionPayload == b.completionPayload
+            && a.schedulingPayload == b.schedulingPayload
             && sameCreation
     }
 }

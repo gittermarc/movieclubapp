@@ -68,6 +68,13 @@ extension MovieNightDetailSheet {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
+                let counts = MovieNightEffectiveResponses.counts(event: event,
+                    responses: movieNightStore.responses(for: groupId, eventId: event.id),
+                    members: Set(userStore.users.map(\.id)))
+                Text("\(counts.accepted) dabei · \(counts.declined) abgesagt · \(counts.open) offen")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("movieNight.participants.counts")
                 VStack(spacing: 6) {
                     ForEach(userStore.users) { user in
                         ParticipantStatusPill(

@@ -109,6 +109,10 @@ extension MovieNightStore {
         guard activeContext?.groupId == groupId,
               let current = eventsByGroup[groupId]?.first(where: { $0.id == eventId }),
               current.proposerUserId == actorUserId else { return }
+        if let issue = current.schedulingIssue {
+            planningIssuesByEvent[key] = issue
+            return
+        }
         let removedResponses = (responsesByGroup[groupId] ?? []).filter { $0.eventId == eventId }
 
         let removed: MovieNightEvent? = {

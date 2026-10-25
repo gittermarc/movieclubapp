@@ -31,6 +31,13 @@ extension MovieNightDetailSheet {
                 .padding(.vertical, 7)
                 .movieNightInsetSurface()
                 .foregroundStyle(.secondary)
+                if event.completionPayload == nil, event.status != .cancelled,
+                   let scheduling = event.explicitScheduling {
+                    Text("Festgelegt von \(scheduling.memberName)")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("movieNight.scheduling.author")
+                }
             }
 
             if let suggested = event.suggestedMovie {
@@ -45,14 +52,15 @@ extension MovieNightDetailSheet {
             }
             if let change = movieNightStore.activityEvents(for: groupId).first(where: { $0.eventId == event.id && $0.editPayload != nil }),
                let summary = change.editSummary(locale: dateLocale, calendar: calendar, timeZone: timeZone) {
-                Text("Änderung").font(.subheadline.weight(.semibold))
+                Text(change.titleText).font(.subheadline.weight(.semibold))
+                Text(change.actorName).font(.caption).foregroundStyle(.secondary)
                 Text(summary).font(.callout).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("movieNight.edit.last-change")
             }
             if let issue = event.completionIssue ?? movieNightStore.completionIssuesByEvent[event.id] {
                 Text(issue).font(.callout).foregroundStyle(.secondary)
             }
-            if let issue = event.planningIssue ?? movieNightStore.planningIssuesByEvent[MovieNightEventQueueKey(groupId: groupId, eventId: event.id)]
+            if let issue = event.schedulingIssue ?? event.planningIssue ?? movieNightStore.planningIssuesByEvent[MovieNightEventQueueKey(groupId: groupId, eventId: event.id)]
                 ?? movieNightStore.lastCloudSyncErrorByGroup[groupId] ?? planningFeedback {
                 Text(issue).font(.callout).foregroundStyle(.secondary)
                     .accessibilityIdentifier("movieNight.planning.feedback")
@@ -98,9 +106,10 @@ extension MovieNightDetailSheet {
 
     func statusText(for event: MovieNightEvent) -> String {
         if event.completionPayload != nil { return event.phaseTitle }
+        if event.status != .cancelled, event.schedulingIssue != nil { return "Festlegung nicht lesbar" }
         switch effectiveStatus(event: event) {
         case .open: return "Vorschlag"
-        case .scheduled: return "Geplant"
+        case .scheduled: return event.hasExplicitScheduling ? "Festgelegt" : "Geplant"
         case .cancelled: return "Abgesagt"
         }
     }
@@ -108,6 +117,7 @@ extension MovieNightDetailSheet {
     func statusSymbol(for event: MovieNightEvent) -> String {
         if event.completion != nil { return "checkmark.circle.fill" }
         if event.completionPayload != nil { return "exclamationmark.triangle" }
+        if event.status != .cancelled, event.schedulingIssue != nil { return "exclamationmark.triangle" }
         switch effectiveStatus(event: event) {
         case .open: return "sparkles"
         case .scheduled: return "checkmark.seal.fill"

@@ -132,7 +132,7 @@ final class MovieNightCloudDirtyJournal {
         var current = try entriesConfirmed(groupId: groupId)
         var event = event
         if let existing = current.first(where: { $0.recordType == .event && $0.recordId == event.id.uuidString })?.event {
-            if existing.planningPayload != nil {
+            if existing.planningPayload != nil || existing.schedulingPayload != nil {
                 var lhs = existing
                 var rhs = event
                 lhs.completionPayload = nil

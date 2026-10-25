@@ -1,5 +1,32 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-PLANUNG-PR 03/12 – Ausdrücklicher Fakt auf derselben Planungsgrenze
+
+MovieNightSchedulingState enthält einen schema- und terminbezogenen established-
+oder released-Beleg im optionalen Eventfeld schedulingPayload. released entfernt
+den Fakt und erhält den Nachweis der Rücknahme. MovieNightEffectiveResponses
+bleibt die gemeinsame reine Regel für Status und Teilnahme; ein gültiger Fakt
+ergibt scheduled unabhängig von Antworten. Keine konkurrierenden Viewstatuswrites.
+
+MovieNightEventChange erhält eine optionale typisierte scheduling-Absicht und
+vergleicht im Originalbaseline zusätzlich das neue Feld. Kleine Storewrapper
+benutzen die vorhandene bestätigte apply-Pipeline. Snapshotactor, Receipts,
+Journal, geordnete Cloudpatchkette, Change-Tag-Bedingung, Originalaktivierungen
+und Discoveryzulassung behalten ihre Zuständigkeit. MovieNightSchedulingMerge
+schützt vor fieldlosen Produzenten und hält unbekannte Werte fest. Vollständige
+Eventcodierung in Abschlussrevision und -grenzen erfasst die neue Planung.
+
+MovieNightSchedulingFormModel hält originale Präsentationsidentität, Authority,
+Baseline und stabilen Auftrag über ungeklärte IO-Grenzen. Kleine Inlineviews
+verwenden beide vorhandenen Hosts; dauerhafte Stores und Modal-/Rating-Handoffs
+bleiben bestehen. Home trägt das Feld im reinen Input weiter. SchedulingActivity
+nutzt editPayload Schema 2 mit statusChanged; Bearbeitungsschema 1 bleibt geprüft.
+
+Nur MovieNightEvent.schedulingPayload ist als optionaler CloudKit-String neu,
+ohne Index, Typ-/Rechte-/Routingänderung oder ausgeführtes Deployment. Aktueller
+Vertrag, Altclientgrenze, Meilenstein A und offene native Prüfungen stehen im
+Planungsvertrag und SERIES_ACCEPTANCE.md. Ältere Anschlusspläne sind historisch.
+
 ## TMC-PLANUNG-PR 02 – Journal- und Zeitfixtures im Testnachtrag 02
 
 Der vorhandene Eventjournaleintrag trägt die vollständigen Planungsbelege unter

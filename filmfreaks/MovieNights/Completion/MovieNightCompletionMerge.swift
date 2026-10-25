@@ -8,13 +8,15 @@ nonisolated enum MovieNightCompletionMerge {
         guard stored.id == incoming.id, stored.groupId == incoming.groupId else {
             throw MovieNightCompletionError.invalidPayload
         }
-        guard let existing = stored.completionPayload else { return incoming }
+        guard let existing = stored.completionPayload else {
+            return MovieNightSchedulingMerge.preserving(stored, in: incoming)
+        }
         if let proposed = incoming.completionPayload,
            !existing.isSame(as: proposed, eventID: stored.id, groupID: stored.groupId) {
             throw MovieNightCompletionError.conflict
         }
         var result = stored.updatedAt >= incoming.updatedAt ? stored : incoming
         result.completionPayload = existing
-        return result
+        return MovieNightSchedulingMerge.preserving(stored, in: result)
     }
 }

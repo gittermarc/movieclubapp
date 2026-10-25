@@ -44,6 +44,7 @@ nonisolated struct MovieNightActivityEvent: Identifiable, Hashable, Codable, Sen
     // MARK: - Convenience
 
     var systemImage: String {
+        if let schedulingDetails { return schedulingDetails.action == .established ? "calendar.badge.checkmark" : "calendar.badge.minus" }
         if let editDetails { return editDetails.previousStartMilliseconds == nil ? "pencil" : "calendar.badge.clock" }
         switch kind {
         case .proposed: return "calendar.badge.plus"
@@ -54,6 +55,7 @@ nonisolated struct MovieNightActivityEvent: Identifiable, Hashable, Codable, Sen
     }
 
     var titleText: String {
+        if let schedulingDetails { return schedulingDetails.action == .established ? "Termin festgelegt" : "Festlegung aufgehoben" }
         if let editDetails { return editDetails.previousStartMilliseconds == nil ? "Filmabend bearbeitet" : "Filmabend verschoben" }
         switch kind {
         case .proposed:

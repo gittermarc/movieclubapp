@@ -47,6 +47,11 @@ struct ClubHomeNextMovieNightView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 ClubHomeMovieNightDateView(night: night)
+                if let scheduling = night.event.planningEvent.explicitScheduling {
+                    Text("Festgelegt von \(scheduling.memberName)")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(acceptanceText(night)).font(.subheadline).foregroundStyle(.secondary)
                 Label(night.clubOwnResponseText, systemImage: responseSymbol(night.ownResponse))
                     .font(.subheadline.weight(.medium))
@@ -68,7 +73,7 @@ struct ClubHomeNextMovieNightView: View {
 
     private func acceptanceText(_ night: ClubHomeMovieNightSnapshot) -> String {
         if snapshot.context.hasCurrentMembers, night.currentMemberCount > 0 {
-            return "Zusagen: \(night.acceptedMemberCount) von \(night.currentMemberCount) aktuellen Mitgliedern."
+            return night.clubAcceptanceText
         }
         return "Zusagen werden mit den aktuellen Mitgliedern angezeigt."
     }
@@ -78,6 +83,7 @@ struct ClubHomeNextMovieNightView: View {
          night.event.suggestedMovie?.year ?? "",
          night.clubDateText(calendar: calendar, locale: locale, timeZone: timeZone),
          night.timing.notice ?? "", acceptanceText(night),
+         night.event.planningEvent.explicitScheduling.map { "Festgelegt von \($0.memberName)" } ?? "",
          night.clubOwnResponseText, "Filmabend öffnen"].filter { !$0.isEmpty }.joined(separator: ". ")
     }
 

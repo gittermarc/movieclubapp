@@ -1,4 +1,138 @@
-# TMC-PLANUNG – Terminrevisionen, Antwortgültigkeit und Bearbeiten
+# TMC-PLANUNG – Terminrevisionen, Bearbeiten und bewusstes Festlegen
+
+## TMC-PLANUNG-PR 03/12 – Meilenstein A
+
+Stand: 24.10.2026. PR 01–03 sind im Quellstand implementiert: bearbeiten,
+revisioniert erneut antworten und bewusst festlegen. Aussagen darunter zu einer
+erst folgenden Festlegung sind historisch. Umfragen und PR 04–12 bleiben offen.
+
+### Status und Teilnahme
+
+Die Raw-Values open, scheduled, cancelled bleiben unverändert. Die gemeinsame
+reine Regel MovieNightEffectiveResponses.status verwendet weiterhin ausschließlich
+effektive Antworten aus PR 01. Antworten, Refreshs und Mitgliedswechsel erzeugen
+keinen zusätzlichen Eventstatuswrite; keine View besitzt eine konkurrierende Regel.
+
+| Situation | Ergebnis |
+|---|---|
+| Abschluss vorhanden, auch unlesbar | Endgültige Abschlussphase bzw. Quarantäne; keine Planungsaktion |
+| Abgesagt | Abgesagt; kein Wiederöffnen durch Festlegung |
+| Gültige ausdrückliche Festlegung für genau den aktuellen Termin | Festgelegt, intern scheduled, unabhängig von Antworten und Mitgliedswechsel |
+| Kein gültiger ausdrücklicher Fakt | Automatisch Geplant nur bei mindestens einem aktuellen Mitglied und ausschließlich gültigen Zusagen; sonst Vorschlag |
+| Unbekanntes/beschädigtes Festlegungsfeld | Erhalt und sichtbarer Fehler; widersprüchliche Mutationen gesperrt |
+
+Home, Kalender und Details verwenden denselben Fakt und dieselben gültigen
+Teilnehmerzahlen. Vier Zusagen und eine Absage bleiben nach Festlegung vier
+Zusagen und eine Absage. Die eigene Antwort bleibt bis zum Abschluss änderbar.
+Ein fremdes gewöhnliches open entfernt den Fakt nicht. Alte scheduled-Bestände
+ohne neues Feld bleiben lesbar, ohne Festlegenden oder Zeitpunkt zu erfinden.
+Die bisherigen Fokus-/Beginnfenster und der ausdrückliche Abschluss bleiben gleich.
+
+### Versioniertes Feld und Rücknahmebeleg
+
+Das optionale Eventfeld schedulingPayload verwendet die vorhandene verlustfreie
+MovieNightPlanningPayload-Hülle. Nur Abwesenheit ist Legacy. Vorhandenes null,
+falsche Typen, unbekannte Versionen/Zusatzschlüssel und beschädigte Strings sind
+keine Abwesenheit. MovieNightSchedulingState Schema 1 enthält:
+
+| Feld | Typ/Bindung |
+|---|---|
+| schemaVersion | Integer, genau 1 |
+| kind | established oder released |
+| term | Vollständiger PR-01-Terminbezug: Gruppe, Event, Revision, Unixmillisekunden |
+| operationID | UUID des ursprünglichen Planungsauftrags |
+| memberID / memberName | UUID des aktuellen Vorschlagenden / Name im Ausgangsstand |
+| changedMilliseconds | Int64-Unixmillisekunden der Aktion |
+
+Nur established mit exakt passendem aktuellem Termin ist ein Festlegungsfakt.
+released enthält keinen solchen Fakt; es belegt die zulässige Rücknahme. Dadurch
+entfernt ein alter Produzent ohne Kenntnis des Felds keine Festlegung. Der Marker
+bleibt im bestehenden Feld, Snapshot, Receipt und Journal; keine zweite Sammlung.
+Snapshotversion 3 und Receiptschema 1 bleiben additiv kompatibel. Alte Commands
+ohne das optionale scheduling decodieren weiterhin. Lesen migriert/schreibt nichts.
+
+### Aktionen und bestätigte Grenzen
+
+Nur das ausgewählte aktuelle tatsächliche vorschlagende Mitglied darf festlegen
+oder lösen. Originale volle activationID, Profil-/Mitgliedsaktivierung, Quellenlease
+und Discovery-/Account-/Routinggenerationen bleiben vor/nach Awaits verbindlich.
+A→B→A belebt nichts. Die lokale Actorprüfung ist keine CloudKit-Adminrolle und
+keine behauptete serverseitige Featureberechtigung.
+
+MovieNightEventChange.scheduling ist eine typisierte reine Festlegen-/Lösenabsicht;
+gleichzeitige Inhalts-/Status-/Datumspatches sind gesperrt. establish/release nutzen
+die vorhandene apply-Pipeline. Der originale Fachbaselinevergleich enthält jetzt
+zusätzlich schedulingPayload. Ein frischer Server-Change-Tag ersetzt ihn nicht.
+Der ausdrückliche Lösenauftrag erfasst den aus aktuellen effektiven Antworten
+berechneten automatischen Zustand. Jede spätere Antwort wird weiterhin lesend
+neu projiziert. Einstimmige Zusagen können den Abend automatisch Geplant halten.
+
+Echte Verschiebung, Absage und Wiederöffnung eines abgesagten Bestands entwerten
+einen vorhandenen bekannten Fakt mit released-Beleg. Rückverschieben belebt weder
+Fakt noch Antworten. Film/Notiz erhalten die Festlegung. Unlesbare Daten sperren
+Eventänderung, Bearbeitung und Löschen; unabhängige eigene Antworten bleiben
+möglich. Abschluss bleibt unabhängig endgültig und verlustfrei erhalten.
+
+Die bisherigen unterscheidbaren MovieNightPlanningOutcome-Ergebnisse gelten
+unverändert. Lokal angenommen verlangt atomaren Snapshotwrite, exakten Read-back
+und Recoverybeleg. Ein ungeklärter IO-Fehler hält denselben Command samt Operations-ID
+für Speicherung prüfen fest. Identischer Retry/Doppeltap erzeugt keine zweite
+Aktivität. Alte ACKs entfernen keine neuere Arbeit; Neustart nutzt dieselbe Recovery.
+Ein alter Lösenauftrag scheitert an einer inzwischen neueren Fachbaseline.
+
+Die Bestätigung ersetzt inline den Inhalt beider bestehenden Detailhosts. Sie
+zeigt unabhängige Teilnehmerzahlen, erklärt fehlende stellvertretende Zusagen
+und beim Aufheben die mögliche weitere automatische Planung. Editor, Bestätigung
+und Abschlussformular schließen sich gegenseitig aus. Keine neuen Tabs, Stores,
+Sheet-/Refreshbesitzer oder Sichtungs-/Rating-/Entwurfswrites. Native Controls,
+natürliche Höhen und die bestehenden DisplaySettings bleiben erhalten.
+
+Je angenommener Aktion entsteht eine Aktivität im atomaren Planungsbeleg.
+MovieNightSchedulingActivity verwendet Schema 2 im bestehenden editPayload und
+denselben statusChanged-Kind. Schema 1 für Bearbeitungen bleibt explizit erhalten.
+Unbekannte Aktivitätswerte werden verlustfrei erhalten und generisch erklärt.
+
+### Manuelle CloudKit-Schritte für PR 03
+
+| Recordtyp | Neues Feld | Typ | Queryindex |
+|---|---|---|---|
+| MovieNightEvent | schedulingPayload | Optional String, JSON Schema 1 | Kein neuer Index |
+
+Keine neuen Recordtypen, Pflichtwerte, Rollen oder Rechte. Event-UUID, private/
+shared Gruppenroute und Group-Root-Parent bleiben gleich. Bekannte UUID-Gruppen
+ohne bestätigtes Routing weichen nie in Public aus. Die PR-01-Felder, editPayload
+aus PR 02 und completionPayload müssen bereits bestehen.
+
+1. Im vorhandenen Container **Development** an MovieNightEvent genau schedulingPayload
+   als optionalen String ergänzen und speichern. Keine anderen Felder/Indizes/Rechte
+   oder Datenbestände ändern.
+2. Mit isolierten privaten/geteilten Gruppen und bestehendem Legacyweg Festlegen
+   bei Absage/offenen Antworten, Antworten danach, Lösen, Verschieben/Rückverschieben,
+   Cancel/Reopen, Offline-Neustart, zwei Geräte und parallelen Abschluss prüfen.
+3. Genau diese additive Änderung nach **Production** bereitstellen, Stringtyp
+   kontrollieren und den passenden Production-/TestFlight-Build prüfen. Keine
+   Bestände löschen oder neu anlegen.
+4. **Alle aktiv planenden Geräte aktualisieren.** Alte Clients bedienen Festlegung
+   und Rücknahme nicht zuverlässig, zeigen generische Aktivitäten und können bei
+   Vollsnapshotwrites neue Felder verlieren. Ein Downgrade ist keine geschützte
+   Migration; es gibt keine serverseitige Featuregarantie.
+
+Hier wurde kein Schema bereitgestellt oder Recht geändert. Eventwriter erhalten
+das Feld auch bei normalen Writes und Abschluss, prüfen originale Fachbaseline
+und bedingten Save. Vollständige Eventfingerprints/Abschlussleases enthalten das
+additive Feld automatisch und erkennen geänderte Planung. Transfer-/Ratingregeln
+bleiben unverändert. Fieldlose Reads sind keine Rücknahme; opaque Werte werden
+nicht geleert. Fachkonflikte bleiben pending ohne automatisches Rebase.
+
+### Abnahmegrenzen
+
+Neue Scheduling-Tests ergänzen isolierte Fachregeln, echte Snapshot-/Journal-/
+Read-back-/ACK-/Neustartgrenzen, IO-Fehler, Kontextkonkurrenz, Cloudrecord-Fakes,
+Abschlussfingerprints und Präsentationsmodelle. Bestehende DataSafetyResources
+und lokale Dienste verhindern produktive Datei-/Defaults-/Cloud-/TMDb-Zugriffe.
+Vorhandene Assertions/Timeouts werden nicht abgeschwächt. Ausgeführte statische
+und Installerchecks stehen in VALIDATION.md im Paket. Ohne Swift/Xcode/Simulator
+bleiben Debug/Release, native Unit-/UI-Suite und Geräte-/VoiceOverabnahme offen.
 
 ## Präzisierung der Testgrenzen – PR-02-Testnachtrag 02
 

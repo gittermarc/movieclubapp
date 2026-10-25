@@ -68,7 +68,8 @@ extension CloudKitMovieNightStore {
             note: note,
             status: status,
             completionPayload: MovieNightCloudCompletionField.decode(record),
-            planningPayload: MovieNightCloudPlanningField.decode(record, key: MovieNightCloudPlanningField.event)
+            planningPayload: MovieNightCloudPlanningField.decode(record, key: MovieNightCloudPlanningField.event),
+            schedulingPayload: MovieNightCloudSchedulingField.decode(record)
         )
     }
 

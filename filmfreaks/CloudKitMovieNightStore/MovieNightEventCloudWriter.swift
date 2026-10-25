@@ -17,7 +17,8 @@ struct MovieNightEventCloudWriter {
               (record["groupId"] as? String).map({ $0 == groupID }) ?? true else {
             throw MovieNightCompletionError.invalidPayload
         }
-        if MovieNightCloudPlanningField.decode(record, key: MovieNightCloudPlanningField.event) != nil {
+        if MovieNightCloudPlanningField.decode(record, key: MovieNightCloudPlanningField.event) != nil
+            || MovieNightCloudSchedulingField.decode(record) != nil {
             var server = try MovieNightPlanningRecordCodec.event(record, groupID: groupID)
             var incoming = event
             // Completion may be attached only to its unchanged planning base.
@@ -26,6 +27,7 @@ struct MovieNightEventCloudWriter {
             guard try MovieNightEventChange.matches(server, incoming) else { throw MovieNightPlanningError.conflict }
         }
         try MovieNightCloudCompletionField.apply(event, to: record)
+        try MovieNightCloudSchedulingField.apply(event.schedulingPayload, to: record)
         applyOrdinaryFields(event, to: record)
         if let payload = event.planningPayload?.cloudString {
             record[MovieNightCloudPlanningField.event] = payload as CKRecordValue
@@ -46,6 +48,7 @@ struct MovieNightEventCloudWriter {
         record["note"] = event.note as CKRecordValue?
         record["status"] = event.status.rawValue as CKRecordValue
         if let payload = event.planningPayload?.cloudString { record[MovieNightCloudPlanningField.event] = payload as CKRecordValue }
+        if let payload = event.schedulingPayload?.cloudString { record[MovieNightCloudSchedulingField.name] = payload as CKRecordValue }
     }
 
     func applyMovie(_ movie: MovieNightMovieRef?, to record: CKRecord) {

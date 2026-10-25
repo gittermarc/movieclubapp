@@ -54,6 +54,9 @@ extension MovieNightStore {
                     // Compare two present facts before selecting ordinary fields.
                     _ = try MovieNightCompletionMerge.preserving(local, in: event)
                     byId[event.id] = try MovieNightCompletionMerge.preserving(local, in: newest)
+                    if let merged = byId[event.id] {
+                        byId[event.id] = MovieNightSchedulingMerge.preserving(local, in: merged)
+                    }
                     if byId[event.id]?.planningPayload == nil, let payload = local.planningPayload {
                         byId[event.id]?.planningPayload = payload
                     }
@@ -72,6 +75,10 @@ extension MovieNightStore {
                 completionIssuesByEvent.removeValue(forKey: event.id)
             }
             if let issue = byId[event.id]?.planningIssue {
+                planningIssuesByEvent[MovieNightEventQueueKey(groupId: groupId, eventId: event.id)] = issue
+                accepted = false
+            }
+            if let issue = byId[event.id]?.schedulingIssue {
                 planningIssuesByEvent[MovieNightEventQueueKey(groupId: groupId, eventId: event.id)] = issue
                 accepted = false
             }

@@ -1,6 +1,16 @@
 import Foundation
 
 extension MovieNightActivityEvent {
+    var schedulingDetails: MovieNightSchedulingActivity? {
+        guard kind == .statusChanged, let editPayload else { return nil }
+        do {
+            let value = try editPayload.decode(MovieNightSchedulingActivity.self,
+                keys: MovieNightSchedulingActivity.keys, expectedVersion: 2)
+            try value.validate(activity: self)
+            return value
+        } catch { return nil }
+    }
+
     var editDetails: MovieNightEditActivity? {
         guard kind == .statusChanged, let editPayload else { return nil }
         do {
@@ -12,12 +22,14 @@ extension MovieNightActivityEvent {
 
     var editVerb: String? {
         guard editPayload != nil else { return nil }
+        if let schedulingDetails { return schedulingDetails.verb }
         return editDetails?.verb ?? "hat den Filmabend aktualisiert"
     }
 
     func editSummary(locale: Locale = .current, calendar: Calendar = .current,
                      timeZone: TimeZone = .current) -> String? {
         guard editPayload != nil else { return nil }
+        if let schedulingDetails { return schedulingDetails.summary(status: newStatus) }
         guard let details = editDetails else { return "Die Änderungsdetails sind nicht lesbar. Der ursprüngliche Inhalt bleibt erhalten." }
         var parts: [String] = []
         if let old = details.previousStartMilliseconds {

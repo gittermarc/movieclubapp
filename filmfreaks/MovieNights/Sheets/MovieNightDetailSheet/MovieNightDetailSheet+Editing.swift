@@ -18,7 +18,7 @@ extension MovieNightDetailSheet {
     }
 
     func openEditForm(event: MovieNightEvent) {
-        guard isOpeningContextCurrent, !actionsDisabled, editForm == nil, completionForm == nil else { return }
+        guard isOpeningContextCurrent, !actionsDisabled, editForm == nil, completionForm == nil, schedulingForm == nil else { return }
         let movies = movieStore
         let users = userStore
         let nights = movieNightStore
