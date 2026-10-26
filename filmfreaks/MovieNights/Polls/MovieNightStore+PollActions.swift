@@ -12,17 +12,23 @@ extension MovieNightStore {
                   let actor = authority.actorID else { throw MovieNightPollError.invalidContext }
             await initialLoadTask?.value
             guard authority.isCurrent, isLoaded else { throw MovieNightPollError.invalidContext }
-            let lease = try MovieNightPollSourceLease(command: command, nights: self,
-                permit: authority.permit, accepted: pollRecords.contains { $0.id == command.id && $0.groupID == command.groupID })
+            let lease = try authority.bindPoll(command)
             source = lease
             let key = pollMutationKey(command)
             guard !pollBusy.contains(key) else { throw MovieNightPollError.conflict }
             pollBusy.insert(key)
             pollPermits[key] = authority.permit
-            defer { pollBusy.remove(key); pollPermits.removeValue(forKey: key) }
+            if let eventID = command.filmEventID {
+                filmPollWrites[command.id] = MovieNightEventQueueKey(groupId: command.groupID, eventId: eventID)
+            }
+            defer {
+                pollBusy.remove(key); pollPermits.removeValue(forKey: key)
+                filmPollWrites.removeValue(forKey: command.id)
+            }
             try validatePollCommand(command, actorID: actor, now: now ?? .now)
             try await authority.verifyAccess()
-            guard authority.isCurrent, !lease.isRetired else { throw MovieNightPollError.invalidContext }
+            guard authority.isCurrent else { throw MovieNightPollError.invalidContext }
+            guard lease.isCurrent else { throw MovieNightPollError.conflict }
             try validatePollCommand(command, actorID: actor, now: now ?? .now)
             let previous = persistenceTask
             let pending = cloudSyncCoordinator != nil
@@ -30,7 +36,7 @@ extension MovieNightStore {
                 await previous?.value
                 do {
                     guard authority.isCurrent, !Task.isCancelled else { throw MovieNightPollError.invalidContext }
-                    guard !lease.isRetired else { throw MovieNightPollError.conflict }
+                    guard lease.isCurrent else { throw MovieNightPollError.conflict }
                     try self.validatePollCommand(command, actorID: actor, now: now ?? .now)
                     return .success(try await self.persistence.commitPoll(command, actorID: actor,
                         activationID: authority.context.activationID, profileActivationID: authority.profileActivationID,
@@ -89,7 +95,15 @@ extension MovieNightStore {
         guard !pollStoredIssues.contains(where: { $0.blocks(groupID: command.groupID, pollID: command.pollID) }) else {
             throw MovieNightPollError.unreadable
         }
-        if case .create(let candidate) = command.mutation {
+        if let eventID = command.filmEventID {
+            guard try planningIsBlocked?(command.groupID, eventID) != true,
+                  completionPermits.isEmpty else { throw MovieNightPollError.conflict }
+            let matches = (eventsByGroup[command.groupID] ?? []).filter { $0.id == eventID }
+            guard matches.count == 1 else { throw MovieNightPollError.conflict }
+            try MovieNightFilmPollEventEligibility.validate(command.targetPoll, event: matches.first,
+                actorID: actorID, creating: command.createsPoll)
+        }
+        if case .create(let candidate) = command.mutation, try candidate.kind() == .date {
             guard !(pollsByGroup[command.groupID] ?? []).contains(where: { $0.resultEventID == candidate.resultEventID }),
                   !(eventsByGroup[command.groupID] ?? []).contains(where: { $0.id == candidate.resultEventID }) else {
                 throw MovieNightPollError.conflict

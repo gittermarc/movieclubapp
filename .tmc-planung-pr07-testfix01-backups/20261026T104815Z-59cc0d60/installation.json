@@ -1,0 +1,13 @@
+{
+  "created_directories": [],
+  "manifest_sha256": "43b1eccba67642de775417302d1a650664318709f5c5aa09f343cb5757f2e1a4",
+  "original_modes": {
+    "ARCHITECTURE_NOTES.md": 420,
+    "PROJECT_CONTEXT.md": 420,
+    "SERIES_ACCEPTANCE.md": 420,
+    "filmfreaksTests/MovieNights/FilmPolls/MovieNightFilmPollTargetTests.swift": 420
+  },
+  "patch_id": "TMC-PLANUNG-PR07-TESTFIX01",
+  "project_root": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "completed"
+}

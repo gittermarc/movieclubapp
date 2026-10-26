@@ -1,5 +1,20 @@
 # PROJECT_CONTEXT.md
 
+## TMC-PLANUNG-PR 07 – Testnachtrag 01 vom 26.10.2026
+
+- Der native Testlauf meldet im Preset-Snapshot-Test eine nicht leere gespeicherte Presetmenge. Ursache ist die Testfixture: Nach Veröffentlichung änderte/löschte sie presetsByGroup nur im Arbeitsspeicher, ohne diese Änderungen zu persistieren. Die spätere bestätigte Filmabend-/Polloperation liest den haltbaren Originalstand wieder ein. Daraus folgt kein fehlgeschlagener produktiver Preset-Löschauftrag.
+- Der Test verwendet für Anlegen, Umbenennen/Ändern der Filmauswahl und Löschen jetzt die vorhandenen produktiven saveRoulettePreset-/deleteRoulettePreset-Einstiege. Er wartet die lokale Persistenz ab und prüft strikte Datei- sowie Neustartstände. Die veröffentlichte Originalquelle, Options-IDs/-Referenzen, ursprünglicher Filmbezug, spätere Stimme und leere aktuelle Presetmenge bleiben unverändert streng verlangt.
+- Nur diese Testdatei und die drei Abschlussdokumente ändern sich gegenüber dem ausgelieferten PR-07-Paket. Produktionsquellen, Datenformate, CloudKit, Projekt-/Buildkonfiguration und übrige Tests bleiben bytegleich. Keine Assertion abgeschwächt, kein Test deaktiviert und kein Timeout erhöht. Keine CloudKit-Schritte oder Appdatenbereinigung. Ausgeführte Paket-/Installer-/Rollbackchecks stehen in VALIDATION.md des Nachtragspakets; die native Wiederholung bleibt hier ohne Apple-Toolchain offen.
+
+## TMC-PLANUNG-PR 07/12 – Filmabstimmungen speichern und synchronisieren
+
+- Zweite typisierte Pollvariante im vorhandenen MovieNightStore: Film-Poll an bestehendem Abend derselben Gruppe, zwei bis zwanzig stabile Movie-UUID-Kandidaten, feste veröffentlichte Optionen und optional kopierte Presetquelle. Aktuelles vorschlagendes Mitglied erstellt; alle aktuellen Mitglieder stimmen unabhängig von Teilnahme ab.
+- Film-Ballots enthalten den eigenen Favoritensatz und submitted/withdrawn. Keine Antwort, ausdrücklich Keine Favoriten und vollständige Rücknahme bleiben getrennt. Unabhängige Mitgliedsrecords, eigene Geräte-CAS, Read-back-/Receipt-/Pending-/ACK-/Recoverygrenzen verwenden denselben Unterbau. Kein Film-, Rating-, Draft- oder Presetwrite.
+- Reine Kandidaten-/Auswertungsprojektionen verwenden aktuelle vorhandene Storebestände und RouletteBacklogIndex. Entfernte, fremde oder gesehene Optionen behalten Originalreferenzen und Stimmen, sind aber nicht im aktuell wählbaren Siegerpool. Mitgliedswechsel und Gleichstände werden ausdrücklich projiziert; Reihenfolge ist keine Gewinnerwahl.
+- Event-Cancel, Completion/Quarantäne und widersprechende angenommene Abschlussarbeit sperren neue Filmoperationen. Datum/Notiz ändern keine Favoriten. Der ursprüngliche Filmbezug ist für PR 09 fixiert. Stabile Erstellrequests und vorhandene offene Polls sind wiederverwendbar; globale Einzigartigkeit oder atomare Cross-Record-Garantien werden nicht behauptet.
+- Snapshot 5, Poll-/Ballotumschläge, Dirty-Journal und vorhandene zwei CloudKit-Typen/-Felder/-Indizes bleiben bestehen. Neue kind=film-Inhalte sind getrennt versioniert; unbekannte Varianten bleiben unverändert und schreibgesperrt. Keine Schema-/Rechteänderung. Alle aktiv planenden Geräte aktualisieren; Quellrollback migriert keine Appdaten zurück.
+- Keine Filmabstimmungsoberfläche und keine Gewinnerübernahme in PR 07. Bekannte gültige Film-Polls werden aus der bestehenden Datumoberfläche herausgehalten; unbekannte Daten bleiben geschützt sichtbar. Konkrete PR-08/09-Anschlüsse stehen in Contracts/MOVIE_NIGHT_POLL_CONTRACT.md. Isolierte Tests ergänzen den Bestand. Verfügbare statische und Installer-/Rollbackchecks stehen im Lieferpaket; Swift/Xcode/Simulator fehlen, native Builds und Tests bleiben offen.
+
 ## TMC-PLANUNG-PR 06 – Testnachtrag 01 vom 26.10.2026
 
 - Nutzer bestätigt erfolgreichen Appbuild und funktionierende App. Drei Assertions im älteren MovieNightPollSnapshotCompatibilityTests behandeln Snapshotversion 5 noch als unbekannt, obwohl PR 06 ausdrücklich Versionen 1 bis 5 liest. Daher scheitern beide Fehlererwartungen und der anschließende Bytevergleich als Folge des zulässigen Writes in die isolierte Testdatei.

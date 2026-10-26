@@ -18,6 +18,7 @@ final class MovieNightPlanningAuthority {
     private let authorization: @MainActor (MovieRatingWriteContext) -> GroupDiscoveryTicket?
     private let verify: @MainActor (MovieRatingWriteContext) async throws -> Void
     private var observations: [AnyCancellable] = []
+    private var pollDeliveryCheck: (@MainActor () -> Bool)?
 
     init(movies: MovieStore, users: UserStore, nights: MovieNightStore,
          authorization: @escaping @MainActor (MovieRatingWriteContext) -> GroupDiscoveryTicket?,
@@ -57,7 +58,7 @@ final class MovieNightPlanningAuthority {
     }
 
     var isCurrent: Bool {
-        permit.isValid && contextIsCurrent
+        permit.isValid && contextIsCurrent && (pollDeliveryCheck?() ?? true)
     }
 
     var contextIsCurrent: Bool {
@@ -87,6 +88,40 @@ final class MovieNightPlanningAuthority {
         guard isCurrent, let nights else { throw MovieNightPlanningError.invalidContext }
         return try MovieNightPlanningSourceLease(command: command, movies: movies, nights: nights,
             permit: permit, accepted: nights.planningRecords.contains { $0.id == command.id })
+    }
+
+    func bindPoll(_ command: MovieNightPollCommand) throws -> MovieNightPollSourceLease {
+        guard isCurrent, let nights else { throw MovieNightPollError.invalidContext }
+        return try MovieNightPollSourceLease(command: command, nights: nights, movies: movies,
+            permit: permit, accepted: nights.pollRecords.contains {
+                $0.id == command.id && $0.groupID == command.groupID
+            })
+    }
+
+    /// Recovery needs fresh event admission, while the original accepted
+    /// candidate snapshot remains immutable even if its preset/backlog changed.
+    func bindFilmPollDelivery(_ records: [MovieNightPollRecord]) throws {
+        guard let nights else { throw MovieNightPollError.invalidContext }
+        let filmRecords = records.filter { $0.command.filmEventID != nil }
+        guard !filmRecords.isEmpty else { return }
+        try nights.validateFilmPollDelivery(filmRecords)
+        pollDeliveryCheck = { [weak nights] in
+            guard let nights else { return false }
+            return (try? nights.validateFilmPollDelivery(filmRecords)) != nil
+        }
+        observations.append(nights.$eventsByGroup.dropFirst().sink { [weak self] groups in
+            guard let self else { return }
+            for record in filmRecords {
+                guard let eventID = record.command.filmEventID else { continue }
+                let matches = (groups[record.groupID] ?? []).filter { $0.id == eventID }
+                if matches.count != 1 || (try? MovieNightFilmPollEventEligibility.validate(
+                    record.command.targetPoll, event: matches.first, actorID: record.actorID,
+                    creating: false)) == nil {
+                    self.permit.invalidate()
+                    return
+                }
+            }
+        })
     }
 
     func bindFinalization(_ plan: MovieNightPollFinalizationPlan) throws -> MovieNightPollFinalizationLease {

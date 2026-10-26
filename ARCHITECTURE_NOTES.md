@@ -1,5 +1,54 @@
 # ARCHITECTURE_NOTES.md
 
+## PR-07-Testnachtrag 01 – echte Preset-Schreibgrenze in der Fixture
+
+MovieNightFilmPollTargetTests prüft weiterhin, dass eine veröffentlichte
+Filmabstimmung ihre kopierte Presetquelle und Originaloptionen nach Änderung/
+Löschung des Presets sowie Änderung der Eventinformationen behält. Direkte
+Zuweisungen an presetsByGroup sind jedoch kein haltbarer Preset-Schreibauftrag.
+Bestätigte folgende Poll-/Eventoperationen dürfen den tatsächlich gespeicherten
+Stand erneut veröffentlichen; die bisherige Fixture hatte nur die ursprüngliche
+Presetanlage ausdrücklich gespeichert.
+
+Die Fixture verwendet jetzt saveRoulettePreset und deleteRoulettePreset für den
+ganzen Ablauf. Abgewartete Persistenz, strikter Read und Neustartprüfung belegen
+die tatsächlichen Quelländerungen. Die ursprünglichen Fachassertionen bleiben
+erhalten. Produktionsbesitzer, Merge-/Read-back-/Queuegrenzen, Snapshot-/Cloud-
+Versionen und Projektkonfiguration ändern sich nicht. Das ist eine Testkorrektur,
+keine neue Preset- oder Filmabstimmungsregel. Native Wiederholung bleibt offen.
+
+## TMC-PLANUNG-PR 07/12 – typisierte Filmfragen im bestehenden Pollbesitz
+
+MovieNightPollKind trennt date/film; die bereits opaken Umschläge tragen neue
+Film-Inhalte Schema 1 ohne äußeren Versionswechsel. Typabhängige Decoder prüfen
+bekannte verschachtelte Schlüssel konservativ. Unbekannte Varianten bleiben
+verlustfrei und mutierbar ist nur ein vollständig validierter bekannter Inhalt.
+Datumantworten und Favoritensätze haben getrennte Fachtypen. submitted mit leerer
+Menge ist eine Antwort; withdrawn mit leerer Menge ist eine dauerhafte Rücknahme.
+
+MovieNightFilmPollCandidates verwendet den RouletteBacklogIndex auf aktuellen
+MovieStore-Werten. MovieNightFilmPollEvaluation enthält aktuelle Mitgliedschaft,
+Originaloptionen, historische Stimmen und getrennte aktuelle Verfügbarkeit.
+Keine IO/TMDb-/Storemutation in Wertprojektionen und kein zweiter Backlog.
+MovieNightFilmPollCreationRequest hält den einmal gebauten Command für Retry.
+
+Der vorhandene Store-/Persistence-/Journal-/Cloudpfad löst beide Varianten auf.
+Ein Film-Poll referenziert einen existierenden Event derselben Gruppe; dessen
+originalSuggestedMovie bleibt im fixen Inhalt als spätere Übernahmebaseline.
+Ziel-Lifecycle und originale Authority/Quellenlease gelten über Annahme und
+Cloudzustellung hinweg. Bestehende Event-/Abschlussreservierungen koordinieren
+laufende Filmoperationen. Keine globale Poll-Einzigartigkeit und keine atomare
+Transaktion über getrennte Cloudrecords wird behauptet.
+
+Snapshot 5, bestehende Receipts/Queueeinträge, Recordtypen, Stringpayloads,
+groupId-Queryindizes, Routing und Group-Root-Parent reichen aus. Neue
+Filmoberfläche und verbindliche Eventfilmwahl folgen erst in PR 08/09;
+Terminoberfläche/Terminübernahme bleiben auf date begrenzt. Die Terminliste
+überspringt bekannte gültige Film-Polls; unbekannte Inhalte bleiben geschützt
+lesbar statt zu vermeintlichen Terminfragen zu werden. Vollständige
+Schema-/Altclient-/Abnahmegrenzen: MOVIE_NIGHT_POLL_CONTRACT.md. Native
+Apple-Typprüfung und Testausführung sind hier ohne Toolchain offen.
+
 ## PR-06-Testnachtrag 01 – Zukunftsfixture und Snapshot 5
 
 Die äußere Snapshotversion 5 ist seit PR 06 unterstützt. Der alte Poll-

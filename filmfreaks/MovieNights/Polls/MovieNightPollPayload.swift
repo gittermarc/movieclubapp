@@ -21,17 +21,22 @@ nonisolated struct MovieNightPollPayload: Codable, Hashable, Sendable {
         return value
     }
 
+    func kind() throws -> MovieNightPollKind {
+        guard let cloudString, let data = cloudString.data(using: .utf8),
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let version = object["schemaVersion"] as? Int, version == 1,
+              let raw = object["kind"] as? String, let kind = MovieNightPollKind(rawValue: raw) else {
+            throw MovieNightPollError.unreadable
+        }
+        return kind
+    }
+
     func decode<T: Decodable>(_ type: T.Type, keys: Set<String>) throws -> T {
         guard let cloudString, let data = cloudString.data(using: .utf8),
               let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let version = object["schemaVersion"] as? Int, version == 1,
               Set(object.keys).isSubset(of: keys) else { throw MovieNightPollError.unreadable }
-        if let options = object["options"] as? [[String: Any]] {
-            for option in options where !Set(option.keys).isSubset(of: ["id", "utcMinute"]) {
-                _ = option
-                throw MovieNightPollError.unreadable
-            }
-        }
+        try MovieNightPollPayloadShape.validate(object)
         if let answers = object["answers"] as? [[String: Any]] {
             for answer in answers where !Set(answer.keys).isSubset(of: ["optionID", "decision"]) {
                 _ = answer

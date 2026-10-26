@@ -1,4 +1,64 @@
-# TMC-PLANUNG – PR 01–06 und integrierte Vorgängerserie
+# TMC-PLANUNG – PR 01–07 und integrierte Vorgängerserie
+
+## PR-07-Testnachtrag 01 – Presetfixture, 26.10.2026
+
+Der gemeldete native Fehler betrifft die erwartete leere gespeicherte
+Presetmenge in publishedPresetSnapshotSurvivesRenameDeletionAndEventInformationChanges.
+Nach Veröffentlichung hatte der Test das Preset nur im Arbeitsspeicher geändert
+und gelöscht. Ein bestätigter späterer Write liest zu Recht den weiterhin
+gespeicherten Originalbestand. Die Fixture verwendet jetzt die vorhandenen
+produktiven Preset-Speicher-/Lösch-APIs, wartet deren Persistenz ab und verlangt
+den tatsächlichen strikten Datei-/Neustartstand. Alle bisherigen Assertions zur
+unveränderten veröffentlichten Quelle und zu den Originaloptionen bleiben erhalten.
+
+Nur eine Testdatei und PROJECT_CONTEXT.md, ARCHITECTURE_NOTES.md sowie dieses
+Dokument ändern sich. Produktionsquellen, übrige Tests und Konfiguration bleiben
+bytegleich zum ausgelieferten PR 07. Keine abgeschwächten Assertions, erhöhten
+Timeouts, deaktivierten Tests oder neuen CloudKit-Schritte.
+
+Hier ausgeführte Quell-/Paket-/Installer-/Rollbackchecks stehen in VALIDATION.md
+des Nachtragspakets. Swift/Xcode/Simulator fehlen. Auf dem Mac zuerst den genannten
+Test wiederholen, danach MovieNightFilmPollTargetTests und die übrigen FilmPolls-,
+Poll-, PollFinalization-, Planning-/Completion-/Persistence-Regressionen sowie
+die bisherige Suite ausführen. Keine Appdaten löschen oder neu importieren.
+
+## PR 07/12 – Filmabstimmungen als zweite Pollvariante
+
+Im Quellstand implementiert: bestehender Zielabend derselben Gruppe,
+vorschlagendes aktuelles Mitglied als Ersteller, zwei bis zwanzig stabile
+Movie-UUID-Kandidaten aus aktuellem zulässigem Backlog bzw. kopierter Presetquelle,
+getrennte Film-Ballots, ausdrücklich leerer Favoritensatz und replaygeschützte
+Rücknahme. Reine Auswertung zeigt aktuelle Mitgliedschaft, historische Stimmen,
+eigene Favoriten, Gleichstände und aktuell nicht wählbare Kandidaten.
+
+Dieselben bestätigten Datei-/Receipt-/Journal-/Cloud-/ACK-/Recoverygrenzen tragen
+beide Typen. Event-Cancel/Completion und ursprüngliche Aktivierungs-/Account-/
+Routinggrenzen werden berücksichtigt. Keine neue Oberfläche oder Filmübernahme,
+keine Änderung an Movie-/Rating-/Draft-/Presetdaten, fünf Tabs und dauerhafte
+Domainbesitzer bleiben erhalten. Alte Termin-/Ergebnis-/Revisions-/Abschlusstests
+bleiben erhalten; neue isolierte Filmtests ergänzen die Abnahme.
+
+Tatsächlich ausgeführte Quellen-, Paket- und Installer-/Rollbackprüfungen stehen
+in VALIDATION.md des Lieferpakets. Swift, Xcode, xcrun und Simulator fehlen;
+Debug/Release, Build for Testing, native Film-/Poll-/PollFinalization-/Planning-/
+Completiontests und vollständige bisherige Unit-/UI-Suite bleiben auf dem Mac offen.
+
+Kurzer lokaler Weg: Paket installieren, App und Testtarget bauen, neue Filmtests
+und die genannten Regressionen ausführen. Kalender/Roulette/Terminabstimmung samt
+Terminübernahme unverändert prüfen. PR 07 hat keinen sichtbaren Filmeinstieg;
+Filmfälle werden in isolierten Testfixtures oder einem expliziten lokalen
+Testhost geprüft: Mehrfachfavoriten, Keine Favoriten, Rücknahme/Neustart,
+zwei Mitglieder und zwei eigene Geräte, Presetänderung/-löschung, entfernte/
+fremde/gesehene Kandidaten, Mitgliedswechsel und Cancel/Completion während
+angehaltener Operation. Movie-/Rating-/Draft-/Presetdateien müssen unverändert
+bleiben. Accessibility der späteren Filmoberfläche folgt mit PR 08.
+
+Keine zusätzlichen CloudKit-Felder, Recordtypen, Queryindizes oder Rechte.
+Vorhandene PR-04-Typen und groupId-Queryable-Indizes in der tatsächlich verwendeten
+Development-/Production-Umgebung kontrollieren; gleiche Gruppenroute/Parents.
+Alle aktiv planenden Geräte aktualisieren. Snapshot 5 und opaque kind=film-Payloads
+brauchen keine Lesemigration; Quellrollback ist keine Appdatenrückmigration.
+Details und klare PR-08/09-Anschlüsse: MOVIE_NIGHT_POLL_CONTRACT.md.
 
 ## PR-06-Testnachtrag 01 – Kompatibilitätstest, 26.10.2026
 

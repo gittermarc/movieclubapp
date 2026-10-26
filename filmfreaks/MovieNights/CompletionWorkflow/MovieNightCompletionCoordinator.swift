@@ -51,8 +51,10 @@ final class MovieNightCompletionCoordinator: ObservableObject {
 
     func complete(_ request: MovieNightCompletionWorkflowRequest) async -> MovieNightCompletionOutcome {
         guard isCurrent(request), !Task.isCancelled else { return invalid(request) }
-        guard !nights.planningBusy.contains(MovieNightEventQueueKey(groupId: request.intent.completion.groupID,
-            eventId: request.intent.completion.eventID)) else {
+        let eventKey = MovieNightEventQueueKey(groupId: request.intent.completion.groupID,
+            eventId: request.intent.completion.eventID)
+        guard !nights.planningBusy.contains(eventKey),
+              !nights.filmPollWrites.values.contains(eventKey) else {
             return outcome(.conflict, request.intent, message: MovieNightPlanningError.conflict.localizedDescription)
         }
         let key = request.intent.key

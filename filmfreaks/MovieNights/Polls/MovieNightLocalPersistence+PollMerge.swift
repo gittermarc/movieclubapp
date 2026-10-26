@@ -74,11 +74,11 @@ extension MovieNightLocalPersistence {
                     (!known.contains(.init(groupID: group, operationID: $0.id)) || $0.cloudPending)
                 }
                 let target = stored.pollsByGroup[group]?.first { $0.id == ballot.pollID }
-                let opaque = target.map { (try? ballot.dateContent(for: $0)) == nil } ?? true
+                let opaque = target.map { (try? ballot.validate(for: $0)) == nil } ?? true
                 if unseen || opaque {
                     var list = incoming.pollBallotsByGroup[group] ?? []
                     if let index = list.firstIndex(where: { $0.pollID == ballot.pollID && $0.memberID == ballot.memberID }),
-                       let target, (try? list[index].dateContent(for: target)) == nil { continue }
+                       let target, (try? list[index].validate(for: target)) == nil { continue }
                     list.removeAll { $0.pollID == ballot.pollID && $0.memberID == ballot.memberID }
                     list.append(ballot)
                     incoming.pollBallotsByGroup[group] = list

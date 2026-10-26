@@ -46,6 +46,19 @@ nonisolated struct MovieNightPoll: Codable, Equatable, Sendable, Identifiable {
         return content
     }
 
+    func kind() throws -> MovieNightPollKind {
+        guard schemaVersion == 1, extraFields.isEmpty else { throw MovieNightPollError.unreadable }
+        return try payload.kind()
+    }
+
+    func filmContent() throws -> MovieNightFilmPollContent {
+        guard schemaVersion == 1, extraFields.isEmpty else { throw MovieNightPollError.unreadable }
+        let content = try payload.decode(MovieNightFilmPollContent.self, keys: MovieNightFilmPollContent.keys)
+        try content.validate()
+        guard content.eventID == resultEventID else { throw MovieNightPollError.unreadable }
+        return content
+    }
+
     func status() throws -> MovieNightPollStatus {
         guard schemaVersion == 1, extraFields.isEmpty else { throw MovieNightPollError.unreadable }
         let value = try statusPayload.decode(MovieNightPollStatusContent.self, keys: MovieNightPollStatusContent.keys)
@@ -76,7 +89,13 @@ nonisolated struct MovieNightPoll: Codable, Equatable, Sendable, Identifiable {
             keys: MovieNightPollStatusContent.keys).deliveryAttemptID
     }
 
-    var contentRevision: UUID? { try? dateContent().contentRevision }
+    var contentRevision: UUID? {
+        switch try? kind() {
+        case .date: return try? dateContent().contentRevision
+        case .film: return try? filmContent().contentRevision
+        case nil: return nil
+        }
+    }
     var issue: String? {
         do { try validate(); return nil }
         catch { return error.localizedDescription }
@@ -86,7 +105,11 @@ nonisolated struct MovieNightPoll: Codable, Equatable, Sendable, Identifiable {
         guard !groupId.isEmpty, createdAt.timeIntervalSince1970.isFinite,
               updatedAt.timeIntervalSince1970.isFinite else { throw MovieNightPollError.unreadable }
         try Self.validateText(title: title, note: note)
-        _ = try dateContent(); _ = try status()
+        switch try kind() {
+        case .date: _ = try dateContent()
+        case .film: _ = try filmContent()
+        }
+        _ = try status()
     }
 
     static func validateText(title: String, note: String?) throws {

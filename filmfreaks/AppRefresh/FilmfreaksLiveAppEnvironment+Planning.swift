@@ -55,6 +55,7 @@ extension FilmfreaksLiveAppEnvironment {
                               && $0.id == record.id && $0.sourceRemoved != true }
                   }) else { throw MovieNightPollError.invalidContext }
             let authority = MovieNightPlanningAuthority(movies: movies, users: users, nights: nights, groups: groups)
+            try authority.bindFilmPollDelivery(records)
             try await authority.verifyAccess()
             return authority
         }

@@ -1,0 +1,29 @@
+{
+  "created_directories": [
+    "filmfreaksTests/MovieNights/FilmPolls"
+  ],
+  "manifest_sha256": "fd8e6dc8ea733d77a025b164dc78bac7650f4b29467ec608f5d8e97049973c5a",
+  "original_modes": {
+    "ARCHITECTURE_NOTES.md": 420,
+    "Contracts/MOVIE_NIGHT_POLL_CONTRACT.md": 420,
+    "PROJECT_CONTEXT.md": 420,
+    "SERIES_ACCEPTANCE.md": 420,
+    "filmfreaks/AppRefresh/FilmfreaksLiveAppEnvironment+Planning.swift": 420,
+    "filmfreaks/CloudKitMovieNightStore/MovieNightPollCloudWriter.swift": 420,
+    "filmfreaks/MovieNights/CompletionWorkflow/MovieNightCompletionCoordinator.swift": 420,
+    "filmfreaks/MovieNights/MovieNightStore/MovieNightStore.swift": 420,
+    "filmfreaks/MovieNights/PollUI/MovieNightPollListProjection.swift": 420,
+    "filmfreaks/MovieNights/Polls/MovieNightLocalPersistence+PollMerge.swift": 420,
+    "filmfreaks/MovieNights/Polls/MovieNightLocalPersistence+Polls.swift": 420,
+    "filmfreaks/MovieNights/Polls/MovieNightPoll.swift": 420,
+    "filmfreaks/MovieNights/Polls/MovieNightPollBallot.swift": 420,
+    "filmfreaks/MovieNights/Polls/MovieNightPollCommand.swift": 420,
+    "filmfreaks/MovieNights/Polls/MovieNightPollPayload.swift": 420,
+    "filmfreaks/MovieNights/Polls/MovieNightPollSourceLease.swift": 420,
+    "filmfreaks/MovieNights/Polls/MovieNightStore+PollActions.swift": 420,
+    "filmfreaks/MovieNights/Revision/MovieNightPlanningAuthority.swift": 420
+  },
+  "patch_id": "TMC-PLANUNG-PR07",
+  "project_root": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "completed"
+}

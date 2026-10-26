@@ -51,6 +51,8 @@ struct MovieNightPollCloudWriter {
         }
         guard let result = current, result == records.last?.poll else { throw MovieNightPollError.conflict }
         if fetched != nil, result == original { return }
+        try await validateFilmTarget(result, actorID: records[0].actorID,
+            zoneID: recordID.zoneID, isCurrent: isCurrent)
         let record = fetched?.record ?? CKRecord(recordType: "MovieNightPoll", recordID: recordID)
         try MovieNightPollRecordCodec.apply(result, to: record)
         if let parent { record.parent = parent }
@@ -91,6 +93,8 @@ struct MovieNightPollCloudWriter {
         try check(isCurrent)
         let latestPoll = try MovieNightPollRecordCodec.poll(latestSource.record, groupID: first.groupID)
         guard try latestPoll.acceptsBallotBaseline(poll) else { throw MovieNightPollError.conflict }
+        try await validateFilmTarget(latestPoll, actorID: first.actorID,
+            zoneID: zoneID, isCurrent: isCurrent)
         let record = fetched?.record ?? CKRecord(recordType: "MovieNightPollBallot", recordID: recordID)
         try MovieNightPollRecordCodec.apply(result, to: record)
         if let parent { record.parent = parent }
@@ -102,6 +106,24 @@ struct MovieNightPollCloudWriter {
     private func conditionalSave(_ record: CKRecord, version: String?) async throws {
         do { try await access.save(record, expectedVersion: version) }
         catch MovieNightCompletionError.recordVersionChanged { throw MovieNightPollError.conflict }
+    }
+
+    /// Existing event identity uses the same route/zone as its poll. This is a
+    /// client-side fresh read, not an invented cross-record server transaction.
+    /// An exact lost ACK above needs no new event/poll write.
+    private func validateFilmTarget(_ poll: MovieNightPoll, actorID: UUID,
+                                    zoneID: CKRecordZone.ID?,
+                                    isCurrent: @escaping @MainActor () -> Bool) async throws {
+        guard try poll.kind() == .film else { return }
+        let content = try poll.filmContent()
+        let eventID = recordID(content.eventID.uuidString, zoneID: zoneID)
+        guard let fetched = try await access.fetch(eventID) else { throw MovieNightPollError.conflict }
+        try check(isCurrent)
+        let event = try MovieNightPlanningRecordCodec.event(fetched.record, groupID: poll.groupId)
+        // Candidate and original-film snapshots were fixed at durable local
+        // acceptance. Later film edits are a PR-09 target conflict, not a vote.
+        try MovieNightFilmPollEventEligibility.validate(poll, event: event,
+            actorID: actorID, creating: false)
     }
 
     private func recordID(_ name: String, zoneID: CKRecordZone.ID?) -> CKRecord.ID {

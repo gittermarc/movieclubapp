@@ -45,6 +45,9 @@ final class MovieNightStore: ObservableObject {
     var pollBallotRemovedKeys: Set<String> = []
     var pollBusy: Set<String> = []
     var pollPermits: [String: MovieNightCompletionPermit] = [:]
+    /// In-flight film writes share event admission with the explicit completion
+    /// workflow; independent member ballots still retain independent queue keys.
+    var filmPollWrites: [UUID: MovieNightEventQueueKey] = [:]
     @Published var pollFinalizations: [MovieNightPollFinalizationRecord] = []
     var pollFinalizationCloud: (any MovieNightPollFinalizationCloudWriting)?
 

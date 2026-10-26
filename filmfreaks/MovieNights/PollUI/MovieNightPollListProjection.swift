@@ -21,6 +21,9 @@ nonisolated struct MovieNightPollListProjection: Equatable, Sendable {
             return $0.id.uuidString < $1.id.uuidString
         }
         for poll in sorted {
+            // This surface is the date-poll flow from PR 05/06. Supported film
+            // polls stay in the shared domain until their PR-08 surface exists.
+            if poll.issue == nil, (try? poll.kind()) == .film { continue }
             guard poll.issue == nil, let status = try? poll.status(),
                   let content = try? poll.dateContent() else {
                 history.append(.init(poll: poll, openAnswerCount: 0, statusText: "Nur lesbar · unbekannte oder beschädigte Daten"))

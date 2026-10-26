@@ -57,7 +57,10 @@ nonisolated struct MovieNightPollCommand: Codable, Equatable, Sendable {
             guard poll.creatorID == actorID else { throw MovieNightPollError.permissionDenied }
             guard poll.revision == id, poll.createdAt == poll.updatedAt,
                   try poll.status() == .open else { throw MovieNightPollError.unreadable }
-            try poll.dateContent().validatePublication(at: now)
+            switch try poll.kind() {
+            case .date: try poll.dateContent().validatePublication(at: now)
+            case .film: _ = try poll.filmContent()
+            }
         case .update(let baseline, let replacement):
             try baseline.validate(); try replacement.validate()
             guard baseline.creatorID == actorID else { throw MovieNightPollError.permissionDenied }
@@ -76,10 +79,10 @@ nonisolated struct MovieNightPollCommand: Codable, Equatable, Sendable {
             guard try poll.status() == .open else { throw MovieNightPollError.conflict }
             guard replacement.memberID == actorID else { throw MovieNightPollError.permissionDenied }
             guard replacement.revision == id else { throw MovieNightPollError.unreadable }
-            _ = try replacement.dateContent(for: poll)
+            try replacement.validate(for: poll)
             if let baseline {
                 guard baseline.memberID == actorID else { throw MovieNightPollError.permissionDenied }
-                _ = try baseline.dateContent(for: poll)
+                try baseline.validate(for: poll)
             }
         }
     }
@@ -99,20 +102,15 @@ nonisolated struct MovieNightPollCommand: Codable, Equatable, Sendable {
         case .ballot(let poll, let baseline, let replacement):
             guard let currentPoll, try currentPoll.acceptsBallotBaseline(poll),
                   currentBallot == baseline else { throw MovieNightPollError.conflict }
-            let next = try replacement.dateContent(for: currentPoll)
             if let baseline {
-                let previous = try baseline.dateContent(for: currentPoll)
-                if Self.answersEqual(previous.answers, next.answers) { return .init(poll: nil, ballot: nil) }
+                if try replacement.hasEquivalentAnswers(to: baseline, for: currentPoll) {
+                    return .init(poll: nil, ballot: nil)
+                }
             }
             return .init(poll: nil, ballot: replacement)
         }
     }
 
-    private static func answersEqual(_ first: [MovieNightPollAnswer], _ second: [MovieNightPollAnswer]) -> Bool {
-        guard first.count == second.count else { return false }
-        let order: (MovieNightPollAnswer, MovieNightPollAnswer) -> Bool = { $0.optionID.uuidString < $1.optionID.uuidString }
-        return first.sorted(by: order) == second.sorted(by: order)
-    }
 }
 
 extension MovieNightPoll {

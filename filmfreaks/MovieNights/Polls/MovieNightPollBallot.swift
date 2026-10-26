@@ -48,6 +48,35 @@ nonisolated struct MovieNightPollBallot: Codable, Equatable, Sendable {
         try content.validate(for: poll.dateContent())
         return content
     }
+
+    func filmContent(for poll: MovieNightPoll) throws -> MovieNightFilmPollBallotContent {
+        guard schemaVersion == 1, extraFields.isEmpty, groupId == poll.groupId,
+              pollID == poll.id, updatedAt.timeIntervalSince1970.isFinite else { throw MovieNightPollError.unreadable }
+        let content = try payload.decode(MovieNightFilmPollBallotContent.self, keys: MovieNightFilmPollBallotContent.keys)
+        try content.validate(for: poll.filmContent())
+        return content
+    }
+
+    func validate(for poll: MovieNightPoll) throws {
+        switch try poll.kind() {
+        case .date: _ = try dateContent(for: poll)
+        case .film: _ = try filmContent(for: poll)
+        }
+    }
+
+    func hasEquivalentAnswers(to other: MovieNightPollBallot, for poll: MovieNightPoll) throws -> Bool {
+        switch try poll.kind() {
+        case .date:
+            let first = try dateContent(for: poll).answers
+            let second = try other.dateContent(for: poll).answers
+            let order: (MovieNightPollAnswer, MovieNightPollAnswer) -> Bool = { $0.optionID.uuidString < $1.optionID.uuidString }
+            return first.sorted(by: order) == second.sorted(by: order)
+        case .film:
+            let first = try filmContent(for: poll)
+            let second = try other.filmContent(for: poll)
+            return first.state == second.state && Set(first.favoriteOptionIDs) == Set(second.favoriteOptionIDs)
+        }
+    }
 }
 
 extension MovieNightPollBallot {

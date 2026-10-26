@@ -32,7 +32,15 @@ extension MovieNightLocalPersistence {
             let currentBallot = snapshot.pollBallotsByGroup[command.groupID]?.first {
                 $0.pollID == command.pollID && $0.memberID == actorID
             }
-            if case .create(let poll) = command.mutation {
+            if let eventID = command.filmEventID {
+                let matches = (snapshot.eventsByGroup[command.groupID] ?? []).filter { $0.id == eventID }
+                guard matches.count == 1,
+                      snapshot.pendingCompletionIDs[MovieNightCompletion.storageKey(eventID: eventID,
+                        groupID: command.groupID)] == nil else { throw MovieNightPollError.conflict }
+                try MovieNightFilmPollEventEligibility.validate(command.targetPoll, event: matches.first,
+                    actorID: actorID, creating: command.createsPoll)
+            }
+            if case .create(let poll) = command.mutation, try poll.kind() == .date {
                 guard !(snapshot.pollsByGroup[command.groupID] ?? []).contains(where: { $0.resultEventID == poll.resultEventID }),
                       !(snapshot.eventsByGroup[command.groupID] ?? []).contains(where: { $0.id == poll.resultEventID }) else {
                     throw MovieNightPollError.conflict

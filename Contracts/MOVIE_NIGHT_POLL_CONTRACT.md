@@ -1,4 +1,161 @@
-# Gemeinsame Terminabstimmungen – TMC-PLANUNG-PR 04–05/12
+# Gemeinsame Termin- und Filmabstimmungen – TMC-PLANUNG-PR 04–07/12
+
+## TMC-PLANUNG-PR 07/12 – zweite typisierte Abstimmungsart
+
+Filmabstimmungen sind im bestehenden Poll-/Ballot-Unterbau implementiert.
+Dieser PR ergänzt keine Filmabstimmungsoberfläche und übernimmt keinen Film.
+Die Terminoberfläche und die ausdrückliche PR-06-Terminübernahme bleiben
+Datumabläufe. Bekannte gültige Film-Polls erscheinen dort noch nicht als
+Terminfragen; unbekannte oder beschädigte Daten bleiben als geschützter
+Lesestand erkennbar. Die folgenden Filmregeln ergänzen deren unveränderte Verträge;
+ältere Umfangs- und Versionsaussagen unten beschreiben den jeweiligen Vorgänger.
+
+### Ziel, Kandidaten und feste Veröffentlichung
+
+Ein Film-Poll gehört über eventID zu genau einem bereits vorhandenen Event der
+gleichen Originalgruppe. resultEventID ist bei dieser Variante dieselbe bereits
+existierende Event-ID; sie reserviert oder erzeugt keinen weiteren Abend.
+Erstellen darf ausschließlich das ausgewählte aktuelle vorschlagende Mitglied
+mit der bestehenden tatsächlich bestätigten Cloud-Schreibzulassung. Ein fehlender,
+abgesagter, abgeschlossener oder quarantänisierter Abend und ein widersprechender
+angenommener Abschlussworkflow sperren neue Erstellung und Stimmen. Alle aktuellen
+Mitglieder dürfen unabhängig von ihrer Teilnahmeantwort eigene Favoriten angeben.
+Weder Teilnahme noch Bewertung wird daraus abgeleitet.
+
+Die konkrete veröffentlichte Menge enthält zwei bis zwanzig Optionen mit stabiler
+Options-UUID und MovieNightMovieRef auf jeweils eine bestehende Movie.id.
+MovieNightFilmPollCandidates projiziert ausschließlich die aktuellen vorhandenen
+MovieStore-Bestände und die gemeinsame Gruppen-/Legacyregel aus
+MovieRouletteBacklogIndex. UUID-Duplikate werden vor dem Aufbau dedupliziert;
+Titel, Jahr und TMDb-ID ersetzen keine Movie-Identität. Ein bloßer historischer
+Ref macht einen entfernten oder gruppenfremden Film nicht zulässig. Es gibt weder
+einen zweiten Backlog noch Film-/Presetwrites oder TMDb-Aufrufe.
+
+Ein vorhandenes MovieRoulettePreset ist nur eine Eingabequelle. Optionen und
+optionale Quellenmetadaten presetID/name werden bei Veröffentlichung vollständig
+kopiert. Umbenennen, Bearbeiten, Löschen des Presets oder spätere lokale Filter
+ändern weder Optionen noch ursprüngliche Filmreferenzen. Date-/Notizänderungen
+am Event ändern keine Filmfavoriten. originalSuggestedMovie hält den ursprünglichen
+Filmbezug einschließlich nil für die spätere bewusste Zielkonfliktprüfung fest.
+
+MovieNightFilmPollCreationRequest hält einen einmal erzeugten vollständigen
+Command samt IDs und Zeitpunkt für Doppeltaps und IO-Retry. Ein identischer
+wiederholter Auftrag wird über den bestehenden Annahmebeleg bestätigt. Die
+Leseschnittstelle liefert vorhandene offene Film-Polls zum Abend zurück. Das ist
+keine globale Einzigartigkeitsgarantie: unabhängig erzeugte konkurrierende Polls
+dürfen nebeneinander existieren; PR 09 muss sie beim tatsächlichen Eventcommit
+explizit gegeneinander und gegen den ursprünglichen Filmbezug absichern.
+
+### Typisierte Favoriten und reine Auswertung
+
+Der gemeinsame Umschlag bleibt Schema 1. Date-Inhalt/-Ballot behalten kind=date
+und ihre unveränderten Passt/Vielleicht/Nein-Entscheidungen. Der neue Filminhalt
+verwendet Schema 1, kind=film, contentRevision, eventID,
+originalSuggestedMovie, options und optionale source. Eine Filmoption enthält
+id und movieRef; source enthält presetID/name. Filmfavoriten verwenden einen
+gesonderten Inhalt Schema 1 mit kind=film, contentRevision,
+favoriteOptionIDs und state. Typen werden vor Validierung getrennt aufgelöst.
+Eine unbekannte Variante, Version, zusätzliche unbekannte Felder oder beschädigter
+Inhalt ist niemals eine leere Terminabstimmung. Opaque Originaldaten bleiben
+verlustfrei gespeichert und deren Mutationen gesperrt.
+
+| Eigener Film-Ballot | Fachliche Bedeutung |
+|---|---|
+| Kein Ballot | Noch nicht geantwortet |
+| state=submitted, leere favoriteOptionIDs | Ausdrücklich geantwortet: Keine Favoriten |
+| state=submitted, eine oder mehrere IDs | Zustimmungsmenge; pro Originaloption höchstens eine Stimme dieses Mitglieds |
+| state=withdrawn, leere favoriteOptionIDs | Vollständig zurückgenommen; bleibt revisionierter Replaybeleg und zählt wieder offen |
+
+Beliebig viele der höchstens zwanzig Originaloptionen dürfen Favorit sein.
+Es gibt keine Drei-Favoriten-Grenze, Sterne, Punkte oder gemischte Datumsantworten.
+Speichern ersetzt ausschließlich die ganze eigene Menge gegen deren exakte
+Baseline. Fremde Mitglieder haben unabhängige Records. Eigene andere Geräte
+erhalten einen nachvollziehbaren Konflikt statt Union/LWW oder automatischem Rebase.
+Ein alter Ballot oder ACK kann die revisionierte Rücknahme nicht wiederbeleben.
+
+MovieNightFilmPollEvaluation wertet gültige Originaloptionen und aktuelle
+Mitgliedschaft aus. Ausgetretene zählen nicht; neue Mitglieder sind offen.
+Die Projektion nennt Stimmen je Option, geantwortete/offene/zurückgenommene
+Mitglieder, eigene Favoriten, verwendete Ballotrevisionen und alle gleichauf
+führenden aktuell wählbaren Kandidaten. Ordnung ist Stimmen absteigend, dann
+ursprüngliche Optionsposition, dann stabile UUID. Sie entscheidet keinen Gewinner.
+Unlesbare oder mehrdeutige eigene Stände werden nicht als gültige neue Antwort
+erraten. Entfernte, fremde oder inzwischen gesehene Kandidaten behalten ihre
+Originalreferenz, Stimmen und historische Position. Ihre aktuelle Verfügbarkeit
+wird ausdrücklich projiziert; sie fehlen im wählbaren Siegerpool. Keine Stimme
+wird gelöscht oder auf einen Ersatzfilm übertragen.
+
+### Gleiche bestätigte Grenzen und konservative Cloudrennen
+
+MovieNightStore, Persistenceactor, Snapshot, Dirty-Journal, zentraler Domainread,
+Backfill und Cloudkoordinator bleiben die einzigen bestehenden Besitzer.
+Die unterscheidbaren PollOutcome-Ergebnisse und exakter lokaler Write/Read-back
+mit Recoverybeleg gelten auch für Film-Polls. Keine zweite Queue oder Refreshkaskade.
+Originale volle activationID, aktuelle Person, Quellenleases und vorhandene
+Request-/Account-/Routinggenerationen gelten vor und nach relevanten Awaits.
+A→B→A belebt keinen Auftrag. Ein angenommener Auftrag bleibt in seiner Gruppe
+haltbar; sein entwerteter Verbraucher erhält dadurch keine Veröffentlichungsrechte.
+
+Der Event-Lifecycle wird vor neuer Annahme und vor ausstehender Cloudzustellung
+erneut geprüft. Cancel/Completion sperren neue Stimmen ohne Historienlöschung
+oder automatische Pollstatuswrites beim Lesen. Ein bereits tatsächlich
+gespeicherter identischer Cloud-Ballot darf nach verlorenem ACK bestätigt werden.
+Diese Bestätigung ist am direkten Transportendpunkt ein reiner Read. Die
+konservativere Livezulassung kann bei bereits lokal terminalem Event oder
+angenommenem Abschluss auch diesen ausstehenden Receipt vorerst blockiert lassen.
+Sein Pending-/Historienbeleg bleibt erhalten; daraus entsteht kein neuer Write
+und keine Umdeutung als fehlende Stimme oder erfolgreicher Leerstand.
+Poll, Ballot und Event sind getrennte Records: eine Änderung unmittelbar während
+des letzten Ballotsaves kann einen historischen Ballot hinterlassen. Es wird keine
+atomare Cross-Record-Transaktion oder serverseitige Mitglieds-/Erstellerrolle
+behauptet. Dieser PR mutiert keinen Eventfilm und benötigt daher keinen Gewinnerclaim.
+
+Snapshot 5, bestehende Pollreceipts und Dirty-Journal-Strukturen bleiben in ihrer
+äußeren Version unverändert; ihre bereits opaken Payloads tragen die neue
+typisierte Variante. Snapshotdecoder lesen weiterhin 1 bis 5 ohne Lesemigration.
+completionPayload und unbekannte/beschädigte Inhalte bleiben geschützt.
+Quellrollback ist keine Datenrückmigration. Alle aktiv planenden Geräte
+aktualisieren: PR-04–06-Clients kennen kind=film nicht und dürfen sie nur als
+unlesbar erhalten; sehr alte Vollsnapshot-Writer bieten keine Verlustgarantie.
+
+### CloudKit-Voraussetzungen und Anschlüsse PR 08/09
+
+PR 07 ergänzt keine CloudKit-Felder, Recordtypen, Queryindizes, Parents oder
+Rechte. MovieNightPoll und MovieNightPollBallot mit ihren vorhandenen
+payload-Stringspalten tragen beide Varianten. Die unten dokumentierten primitiven
+String-/Date-Felder und jeweils groupId Queryable bleiben Voraussetzung.
+Private/Shared verwenden unverändert bestätigte Gruppenroute, Zone und
+Group-Root-Parent; Parent ist weder ein Kandidat noch der Zielabend. Bekannte
+UUID-Gruppen ohne Route bleiben gesperrt und weichen niemals auf Public aus.
+
+Manuell in Development beide bestehenden Polltypen, Feldtypen und Queryindizes
+sowie vorhandene Eventfelder und bestehenden Termin-Sync prüfen. Filmfavoriten,
+leere Antwort, Rücknahme, Offline-Neustart, Zweigerätekonflikt und Event-Cancel/
+Completion werden in PR 07 durch isolierte Tests geprüft. Ein Live-Filmtest mit
+aktualisierten Geräten benötigt einen ausdrücklich gestarteten Testharness/API-
+Aufruf; es gibt noch keinen Benutzerklickpfad. Dieser folgt erst mit PR 08.
+Für PR 07 gibt es keine
+zusätzliche Schemaänderung nach Production bereitzustellen. Dieselben bestehenden
+Voraussetzungen dort kontrollieren und passenden Production-/TestFlight-Build
+prüfen. Hier wurde kein Schema bereitgestellt und kein Cloudrecht geändert.
+
+PR 08 baut erst die Filmabstimmungsoberfläche über diesen Commands, Ergebnissen
+und reinen Projektionen. Sie muss gespeicherte leere Antworten und Rücknahmen
+verständlich zeigen, vorhandene offene Polls erneut anbieten und die bestehenden
+Rating-/Checkpoint-/Sheet-/Mehrfenstergrenzen benutzen. PR 09 implementiert erst
+die ausdrückliche verbindliche Filmwahl: aktuelles vorschlagendes Mitglied,
+erneute Backlog-/Gruppenzulässigkeit, vollständige Originalaktivierung,
+originalSuggestedMovie-Zielkonflikt und konkurrierende Polls am tatsächlichen
+Eventcommit prüfen. Die reine Rangordnung darf niemals automatisch gewinnen.
+Beide Folge-PRs werden mit dem dann aktuellen Projekt beauftragt.
+
+Neue isolierte Tests unter MovieNights/FilmPolls ergänzen beide Typroundtrips,
+unbekannte Inhalte/Legacybestände, Favoritenzustände, Persistenz-/Queuegrenzen,
+Kandidaten-/Presetmomentaufnahme und Lifecyclekonkurrenz. Bestehende
+Termin-, Übernahme-, Revisions- und Abschlussregressionen bleiben erhalten.
+Ausgeführte Checks und noch offene native Prüfungen stehen in SERIES_ACCEPTANCE.md
+und VALIDATION.md im Lieferpaket. Ohne Apple-Toolchain wird kein nativer Erfolg
+oder gemessener Performancegewinn behauptet.
 
 ## PR-05-Nachtrag vom 26.10.2026 – Fehlendes Cloudschema
 
