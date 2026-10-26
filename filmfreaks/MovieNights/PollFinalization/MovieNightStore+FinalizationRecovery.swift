@@ -5,6 +5,22 @@ extension MovieNightStore {
         authority: MovieNightPlanningAuthority) async throws {
         guard authority.isCurrent, authority.context.groupId == plan.groupID,
               authority.actorID == plan.actorID else { throw MovieNightPollError.invalidContext }
+        if plan.isFilm {
+            guard let cloud = pollFinalizationCloud else { throw MovieNightPollError.invalidContext }
+            try await authority.verifyAccess()
+            let target = try await cloud.readFilmFinalizationTarget(plan,
+                isCurrent: { authority.isCurrent && !Task.isCancelled })
+            guard authority.isCurrent, try plan.hasAppliedProof(target) else { throw MovieNightPollError.conflict }
+            let imported = try await finalizationPatch(authority: authority) {
+                try await self.persistence.confirmFilmFinalizationTarget(plan, event: target, permit: authority.permit)
+            }
+            guard authority.isCurrent else { throw MovieNightPollError.invalidContext }
+            publishFinalization(imported, lease: authority.finalizationSource)
+            let activity = imported.snapshot.activityByGroup[plan.groupID]?.first { $0.id == plan.operationID }
+            guard cloudSyncCoordinator?.ensureFinalizationQueued(plan, activity: activity) == true else {
+                throw MovieNightPollError.storage
+            }
+        }
         let receipt = try await finalizationPatch(authority: authority) {
             _ = try await self.persistence.finishFinalization(plan, poll: poll, permit: authority.permit)
             guard authority.isCurrent else { throw MovieNightPollError.invalidContext }

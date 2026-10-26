@@ -6,7 +6,8 @@ nonisolated enum MovieNightPlanningMerge {
     static func preferred(local: MovieNightEvent, remote: MovieNightEvent,
                           records: [MovieNightPlanningRecord]) throws -> MovieNightEvent {
         let result = try planningPreferred(local: local, remote: remote, records: records)
-        return MovieNightSchedulingMerge.preserving(local, in: result)
+        return try MovieNightFilmSelectionProof.preserving(local,
+            in: MovieNightSchedulingMerge.preserving(local, in: result))
     }
 
     private static func planningPreferred(local: MovieNightEvent, remote: MovieNightEvent,

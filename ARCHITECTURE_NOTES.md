@@ -1,5 +1,64 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-PLANUNG-PR 09 – Testnachtrag 01 vom 26.10.2026
+
+- Der native Nutzerlauf bestätigt erfolgreiche Appkompilierung und laufende App, meldet aber drei getrennte Fehlergruppen. Ein exakt bereits gespeicherter früherer Wiederzulassungsauftrag darf nach einer neueren Zulassung ausschließlich den aktuell gelesenen vollständigen Pollstand bestätigen. Der Cloudadapter behandelt diese lesende Wiederholung jetzt idempotent; weder eine alte Baseline noch ein veränderter Auftrag erhält neue Schreibrechte.
+- Die Filmübernahmeoberfläche beobachtet aktuelle Mitglieds-IDs unmittelbar. Eine tatsächliche Mitgliedschaftsänderung beendet unbestätigte Spins synchron, entwertet ihre Inputgeneration und verlangt erneute Prüfung. A → B → A erneuert keine Rechte. Reine Reihenfolge-/Namensänderungen erzeugen keine neue Entscheidungsgrundlage; festgehaltene Ergebnisse bleiben unverändert.
+- Der Test für unbekannte Abschlussdaten scheiterte bereits beim Aufbau: Der gewöhnliche Testadapter verwendete den produktiven Writer, der Schema 999 zu Recht ablehnt. Ein ausdrücklich benannter Testeinstieg injiziert jetzt bereits vorhandene rohe Cloudfelder. Die eigentliche Übernahmesperre, fehlende Writes und der exakte Erhalt des unbekannten Felds werden weiterhin streng geprüft. Produktive Abschlussprüfung und Quarantäne bleiben unverändert.
+- Zwei produktive Dateien und drei Testdateien geändert; gezielte Regressionen ergänzen die bisherigen Assertions. Keine Deaktivierung, abgeschwächten Erwartungen oder erhöhten Timeouts. Datenformate, CloudKit-Schema/-rechte, Projekt-/Buildkonfiguration und Appdaten bleiben unverändert. Ausgeführte Syntax-/Paket-/Installer-/Rollbackchecks stehen in VALIDATION.md des Nachtragspakets. Swift/Xcode/Simulator fehlen; native Testwiederholung bleibt offen.
+
+
+
+## TMC-PLANUNG-PR 09/12 – Filmplan im gemeinsamen Übernahmebesitz
+
+MovieNightFilmPollDecisionPool ist eine reine Projektion der aktuellen gültigen
+Filmfavoriten und zulässigen Optionen. Sie begrenzt leader, tieChoice,
+tieRoulette und noVotesRoulette ausdrücklich; Reihenfolge und Animation sind
+keine Stimme. Die Filmoberfläche verwendet MovieRouletteSpinEngine und bestehende
+Stage-/Resultbausteine. Änderungen an Poll, Stimmen, Kandidaten oder ursprünglicher
+Aktivierung entwerten eine noch unbestätigte Spinentscheidung.
+
+MovieNightPollFinalizationPlan bleibt der gemeinsame unveränderliche Replayplan.
+Schema 1 beschreibt weiterhin die Datumübernahme, Schema 2 ergänzt filmDecision
+mit ausgewähltem aktuellem MovieRef, Methode, eingefrorener Auswertung,
+zulässigen Originalreferenzen und Eventbaseline. Die Originaloperation bleibt
+über Intent, Claim, Eventcommit und finalen Receipt identisch. Ergänzende
+filmApplications im beanspruchten Poll halten ausdrückliche frische
+Zielzulassungen fest, ohne Film, Methode oder Zielidentität zu ändern.
+Der bestehende Annahmebeleg sichert zuvor pendingFilmApplication lokal mit
+Read-back. So kann ein verlorener Zulassungs-ACK dieselbe Autorisierung erneut
+prüfen; ein neuer Retry bindet keinen anderen Film oder Baselinestand.
+
+Der vorhandene Persistenceactor bestätigt dieselbe Snapshotdatei durch atomaren
+Write und exakten Read-back. Der bestehende Cloudwriter liest Poll/Ballots,
+geroutete aktuelle Movie-Records und Ziel-Event; Pollclaim und gezielter
+Eventpatch verwenden serverseitige Recordversionen. Weder eine globale
+Transaktion über Poll/Event noch eine neue serverseitige Erstellerrolle wird
+behauptet. Quellen-/Aktivierungs-/Account-/Routingprüfungen bleiben nach Awaits
+verbindlich, und der vorhandene Domainrefresh bleibt der einzige Recoveryauslöser.
+
+Ein angenommener Cloud-Filmclaim bleibt zunächst claimed/cloudPending und
+belegt nur die ausstehende Zustellung; das lokale Event erhält noch keinen
+Film oder Operationsnachweis. Erst der tatsächliche geroutete Cloudzielread
+nach Event-CAS belegt den angewandten Auftrag. confirmFilmFinalizationTarget
+übernimmt dann den tatsächlichen Eventstand mit Nachweis in den bestätigten
+Snapshot; bestehendes Aktivitätsjournal, finales Resultat und ACK folgen erst
+danach. Ein Serverkonflikt kann so keinen vermeintlich schon angewandten
+lokalen Nachweis erzeugen.
+
+Event-Planning Schema 2 hält eine separate Filmrevision und erhaltene
+filmSelectionOperations. Der PR-01-Patch verändert den Terminbezug nicht und
+erhält unberührte Notizänderungen, Antworten und gültige Festlegung. Ein bereits
+vorhandener Operationsnachweis bestätigt den historischen Commit auch nach
+späterem manuellem Filmwechsel; er erlaubt keinen erneuten Eventwrite.
+Das ersetzt einen unzureichenden einzelnen letzten Operationstoken.
+
+Snapshot 5, vorhandene Poll-/Ballotumschläge, CloudKit-payload-Stringfelder,
+Group-Root-Parents und Queryindizes genügen. Unbekannte oder beschädigte neue
+Plan-/Planningdaten bleiben erhalten und schreibgesperrt. Klassisches Roulette,
+fünf Haupttabs, persistente Domain-Stores und Rating-/Sheet-/Mehrfensterhandoffs
+bleiben erhalten. Native Swift-/Xcodeprüfung ist hier weiterhin offen.
+
 ## TMC-PLANUNG-PR 08/12 – flüchtige Filmabstimmung über vorhandener Domain
 
 FilmPollUI/Create trennt Draft/Kandidatenprojektion, Modell, Picker, Vorschau und Formular. FilmPollUI/Detail trennt eigenes Ballotmodell, PR-07-Auswertung mit Namensprojektion, adaptive Posterzeile und Detailhost. MovieNightFilmPollFlowView verbindet ausschließlich IDs mit denselben geliehenen Stores; weder Domainkopie noch neuer IO-/Refreshbesitzer entsteht. Die gemeinsame Poll-Liste filtert die typisierte Art und erklärt unlesbare Inhalte weiterhin getrennt.

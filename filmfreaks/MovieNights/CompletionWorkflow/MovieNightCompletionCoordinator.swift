@@ -47,6 +47,7 @@ final class MovieNightCompletionCoordinator: ObservableObject {
             guard let intent = try self.journal.entries()[key] else { return false }
             return intent.stage != .finished
         }
+        nights.filmFinalizationIsBlocked = nights.planningIsBlocked
     }
 
     func complete(_ request: MovieNightCompletionWorkflowRequest) async -> MovieNightCompletionOutcome {

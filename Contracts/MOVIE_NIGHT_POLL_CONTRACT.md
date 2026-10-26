@@ -1,4 +1,145 @@
-# Gemeinsame Termin- und Filmabstimmungen – TMC-PLANUNG-PR 04–08/12
+# Gemeinsame Termin- und Filmabstimmungen – TMC-PLANUNG-PR 04–09/12
+
+## PR-09-Testnachtrag 01 – exakte historische ACKs und Mitgliederwechsel
+
+Ein tatsächlich gelesener, exakt identischer Eintrag in filmApplications belegt
+die damalige Annahme auch dann, wenn die Historie inzwischen neuere Einträge
+enthält. Der Cloudadapter gibt dabei ausschließlich den aktuellen vollständigen
+Poll zurück, ohne Save, Kürzung der Historie oder neue Geltung der alten Baseline.
+Eine gleiche authorizationID mit anderem Inhalt und ein nicht gespeicherter
+Auftrag gegen eine alte Baseline bleiben Konflikte. Die lokale Receiptgrenze
+prüft weiterhin selbst den passenden ausstehenden Auftrag; ein lesender
+Cloudbeleg ist kein ACK für andere oder neuere lokale Arbeit.
+
+Unbestätigte Spinoberflächen beobachten den aktuellen Mitglieds-ID-Satz direkt.
+Jede tatsächliche Änderung beendet die Animation und entwertet die Eingabegeneration
+synchron, auch bei unmittelbarer Rückkehr zum ursprünglichen Satz. Ein bereits
+gebundener Ergebnisplan wird nicht neu ausgewertet. Reine Umordnung oder
+Umbenennung ohne Mitgliedschaftsänderung verändert den Pool nicht.
+
+Die isolierte Cloudfixture darf ausdrücklich bereits vorhandene unbekannte
+Abschlussfelder injizieren. Das ist kein produktiver Writer und lockert keine
+Versionen oder Quarantäne. Die Tests verlangen gesperrte Übernahme, unveränderte
+Schreibzähler und bytegleichen Erhalt des Felds. Formate und Schema bleiben gleich.
+
+## PR 09/12 – verbindliche Filmübernahme, Meilenstein C
+
+Die aktuelle Filmoberfläche ergänzt die bisherigen PR-07/08-Regeln um eine
+ausdrückliche Ergebnisübernahme. Historische Aussagen zu noch offener
+Gewinnerwahl beschreiben die jeweiligen Vorgänger.
+
+### Siegerpool und bewusste Bestätigung
+
+Nur der aktuelle Vorschlagende des vorhandenen Zielabends mit ausgewähltem
+aktuellem Mitglied und tatsächlicher bestehender Schreibzulassung entscheidet.
+Es zählen gültige aktuelle Favoriten aktueller Mitglieder für noch zulässige
+Originaloptionen. Eine eindeutige Führung wird als Vorschlag angezeigt.
+Bei Gleichstand mit mindestens einer gültigen Stimme sind ausschließlich die
+führenden zulässigen Optionen wählbar; Auswahl und Unter Gleichstand losen sind
+ausdrückliche Methoden. Ohne gültige Stimmen gibt es keinen Abstimmungssieger;
+ein ausdrücklich gewählter Losentscheid verwendet alle zulässigen Optionen.
+Ohne zulässige Option ist die Übernahme gesperrt. Ein unterlegener Kandidat
+wird nicht über diesen Ablauf zum Abstimmungssieger.
+
+MovieRouletteSpinEngine und bestehende Präsentationsbausteine führen den Spin
+aus. Spinende verändert keine Domain. Erst Diesen Film festlegen bestätigt den
+Film, Zielabend, bisherigen Filmbezug, Stimmenstand und die Methode. Neu losen
+vor Bestätigung ist möglich. Poll-/Inputrevision und Originalaktivierung
+begrenzen den Pool; neue Stimmen oder verschwundene Kandidaten machen eine
+alte unbestätigte Entscheidung ungültig. Klassisches Roulette und Presets
+behalten ihre vorhandenen Abläufe und gespeicherten Inhalte.
+
+### Ein Plan, dieselben bestätigten Phasen
+
+Der vorhandene MovieNightPollFinalizationPlan ergänzt Schema 2 für Film mit
+filmDecision Schema 1: selectedMovie, method, vollständige evaluation,
+eligibleMovieRefs und eventBaseline. operationID, Originalpoll, Options-ID,
+Actor, Mitglieder, Ballots/Ballotrevisionen, Zeitpunkt und bestehende Ziel-ID
+werden einmal gebunden. Schema 1 für Datumpläne bleibt unverändert lesbar.
+Snapshotwrites bleiben Version 5; bekannte alte Snapshots/Journals werden ohne
+Lesemigrationswrite übernommen. Unbekannte Versionen, Zusatzschlüssel oder
+beschädigte neue Pläne autorisieren keinen Write und bleiben verlustfrei erhalten.
+
+Die PR-06-Phasen intent → claimed → eventCommitted → resolved gelten auch für
+Film. Exakter lokaler Snapshotwrite/Read-back und Recoverybeleg sind die Grenze
+lokaler Annahme. Ein Cloudclaim benötigt tatsächlichen aktuellen Poll-/Ballotread
+und einen bedingten Save der gelesenen Recordversion; Offline wird kein fertiger
+Cloudabschluss behauptet. Der Claim friert Ergebnis/Methode/Auswertung ein.
+Spätere Stimmen schreiben diesen Snapshot nicht um. Verlorene ACKs werden über
+exaktes Lesen derselben Operation bestätigt, niemals durch erneutes Losen.
+
+In Cloudgruppen bedeutet claimed/cloudPending zunächst nur beanspruchtes
+Ergebnis mit ausstehender Zustellung. Der lokale Abend und sein Operationsnachweis
+werden dabei nicht verändert. Erst ein tatsächlicher gerouteter Cloud-Eventread
+mit dem nach bedingtem Save erhaltenen Operationsnachweis bestätigt Eventcommit.
+confirmFilmFinalizationTarget übernimmt diesen belegten Stand atomar mit
+Read-back; anschließend werden Aktivität über das bestehende haltbare Journal,
+finales Ergebnis und passender ACK bestätigt. Ein Zielkonflikt darf keinen
+lokalen Nachweis einer tatsächlich nicht ausgeführten Cloudanwendung erzeugen.
+
+Vor Claim werden zulässige Originalkandidaten anhand aktuell gerouteter
+Movie-Records gelesen; für den gewählten Film werden UUID, Gruppenbezug,
+isBacklog und unbekanntes Sichtungsdatum geprüft. Vor Eventpatch folgen neuer
+Ziel-/Filmread und frische Zulassung. Der Patch auf der tatsächlichen
+Eventrecordversion verändert ausschließlich suggestedMovie, updatedAt und
+zugehöriges planningPayload. Teilnahmeantworten und gültige manuelle
+Festlegung bleiben erhalten. Eine unberührte neue Notiz bleibt nach PR-01-Regel
+erhalten; ein alter vollständiger Eventersatz ist nicht zulässig.
+
+Filmrevision und erhaltene filmSelectionOperations im Event-Planning Schema 2
+belegen den ursprünglichen Commit auch nach späteren Planungsaufträgen und
+manuellem Filmwechsel. Ein vorhandener identischer Operationsnachweis wird nur
+bestätigt; er löst keinen erneuten Eventwrite aus. Ein einzelner letzter
+Operationstoken wäre für diese Wiederaufnahme nicht ausreichend.
+
+### Konflikt, ausdrückliche Wiederzulassung und Historie
+
+Term-/Filmrevision einschließlich A → B → A, anderes Filmziel, Cancel,
+Completion/Quarantäne, angenommene Abschlussarbeit, Quellenverlust und
+Kontextwechsel sperren alte Anwendungen. Ein angenommener Pollclaim bleibt
+bei anschließendem Zielkonflikt mit seinem Ergebnis und Noch nicht dem
+Filmabend zugeordnet lesbar erhalten. Keine andere Event-ID, Filmkopie,
+Rekonstruktion eines gelöschten Ziels oder neue Auslosung folgt daraus.
+
+Nach Prüfung kann derselbe aktuelle Vorschlagende die Anwendung ausdrücklich
+erneut zulassen. filmApplications im bestehenden Pollstatus hält eine neue
+schemaVersion 1, authorizationID, frische eventBaseline, actorID und authorizedAt fest. Dieser
+bedingte zusätzliche Pollsave ändert weder Ergebnisfilm noch Methode oder
+Zielidentität. Jede weitere Änderung konkurriert erneut gegen diese Baseline.
+Vor diesem Cloudsave bestätigt pendingFilmApplication im vorhandenen lokalen
+Finalization-Receipt genau dieselbe Autorisierung mit Write/Read-back.
+Verlorener ACK oder Neustart liest/prüft exakt diesen Auftrag, ohne eine neue
+Baseline oder Autorisierungs-ID zu erfinden. Das äußere Receipt bleibt Schema 1;
+das neue optionale bekannte Feld wird strikt validiert, unbekannte Inhalte
+werden nicht als leere ausstehende Arbeit behandelt.
+Bereits abgeschlossene, abgesagte, fehlende oder schon nachweislich angewandte
+Ziele lassen sich damit nicht überschreiben. Später manuell geänderter Film
+wird als aktueller Abendfilm vom historischen Abstimmungsergebnis unterschieden.
+
+Vorhandener Store, Persistenceactor, Dirty-Eventslot und Cloudkoordinator bleiben
+Besitzer; keine zweite Gewinneroutbox, Refreshkaskade oder Pollingschleife.
+Alte ACKs entfernen keine neueren Tokens. Recovery startet im vorhandenen
+erfolgreichen Domainrefresh unter frischer aktueller Authority. Originale volle
+activationID, Profil-/Quellenleases und Account-/Routinggenerationen gelten nach
+Awaits erneut; A → B → A erneuert keine alte Schreib- oder Navigationserlaubnis.
+Ergebnislinks verwenden Ratingcheckpoint und tatsächliches Host-onDismiss.
+
+### CloudKit und aktuelle Abnahme
+
+Keine neuen primitiven Felder, Recordtypen, Queryindizes, Parents oder Rechte.
+Der vorhandene MovieNightPoll.payload-String trägt Filmplan und Wiederzulassung;
+MovieNightEvent.planningPayload-String trägt Filmrevision und Commitnachweise.
+MovieNightPoll/MovieNightPollBallot mit groupId Queryable und bestehende
+Eventfelder müssen in Development/Production vorhanden sein. Private/Shared
+nutzen bestätigte Gruppenroute und Group-Root-Parent. UUID-Gruppen ohne Route
+erhalten niemals Public-Fallback. Getrennte Poll-/Eventrecords sind keine globale
+Transaktion und ersetzen keine tatsächlichen CloudKit-Schreibberechtigungen.
+
+Alle aktiv planenden Geräte aktualisieren. Ältere Apps verstehen neue Pläne und
+Planningfelder nicht zuverlässig; Quellrollback ist keine Datenrückmigration.
+Hier wurde kein Schema bereitgestellt oder Recht geändert. Konkrete manuelle
+Schritte und Abnahme: PR_NOTES/TMC_PLANUNG_PR09.md, Lieferpaket CLOUDKIT.md und
+VALIDATION.md. Native Swift-/Xcode-/Simulatorprüfung bleibt hier offen.
 
 ## PR 08/12 – produktive Filmabstimmung
 

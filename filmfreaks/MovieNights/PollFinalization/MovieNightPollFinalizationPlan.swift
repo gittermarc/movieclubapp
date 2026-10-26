@@ -12,7 +12,8 @@ nonisolated struct MovieNightPollFinalizationPlan: Codable, Equatable, Sendable 
     let requestedAt: Date
     let memberIDs: [UUID]
     let ballots: [MovieNightPollBallot]
-    let evaluation: MovieNightDatePollEvaluation
+    let evaluation: MovieNightDatePollEvaluation?
+    let filmDecision: MovieNightFilmPollDecision?
     let resultEvent: MovieNightEvent
 
     init(baseline: MovieNightPoll, selectedOptionID: UUID, actorID: UUID,
@@ -40,6 +41,7 @@ nonisolated struct MovieNightPollFinalizationPlan: Codable, Equatable, Sendable 
         self.ballots = ballots
         self.evaluation = try MovieNightDatePollEvaluation.project(poll: baseline,
             ballots: ballots, currentMemberIDs: memberIDs, ownMemberID: actorID)
+        self.filmDecision = nil
         self.resultEvent = try Self.makeEvent(poll: baseline, option: selected,
             operationID: operationID, actorName: actorName, requestedAt: requestedAt)
         try validate()
@@ -47,9 +49,12 @@ nonisolated struct MovieNightPollFinalizationPlan: Codable, Equatable, Sendable 
 
     var groupID: String { baseline.groupId }
     var pollID: UUID { baseline.id }
+    var isFilm: Bool { filmDecision != nil }
 
     func validate() throws {
+        if schemaVersion == 2 { try validateFilm(); return }
         guard schemaVersion == 1, baseline.creatorID == actorID,
+              filmDecision == nil,
               try baseline.status() == .open, Set(memberIDs).count == memberIDs.count,
               memberIDs.contains(actorID), requestedAt.timeIntervalSince1970.isFinite,
               let option = try baseline.dateContent().options.first(where: { $0.id == selectedOptionID }),
@@ -66,24 +71,32 @@ nonisolated struct MovieNightPollFinalizationPlan: Codable, Equatable, Sendable 
     func canonicalized() throws -> Self { try MovieNightPollCanonical.value(self) }
 
     var claimedPoll: MovieNightPoll {
-        get throws { try poll(status: .claimed, deliveryAttemptID: nil) }
+        get throws { try poll(status: .claimed, deliveryAttemptID: nil, filmApplications: []) }
     }
 
-    func deliveryPoll(attemptID: UUID) throws -> MovieNightPoll {
-        try poll(status: .claimed, deliveryAttemptID: attemptID)
+    func deliveryPoll(attemptID: UUID, filmApplications: [MovieNightFilmPollApplication] = []) throws -> MovieNightPoll {
+        try poll(status: .claimed, deliveryAttemptID: attemptID, filmApplications: filmApplications)
     }
 
-    func resolvedPoll(deliveryAttemptID: UUID?) throws -> MovieNightPoll {
-        try poll(status: .resolved, deliveryAttemptID: deliveryAttemptID)
+    func resolvedPoll(deliveryAttemptID: UUID?, filmApplications: [MovieNightFilmPollApplication] = []) throws -> MovieNightPoll {
+        try poll(status: .resolved, deliveryAttemptID: deliveryAttemptID, filmApplications: filmApplications)
     }
 
-    private func poll(status: MovieNightPollStatus, deliveryAttemptID: UUID?) throws -> MovieNightPoll {
+    func applicationPoll(filmApplications: [MovieNightFilmPollApplication], deliveryAttemptID: UUID?) throws -> MovieNightPoll {
+        try poll(status: .claimed, deliveryAttemptID: deliveryAttemptID, filmApplications: filmApplications)
+    }
+
+    private func poll(status: MovieNightPollStatus, deliveryAttemptID: UUID?,
+                      filmApplications: [MovieNightFilmPollApplication]) throws -> MovieNightPoll {
         try validate()
+        for application in filmApplications { try application.validate(plan: self) }
+        guard Set(filmApplications.map(\.authorizationID)).count == filmApplications.count else { throw MovieNightPollError.unreadable }
         var poll = baseline
         poll.revision = operationID
         poll.updatedAt = requestedAt
         poll.statusPayload = try MovieNightPollPayload(MovieNightPollStatusContent(status: status,
-            finalization: self, deliveryAttemptID: deliveryAttemptID))
+            finalization: self, deliveryAttemptID: deliveryAttemptID,
+            filmApplications: filmApplications.isEmpty ? nil : filmApplications))
         return poll
     }
 

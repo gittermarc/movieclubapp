@@ -1,19 +1,43 @@
 import Foundation
 
 extension MovieNightCloudSyncCoordinator {
+    @discardableResult
+    func retryFinalization(_ plan: MovieNightPollFinalizationPlan,
+        activity: MovieNightActivityEvent? = nil) -> Bool {
+        let identity = MovieNightPollOperationKey(groupID: plan.groupID, operationID: plan.operationID)
+        blockedFinalizations.remove(identity)
+        finalizationRetryCounts.removeValue(forKey: identity)
+        guard ensureFinalizationQueued(plan, activity: activity) else { return false }
+        scheduleFlush()
+        return true
+    }
+
     /// The result uses the existing event slot, journal and flush. The marker
     /// keeps it out of the ordinary upsert transport until finalization is ACKed.
     @discardableResult
-    func ensureFinalizationQueued(_ plan: MovieNightPollFinalizationPlan) -> Bool {
+    func ensureFinalizationQueued(_ plan: MovieNightPollFinalizationPlan,
+        activity: MovieNightActivityEvent? = nil) -> Bool {
         let key = MovieNightEventQueueKey(groupId: plan.groupID, eventId: plan.resultEvent.id)
         if let pending = pendingEventSaves[key], pending.finalizationPlan == plan,
-           pending.event == plan.resultEvent, pending.planningRecords.isEmpty, pendingEventDeletes[key] == nil { return true }
+           pending.event == plan.resultEvent, pending.planningRecords.isEmpty, pendingEventDeletes[key] == nil,
+           activity.map({ hasQueuedFinalizationActivity($0) }) ?? true { return true }
         do {
             guard pendingEventDeletes[key] == nil else { throw MovieNightPollError.conflict }
-            let token = UUID()
-            _ = try dirtyJournal.recordFinalization(plan, token: token)
+            // Adding the confirmed activity during this event's ACK callback
+            // must retain its exact transport token. The event payload/plan is
+            // unchanged; a different pending operation remains a conflict.
+            let token: UUID
+            if let pending = pendingEventSaves[key] {
+                guard pending.finalizationPlan == plan, pending.event == plan.resultEvent,
+                      pending.planningRecords.isEmpty, pending.planningCreation == nil else {
+                    throw MovieNightPollError.conflict
+                }
+                token = pending.token
+            } else { token = UUID() }
+            _ = try dirtyJournal.recordFinalization(plan, token: token, activity: activity)
             pendingEventSaves[key] = PendingEventSave(groupId: plan.groupID,
                 event: plan.resultEvent, token: token, finalizationPlan: plan)
+            if let activity { installFinalizationActivity(activity, token: token) }
             publishPendingCount(for: plan.groupID)
             scheduleFlush()
             return true

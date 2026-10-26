@@ -1,0 +1,162 @@
+import Foundation
+import CloudKit
+
+extension MovieNightStore {
+    func preparePollFinalization(poll: MovieNightPoll, optionID: UUID,
+        authority: MovieNightPlanningAuthority, memberIDs: [UUID], actorName: String,
+        now: Date = .now) throws -> MovieNightPollFinalizationPlan {
+        guard authority.isCurrent, authority.context.groupId == poll.groupId,
+              let actor = authority.actorID, actor == poll.creatorID, isLoaded,
+              pollsByGroup[poll.groupId]?.first(where: { $0.id == poll.id }) == poll else {
+            throw MovieNightPollError.invalidContext
+        }
+        if let saved = pollFinalizations.first(where: { $0.groupID == poll.groupId && $0.pollID == poll.id && !$0.isRetired }) {
+            guard saved.plan.actorID == actor, saved.plan.selectedOptionID == optionID,
+                  saved.plan.baseline == poll, !saved.targetRemoved else { throw MovieNightPollError.conflict }
+            return saved.plan
+        }
+        return try MovieNightPollFinalizationPlan(baseline: poll, selectedOptionID: optionID,
+            actorID: actor, actorName: actorName, memberIDs: Set(memberIDs),
+            ballots: (pollBallotsByGroup[poll.groupId] ?? []).filter { $0.pollID == poll.id }, now: now)
+            .canonicalized()
+    }
+
+    func finalizePoll(_ original: MovieNightPollFinalizationPlan,
+        authority: MovieNightPlanningAuthority, now: Date? = nil) async -> MovieNightPollOutcome {
+        var lease: MovieNightPollFinalizationLease?
+        do {
+            let plan = try original.canonicalized()
+            try plan.validate()
+            guard authority.isCurrent, authority.context.groupId == plan.groupID,
+                  authority.actorID == plan.actorID else { return .invalidContext }
+            await initialLoadTask?.value
+            guard authority.isCurrent, isLoaded else { return .invalidContext }
+            let key = MovieNightPollIdentity.pollRecordName(groupID: plan.groupID, pollID: plan.pollID)
+            guard !pollBusy.contains(key) else { throw MovieNightPollError.conflict }
+            pollBusy.insert(key); pollPermits[key] = authority.permit
+            defer { pollBusy.remove(key); pollPermits.removeValue(forKey: key) }
+            let source = try MovieNightPollFinalizationLease(plan: plan, nights: self, permit: authority.permit)
+            lease = source
+            try await authority.verifyAccess()
+            guard authority.isCurrent, !source.isRetired else { return .invalidContext }
+            var receipt = try await finalizationPatch(authority: authority) {
+                try await self.persistence.commitFinalizationIntent(plan,
+                    activationID: authority.context.activationID, profileActivationID: authority.profileActivationID,
+                    permit: authority.permit)
+            }
+            guard authority.isCurrent else { return .invalidContext }
+            publishFinalization(receipt, lease: source)
+            if receipt.record.phase == .resolved {
+                guard !receipt.record.targetRemoved,
+                      receipt.snapshot.eventsByGroup[plan.groupID]?.first(where: { $0.id == plan.resultEvent.id }) == plan.resultEvent else {
+                    throw MovieNightPollFinalizationCloudError.targetConflict
+                }
+                return receipt.record.cloudPending ? .acceptedPendingSync(plan.operationID) : .confirmed(plan.operationID)
+            }
+            let claimed: MovieNightPoll
+            if let cloud = pollFinalizationCloud {
+                let current: @MainActor () -> Bool = { authority.isCurrent && !source.isRetired && !Task.isCancelled }
+                let actual = try await cloud.readFinalizationSource(groupID: plan.groupID,
+                    pollID: plan.pollID, isCurrent: current)
+                guard current() else { return .invalidContext }
+                if try actual.poll.finalizationPlan() != plan {
+                    guard actual.poll == plan.baseline else { throw MovieNightPollFinalizationCloudError.sourceConflict }
+                    let evaluation = try MovieNightDatePollEvaluation.project(poll: actual.poll,
+                        ballots: actual.ballots, currentMemberIDs: Set(plan.memberIDs), ownMemberID: plan.actorID)
+                    guard evaluation == plan.evaluation else { throw MovieNightPollFinalizationCloudError.sourceConflict }
+                }
+                try await authority.verifyAccess()
+                guard current() else { return .invalidContext }
+                claimed = try await cloud.claimFinalization(plan, isCurrent: current)
+                guard current() else { return .invalidContext }
+            } else {
+                guard cloudSyncCoordinator == nil else {
+                    throw MovieNightPollError.invalidInput("Zum Festlegen synchronisieren. Die verbindliche Cloudannahme ist noch nicht verfügbar.")
+                }
+                claimed = try plan.claimedPoll
+            }
+            receipt = try await finalizationPatch(authority: authority) {
+                try await self.persistence.acceptFinalizationClaim(plan, poll: claimed, permit: authority.permit,
+                    requireFuture: self.pollFinalizationCloud == nil, now: now ?? .now)
+            }
+            guard authority.isCurrent else { return .invalidContext }
+            publishFinalization(receipt, lease: source)
+            if let cloud = pollFinalizationCloud {
+                try await cloud.checkFinalizationTarget(plan, poll: claimed,
+                    isCurrent: { authority.isCurrent && !source.isRetired && !Task.isCancelled })
+                guard authority.isCurrent, !source.isRetired else { return .invalidContext }
+            }
+            receipt = try await finalizationPatch(authority: authority) {
+                try await self.persistence.commitFinalizationEvent(plan,
+                    cloudPending: self.pollFinalizationCloud != nil, permit: authority.permit)
+            }
+            guard authority.isCurrent else { return .invalidContext }
+            publishFinalization(receipt, lease: source)
+            if pollFinalizationCloud != nil {
+                guard cloudSyncCoordinator?.ensureFinalizationQueued(plan) == true else {
+                    pollIssuesByGroup[plan.groupID] = "Filmabend lokal gespeichert. Die ausstehende Zustellung wird aus dem Übernahmebeleg wiederaufgenommen."
+                    return .acceptedPendingSync(plan.operationID)
+                }
+                return .acceptedPendingSync(plan.operationID)
+            }
+            let resolved = try plan.resolvedPoll(deliveryAttemptID: nil)
+            receipt = try await finalizationPatch(authority: authority) {
+                try await self.persistence.finishFinalization(plan, poll: resolved, permit: authority.permit)
+            }
+            guard authority.isCurrent else { return .invalidContext }
+            publishFinalization(receipt, lease: source)
+            return .confirmed(plan.operationID)
+        } catch {
+            if authority.contextIsCurrent, lease?.isRetired == true {
+                return .conflict(MovieNightPollFinalizationCloudError.sourceConflict.localizedDescription)
+            }
+            guard authority.isCurrent, !Task.isCancelled else { return .invalidContext }
+            switch error {
+            case let failure as CKError where failure.code == .permissionFailure: return .permissionDenied
+            case MovieNightPollError.permissionDenied, MovieNightPlanningError.permissionDenied: return .permissionDenied
+            case MovieNightPollError.invalidContext, MovieNightPlanningError.invalidContext,
+                 MovieNightCompletionError.superseded: return .invalidContext
+            case is MovieNightPollFinalizationCloudError, MovieNightPollError.conflict,
+                 MovieNightPollError.unreadable, MovieNightPollError.invalidInput: return .conflict(error.localizedDescription)
+            default: return .storageFailure("Zum Festlegen synchronisieren und denselben Auftrag erneut prüfen. \(MovieNightPollCloudIssue.displayMessage(for: error.localizedDescription))")
+            }
+        }
+    }
+
+    func finalizationPatch(authority: MovieNightPlanningAuthority,
+        operation: @escaping @MainActor () async throws -> MovieNightLocalPersistence.FinalizationReceipt
+    ) async throws -> MovieNightLocalPersistence.FinalizationReceipt {
+        let previous = persistenceTask
+        let task = Task { @MainActor () -> Result<MovieNightLocalPersistence.FinalizationReceipt, Error> in
+            await previous?.value
+            do {
+                guard authority.isCurrent, !Task.isCancelled else { throw MovieNightPollError.invalidContext }
+                return .success(try await operation())
+            } catch { return .failure(error) }
+        }
+        persistenceTask = Task { _ = await task.value }
+        let permit = authority.permit
+        let result = await withTaskCancellationHandler(operation: { await task.value }, onCancel: { permit.invalidate() })
+        guard authority.isCurrent, !Task.isCancelled else { throw MovieNightPollError.invalidContext }
+        return try result.get()
+    }
+
+    func publishFinalization(_ receipt: MovieNightLocalPersistence.FinalizationReceipt,
+        lease: MovieNightPollFinalizationLease? = nil) {
+        let plan = receipt.record.plan
+        let publish = {
+            self.pollFinalizations = receipt.snapshot.pollFinalizations
+            if let poll = receipt.snapshot.pollsByGroup[plan.groupID]?.first(where: { $0.id == plan.pollID }) {
+                var values = self.pollsByGroup[plan.groupID] ?? []
+                values.removeAll { $0.id == plan.pollID }; values.append(poll)
+                self.pollsByGroup[plan.groupID] = values
+            }
+            if let event = receipt.snapshot.eventsByGroup[plan.groupID]?.first(where: { $0.id == plan.resultEvent.id }) {
+                var values = self.eventsByGroup[plan.groupID] ?? []
+                values.removeAll { $0.id == event.id }; values.append(event)
+                self.eventsByGroup[plan.groupID] = values.sorted { $0.proposedStart < $1.proposedStart }
+            }
+        }
+        if let lease { lease.publish(publish) } else { publish() }
+    }
+}

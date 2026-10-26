@@ -49,6 +49,27 @@ extension CloudKitMovieNightStore: MovieNightPollFinalizationCloudWriting {
             .deliver(plan, zoneID: route.zoneID, parent: finalizationParent(groupID: plan.groupID, zoneID: route.zoneID), isCurrent: isCurrent)
     }
 
+    func authorizeFilmApplication(_ plan: MovieNightPollFinalizationPlan,
+        application: MovieNightFilmPollApplication,
+        isCurrent: @escaping @MainActor () -> Bool) async throws -> MovieNightPoll {
+        guard isCurrent(), !Task.isCancelled else { throw MovieNightPollError.invalidContext }
+        let route = try routedDatabase(forGroupId: plan.groupID)
+        return try await MovieNightPollFinalizationCloudWriter(access: CloudKitMovieNightEventRecordAccess(database: route.db))
+            .authorizeFilmApplication(plan, application: application, zoneID: route.zoneID,
+                parent: finalizationParent(groupID: plan.groupID, zoneID: route.zoneID), isCurrent: isCurrent)
+    }
+
+    func readFilmFinalizationTarget(_ plan: MovieNightPollFinalizationPlan,
+        isCurrent: @escaping @MainActor () -> Bool) async throws -> MovieNightEvent {
+        guard plan.isFilm else { throw MovieNightPollError.unreadable }
+        try plan.validate()
+        guard isCurrent(), !Task.isCancelled else { throw MovieNightPollError.invalidContext }
+        let route = try routedDatabase(forGroupId: plan.groupID)
+        let writer = MovieNightPollFinalizationCloudWriter(access: CloudKitMovieNightEventRecordAccess(database: route.db))
+        let target = try await writer.filmTarget(plan, zoneID: route.zoneID, isCurrent: isCurrent)
+        return target.event
+    }
+
     func checkFinalizationTarget(_ plan: MovieNightPollFinalizationPlan, poll: MovieNightPoll,
         isCurrent: @escaping @MainActor () -> Bool) async throws {
         guard isCurrent(), !Task.isCancelled else { throw MovieNightPollError.invalidContext }

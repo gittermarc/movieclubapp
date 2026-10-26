@@ -9,7 +9,8 @@ nonisolated struct MovieNightPollStatusContent: Codable, Equatable, Sendable {
     let status: MovieNightPollStatus
     var finalization: MovieNightPollFinalizationPlan? = nil
     var deliveryAttemptID: UUID? = nil
-    static let keys: Set<String> = ["schemaVersion", "status", "finalization", "deliveryAttemptID"]
+    var filmApplications: [MovieNightFilmPollApplication]? = nil
+    static let keys: Set<String> = ["schemaVersion", "status", "finalization", "deliveryAttemptID", "filmApplications"]
 }
 
 /// Common envelope. A reserved result ID is identity only, never an Event.
@@ -64,7 +65,7 @@ nonisolated struct MovieNightPoll: Codable, Equatable, Sendable, Identifiable {
         let value = try statusPayload.decode(MovieNightPollStatusContent.self, keys: MovieNightPollStatusContent.keys)
         switch value.status {
         case .open, .cancelled:
-            guard value.finalization == nil, value.deliveryAttemptID == nil else { throw MovieNightPollError.unreadable }
+            guard value.finalization == nil, value.deliveryAttemptID == nil, value.filmApplications == nil else { throw MovieNightPollError.unreadable }
         case .claimed, .resolved:
             guard let plan = value.finalization else { throw MovieNightPollError.unreadable }
             try plan.validate()
@@ -73,6 +74,10 @@ nonisolated struct MovieNightPoll: Codable, Equatable, Sendable, Identifiable {
                   plan.baseline.title == title, plan.baseline.note == note,
                   plan.baseline.createdAt == createdAt, revision == plan.operationID,
                   updatedAt == plan.requestedAt else { throw MovieNightPollError.unreadable }
+            let applications = value.filmApplications ?? []
+            guard (plan.isFilm || applications.isEmpty),
+                  Set(applications.map(\.authorizationID)).count == applications.count else { throw MovieNightPollError.unreadable }
+            for application in applications { try application.validate(plan: plan) }
         }
         return value.status
     }
@@ -88,6 +93,14 @@ nonisolated struct MovieNightPoll: Codable, Equatable, Sendable, Identifiable {
         return try statusPayload.decode(MovieNightPollStatusContent.self,
             keys: MovieNightPollStatusContent.keys).deliveryAttemptID
     }
+
+    func finalizationFilmApplications() throws -> [MovieNightFilmPollApplication] {
+        _ = try status()
+        return try statusPayload.decode(MovieNightPollStatusContent.self,
+            keys: MovieNightPollStatusContent.keys).filmApplications ?? []
+    }
+
+    func filmApplications() throws -> [MovieNightFilmPollApplication] { try finalizationFilmApplications() }
 
     var contentRevision: UUID? {
         switch try? kind() {

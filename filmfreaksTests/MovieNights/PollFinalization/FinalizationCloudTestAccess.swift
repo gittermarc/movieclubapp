@@ -51,6 +51,19 @@ final class FinalizationCloudTestAccess: MovieNightEventRecordAccess {
         versions[id, default: 0] += 1
     }
 
+    /// Model an already present remote field, including future/corrupt data.
+    /// Ordinary fixture writes still use the production validation above.
+    func installRawCompletionPayload(_ payload: String, eventID: UUID) throws {
+        let id = CKRecord.ID(recordName: eventID.uuidString)
+        guard let existing = records[id], existing.recordType == "MovieNightEvent" else {
+            throw MovieNightCompletionError.invalidPayload
+        }
+        let record = clone(existing)
+        record[MovieNightCloudCompletionField.name] = payload as CKRecordValue
+        records[id] = record
+        versions[id, default: 0] += 1
+    }
+
     func eventCount() -> Int { records.values.filter { $0.recordType == "MovieNightEvent" }.count }
 
     private func clone(_ record: CKRecord) -> CKRecord {

@@ -52,7 +52,13 @@ extension MovieNightLocalPersistence {
                 throw MovieNightPollError.conflict
             }
             if let event = snapshot.eventsByGroup[plan.groupID]?.first(where: { $0.id == plan.resultEvent.id }) {
-                guard currentPlan == plan, event == plan.resultEvent else { throw MovieNightPollError.conflict }
+                if plan.isFilm {
+                    if currentPlan != plan { try plan.validateTargetBaseline(event) }
+                } else {
+                    guard currentPlan == plan, event == plan.resultEvent else { throw MovieNightPollError.conflict }
+                }
+            } else if plan.isFilm, currentPlan != plan {
+                throw MovieNightPollError.conflict
             }
             let record = MovieNightPollFinalizationRecord(plan: plan, activationID: activationID,
                 profileActivationID: profileActivationID, phase: .intent, poll: nil,
@@ -76,7 +82,16 @@ extension MovieNightLocalPersistence {
             guard let index = try finalizationIndex(plan, in: snapshot),
                   try poll.finalizationPlan() == plan else { throw MovieNightPollError.conflict }
             if requireFuture, snapshot.pollFinalizations[index].phase == .intent {
-                guard plan.resultEvent.proposedStart > now else {
+                if let decision = plan.filmDecision {
+                    guard let event = snapshot.eventsByGroup[plan.groupID]?.first(where: { $0.id == plan.resultEvent.id }) else { throw MovieNightPollError.conflict }
+                    try plan.validateTargetBaseline(event)
+                    let candidates = try MovieNightFilmPollCandidates(groupID: plan.groupID,
+                        frozenCounts: decision.evaluation.options, eligibleRefs: decision.eligibleMovieRefs)
+                    let ballots = (snapshot.pollBallotsByGroup[plan.groupID] ?? []).filter { $0.pollID == plan.pollID }
+                    let actual = try MovieNightFilmPollEvaluation.project(poll: plan.baseline, ballots: ballots,
+                        currentMemberIDs: Set(plan.memberIDs), ownMemberID: plan.actorID, candidates: candidates)
+                    guard actual == decision.evaluation else { throw MovieNightPollError.conflict }
+                } else if plan.resultEvent.proposedStart <= now {
                     throw MovieNightPollError.invalidInput("Dieser Termin liegt inzwischen in der Vergangenheit. Bitte prüfe eine andere Option.")
                 }
             }
@@ -91,8 +106,16 @@ extension MovieNightLocalPersistence {
             if let prior = snapshot.pollFinalizations[index].poll,
                let attempt = try prior.finalizationDeliveryAttemptID(),
                try poll.finalizationDeliveryAttemptID() != attempt { throw MovieNightPollError.conflict }
+            if let prior = snapshot.pollFinalizations[index].poll {
+                let previousApplications = try prior.filmApplications()
+                guard try poll.filmApplications().starts(with: previousApplications) else { throw MovieNightPollError.conflict }
+            }
             snapshot.pollFinalizations[index].phase = .claimed
             snapshot.pollFinalizations[index].poll = poll
+            if let pending = snapshot.pollFinalizations[index].pendingFilmApplication,
+               try poll.filmApplications().last == pending {
+                snapshot.pollFinalizations[index].pendingFilmApplication = nil
+            }
             replaceFinalizationPoll(poll, in: &snapshot)
             try writeVerified(snapshot)
             return .init(record: snapshot.pollFinalizations[index], snapshot: snapshot)
@@ -113,6 +136,10 @@ extension MovieNightLocalPersistence {
                   let poll = snapshot.pollsByGroup[plan.groupID]?.first(where: { $0.id == plan.pollID }),
                   try poll.finalizationPlan() == plan else { throw MovieNightPollError.conflict }
             var events = snapshot.eventsByGroup[plan.groupID] ?? []
+            if plan.isFilm {
+                return try commitFilmFinalizationEvent(plan, index: index, snapshot: snapshot,
+                    cloudPending: cloudPending)
+            }
             if let existing = events.first(where: { $0.id == plan.resultEvent.id }) {
                 guard existing == plan.resultEvent else { throw MovieNightPollError.conflict }
             } else {
@@ -142,12 +169,18 @@ extension MovieNightLocalPersistence {
             try checkFinalizationSource(plan, in: snapshot)
             guard let index = try finalizationIndex(plan, in: snapshot),
                   snapshot.pollFinalizations[index].phase >= .eventCommitted,
-                  !snapshot.pollFinalizations[index].targetRemoved,
+                  snapshot.pollFinalizations[index].pendingFilmApplication == nil,
+                  (!snapshot.pollFinalizations[index].targetRemoved || plan.isFilm),
                   try poll.status() == .resolved, try poll.finalizationPlan() == plan,
                   let current = snapshot.pollsByGroup[plan.groupID]?.first(where: { $0.id == plan.pollID }),
                   try current.finalizationPlan() == plan,
-                  snapshot.eventsByGroup[plan.groupID]?.first(where: { $0.id == plan.resultEvent.id }) == plan.resultEvent else {
+                  (plan.isFilm || snapshot.eventsByGroup[plan.groupID]?.first(where: { $0.id == plan.resultEvent.id }) == plan.resultEvent) else {
                 throw MovieNightPollError.conflict
+            }
+            let previousApplications = try current.filmApplications()
+            guard try poll.filmApplications().starts(with: previousApplications) else { throw MovieNightPollError.conflict }
+            if let attempt = try current.finalizationDeliveryAttemptID() {
+                guard try poll.finalizationDeliveryAttemptID() == attempt else { throw MovieNightPollError.conflict }
             }
             snapshot.pollFinalizations[index].phase = .resolved
             snapshot.pollFinalizations[index].poll = poll
@@ -160,7 +193,8 @@ extension MovieNightLocalPersistence {
     func acknowledgeFinalizationEvent(groupID: String, operationID: UUID) throws -> FinalizationReceipt? {
         var snapshot = try loadConfirmed()
         guard let index = snapshot.pollFinalizations.firstIndex(where: { $0.groupID == groupID && $0.id == operationID }),
-              snapshot.pollFinalizations[index].phase >= .eventCommitted else { return nil }
+              snapshot.pollFinalizations[index].phase >= .eventCommitted,
+              snapshot.pollFinalizations[index].pendingFilmApplication == nil else { return nil }
         snapshot.pollFinalizations[index].cloudPending = false
         try writeVerified(snapshot)
         return .init(record: snapshot.pollFinalizations[index], snapshot: snapshot)
@@ -180,7 +214,7 @@ extension MovieNightLocalPersistence {
                 snapshot.pollFinalizations[index].phase == .intent,
                 let current = snapshot.pollsByGroup[plan.groupID]?.first(where: { $0.id == plan.pollID }),
                 try current.status() == .open,
-                !(snapshot.eventsByGroup[plan.groupID] ?? []).contains(where: { $0.id == plan.resultEvent.id }) else {
+                (plan.isFilm || !(snapshot.eventsByGroup[plan.groupID] ?? []).contains(where: { $0.id == plan.resultEvent.id })) else {
                 throw MovieNightPollError.conflict
             }
             snapshot.pollFinalizations[index].isRetired = true
@@ -189,7 +223,7 @@ extension MovieNightLocalPersistence {
         }
     }
 
-    private func canonicalFinalization(_ original: MovieNightPollFinalizationPlan) throws -> MovieNightPollFinalizationPlan {
+    func canonicalFinalization(_ original: MovieNightPollFinalizationPlan) throws -> MovieNightPollFinalizationPlan {
         let plan = try decoder.decode(MovieNightPollFinalizationPlan.self, from: encoder.encode(original))
         try plan.validate()
         return plan
@@ -201,7 +235,7 @@ extension MovieNightLocalPersistence {
         return snapshot.pollFinalizations[index]
     }
 
-    private func finalizationIndex(_ plan: MovieNightPollFinalizationPlan, in snapshot: Snapshot) throws -> Int? {
+    func finalizationIndex(_ plan: MovieNightPollFinalizationPlan, in snapshot: Snapshot) throws -> Int? {
         if let other = snapshot.pollFinalizations.first(where: { !$0.isRetired && $0.groupID == plan.groupID && $0.pollID == plan.pollID }),
            other.plan != plan { throw MovieNightPollError.conflict }
         guard let index = snapshot.pollFinalizations.firstIndex(where: { $0.groupID == plan.groupID && $0.id == plan.operationID }) else { return nil }
@@ -211,7 +245,7 @@ extension MovieNightLocalPersistence {
         return index
     }
 
-    private func checkFinalizationSource(_ plan: MovieNightPollFinalizationPlan, in snapshot: Snapshot) throws {
+    func checkFinalizationSource(_ plan: MovieNightPollFinalizationPlan, in snapshot: Snapshot) throws {
         let name = MovieNightPollIdentity.pollRecordName(groupID: plan.groupID, pollID: plan.pollID)
         guard !snapshot.pollRemovedKeys.contains(name),
               !snapshot.pollIssues.contains(where: { $0.blocks(groupID: plan.groupID, pollID: plan.pollID) }),
@@ -220,7 +254,7 @@ extension MovieNightLocalPersistence {
         }
     }
 
-    private func replaceFinalizationPoll(_ poll: MovieNightPoll, in snapshot: inout Snapshot) {
+    func replaceFinalizationPoll(_ poll: MovieNightPoll, in snapshot: inout Snapshot) {
         var list = snapshot.pollsByGroup[poll.groupId] ?? []
         list.removeAll { $0.id == poll.id }
         list.append(poll)

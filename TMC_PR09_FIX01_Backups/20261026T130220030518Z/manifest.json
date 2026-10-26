@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "packageID": "TMC-PLANUNG-PR09-FIX01",
+  "baseline": "Delivered TMC-PLANUNG-PR09-Umsetzung.zip; complete integrated PR09",
+  "sentinels": [
+    {
+      "path": "filmfreaks.xcodeproj/project.pbxproj",
+      "sha256": "b75b3e86086d34be598908b67d6d2825c31e6c66f32eee776292f3bedb65c618"
+    }
+  ],
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "beforeSHA256": "bc5a33128c6b545d3ccf4f587c297c3cc6efc9672cf308953daa1be520225d4a",
+      "afterSHA256": "291f4f4985a0a97c91ed3e7b57cca313209be88aeac16d1c3c81fcca9e6ec263",
+      "sizeBytes": 318985,
+      "change": "modified"
+    },
+    {
+      "path": "Contracts/MOVIE_NIGHT_POLL_CONTRACT.md",
+      "beforeSHA256": "8b4114674cd66e04e2074a8f8743adaddf6fd3646cd0d39e0ed177c9a3a26437",
+      "afterSHA256": "963c3fae4a3021dac51cc4f5e0476de757240d6ff326df2bc8763a735bfed369",
+      "sizeBytes": 59448,
+      "change": "modified"
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "beforeSHA256": "859a481738ac125dffb8c17e75471db8869e13b2b0430ef737fff4247155ad30",
+      "afterSHA256": "5031b8b4c2063c140009365639064c22ad25f0157190923c8480c23661425386",
+      "sizeBytes": 254569,
+      "change": "modified"
+    },
+    {
+      "path": "PR_NOTES/TMC_PLANUNG_PR09_FIX01.md",
+      "beforeSHA256": null,
+      "afterSHA256": "a44b86b981d3107980f3e8b3cebbe73c3c70055c03fea9e6c5caf3b7890ab604",
+      "sizeBytes": 2183,
+      "change": "new"
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "beforeSHA256": "143d5cd5679a0835ccdfee4849faa2aea16dab923f370337dd2e14847bfe5aef",
+      "afterSHA256": "090324d0b985934cffc1f5c9fef8541182ea4d8b9432b44de085cdc2073471f7",
+      "sizeBytes": 40126,
+      "change": "modified"
+    },
+    {
+      "path": "filmfreaks/CloudKitMovieNightStore/MovieNightPollFinalizationCloudWriter+FilmApplication.swift",
+      "beforeSHA256": "0da5283752336f444056b7c3563710c24dd1ba1e8d568531507f882347c52b3c",
+      "afterSHA256": "c70fac8686d105f1de4b21d297375d476665dca5f250e2eaf32d06eff1ba8331",
+      "sizeBytes": 3306,
+      "change": "modified"
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/Finalization/MovieNightFilmPollFinalizationModel.swift",
+      "beforeSHA256": "2aab1ebf46a2e0cc448524e20c55d7a8bd0ff5b07638c15e166e08d8108e9639",
+      "afterSHA256": "b49f406a994647aa4d7aaa4ebcf79e5a308ab14a74aa3ad7831be6e13952412e",
+      "sizeBytes": 13701,
+      "change": "modified"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmFinalization/FilmPollApplicationCloudTests.swift",
+      "beforeSHA256": "c866d3a8838988c187f190eb819d3154ab3f9b95159b7f809e59796c93c08388",
+      "afterSHA256": "433150811ff00000d7ccdd8806516e46d1be208fb805bd8767aba95a85343d4c",
+      "sizeBytes": 15298,
+      "change": "modified"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmFinalization/FilmPollFinalizationSurfaceTests.swift",
+      "beforeSHA256": "3490b7338f32d04e7c11f2a39029ced4769284f6478c2cdb3d529a46ecc228f6",
+      "afterSHA256": "96513501b22b1b8fa13f55d54251ab61369e0b97f48438c1f9ca29493679c005",
+      "sizeBytes": 11132,
+      "change": "modified"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PollFinalization/FinalizationCloudTestAccess.swift",
+      "beforeSHA256": "450da0f4e3c2456ea6d2fd107263e8b35c2a4303ddf4a21a3db6234483bd058c",
+      "afterSHA256": "cda4a21e171768f371bd2a40c0119bbbe7454b2ba91f5f5011c05fa6b3ea4bba",
+      "sizeBytes": 3368,
+      "change": "modified"
+    }
+  ]
+}

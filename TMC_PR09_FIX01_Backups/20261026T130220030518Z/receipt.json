@@ -1,0 +1,18 @@
+{
+  "createdDirectories": [],
+  "installedFiles": [
+    "ARCHITECTURE_NOTES.md",
+    "Contracts/MOVIE_NIGHT_POLL_CONTRACT.md",
+    "PROJECT_CONTEXT.md",
+    "PR_NOTES/TMC_PLANUNG_PR09_FIX01.md",
+    "SERIES_ACCEPTANCE.md",
+    "filmfreaks/CloudKitMovieNightStore/MovieNightPollFinalizationCloudWriter+FilmApplication.swift",
+    "filmfreaks/MovieNights/FilmPollUI/Finalization/MovieNightFilmPollFinalizationModel.swift",
+    "filmfreaksTests/MovieNights/FilmFinalization/FilmPollApplicationCloudTests.swift",
+    "filmfreaksTests/MovieNights/FilmFinalization/FilmPollFinalizationSurfaceTests.swift",
+    "filmfreaksTests/MovieNights/PollFinalization/FinalizationCloudTestAccess.swift"
+  ],
+  "packageID": "TMC-PLANUNG-PR09-FIX01",
+  "projectRoot": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "state": "installed"
+}

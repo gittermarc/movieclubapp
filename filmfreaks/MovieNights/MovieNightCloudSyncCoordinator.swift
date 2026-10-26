@@ -238,6 +238,20 @@ final class MovieNightCloudSyncCoordinator {
         scheduleFlush()
     }
 
+    func hasQueuedFinalizationActivity(_ activity: MovieNightActivityEvent) -> Bool {
+        guard let pending = pendingActivitySaves[activity.id] else { return false }
+        return pending.groupId == activity.groupId && pending.activity == activity
+            && pendingActivityDeletes[activity.id] == nil
+    }
+
+    /// Called only after the event and activity entries passed one atomic
+    /// journal write/read-back. It must not perform another best-effort write.
+    func installFinalizationActivity(_ activity: MovieNightActivityEvent, token: UUID) {
+        pendingActivitySaves[activity.id] = PendingActivitySave(groupId: activity.groupId,
+            activity: activity, token: token)
+        pendingActivityDeletes.removeValue(forKey: activity.id)
+    }
+
     func queueActivityDelete(activityId: UUID, groupId: String) {
         let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !gid.isEmpty else { return }

@@ -1,4 +1,48 @@
-# TMC-PLANUNG – PR 01–08 und integrierte Vorgängerserie
+# TMC-PLANUNG – PR 01–09 und integrierte Vorgängerserie
+
+## TMC-PLANUNG-PR 09 – Testnachtrag 01 vom 26.10.2026
+
+- Der native Nutzerlauf bestätigt erfolgreiche Appkompilierung und laufende App, meldet aber drei getrennte Fehlergruppen. Ein exakt bereits gespeicherter früherer Wiederzulassungsauftrag darf nach einer neueren Zulassung ausschließlich den aktuell gelesenen vollständigen Pollstand bestätigen. Der Cloudadapter behandelt diese lesende Wiederholung jetzt idempotent; weder eine alte Baseline noch ein veränderter Auftrag erhält neue Schreibrechte.
+- Die Filmübernahmeoberfläche beobachtet aktuelle Mitglieds-IDs unmittelbar. Eine tatsächliche Mitgliedschaftsänderung beendet unbestätigte Spins synchron, entwertet ihre Inputgeneration und verlangt erneute Prüfung. A → B → A erneuert keine Rechte. Reine Reihenfolge-/Namensänderungen erzeugen keine neue Entscheidungsgrundlage; festgehaltene Ergebnisse bleiben unverändert.
+- Der Test für unbekannte Abschlussdaten scheiterte bereits beim Aufbau: Der gewöhnliche Testadapter verwendete den produktiven Writer, der Schema 999 zu Recht ablehnt. Ein ausdrücklich benannter Testeinstieg injiziert jetzt bereits vorhandene rohe Cloudfelder. Die eigentliche Übernahmesperre, fehlende Writes und der exakte Erhalt des unbekannten Felds werden weiterhin streng geprüft. Produktive Abschlussprüfung und Quarantäne bleiben unverändert.
+- Zwei produktive Dateien und drei Testdateien geändert; gezielte Regressionen ergänzen die bisherigen Assertions. Keine Deaktivierung, abgeschwächten Erwartungen oder erhöhten Timeouts. Datenformate, CloudKit-Schema/-rechte, Projekt-/Buildkonfiguration und Appdaten bleiben unverändert. Ausgeführte Syntax-/Paket-/Installer-/Rollbackchecks stehen in VALIDATION.md des Nachtragspakets. Swift/Xcode/Simulator fehlen; native Testwiederholung bleibt offen.
+
+
+
+## PR 09/12 – Film übernehmen und Gleichstände auslosen, 26.10.2026
+
+Meilenstein C ist im Quellstand vollständig ergänzt: Kandidaten gemeinsam
+abstimmen, eindeutige Führung bestätigen, Gleichstand ausdrücklich auswählen
+oder mit dem vorhandenen Roulette auslosen und denselben Film dem bestehenden
+Zielabend zuordnen. Ohne gültige Stimme entsteht kein angeblicher Sieger;
+ein ausdrücklicher Losentscheid darf alle aktuell zulässigen Optionen verwenden.
+Ohne zulässige Kandidaten bleibt die Übernahme gesperrt. Spinende schreibt nichts.
+
+Die bestehende PR-06-Zustandsmaschine und der PR-01-Eventpatch tragen stabile
+Film-/Methoden-/Auswertungs-/Zielbaselines über Neustart und verlorene ACKs.
+Getrennte Poll-/Eventrecords bleiben getrennte Commits. Ein beanspruchtes Ergebnis
+mit Zielkonflikt bleibt als Noch nicht dem Filmabend zugeordnet erhalten.
+Frische ausdrückliche Wiederzulassung gilt ausschließlich demselben Ziel und
+Film. Erhaltene Eventoperationsnachweise verhindern ein Zurücksetzen späterer
+manueller Filmänderungen, auch nach weiterem Planungsauftrag.
+Ein angenommener Cloudclaim verändert den lokalen Zielabend noch nicht.
+Tatsächlicher Cloudread des angewandten Operationsnachweises, bestätigter
+Snapshot und bestehendes haltbares Aktivitätsjournal grenzen Eventcommit und
+finalen ACK ab. Eine erneute ausdrückliche Zulassung wird vorher als
+pendingFilmApplication im bestehenden Receipt bestätigt und exakt wiederaufgenommen.
+
+Teilnahmeantworten, gültige ausdrückliche Festlegung, Notiz, Sichtungsnil,
+Movie-/Rating-/Draft-/Presetbestände sowie klassisches Roulette bleiben geschützt.
+Neue isolierte FilmFinalization-Tests ergänzen die bestehenden FilmPoll-, Poll-,
+Finalization-, Planning-/Completion- und Persistenzregressionen. Keine Tests
+werden deaktiviert oder Timeouts zur Fehlerbehebung erhöht.
+
+Hier ausgeführt werden die im Lieferpaket VALIDATION.md konkret aufgeführten
+Quell-/Manifest-/Konfigurations- und Installer-/Rollbackchecks. Swift, Xcode,
+Simulator und native Swift-Typprüfung sind nicht verfügbar: Debug-/Releasebuild,
+Build for Testing, native Suite und Geräte-/Accessibilityabnahme bleiben offen.
+Ein kurzer Weg steht in PR_NOTES/TMC_PLANUNG_PR09.md. PR 09 benötigt keine neuen
+CloudKit-Felder, Typen, Indizes oder Rechte und ändert keine Projektkonfiguration.
 
 ## PR 08/12 – Filme gemeinsam abstimmen, 26.10.2026
 

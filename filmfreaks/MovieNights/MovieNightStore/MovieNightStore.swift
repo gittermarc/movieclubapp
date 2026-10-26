@@ -31,6 +31,9 @@ final class MovieNightStore: ObservableObject {
     var planningBusy: Set<MovieNightEventQueueKey> = []
     var planningPermits: [MovieNightEventQueueKey: MovieNightCompletionPermit] = [:]
     var planningIsBlocked: ((String, UUID) throws -> Bool)?
+    /// The completion workflow alone; finalization recovery must not reject its
+    /// own accepted claim through the broader planning admission wrapper.
+    var filmFinalizationIsBlocked: ((String, UUID) throws -> Bool)?
 
     @Published var pollsByGroup: [String: [MovieNightPoll]] = [:]
     @Published var pollBallotsByGroup: [String: [MovieNightPollBallot]] = [:]

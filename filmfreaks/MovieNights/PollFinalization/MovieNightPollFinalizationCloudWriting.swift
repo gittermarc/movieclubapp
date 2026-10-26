@@ -17,6 +17,24 @@ protocol MovieNightPollFinalizationCloudWriting {
         isCurrent: @escaping @MainActor () -> Bool) async throws
     func deliverFinalization(_ plan: MovieNightPollFinalizationPlan,
         isCurrent: @escaping @MainActor () -> Bool) async throws -> MovieNightPoll
+    func authorizeFilmApplication(_ plan: MovieNightPollFinalizationPlan,
+        application: MovieNightFilmPollApplication,
+        isCurrent: @escaping @MainActor () -> Bool) async throws -> MovieNightPoll
+    func readFilmFinalizationTarget(_ plan: MovieNightPollFinalizationPlan,
+        isCurrent: @escaping @MainActor () -> Bool) async throws -> MovieNightEvent
+}
+
+extension MovieNightPollFinalizationCloudWriting {
+    func authorizeFilmApplication(_ plan: MovieNightPollFinalizationPlan,
+        application: MovieNightFilmPollApplication,
+        isCurrent: @escaping @MainActor () -> Bool) async throws -> MovieNightPoll {
+        throw MovieNightPollError.invalidContext
+    }
+
+    func readFilmFinalizationTarget(_ plan: MovieNightPollFinalizationPlan,
+        isCurrent: @escaping @MainActor () -> Bool) async throws -> MovieNightEvent {
+        throw MovieNightPollError.invalidContext
+    }
 }
 
 nonisolated enum MovieNightPollFinalizationCloudError: Error, Equatable, LocalizedError {

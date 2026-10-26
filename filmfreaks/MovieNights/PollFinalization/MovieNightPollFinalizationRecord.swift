@@ -16,6 +16,7 @@ nonisolated struct MovieNightPollFinalizationRecord: Codable, Equatable, Sendabl
     var cloudPending: Bool
     var targetRemoved = false
     var isRetired = false
+    var pendingFilmApplication: MovieNightFilmPollApplication? = nil
 
     var id: UUID { plan.operationID }
     var groupID: String { plan.groupID }
@@ -25,6 +26,10 @@ nonisolated struct MovieNightPollFinalizationRecord: Codable, Equatable, Sendabl
         try plan.validate()
         guard schemaVersion == 1 else { throw MovieNightPollError.unreadable }
         guard !isRetired || phase == .intent else { throw MovieNightPollError.unreadable }
+        if let pendingFilmApplication {
+            guard plan.isFilm, phase == .claimed, !targetRemoved, !isRetired else { throw MovieNightPollError.unreadable }
+            try pendingFilmApplication.validate(plan: plan)
+        }
         if phase == .intent {
             guard poll == nil, !cloudPending, !targetRemoved else { throw MovieNightPollError.unreadable }
         } else {

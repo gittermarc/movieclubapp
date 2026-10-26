@@ -69,8 +69,7 @@ nonisolated struct MovieNightEventChange: Codable, Hashable, Sendable {
                 next.schedulingPayload = try schedulingPayload(kind: .released, event: next)
             }
             let term = try current.planningState()?.term ?? current.termIdentity()
-            next.planningPayload = try MovieNightPlanningPayload(MovieNightPlanningState(term: term,
-                operationID: operationID))
+            next.planningPayload = try planningPayload(term: term, current: current, changedMovie: false)
             next.updatedAt = requestedAt
             return next
         }
@@ -86,7 +85,7 @@ nonisolated struct MovieNightEventChange: Codable, Hashable, Sendable {
                 revisionID: operationID, start: proposedStart)
             next.proposedStart = term.date
             next.status = next.status == .cancelled ? .cancelled : .open
-            next.planningPayload = try MovieNightPlanningPayload(MovieNightPlanningState(term: term, operationID: operationID))
+            next.planningPayload = try planningPayload(term: term, current: current, changedMovie: next.suggestedMovie != current.suggestedMovie)
         }
         guard next.note != current.note || next.suggestedMovie != current.suggestedMovie
                 || next.status != current.status || moved else { return current }
@@ -94,7 +93,7 @@ nonisolated struct MovieNightEventChange: Codable, Hashable, Sendable {
         // nil). Legacy answers must remain valid until a real move occurs.
         if !moved {
             let term = try current.planningState()?.term ?? current.termIdentity()
-            next.planningPayload = try MovieNightPlanningPayload(MovieNightPlanningState(term: term, operationID: operationID))
+            next.planningPayload = try planningPayload(term: term, current: current, changedMovie: next.suggestedMovie != current.suggestedMovie)
         }
         // Keep release evidence. An omitted optional field alone cannot prove
         // that a remote producer intentionally removed an explicit fact.
@@ -112,6 +111,14 @@ nonisolated struct MovieNightEventChange: Codable, Hashable, Sendable {
             term: event.termIdentity(), operationID: operationID,
             memberID: event.proposerUserId, memberName: event.proposerName,
             changedAt: requestedAt))
+    }
+
+    private func planningPayload(term: MovieNightTermIdentity, current: MovieNightEvent,
+                                 changedMovie: Bool) throws -> MovieNightPlanningPayload {
+        let prior = try current.planningState()
+        let revision = changedMovie ? operationID : prior?.effectiveMovieRevisionID
+        return try MovieNightPlanningPayload(MovieNightPlanningState(term: term, operationID: operationID,
+            movieRevisionID: revision, filmSelectionOperations: prior?.filmSelectionOperations ?? []))
     }
 
     /// Date codecs can round Unix/reference epoch conversion by a fraction of a

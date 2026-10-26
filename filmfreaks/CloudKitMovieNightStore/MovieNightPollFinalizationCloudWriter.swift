@@ -23,8 +23,13 @@ struct MovieNightPollFinalizationCloudWriter {
         let current = try MovieNightPollRecordCodec.poll(fetched.record, groupID: plan.groupID)
         if try current.finalizationPlan() == plan { return current }
         guard current == plan.baseline, try current.status() == .open,
-              plan.resultEvent.proposedStart > now() else {
+              plan.isFilm || plan.resultEvent.proposedStart > now() else {
             throw MovieNightPollFinalizationCloudError.sourceConflict
+        }
+        if plan.isFilm {
+            try await requireFilmDecisionInputs(plan, zoneID: zoneID, isCurrent: isCurrent)
+            let target = try await filmTarget(plan, zoneID: zoneID, isCurrent: isCurrent)
+            try plan.validateTargetBaseline(target.event)
         }
         let claimed = try plan.claimedPoll
         try MovieNightPollRecordCodec.apply(claimed, to: fetched.record)

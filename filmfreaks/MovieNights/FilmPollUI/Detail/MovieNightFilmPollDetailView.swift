@@ -8,8 +8,10 @@ struct MovieNightFilmPollDetailView: View {
     @Environment(\.movieNightFilmPollLinkAction) private var openLink
     @State private var showsDiscard = false
     @State private var showsInfo = false
+    @State private var showsFinalization = false
     @State private var showsWithdrawal = false
     @State private var closeToInformation = false
+    @State private var closeToFinalization = false
     let onClose: () -> Void
     let onProtectionChange: ((Bool) -> Void)?
 
@@ -26,7 +28,12 @@ struct MovieNightFilmPollDetailView: View {
 
     var body: some View {
         Group {
-            if showsInfo, let authority = model.authority, let poll = model.currentPoll {
+            if showsFinalization, let authority = model.authority, let poll = model.currentPoll {
+                MovieNightFilmPollFinalizationView(poll: poll, authority: authority,
+                    movies: movies, nights: model.nights, users: model.users,
+                    makeAuthority: model.makeAuthority, onClose: { showsFinalization = false },
+                    onProtectionChange: onProtectionChange)
+            } else if showsInfo, let authority = model.authority, let poll = model.currentPoll {
                 MovieNightPollInfoView(poll: poll, authority: authority, nights: model.nights,
                     makeAuthority: { model.makeAuthority() ?? authority }, onClose: { showsInfo = false },
                     onProtectionChange: onProtectionChange)
@@ -37,8 +44,9 @@ struct MovieNightFilmPollDetailView: View {
                         enabled: model.authority != nil, onClose: onClose)
             }
         }
-        .onChange(of: model.isProtected) { _, value in if !showsInfo { onProtectionChange?(value) } }
+        .onChange(of: model.isProtected) { _, value in if !showsInfo && !showsFinalization { onProtectionChange?(value) } }
         .onChange(of: showsInfo) { _, value in onProtectionChange?(value || model.isProtected) }
+        .onChange(of: showsFinalization) { _, value in onProtectionChange?(value || model.isProtected) }
         .onAppear { onProtectionChange?(model.isProtected) }
         .onDisappear { onProtectionChange?(false) }
     }
@@ -48,6 +56,18 @@ struct MovieNightFilmPollDetailView: View {
             VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
                 overview
                 targetCard
+                if let plan = resultPlan {
+                    MovieNightFilmPollResultSnapshotView(plan: plan, event: model.currentEvent,
+                        phase: model.nights.pollFinalizations.first { !$0.isRetired && $0.plan == plan }?.phase,
+                        resolved: (try? displayedPoll.status()) == .resolved)
+                }
+                if canOpenFinalization {
+                    Button(resultPlan == nil ? "Filmwahl abschließen" : "Ergebnis prüfen und zuordnen", systemImage: "checkmark.seal") {
+                        requestClose(information: false, finalization: true)
+                    }.buttonStyle(.borderedProminent).frame(minHeight: 44)
+                        .disabled(model.isSaving || model.needsStorageRetry)
+                        .accessibilityIdentifier("movieNight.filmPoll.openFinalization")
+                }
                 if let comparison {
                     resultSummary(comparison)
                     if model.authority?.actorID != nil, (try? displayedPoll.status()) == .open { ownAnswerCard }
@@ -183,7 +203,7 @@ struct MovieNightFilmPollDetailView: View {
                 Text("Die Abstimmung ist offen. Dieser Zwischenstand legt keinen endgültigen Gewinner fest.")
                     .font(.callout).foregroundStyle(.secondary)
             } else {
-                Text("Dieser Stimmenstand bleibt als Historie lesbar. Neue Stimmen sind gesperrt; ein endgültiger Gewinner wird hier nicht festgelegt.")
+                Text("Dieser laufende Stimmenbestand bleibt als Historie lesbar. Neue Stimmen sind gesperrt. Ein festgehaltenes Ergebnis wird gesondert angezeigt.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -233,6 +253,19 @@ struct MovieNightFilmPollDetailView: View {
     private var canEditInformation: Bool {
         contextIsCurrent && model.currentIssue == nil && displayedPoll.creatorID == model.authority?.actorID
     }
+    private var resultPlan: MovieNightPollFinalizationPlan? {
+        if let plan = try? displayedPoll.finalizationPlan(), plan.isFilm { return plan }
+        let plans = model.nights.pollFinalizations.filter {
+            !$0.isRetired && $0.groupID == displayedPoll.groupId && $0.pollID == displayedPoll.id && $0.plan.isFilm
+        }
+        return plans.count == 1 ? plans.first?.plan : nil
+    }
+    private var canOpenFinalization: Bool {
+        guard contextIsCurrent, let actorID = model.authority?.actorID,
+              model.currentEvent?.proposerUserId == actorID else { return false }
+        let status = try? displayedPoll.status()
+        return (status == .open && targetIsOpen) || (status == .claimed && resultPlan != nil)
+    }
     private var ownStateText: String {
         switch model.intendedState {
         case .submitted: return model.favoriteOptionIDs.isEmpty ? "Keine Favoriten gewählt" : "\(model.favoriteOptionIDs.count) Favoriten ausgewählt"
@@ -262,15 +295,17 @@ struct MovieNightFilmPollDetailView: View {
     private func link(_ target: MovieNightFilmPollLinkRoute.Target) -> MovieNightFilmPollLinkRoute? {
         MovieNightFilmPollLinkRoute(poll: displayedPoll, movies: movies, users: model.users, nights: model.nights, target: target)
     }
-    private func requestClose(information: Bool) {
+    private func requestClose(information: Bool, finalization: Bool = false) {
         guard !model.isSaving else { return }
         closeToInformation = information
+        closeToFinalization = finalization
         if model.hasChanges || model.needsStorageRetry { showsDiscard = true }
         else { finishClose() }
     }
     private func finishClose() {
         model.discardLocalChanges()
-        if closeToInformation { showsInfo = true }
+        if closeToFinalization { showsFinalization = true }
+        else if closeToInformation { showsInfo = true }
         else { onClose() }
     }
 }

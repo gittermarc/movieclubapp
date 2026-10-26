@@ -14,7 +14,7 @@ struct MovieNightPollFrozenResultView: View {
             Label(isResolved ? "Abstimmung ausgewertet" : "Ergebnis verbindlich gewählt",
                 systemImage: isResolved ? "calendar.badge.checkmark" : "arrow.triangle.2.circlepath")
                 .font(.title3.bold()).accessibilityAddTraits(.isHeader)
-            if let selected = plan.evaluation.options.first(where: { $0.option.id == plan.selectedOptionID }) {
+            if let selected = plan.evaluation?.options.first(where: { $0.option.id == plan.selectedOptionID }) {
                 Text(MovieNightPollComparison.dateLabel(selected.option)).font(.headline)
             }
             Text("Die Mitglieder antworten für diesen Abend erneut. Terminpräferenzen wurden nicht als Zusagen übernommen.")

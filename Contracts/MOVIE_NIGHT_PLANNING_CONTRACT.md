@@ -1,5 +1,37 @@
 # TMC-PLANUNG – Terminrevisionen, Bearbeiten und bewusstes Festlegen
 
+## TMC-PLANUNG-PR 09/12 – Filmübernahme bei unverändertem Termin
+
+Eine Filmabstimmung übernimmt ausschließlich ihren festgehaltenen ausgewählten
+Film in denselben bereits vorhandenen Zielabend. Der vorhandene PR-01-Eventpatch
+bleibt zuständig. Filmwahl verändert keine Termrevision, keine Teilnahmeantwort
+und keine gültige ausdrückliche Festlegung. Unberührte neue Notizen werden auf
+dem aktuellen Event erhalten. Completion/Quarantäne und angenommene
+Abschlussarbeit bleiben endgültige Sperren; kein Planungsschritt schreibt
+Sichtung, Bewertung, Entwurf, Film-/Backlogbestand oder Roulette-Preset.
+
+MovieNightPlanningState Schema 2 ergänzt movieRevisionID und die erhaltenen
+filmSelectionOperations. MovieRevision schützt auch einen Filmwechsel A → B → A;
+die Operationshistorie bestätigt eine alte tatsächlich erfolgte Pollanwendung
+nach späteren manuellen Film-/Terminänderungen, ohne sie zurückzusetzen.
+Normale Planungsaufträge erhalten diese Nachweise. Bekannte Schema-1-Bestände
+bleiben lesbar; unbekannte/defekte neue Daten bleiben erhalten und schreibgesperrt.
+Snapshot 5 sowie vorhandene planningPayload-Stringspalte bleiben bestehen.
+
+Claim und Eventpatch haben getrennte bestätigte Grenzen. Vor Eventpatch werden
+aktuelle Film-/Termbaseline, Actor, Zulassung und tatsächlicher Quellenbestand
+erneut geprüft. Bei Konflikt bleibt das beanspruchte Ergebnis sichtbar. Eine
+ausdrückliche frische Zulassung bindet nur eine neue Baseline für denselben Film
+und Abend; ein gelöschter/abgeschlossener Abend wird nicht rekonstruiert. Der
+Cloudclaim allein verändert den lokalen Abend noch nicht. Dessen Eventcommit
+verlangt einen tatsächlichen Cloudzielread mit erhaltenem Operationsnachweis
+und bestätigte lokale Übernahme; das bestehende haltbare Aktivitätsjournal
+bleibt zuständig. pendingFilmApplication sichert eine erneute ausdrückliche
+Zulassung vor dem Cloudauftrag im selben Annahmebeleg. Der
+vollständige Ablauf, Payloadversionen, CloudKit-Grenzen und Historie sind im
+MOVIE_NIGHT_POLL_CONTRACT.md beschrieben. Keine neue globale Transaktion oder
+Cloudrolle wird behauptet; bestehende Account-/Routing-/Aktivierungsgrenzen gelten.
+
 ## Anschluss TMC-PLANUNG-PR 04/12
 
 Gemeinsame Terminabstimmungen sind eine getrennte Poll-/Ballotdomain im selben

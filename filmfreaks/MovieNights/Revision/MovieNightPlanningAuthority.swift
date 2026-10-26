@@ -69,6 +69,14 @@ final class MovieNightPlanningAuthority {
             && ticket != nil && authorization(context) == ticket
     }
 
+    var currentMemberIDs: Set<UUID> { Set(users.users.map(\.id)) }
+
+    var filmCandidates: MovieNightFilmPollCandidates? {
+        guard let groupID = context.groupId, contextIsCurrent else { return nil }
+        return MovieNightFilmPollCandidates(groupID: groupID,
+            backlogMovies: movies.backlogMovies, watchedMovies: movies.movies)
+    }
+
     func verifyAccess() async throws {
         guard isCurrent else { throw MovieNightPlanningError.invalidContext }
         do { try await verify(context) }
@@ -126,7 +134,7 @@ final class MovieNightPlanningAuthority {
 
     func bindFinalization(_ plan: MovieNightPollFinalizationPlan) throws -> MovieNightPollFinalizationLease {
         guard isCurrent, let nights else { throw MovieNightPollError.invalidContext }
-        let source = try MovieNightPollFinalizationLease(plan: plan, nights: nights, permit: permit)
+        let source = try MovieNightPollFinalizationLease(plan: plan, nights: nights, permit: permit, movies: movies)
         finalizationSource = source
         return source
     }

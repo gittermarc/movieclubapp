@@ -7,6 +7,7 @@ extension FilmfreaksLiveAppEnvironment {
         let nights = movieNightStore
         let groups = groupStore
         let priorBlock = nights.planningIsBlocked
+        nights.filmFinalizationIsBlocked = priorBlock ?? { _, _ in false }
         nights.planningIsBlocked = { [weak nights] group, event in
             if nights?.finalizationBlocksTarget(groupID: group, eventID: event) == true { return true }
             return try priorBlock?(group, event) ?? false
@@ -19,8 +20,7 @@ extension FilmfreaksLiveAppEnvironment {
                   let poll = nights.pollsByGroup[plan.groupID]?.first(where: { $0.id == plan.pollID }),
                   try poll.finalizationPlan() == plan else { throw MovieNightPollError.invalidContext }
             let authority = MovieNightPlanningAuthority(movies: movies, users: users, nights: nights, groups: groups)
-            authority.finalizationSource = try MovieNightPollFinalizationLease(plan: plan,
-                nights: nights, permit: authority.permit)
+            authority.finalizationSource = try authority.bindFinalization(plan)
             try await authority.verifyAccess()
             return authority
         }

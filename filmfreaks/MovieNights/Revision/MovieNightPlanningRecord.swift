@@ -32,8 +32,17 @@ nonisolated struct MovieNightPlanningRecord: Codable, Equatable, Sendable {
         }
         switch command {
         case .change(let change):
-            guard change.schemaVersion == 1, let event,
-                  try change.apply(to: change.baseline, actorID: actorID) == event else {
+            guard change.schemaVersion == 1, let event else { throw MovieNightPlanningError.unreadable }
+            var expected = try change.apply(to: change.baseline, actorID: actorID)
+            // Receipts written before field-revision/proof support contain the
+            // schema-1 planning payload produced by that same PR-01 command.
+            if let stored = try event.planningState(), stored.schemaVersion == 1,
+               let generated = try expected.planningState(),
+               generated.filmSelectionOperations?.isEmpty == true {
+                expected.planningPayload = try MovieNightPlanningPayload(MovieNightPlanningState(
+                    term: generated.term, operationID: generated.operationID))
+            }
+            guard expected == event else {
                 throw MovieNightPlanningError.unreadable
             }
         case .answer(let answer):

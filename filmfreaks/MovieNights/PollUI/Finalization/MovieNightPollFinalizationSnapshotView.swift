@@ -8,7 +8,7 @@ struct MovieNightPollFinalizationSnapshotView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Festgehaltener Stimmenstand vom \(plan.requestedAt.formatted(date: .abbreviated, time: .shortened)). Später eingegangene Stimmen verändern diese Auswertung nicht.")
                 .font(.callout).foregroundStyle(.secondary)
-            ForEach(plan.evaluation.options, id: \.option.id) { count in
+            ForEach(plan.evaluation?.options ?? [], id: \.option.id) { count in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(MovieNightPollComparison.dateLabel(count.option)).font(.subheadline.bold())
                     Text(MovieNightPollComparison.summary(count)).font(.callout)

@@ -38,9 +38,8 @@ nonisolated struct MovieNightTermIdentity: Codable, Hashable, Sendable {
                         payload: MovieNightPlanningPayload?) throws -> Self {
         var revision: UUID?
         if let payload {
-            let state = try payload.decode(MovieNightPlanningState.self, keys: MovieNightPlanningState.keys)
+            let state = try MovieNightPlanningState.value(payload)
             try state.term.validate(groupID: groupID, eventID: eventID)
-            guard state.schemaVersion == 1 else { throw MovieNightPlanningError.unreadable }
             revision = state.term.revisionID
         }
         return try Self(groupID: groupID, eventID: eventID, revisionID: revision, start: start)
@@ -51,22 +50,51 @@ nonisolated struct MovieNightPlanningState: Codable, Hashable, Sendable {
     let schemaVersion: Int
     let term: MovieNightTermIdentity
     let operationID: UUID
+    let movieRevisionID: UUID?
+    let filmSelectionOperations: [UUID]?
 
     init(term: MovieNightTermIdentity, operationID: UUID) {
         schemaVersion = 1
         self.term = term
         self.operationID = operationID
+        movieRevisionID = nil
+        filmSelectionOperations = nil
     }
 
-    static let keys: Set<String> = ["schemaVersion", "term", "operationID"]
+    init(term: MovieNightTermIdentity, operationID: UUID, movieRevisionID: UUID?, filmSelectionOperations: [UUID]) {
+        schemaVersion = 2
+        self.term = term
+        self.operationID = operationID
+        self.movieRevisionID = movieRevisionID
+        self.filmSelectionOperations = filmSelectionOperations
+    }
+
+    static let keys: Set<String> = ["schemaVersion", "term", "operationID", "movieRevisionID", "filmSelectionOperations"]
+    var effectiveMovieRevisionID: UUID? { schemaVersion == 1 ? operationID : movieRevisionID }
+
+    static func value(_ payload: MovieNightPlanningPayload) throws -> Self {
+        guard let text = payload.cloudString, let data = text.data(using: .utf8),
+              let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let version = object["schemaVersion"] as? Int, version == 1 || version == 2 else {
+            throw MovieNightPlanningError.unreadable
+        }
+        let value = try payload.decode(Self.self, keys: keys, expectedVersion: version)
+        if version == 1 {
+            guard Set(object.keys).isSubset(of: ["schemaVersion", "term", "operationID"]),
+                  value.movieRevisionID == nil, value.filmSelectionOperations == nil else { throw MovieNightPlanningError.unreadable }
+        } else {
+            guard let operations = value.filmSelectionOperations,
+                  Set(operations).count == operations.count else { throw MovieNightPlanningError.unreadable }
+        }
+        return value
+    }
 }
 
 extension MovieNightEvent {
     func planningState() throws -> MovieNightPlanningState? {
         guard let planningPayload else { return nil }
-        let value = try planningPayload.decode(MovieNightPlanningState.self, keys: MovieNightPlanningState.keys)
+        let value = try MovieNightPlanningState.value(planningPayload)
         try value.term.validate(groupID: groupId, eventID: id)
-        guard value.schemaVersion == 1 else { throw MovieNightPlanningError.unreadable }
         return value
     }
 

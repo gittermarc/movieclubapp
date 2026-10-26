@@ -117,7 +117,7 @@ struct MovieNightPollFinalizationSnapshotTests {
             let status = try current.status()
             let frozen = try current.finalizationPlan()
             #expect(status == .resolved && frozen == plan)
-            #expect(frozen?.evaluation.usedBallotRevisions.isEmpty == true)
+        #expect(frozen?.evaluation?.usedBallotRevisions.isEmpty == true)
             let targets = after.eventsByGroup[f.group]?.filter { $0.id == plan.resultEvent.id }
             #expect(targets == [plan.resultEvent])
             #expect(after.pollFinalizations.count == 1)

@@ -36,6 +36,22 @@ nonisolated struct MovieNightFilmPollCandidates: Sendable {
         availabilityByID[movieID] ?? .removed
     }
 
+    /// Validates a previously bound result without consulting live stores or
+    /// replacing unavailable historical candidates with empty defaults.
+    init(groupID: String, frozenCounts: [MovieNightFilmPollCount], eligibleRefs: [MovieNightMovieRef]) throws {
+        guard Set(eligibleRefs.map(\.movieId)).count == eligibleRefs.count,
+              Set(frozenCounts.map { $0.option.movieRef.movieId }).count == frozenCounts.count else {
+            throw MovieNightPollError.unreadable
+        }
+        self.groupID = groupID
+        self.eligibleRefs = eligibleRefs
+        eligibleMovieIDs = Set(eligibleRefs.map(\.movieId))
+        availabilityByID = Dictionary(uniqueKeysWithValues: frozenCounts.map { ($0.option.movieRef.movieId, $0.availability) })
+        guard Set(frozenCounts.filter(\.isSelectable).map { $0.option.movieRef.movieId }) == eligibleMovieIDs else {
+            throw MovieNightPollError.unreadable
+        }
+    }
+
     func options(selectedMovieIDs: [UUID], optionIDsByMovieID: [UUID: UUID] = [:]) throws -> [MovieNightPollFilmOption] {
         let refs = Dictionary(uniqueKeysWithValues: eligibleRefs.map { ($0.movieId, $0) })
         var seen: Set<UUID> = []

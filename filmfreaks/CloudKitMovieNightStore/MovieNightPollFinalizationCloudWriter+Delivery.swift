@@ -9,6 +9,10 @@ extension MovieNightPollFinalizationCloudWriter {
                      isCurrent: @escaping @MainActor () -> Bool) async throws {
         let plan = try original.canonicalized()
         try plan.validate()
+        if plan.isFilm {
+            try await checkFilmTarget(plan, poll: poll, zoneID: zoneID, isCurrent: isCurrent)
+            return
+        }
         guard try poll.finalizationPlan() == plan else { throw MovieNightPollFinalizationCloudError.sourceConflict }
         try check(isCurrent)
         let sourceID = recordID(MovieNightPollIdentity.pollRecordName(groupID: plan.groupID,
@@ -36,6 +40,9 @@ extension MovieNightPollFinalizationCloudWriter {
                  isCurrent: @escaping @MainActor () -> Bool) async throws -> MovieNightPoll {
         let plan = try original.canonicalized()
         try plan.validate()
+        if plan.isFilm {
+            return try await deliverFilm(plan, zoneID: zoneID, isCurrent: isCurrent)
+        }
         try check(isCurrent)
         let pollID = recordID(MovieNightPollIdentity.pollRecordName(groupID: plan.groupID,
             pollID: plan.pollID), zoneID: zoneID)

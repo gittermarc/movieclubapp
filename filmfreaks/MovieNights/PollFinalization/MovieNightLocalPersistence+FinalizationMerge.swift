@@ -28,6 +28,24 @@ extension MovieNightLocalPersistence {
                               let event = stored.eventsByGroup[record.groupID]?.first(where: { $0.id == record.plan.resultEvent.id }) {
                         incoming.eventsByGroup[record.groupID, default: []].append(event)
                     }
+                } else if record.plan.isFilm,
+                          let storedEvent = stored.eventsByGroup[record.groupID]?.first(where: { $0.id == record.plan.resultEvent.id }),
+                          let eventIndex = incoming.eventsByGroup[record.groupID]?.firstIndex(where: { $0.id == record.plan.resultEvent.id }),
+                          let candidate = incoming.eventsByGroup[record.groupID]?[eventIndex] {
+                    let application = try record.poll?.filmApplications().last
+                    let baseline = application?.eventBaseline ?? record.plan.filmDecision?.eventBaseline
+                    if (known?.phase ?? .intent) < .eventCommitted,
+                       let baseline, try MovieNightEventChange.matches(candidate, baseline) {
+                        incoming.eventsByGroup[record.groupID]?[eventIndex] = storedEvent
+                    } else {
+                        incoming.eventsByGroup[record.groupID]?[eventIndex] = try MovieNightFilmSelectionProof.preserving(storedEvent, in: candidate)
+                    }
+                }
+                if record.plan.isFilm, (known?.phase ?? .intent) < .eventCommitted,
+                   let activity = stored.activityByGroup[record.groupID]?.first(where: { $0.id == record.id }) {
+                    var list = incoming.activityByGroup[record.groupID] ?? []
+                    if !list.contains(where: { $0.id == activity.id }) { list.append(activity) }
+                    incoming.activityByGroup[record.groupID] = Array(list.suffix(200))
                 }
             }
             incoming.pollFinalizations[index] = record
@@ -46,6 +64,12 @@ nonisolated enum MovieNightPollFinalizationMerge {
         guard next == plan else { throw MovieNightPollError.conflict }
         let storedAttempt = try stored.finalizationDeliveryAttemptID()
         let incomingAttempt = try incoming.finalizationDeliveryAttemptID()
+        let storedApplications = try stored.filmApplications()
+        let incomingApplications = try incoming.filmApplications()
+        if storedApplications != incomingApplications {
+            if storedApplications.starts(with: incomingApplications) { return stored }
+            guard incomingApplications.starts(with: storedApplications) else { throw MovieNightPollError.conflict }
+        }
         if let storedAttempt {
             if incomingAttempt == nil { return stored }
             guard incomingAttempt == storedAttempt else { throw MovieNightPollError.conflict }

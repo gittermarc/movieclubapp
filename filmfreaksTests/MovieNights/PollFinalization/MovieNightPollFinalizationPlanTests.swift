@@ -18,7 +18,8 @@ struct MovieNightPollFinalizationPlanTests {
         let event = plan.resultEvent
         let term = try event.termIdentity()
         let scheduling = try event.schedulingState()
-        #expect(plan.evaluation.options.first?.option.id == first.id)
+        let evaluation = try #require(plan.evaluation)
+        #expect(evaluation.options.first?.option.id == first.id)
         #expect(plan.selectedOptionID == second.id)
         #expect(event.id == poll.resultEventID && event.groupId == poll.groupId)
         #expect(event.proposedStart == second.startDate)
@@ -41,8 +42,9 @@ struct MovieNightPollFinalizationPlanTests {
         let plan = try MovieNightPollFinalizationPlan(baseline: poll, selectedOptionID: first.id,
             actorID: poll.creatorID, actorName: "Ersteller", memberIDs: [poll.creatorID, PollTestSupport.member],
             ballots: [], now: PollFinalizationTestSupport.now)
-        #expect(plan.evaluation.options.count == 2)
-        for count in plan.evaluation.options {
+        let evaluation = try #require(plan.evaluation)
+        #expect(evaluation.options.count == 2)
+        for count in evaluation.options {
             #expect(count.rank == 1 && count.isTied)
             #expect(count.open == 2 && count.yes == 0 && count.maybe == 0 && count.no == 0)
         }
@@ -52,7 +54,7 @@ struct MovieNightPollFinalizationPlanTests {
         let frozen = try claimed.finalizationPlan()
         #expect(live.usedBallotRevisions.count == 1)
         #expect(frozen?.evaluation == plan.evaluation)
-        #expect(frozen?.evaluation.usedBallotRevisions.isEmpty == true)
+        #expect(frozen?.evaluation?.usedBallotRevisions.isEmpty == true)
     }
 
     @Test func planAndStatusRoundTripWithoutNewOperationOrDates() throws {
