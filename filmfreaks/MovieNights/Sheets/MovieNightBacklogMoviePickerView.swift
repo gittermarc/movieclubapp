@@ -38,6 +38,8 @@ struct MovieNightBacklogMoviePickerView: View {
     }
 
     var body: some View {
+        let activation = filters.activationRevision
+        let decision = filters.revision
         List {
             Section { MovieSelectionFilterControls(session: filters, movies: movies, searchText: searchText) }
             if let selection, !filteredMovies.contains(where: { $0.id == selection.movieId }) {
@@ -49,6 +51,7 @@ struct MovieNightBacklogMoviePickerView: View {
             if selection != nil {
                 Section {
                     Button {
+                        guard filters.canUseSelection(activation: activation) else { return }
                         selection = nil
                         dismiss()
                     } label: {
@@ -63,6 +66,8 @@ struct MovieNightBacklogMoviePickerView: View {
                         movie: movie,
                         isSelected: selectedId == movie.id
                     ) {
+                        guard filters.admitCandidate(movie.id, expectedRevision: decision,
+                            expectedActivation: activation) else { return }
                         selection = MovieNightMovieRef(movie: movie)
                         dismiss()
                     }

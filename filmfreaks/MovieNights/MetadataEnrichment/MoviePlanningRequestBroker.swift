@@ -6,11 +6,13 @@ actor MoviePlanningRequestBroker {
     nonisolated enum Key: Hashable, Sendable {
         case facts(Int)
         case providers(Int, String)
+        case catalog(String)
     }
 
     nonisolated enum Value: Sendable {
         case facts(MoviePlanningFacts)
         case providers(TMDbWatchProvidersCountry?)
+        case catalog([TMDbWatchProvider])
     }
 
     private nonisolated struct Subscriber: Sendable {

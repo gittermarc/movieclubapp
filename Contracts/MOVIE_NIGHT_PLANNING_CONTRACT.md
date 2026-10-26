@@ -1,5 +1,32 @@
 # TMC-PLANUNG – Terminrevisionen, Bearbeiten und bewusstes Festlegen
 
+## TMC-PLANUNG-PR 12/12 – lokaler Filteranschluss und Serienstand
+
+Die gemeinsame lokale Filmauswahl bietet nun Genre, maximale Laufzeit und
+bewusst aktiviertes Streaming mit expliziter gültiger Region, Anbietern und
+Angebotsarten. Die vollständige Wahrheit, Cache-/Frische-/Batchgrenze und
+Roulettebindung stehen in MOVIE_NIGHT_SELECTION_FILTER_CONTRACT.md. Diese
+flüchtigen Kriterien ersetzen weder aktuelle Filmzulässigkeit noch die vorhandene
+gezielte PR-01-Schreibannahme. Gewählte ausgeblendete UUIDs bleiben prüfbar
+erhalten; Filterwechsel schreiben keinen Filmabend und entfernen keine Wahl.
+
+Ein persönlicher Geräteanbieter ist nur eine ausdrücklich kopierbare Vorauswahl.
+Weder Providerfilter noch Roulette behaupten Gruppenabos oder schreiben Sichtung,
+Bewertung oder Entwurf. Veröffentlichen/Übernehmen und der bestehende ausdrückliche
+Abschluss behalten ihre eigenen bestätigten Commit-/Recoverygrenzen. Der
+Backlogtransfer bleibt ausschließlich beim Abschluss und behält die Movie-ID.
+
+Die Serie PR 01–12 ist im Quellstand abgeschlossen. Frühere offene Anschlusspläne
+darunter sind historische Stände. Native vollständige Regression, Development-/
+Production- und Mehrgeräteabnahme bleiben bis zu tatsächlicher Ausführung offen;
+aktueller durchgehender Weg steht in SERIES_ACCEPTANCE.md und
+PR_NOTES/TMC_PLANUNG_PR12.md. PR 12 ergänzt keine Payload-/Snapshot-/Journalversion,
+CloudKit-Spalte, Recordtypen, Indizes, Parents oder Rechte. Die bestehenden
+planningPayload/schedulingPayload/completionPayload- und answerContextPayload-
+Strings sowie Activity.editPayload bleiben Voraussetzung in der jeweiligen
+Umgebung. UUID-Gruppen ohne bestätigte Route erhalten keinen Public-Fallback.
+Alle aktiv planenden Geräte aktualisieren; Quellrollback ist keine Datenmigration.
+
 ## TMC-PLANUNG-PR 09/12 – Filmübernahme bei unverändertem Termin
 
 Eine Filmabstimmung übernimmt ausschließlich ihren festgehaltenen ausgewählten

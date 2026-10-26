@@ -64,6 +64,7 @@ struct MovieSelectionFilterDialog: View {
                 } footer: {
                     Text("Die Obergrenze zählt mit. Genre und Laufzeit müssen beide passen.")
                 }
+                MovieSelectionStreamingSection(session: session)
                 Section {
                     Toggle("Ungeprüfte einbeziehen", isOn: $session.state.includeUnknown)
                 } footer: {

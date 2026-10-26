@@ -30,6 +30,14 @@ struct MovieRouletteStageCard: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            if let message = viewModel.decisionReviewMessage {
+                Label(message, systemImage: "arrow.clockwise.circle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("movieNight.roulette.review")
+            }
+
             MovieRouletteSpinStripView(
                 displayCandidates: viewModel.displayCandidates,
                 activeDisplayIndex: viewModel.activeDisplayIndex,

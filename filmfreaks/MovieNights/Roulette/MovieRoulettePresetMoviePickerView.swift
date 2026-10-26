@@ -36,6 +36,8 @@ struct MovieRoulettePresetMoviePickerView: View {
     }
 
     var body: some View {
+        let activation = filters.activationRevision
+        let decision = filters.revision
         List {
             Section { MovieSelectionFilterControls(session: filters, movies: movies, searchText: searchText) }
             let visibleIDs = Set(filteredMovies.map(\.id))
@@ -46,6 +48,7 @@ struct MovieRoulettePresetMoviePickerView: View {
                         .font(.callout)
                     ForEach(hiddenSelected, id: \.movieId) { ref in
                         MovieNightSelectedMovieRowView(movie: ref) {
+                            guard filters.canUseSelection(activation: activation) else { return }
                             selectedMovieRefs.removeAll { $0.movieId == ref.movieId }
                         }
                     }
@@ -57,7 +60,7 @@ struct MovieRoulettePresetMoviePickerView: View {
                     let isSelected = selectedMovieRefs.contains(where: { $0.movieId == movie.id })
 
                     Button {
-                        toggle(movieRef: movieRef)
+                        toggle(movieRef: movieRef, activation: activation, decision: decision)
                     } label: {
                         HStack(spacing: 12) {
                             GoalPosterTileView(movie: movie, size: .init(width: 40, height: 60), cornerRadius: 10)
@@ -98,10 +101,13 @@ struct MovieRoulettePresetMoviePickerView: View {
         .onChange(of: filters.activationRevision) { _, _ in searchText = "" }
     }
 
-    private func toggle(movieRef: MovieNightMovieRef) {
+    private func toggle(movieRef: MovieNightMovieRef, activation: UUID, decision: UUID) {
+        guard filters.canUseSelection(activation: activation) else { return }
         if let index = selectedMovieRefs.firstIndex(where: { $0.movieId == movieRef.movieId }) {
             selectedMovieRefs.remove(at: index)
         } else {
+            guard filters.admitCandidate(movieRef.movieId, expectedRevision: decision,
+                expectedActivation: activation) else { return }
             selectedMovieRefs.append(movieRef)
             selectedMovieRefs = MovieRoulettePreset.deduplicatedMovieRefs(selectedMovieRefs)
         }

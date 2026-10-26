@@ -14,6 +14,8 @@ struct MovieNightEditMoviePicker: View {
     }
 
     var body: some View {
+        let activation = filters.activationRevision
+        let decision = filters.revision
         List {
             Section { MovieSelectionFilterControls(session: filters, movies: model.choices, searchText: search) }
             if let selected = model.selectedMovie, !choices.contains(where: { $0.id == selected.movieId }) {
@@ -21,6 +23,7 @@ struct MovieNightEditMoviePicker: View {
                     .font(.callout)
             }
             Button {
+                guard filters.canUseSelection(activation: activation) else { return }
                 model.select(nil)
                 dismiss()
             } label: {
@@ -29,7 +32,9 @@ struct MovieNightEditMoviePicker: View {
             .disabled(!model.canEdit)
             ForEach(choices) { movie in
                 MovieNightBacklogMovieRow(movie: movie, isSelected: model.selectedMovie?.movieId == movie.id) {
-                    guard model.canEdit, model.choices.contains(where: { $0.id == movie.id }) else { return }
+                    guard model.canEdit, model.choices.contains(where: { $0.id == movie.id }),
+                          filters.admitCandidate(movie.id, expectedRevision: decision,
+                            expectedActivation: activation) else { return }
                     model.select(MovieNightMovieRef(movie: movie))
                     dismiss()
                 }

@@ -21,6 +21,11 @@ struct MovieSelectionFilterResultsView: View {
                 Section {
                     Text("Werte aus Filmsammlung und Metadatencache. Fehlende Daten werden ausschließlich durch eine ausdrücklich gestartete Prüfung nachgeladen; der angezeigte Zeitpunkt beschreibt den gespeicherten Stand.")
                         .font(.footnote).foregroundStyle(.secondary)
+                    if session.state.streaming.enabled {
+                        Text("Streaming-Verfügbarkeit: TMDb / JustWatch. Angebote gelten nur für das ausdrücklich gewählte Land und sind keine Aussage über Abos der Gruppe.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        NavigationLink("TMDb & Datenschutz") { TMDbAttributionPrivacyView() }
+                    }
                     if onlyUnknown {
                         Text(session.state.includeUnknown ? "Ungeprüfte sind ausdrücklich im Trefferpool enthalten." : "Ungeprüfte sind nicht im Trefferpool enthalten.")
                             .font(.footnote)
@@ -37,6 +42,11 @@ struct MovieSelectionFilterResultsView: View {
                         }
                         if let freshness = evaluation.freshnessDescription {
                             Text(freshness).font(.footnote).foregroundStyle(.secondary)
+                        }
+                        if session.state.streaming.enabled,
+                           let url = session.providerFacts(for: movie.movieId)?.sourceURL {
+                            Link(destination: url) { Label("Angebote bei TMDb / JustWatch", systemImage: "safari") }
+                                .frame(minHeight: 44, alignment: .leading)
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)

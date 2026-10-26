@@ -1,4 +1,66 @@
-# TMC-PLANUNG – PR 01–11 und integrierte Vorgängerserie
+# TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
+
+## PR 12/12 – Streamingfilter, Quellabschluss am 26.10.2026
+
+Der produktive gemeinsame Filterdialog enthält Region, Anbieter und Angebotsarten
+sowie die ausdrückliche Übernahme persönlicher Geräteanbieter. Anbieter und Arten
+gelten jeweils ODER, Streaming/Genre/Laufzeit gemeinsam UND. Standardarten sind
+Abo, kostenlos und mit Werbung; Leihen und Kaufen sind ausdrücklich zuschaltbar.
+Leere aktivierte Auswahl ist ein Validierungsfall. Frische erfolgreiche Angebote
+der exakten Region begründen Treffer; ein frischer erfolgreich leerer Bestand
+begründet Nichttreffer. Stale/Legacy-negative/Fehler/fehlende TMDb-ID bleiben
+ungeprüft. Land und Datenstand werden erklärt. Katalogdaten ersetzen keine
+Filmangebote. Kein Gruppenabo und keine Verfügbarkeit für alle wird behauptet.
+
+Der Anschluss verwendet den vorhandenen Cache und die begrenzte PR-11-Prüfung:
+höchstens zwanzig unterschiedliche Filme je ausdrücklichem Start und höchstens
+drei gleichzeitig laufende Planungsnetzrequests. Quellen-, Kontext-, Filter- und
+Regionsgenerationen begrenzen späte Antworten. Roulette hält den konkreten Pool
+fest und prüft explizite Ergebnisaktionen erneut. Kein automatischer Ersatzpool;
+die veröffentlichte PR-09-Siegermenge bleibt von späteren lokalen Filtern getrennt.
+
+Die zwölfteilige Umsetzung ist im gelieferten Quellstand abgeschlossen. Das ist
+kein behaupteter nativer Abnahmeerfolg. Tatsächlich ausgeführte Prüfungen stehen
+im Lieferpaket VALIDATION.md. Ohne Apple-Toolchain bleiben Debug/Release, Build
+for Testing, gezielte und vollständige native Swift-/UI-Suite offen. Zusätzlich
+offen: kleines iPhone, iPad/Split View, Accessibilityschrift, VoiceOver,
+Hell/Dunkel, Reduce Motion und zwei aktualisierte Geräte mit privater/geteilter
+Testgruppe. Die bisherigen Assertions und nativen Regressionen bleiben bestehen.
+
+Verbindliche durchgehende Geräteabnahme:
+
+1. Bestehenden Abend bearbeiten und verschieben. Eine bisherige Antwort wird
+   Erneut antworten; neu antworten und trotz einer Absage bewusst festlegen.
+   Teilnehmerzahlen müssen die tatsächlichen Antworten behalten.
+2. Gemeinsame Terminoptionen beantworten und genau einen Termin festlegen.
+   Genau ein Ergebnisabend entsteht; dessen Teilnahmeantworten beginnen offen.
+   Offline/Neustart und verlorenen ACK ohne doppelten Abend prüfen.
+3. Eine Presetkopie für eine Filmabstimmung verwenden, Favoriten und Gleichstand
+   herstellen, ausdrücklich einen zulässigen Film wählen/auslosen und ihn
+   demselben Abend zuordnen. Spätere persönliche Providerfilter eines anderen
+   Mitglieds verändern weder veröffentlichte Optionen noch Siegerpool.
+4. Genre, Laufzeit, Region, Anbieter und Arten kombinieren. Vorhandenen Cache
+   ohne Netzabruf nutzen, ungeprüfte Filme getrennt sehen und ausdrücklich
+   begrenzt prüfen. Landtrennung DE/AT, Abo gegenüber Leihen/Kaufen, frische
+   positive/leere Ergebnisse, stale/Legacy-negative/Fehler/fehlende TMDb-ID,
+   leere aktivierte Wahl und persönlich kopierte Anbieter ohne Settingsänderung
+   prüfen. Nach Regions-/Kontextrundlauf keine alten Antworten übernehmen.
+5. Mit dem tatsächlichen Filterpool drehen. Filter, Region oder Quelle ändern
+   bzw. Frischegrenze überschreiten und die alte Ergebnisübernahme versuchen:
+   erneute Prüfung ist erforderlich; null Treffer startet keinen Ersatzspin.
+6. Begonnenen Abend ausdrücklich abschließen. Der Backlogtransfer behält die
+   Movie-ID, Ratings und Metadaten. Vor der Bestätigung bleiben Sichtungsnil,
+   Bewertung und Entwurf unverändert. Danach Film bewerten und den vorhandenen
+   Speichern-&-weiter-Handoff mit Checkpoint und tatsächlichem Sheetende prüfen.
+
+PR 12 verlangt keine neue CloudKit-Schemaaktion. Vor nativer Mehrgeräteabnahme
+die vorhandenen PR-01–11-/Abschlussfelder und die zwei groupId-Queryable-Indizes
+in Development prüfen; nur dort noch fehlende bereits dokumentierte Struktur
+manuell ergänzen und nach Prüfung gezielt nach Production bereitstellen.
+Production/TestFlight mit bestehenden Testgruppen gesondert prüfen. Keine
+Schema-Bereitstellung, Rechteänderung, Appdatenlöschung oder Migration wurde hier
+ausgeführt. Konkrete Feldtypen, Routing und Grenzen älterer Clients stehen in
+PR_NOTES/TMC_PLANUNG_PR12.md und den drei Planungs-/Poll-/Filterverträgen.
 
 ## PR 11 – Testnachtrag 01, 26.10.2026
 

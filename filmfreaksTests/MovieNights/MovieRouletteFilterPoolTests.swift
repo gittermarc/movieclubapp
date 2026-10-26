@@ -79,6 +79,79 @@ struct MovieRouletteFilterPoolTests {
         #expect(model.emptyStateTitle == "Keine passenden Filme")
     }
 
+    @Test func changingFilterCriteriaInvalidatesTheWinnerEvenWhenEveryCandidateStillMatches() async {
+        let session = makeSession()
+        let model = MovieRouletteViewModel(selectionFilter: session, spinDelay: {})
+        let movie = makeMovie(title: "Action und Drama", genres: [28, 18])
+        model.update(backlogMovies: [movie], currentGroupId: "club", currentGroupName: "Club", presets: [],
+            filterContext: .init(context: .init(groupId: "club", activationID: UUID())))
+        session.state.genreIDs = [28]
+        model.spin()
+        await model.waitForSpinCompletion()
+        let revision = model.poolRevision
+        #expect(model.winningCandidate?.id == movie.id)
+        #expect(model.validateWinnerForAdoption(candidateID: movie.id, expectedPoolRevision: revision))
+
+        session.state.genreIDs = [18]
+        #expect(model.candidates.map(\.id) == [movie.id])
+        #expect(model.poolRevision != revision)
+        #expect(model.winningCandidate == nil)
+        #expect(!model.validateWinnerForAdoption(candidateID: movie.id, expectedPoolRevision: revision))
+        #expect(model.decisionReviewMessage != nil)
+
+        session.state.genreIDs = [28]
+        #expect(!model.validateWinnerForAdoption(candidateID: movie.id, expectedPoolRevision: revision))
+        #expect(!model.isSpinning)
+        model.spin()
+        await model.waitForSpinCompletion()
+        #expect(model.winningCandidate?.id == movie.id)
+        #expect(model.decisionReviewMessage == nil)
+    }
+
+    @Test func changedDecisionDuringSpinCannotPublishTheFrozenOldWinnerWithTheSamePool() async {
+        let gate = RouletteFilterSpinGate()
+        let session = makeSession()
+        let model = MovieRouletteViewModel(selectionFilter: session, spinDelay: { await gate.wait() })
+        let movie = makeMovie(title: "Action und Drama", genres: [28, 18])
+        model.update(backlogMovies: [movie], currentGroupId: "club", currentGroupName: "Club", presets: [],
+            filterContext: .init(context: .init(groupId: "club", activationID: UUID())))
+        session.state.genreIDs = [28]
+        model.spin()
+        await gate.waitUntilStarted()
+        let revision = model.poolRevision
+        session.state.genreIDs = [18]
+        #expect(model.candidates.map(\.id) == [movie.id])
+        #expect(!model.isSpinning)
+        #expect(model.poolRevision != revision)
+        await gate.release()
+        await Task.yield()
+        #expect(model.winningCandidate == nil)
+        #expect(!model.canSuggestMovieNight)
+    }
+
+    @Test func replacementMetadataForTheSameMovieUUIDCannotKeepTheOldFrozenMovieReference() async {
+        let session = makeSession()
+        let model = MovieRouletteViewModel(selectionFilter: session, spinDelay: {})
+        var movie = makeMovie(title: "Original", genres: [28])
+        movie.tmdbId = 42
+        let context = MovieSelectionFilterContext(context: .init(groupId: "club", activationID: UUID()))
+        model.update(backlogMovies: [movie], currentGroupId: "club", currentGroupName: "Club", presets: [],
+            filterContext: context)
+        model.spin()
+        await model.waitForSpinCompletion()
+        let revision = model.poolRevision
+        #expect(model.winningCandidate?.movieRef.tmdbId == 42)
+
+        movie.tmdbId = 43
+        movie.title = "Korrigierter Film"
+        model.update(backlogMovies: [movie], currentGroupId: "club", currentGroupName: "Club", presets: [],
+            filterContext: context)
+        #expect(model.candidates.map(\.id) == [movie.id])
+        #expect(model.winningCandidate == nil)
+        #expect(!model.validateWinnerForAdoption(candidateID: movie.id, expectedPoolRevision: revision))
+        #expect(model.candidates.first?.movieRef.tmdbId == 43)
+    }
+
     @Test func preservedPresetReferencesWithoutLocalMoviesRemainExplicitlyUnknown() {
         let session = makeSession()
         let model = MovieRouletteViewModel(selectionFilter: session)

@@ -7,6 +7,7 @@ actor MoviePlanningEnrichmentService {
     nonisolated static let maximumExplicitRetries = 1
     nonisolated static let processShared = MoviePlanningEnrichmentService(
         repository: TMDbMetadataRepository(cacheStore: TMDbMetadataCacheFileStore()),
+        catalogRepository: WatchProviderCatalogRepository(),
         allowsRequests: { DataSafetyRuntime.allowsLiveServices }
     )
 
@@ -21,6 +22,7 @@ actor MoviePlanningEnrichmentService {
     }
 
     private let repository: TMDbMetadataRepository
+    private let catalogRepository: WatchProviderCatalogRepository?
     private let transport: Transport
     private let broker: MoviePlanningRequestBroker
     private let now: @Sendable () -> Date
@@ -31,11 +33,13 @@ actor MoviePlanningEnrichmentService {
     private var latestOrders: [UUID: UInt64] = [:]
 
     init(repository: TMDbMetadataRepository,
+         catalogRepository: WatchProviderCatalogRepository? = nil,
          transport: Transport = .live,
          broker: MoviePlanningRequestBroker = MoviePlanningRequestBroker(),
          now: @escaping @Sendable () -> Date = { Date() },
          allowsRequests: @escaping @Sendable () -> Bool = { true }) {
         self.repository = repository
+        self.catalogRepository = catalogRepository
         self.transport = transport
         self.broker = broker
         self.now = now
@@ -118,6 +122,38 @@ actor MoviePlanningEnrichmentService {
         let cancelled = !isActive(consumerID: consumerID, token: token) || Task.isCancelled
         await finishRun(consumerID: consumerID, token: token)
         return .init(movieIDs: ids, results: results, cancelled: cancelled)
+    }
+
+    /// One region catalog shares the exact scheduler and consumer lifetime of
+    /// film requests. Catalog rows never trigger their own transport requests.
+    func providerCatalog(regionCode: String, consumerID: UUID) async throws -> [TMDbWatchProvider] {
+        guard let region = MovieSelectionStreamingFilter(regionCode: regionCode).normalizedRegionCode,
+              let catalogRepository, allowsRequests() else {
+            throw MoviePlanningCacheError.unavailable
+        }
+        let token = UUID()
+        admissionOrder &+= 1
+        let order = admissionOrder
+        outstandingRuns[consumerID, default: 0] += 1
+        latestOrders[consumerID] = order
+        batches[consumerID] = token
+        await broker.activate(consumerID: consumerID, generation: token, order: order)
+        do {
+            guard isActive(consumerID: consumerID, token: token), !Task.isCancelled else {
+                throw CancellationError()
+            }
+            let value = try await broker.request(key: .catalog(region), consumerID: consumerID, generation: token) {
+                guard self.allowsRequests() else { throw CancellationError() }
+                return .catalog(try await catalogRepository.providers(regionCode: region))
+            }
+            guard isActive(consumerID: consumerID, token: token), !Task.isCancelled,
+                  case .catalog(let providers) = value else { throw CancellationError() }
+            await finishRun(consumerID: consumerID, token: token)
+            return providers
+        } catch {
+            await finishRun(consumerID: consumerID, token: token)
+            throw error
+        }
     }
 
     private func finishRun(consumerID: UUID, token: UUID) async {

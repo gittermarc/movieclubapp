@@ -81,7 +81,8 @@ struct MovieRouletteView: View {
                         message: viewModel.resultMessage,
                         onSuggestMovieNight: {
                             guard actionIsCurrent(context: context, activation: activation, pool: pool),
-                                  viewModel.winningCandidate?.id == winningCandidate.id else { return }
+                                  viewModel.validateWinnerForAdoption(candidateID: winningCandidate.id,
+                                    expectedPoolRevision: pool) else { return }
                             proposalContext = ProposalContext(
                                 movieRef: winningCandidate.movieRef,
                                 groupId: currentGroupId,
@@ -166,6 +167,11 @@ struct MovieRouletteView: View {
                 context: proposalContext.context,
                 sourceAdmission: {
                     actionIsCurrent(context: proposalContext.context, activation: proposalContext.activation, pool: proposalContext.pool)
+                },
+                sourceCommitAdmission: {
+                    actionIsCurrent(context: proposalContext.context, activation: proposalContext.activation, pool: proposalContext.pool)
+                        && viewModel.validateWinnerForAdoption(candidateID: proposalContext.movieRef.movieId,
+                            expectedPoolRevision: proposalContext.pool)
                 }
             )
             .environmentObject(movieNightStore)

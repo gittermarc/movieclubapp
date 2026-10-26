@@ -24,6 +24,7 @@ final class MovieRouletteViewModel: ObservableObject {
     @Published var selectedSource: MovieRouletteSource = .backlog
     @Published private(set) var poolRevision = UUID()
     @Published private(set) var activationRevision = UUID()
+    @Published private(set) var decisionReviewMessage: String?
     let selectionFilter: MovieSelectionFilterSession
 
     private var activeGroupId: String = ""
@@ -40,6 +41,7 @@ final class MovieRouletteViewModel: ObservableObject {
     private var filterInputMovies: [Movie] = []
     private var observations: [AnyCancellable] = []
     private var activationObservations: [AnyCancellable] = []
+    private var frozenDecision: MovieRouletteDecision?
 
     init(selectionFilter: MovieSelectionFilterSession? = nil,
          spinDelay: @escaping @Sendable () async -> Void = {
@@ -53,6 +55,9 @@ final class MovieRouletteViewModel: ObservableObject {
         })
         observations.append(self.selectionFilter.poolChanges.sink { [weak self] _ in
             self?.filterPoolDidChange()
+        })
+        observations.append(self.selectionFilter.$revision.dropFirst().sink { [weak self] _ in
+            self?.filterDecisionDidChange()
         })
     }
 
@@ -127,7 +132,8 @@ final class MovieRouletteViewModel: ObservableObject {
     }
 
     var canSuggestMovieNight: Bool {
-        winningCandidate != nil && activeGroupId.isEmpty == false
+        winningCandidate != nil && activeGroupId.isEmpty == false && !isSpinning
+            && frozenDecision.map(currentDecisionMatches) == true
     }
 
     var canRemoveWinnerAndSpinAgain: Bool {
@@ -234,6 +240,7 @@ final class MovieRouletteViewModel: ObservableObject {
         presets: [MovieRoulettePreset],
         filterContext: MovieSelectionFilterContext? = nil
     ) {
+        let previousSourceCandidates = currentSourceCandidates()
         let normalizedGroupId = Self.normalizedValue(currentGroupId)
         let resolvedGroupName = Self.resolvedName(currentGroupName)
         let normalizedPresets = MovieRoulettePreset.normalized(presets, groupId: normalizedGroupId)
@@ -266,6 +273,7 @@ final class MovieRouletteViewModel: ObservableObject {
         let sourceCandidates = currentSourceCandidates()
         let sourceCandidateIds = sourceCandidates.map(\.id)
         let shouldResetSession = normalizedGroupId != previousGroupId || sourceCandidateIds != lastSourceCandidateIds
+            || sourceCandidates != previousSourceCandidates
             || nextPresetIds != lastPresetIds || previousSelectedPresetId != selectedPresetId || previousFilterContext != filterContext
 
         if shouldResetSession {
@@ -291,6 +299,7 @@ final class MovieRouletteViewModel: ObservableObject {
     /// A textual group ID can be active again after A → B → A. Its previous
     /// spin and preset selections still belong to the earlier activation.
     func resetForGroupActivation() {
+        decisionReviewMessage = nil
         selectedSource = .backlog
         selectedPresetId = nil
         excludedCandidateIds.removeAll()
@@ -319,9 +328,14 @@ final class MovieRouletteViewModel: ObservableObject {
     }
 
     func spin() {
+        selectionFilter.refreshDecision()
         guard !candidates.isEmpty, !isSpinning, !selectionFilter.enrichment.isRunning else { return }
         guard let plan = MovieRouletteSpinEngine.makePlan(from: candidates) else { return }
         let revision = poolRevision
+        let decision = MovieRouletteDecision(movieRefs: candidates.map(\.movieRef), poolRevision: revision,
+            filterRevision: selectionFilter.revision, activationRevision: activationRevision)
+        frozenDecision = decision
+        decisionReviewMessage = nil
         spinID = UUID()
         let requestID = spinID
         let delay = spinDelay
@@ -345,7 +359,9 @@ final class MovieRouletteViewModel: ObservableObject {
             guard Task.isCancelled == false else { return }
             await MainActor.run {
                 guard Task.isCancelled == false else { return }
+                self?.selectionFilter.refreshDecision()
                 guard let self, self.poolRevision == revision, self.spinID == requestID,
+                      self.currentDecisionMatches(decision),
                       self.candidates.contains(where: { $0.id == plan.winningCandidate.id }) else { return }
                 self.winningCandidate = plan.winningCandidate
                 self.isSpinning = false
@@ -361,10 +377,28 @@ final class MovieRouletteViewModel: ObservableObject {
 
     func removeWinningCandidateAndSpinAgain() {
         guard let winningCandidate, canRemoveWinnerAndSpinAgain else { return }
+        guard validateWinnerForAdoption(candidateID: winningCandidate.id, expectedPoolRevision: poolRevision) else { return }
         guard removeCandidateFromCurrentSession(candidateId: winningCandidate.id) else { return }
         if candidates.isEmpty == false {
             spin()
         }
+    }
+
+    /// Explicit action boundary. Time can expire while the result or proposal
+    /// stays open; a previous match is never renewed by displaying that result.
+    @discardableResult
+    func validateWinnerForAdoption(candidateID: UUID, expectedPoolRevision: UUID) -> Bool {
+        selectionFilter.refreshDecision()
+        guard poolRevision == expectedPoolRevision, winningCandidate?.id == candidateID,
+              !isSpinning, let frozenDecision, currentDecisionMatches(frozenDecision) else { return false }
+        return true
+    }
+
+    private func currentDecisionMatches(_ decision: MovieRouletteDecision) -> Bool {
+        decision.poolRevision == poolRevision
+            && decision.filterRevision == selectionFilter.revision
+            && decision.activationRevision == activationRevision
+            && decision.movieRefs == candidates.map(\.movieRef)
     }
 
     @discardableResult
@@ -427,7 +461,16 @@ final class MovieRouletteViewModel: ObservableObject {
         resetState(clearWinner: true)
     }
 
+    private func filterDecisionDidChange() {
+        let hadDecision = isSpinning || winningCandidate != nil || frozenDecision != nil
+        resetState(clearWinner: true)
+        if hadDecision {
+            decisionReviewMessage = "Die Filter oder der Datenstand haben sich geändert. Prüfe den Kandidatenpool und starte die Auslosung erneut."
+        }
+    }
+
     private func resetState(clearWinner: Bool) {
+        frozenDecision = nil
         poolRevision = UUID()
         spinID = UUID()
         spinKickoffTask?.cancel()

@@ -8,7 +8,12 @@ final class MovieSelectionFilterSession: ObservableObject {
         didSet {
             if oldValue != state, !isUpdating {
                 enrichment.invalidate()
-                publishPoolIfChanged()
+                task?.cancel()
+                task = nil
+                generation = UUID()
+                isLoading = false
+                decisionNotice = nil
+                publishPoolIfChanged(forceRevision: true)
                 startCacheReadIfNeeded()
             }
         }
@@ -17,17 +22,22 @@ final class MovieSelectionFilterSession: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var revision = UUID()
     @Published private(set) var activationRevision = UUID()
+    @Published private(set) var decisionNotice: String?
     let poolChanges = PassthroughSubject<Set<UUID>, Never>()
     let enrichment: MovieSelectionEnrichmentModel
 
     private let reader: MovieSelectionCacheReader
+    private let providerReader: MovieSelectionProviderCacheReader
+    private let now: @Sendable () -> Date
     private var context: MovieSelectionFilterContext?
     private var seeds: [UUID: MovieSelectionFactSeed] = [:]
     private var candidateIDs: Set<UUID> = []
     private var cachedDetails: [Int: MovieSelectionCachedDetails] = [:]
+    private var cachedProviders: [String: [Int: MovieSelectionProviderFacts]] = [:]
     private var generation = UUID()
     private var task: Task<Void, Never>?
     private var lastPool: Set<UUID> = []
+    private var lastStatuses: [UUID: MovieSelectionFilterStatus] = [:]
     private var isUpdating = false
     private var enrichmentObservation: AnyCancellable?
     private var activationObservations: [AnyCancellable] = []
@@ -39,8 +49,12 @@ final class MovieSelectionFilterSession: ObservableObject {
     private var metadataScopeIsCurrent: @MainActor (MovieSelectionFilterContext) -> Bool = { _ in true }
 
     init(reader: MovieSelectionCacheReader = .live(),
-         enrichment: MovieSelectionEnrichmentModel? = nil) {
+         enrichment: MovieSelectionEnrichmentModel? = nil,
+         providerReader: MovieSelectionProviderCacheReader = .live(),
+         now: @escaping @Sendable () -> Date = { Date() }) {
         self.reader = reader
+        self.providerReader = providerReader
+        self.now = now
         self.enrichment = enrichment ?? MovieSelectionEnrichmentModel()
         enrichmentObservation = self.enrichment.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
     }
@@ -91,8 +105,45 @@ final class MovieSelectionFilterSession: ObservableObject {
 
     func invalidateMetadataScope() { enrichment.invalidate() }
 
+    func isCurrentMetadataScope() -> Bool { context.map(metadataScopeIsCurrent) == true }
+
+    /// Explicit pool checks use the current clock. There is no freshness timer.
+    /// An expired offer revokes the old decision even when unknown films were
+    /// expressly included and membership therefore happens to remain equal.
+    func refreshDecision() {
+        let statuses = currentStatuses()
+        if statuses != lastStatuses { enrichment.invalidate() }
+        publishPoolIfChanged()
+    }
+
+    /// Only explicit additions call this. Already selected hidden films remain
+    /// selected and can always be removed without a metadata requirement.
+    func canUseSelection(activation: UUID) -> Bool {
+        activationRevision == activation && context != nil && isCurrentMetadataScope()
+    }
+
+    func admitCandidate(_ id: UUID, expectedRevision: UUID? = nil, expectedActivation: UUID? = nil) -> Bool {
+        guard expectedRevision.map({ $0 == revision }) ?? true,
+              expectedActivation.map({ canUseSelection(activation: $0) }) ?? true else { return false }
+        refreshDecision()
+        guard context != nil, isCurrentMetadataScope(), candidateIDs.contains(id), includes(id),
+              expectedRevision.map({ $0 == revision }) ?? true,
+              expectedActivation.map({ canUseSelection(activation: $0) }) ?? true else {
+            decisionNotice = "Die Auswahl wurde neu geprüft. Bitte Filter und ungeprüfte Filme prüfen und erneut auswählen."
+            return false
+        }
+        decisionNotice = nil
+        return true
+    }
+
+    func providerFacts(for id: UUID) -> MovieSelectionProviderFacts? {
+        guard let region = state.streaming.normalizedRegionCode,
+              let tmdbID = factsByID[id]?.tmdbID else { return nil }
+        return cachedProviders[region]?[tmdbID]
+    }
+
     var metadataCandidateIDs: [Int] {
-        guard state.isActive else { return [] }
+        guard state.isActive, state.validationMessage == nil else { return [] }
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         var seen = Set<Int>()
         let sorted = sourceMovies.sorted {
@@ -108,8 +159,9 @@ final class MovieSelectionFilterSession: ObservableObject {
             let needsGenres = !state.genreIDs.isEmpty && !facts.genresComplete
             let staleNeeded = facts.cacheStatus == .stale && (state.maximumRuntimeMinutes != nil
                 || (!state.genreIDs.isEmpty && facts.genresFromCache))
+            let needsProviders = state.streaming.isValid && providerFacts(for: movie.id)?.isConfirmedFresh(at: now()) != true
             if status(for: movie.id) == .notMatching && !staleNeeded { return nil }
-            guard needsRuntime || needsGenres || staleNeeded else { return nil }
+            guard needsRuntime || needsGenres || staleNeeded || needsProviders else { return nil }
             guard seen.insert(id).inserted else { return nil }
             return id
         }
@@ -130,18 +182,29 @@ final class MovieSelectionFilterSession: ObservableObject {
     }
 
     func checkMissingMetadata(retry: Bool = false) {
+        refreshDecision()
         guard let originalContext = context, metadataScopeIsCurrent(originalContext), !interactionLocked, !isLoading,
+              state.validationMessage == nil,
               retry ? !enrichment.retryableIDs.isEmpty : canCheckMetadata else { return }
         let current = generation
         let ticket = metadataGroups?.discoveryTicket
+        let region = state.streaming.isValid ? state.streaming.normalizedRegionCode : nil
         enrichment.start(movieIDs: retry ? enrichment.retryableIDs : metadataCandidateIDs,
-            needs: .init(needsGenres: !state.genreIDs.isEmpty, needsRuntime: state.maximumRuntimeMinutes != nil),
+            needs: .init(facts: !state.genreIDs.isEmpty || state.maximumRuntimeMinutes != nil,
+                providerRegionCode: region, needsGenres: !state.genreIDs.isEmpty,
+                needsRuntime: state.maximumRuntimeMinutes != nil),
             retry: retry) { [weak self] results in
                 guard let self, self.generation == current, self.context == originalContext,
                       !self.interactionLocked, self.metadataScopeIsCurrent(originalContext),
                       self.metadataGroups?.discoveryTicket == ticket else { return }
                 let values = results.compactMapValues(\.facts)
                 self.cachedDetails.merge(values) { _, new in new }
+                if let region {
+                    let providers = results.compactMapValues { value in
+                        value.providers.map { MovieSelectionProviderFacts(regionCode: region, result: $0) }
+                    }
+                    self.cachedProviders[region, default: [:]].merge(providers) { _, new in new }
+                }
                 self.rebuildFacts()
             }
     }
@@ -159,17 +222,20 @@ final class MovieSelectionFilterSession: ObservableObject {
                          reasons: state.isActive ? ["Für diesen Film sind keine lokalen Prüfdaten verfügbar."] : [],
                          freshnessDescription: nil)
         }
-        return MovieSelectionFilterEngine.evaluate(facts: facts, state: state)
+        return MovieSelectionFilterEngine.evaluate(facts: facts, state: state,
+            providers: providerFacts(for: id), now: now())
     }
 
     func includes(_ id: UUID) -> Bool {
+        guard state.validationMessage == nil else { return false }
         let status = status(for: id)
         return status == .matching || (state.includeUnknown && status == .unknown)
     }
 
     private func status(for id: UUID) -> MovieSelectionFilterStatus {
         guard let facts = factsByID[id] else { return state.isActive ? .unknown : .matching }
-        return MovieSelectionFilterEngine.status(facts: facts, state: state)
+        return MovieSelectionFilterEngine.status(facts: facts, state: state,
+            providers: providerFacts(for: id), now: now())
     }
 
     func update(movies: [Movie], context newContext: MovieSelectionFilterContext,
@@ -207,10 +273,18 @@ final class MovieSelectionFilterSession: ObservableObject {
             if !state.genreIDs.isEmpty, factsByID[seed.movieID]?.genresComplete != true { return id }
             return nil
         })).sorted()
-        guard !ids.isEmpty else { return }
+        let region = state.streaming.isValid ? state.streaming.normalizedRegionCode : nil
+        let providerIDs = region.map { region in
+            Array(Set(seeds.values.compactMap { seed -> Int? in
+                guard let id = seed.tmdbID, cachedProviders[region]?[id] == nil else { return nil }
+                return id
+            })).sorted()
+        } ?? []
+        guard !ids.isEmpty || !providerIDs.isEmpty else { return }
         let request = generation
         isLoading = true
         let reader = reader
+        let providerReader = providerReader
         task = Task { [weak self] in
             for start in stride(from: 0, to: ids.count, by: 32) {
                 guard !Task.isCancelled else { return }
@@ -220,6 +294,18 @@ final class MovieSelectionFilterSession: ObservableObject {
                 self.cachedDetails.merge(values) { _, new in new }
                 self.rebuildFacts()
                 await Task.yield()
+            }
+            if let region {
+                for start in stride(from: 0, to: providerIDs.count, by: 32) {
+                    guard !Task.isCancelled else { return }
+                    let block = Array(providerIDs[start..<min(start + 32, providerIDs.count)])
+                    let values = await providerReader.readBatch(block, regionCode: region)
+                    guard let self, !Task.isCancelled, self.generation == request,
+                          self.context == newContext, self.state.streaming.normalizedRegionCode == region else { return }
+                    self.cachedProviders[region, default: [:]].merge(values) { _, new in new }
+                    self.publishPoolIfChanged()
+                    await Task.yield()
+                }
             }
             guard let self, !Task.isCancelled, self.generation == request, self.context == newContext else { return }
             self.isLoading = false
@@ -244,6 +330,7 @@ final class MovieSelectionFilterSession: ObservableObject {
         metadataExcludedIDs = []
         candidateIDs = []
         factsByID = [:]
+        decisionNotice = nil
         isLoading = false
         state = MovieSelectionFilterState()
         isUpdating = false
@@ -266,10 +353,16 @@ final class MovieSelectionFilterSession: ObservableObject {
         publishPoolIfChanged()
     }
 
-    private func publishPoolIfChanged() {
+    private func currentStatuses() -> [UUID: MovieSelectionFilterStatus] {
+        Dictionary(uniqueKeysWithValues: candidateIDs.map { ($0, status(for: $0)) })
+    }
+
+    private func publishPoolIfChanged(forceRevision: Bool = false) {
         let pool = poolIDs
-        guard pool != lastPool else { return }
+        let statuses = currentStatuses()
+        guard forceRevision || pool != lastPool || statuses != lastStatuses else { return }
         lastPool = pool
+        lastStatuses = statuses
         revision = UUID()
         poolChanges.send(pool)
     }

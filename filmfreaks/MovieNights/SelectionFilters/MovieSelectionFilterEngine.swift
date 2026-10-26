@@ -13,7 +13,8 @@ nonisolated struct MovieSelectionFilterEvaluation: Equatable, Sendable {
 nonisolated enum MovieSelectionFilterEngine {
     /// Pool construction avoids allocating explanations and date formatting for
     /// every candidate. Detailed reasons are created only when inspected.
-    static func status(facts: MovieSelectionCandidateFacts, state: MovieSelectionFilterState) -> MovieSelectionFilterStatus {
+    static func status(facts: MovieSelectionCandidateFacts, state: MovieSelectionFilterState,
+                       providers: MovieSelectionProviderFacts? = nil, now: Date = Date()) -> MovieSelectionFilterStatus {
         guard state.isActive else { return .matching }
         var unknown = false
         if !state.genreIDs.isEmpty, facts.genreIDs.isDisjoint(with: state.genreIDs) {
@@ -25,10 +26,16 @@ nonisolated enum MovieSelectionFilterEngine {
                 if runtime > maximum { return .notMatching }
             } else { unknown = true }
         }
+        if state.streaming.enabled {
+            let streamingStatus = providerStatus(facts: facts, state: state, providers: providers, now: now)
+            if streamingStatus == .notMatching { return .notMatching }
+            if streamingStatus == .unknown { unknown = true }
+        }
         return unknown ? .unknown : .matching
     }
 
-    static func evaluate(facts: MovieSelectionCandidateFacts, state: MovieSelectionFilterState) -> MovieSelectionFilterEvaluation {
+    static func evaluate(facts: MovieSelectionCandidateFacts, state: MovieSelectionFilterState,
+                         providers: MovieSelectionProviderFacts? = nil, now: Date = Date()) -> MovieSelectionFilterEvaluation {
         guard state.isActive else {
             return .init(status: .matching, reasons: [], freshnessDescription: nil)
         }
@@ -56,6 +63,13 @@ nonisolated enum MovieSelectionFilterEngine {
                 reasons.append("Laufzeit ist lokal nicht bekannt. \(facts.cacheStatus.explanation)")
             }
         }
+        if state.streaming.enabled {
+            statuses.append(providerStatus(facts: facts, state: state, providers: providers, now: now))
+            if let validation = state.streaming.validationMessage { reasons.append(validation) }
+            else if facts.tmdbID == nil { reasons.append("Keine TMDb-ID vorhanden; Streamingverfügbarkeit ist unbekannt.") }
+            else if let providers { reasons.append(providers.explanation(for: state.streaming, now: now)) }
+            else { reasons.append("Streamingverfügbarkeit im gewählten Land ist noch nicht geprüft.") }
+        }
         let status: MovieSelectionFilterStatus = statuses.contains(.notMatching)
             ? .notMatching : (statuses.allSatisfy { $0 == .matching } ? .matching : .unknown)
         let cacheExplanation: String
@@ -64,12 +78,23 @@ nonisolated enum MovieSelectionFilterEngine {
         } else {
             cacheExplanation = facts.cacheStatus.explanation
         }
-        let freshness = state.genreIDs.isEmpty ? cacheExplanation
+        var freshness = state.genreIDs.isEmpty ? cacheExplanation
             : "\(facts.genreSourceDescription) \(cacheExplanation)"
+        if state.streaming.enabled {
+            let streaming = providers?.freshnessDescription ?? "Streaming: kein bestätigter Datenstand für das gewählte Land."
+            freshness = state.genreIDs.isEmpty && state.maximumRuntimeMinutes == nil
+                ? streaming : "\(freshness) \(streaming)"
+        }
         return .init(status: status, reasons: reasons, freshnessDescription: freshness)
     }
 
     static func includes(_ evaluation: MovieSelectionFilterEvaluation, state: MovieSelectionFilterState) -> Bool {
-        evaluation.status == .matching || (state.includeUnknown && evaluation.status == .unknown)
+        state.validationMessage == nil && (evaluation.status == .matching || (state.includeUnknown && evaluation.status == .unknown))
+    }
+
+    private static func providerStatus(facts: MovieSelectionCandidateFacts, state: MovieSelectionFilterState,
+                                       providers: MovieSelectionProviderFacts?, now: Date) -> MovieSelectionFilterStatus {
+        guard facts.tmdbID != nil, state.streaming.validationMessage == nil else { return .unknown }
+        return providers?.status(for: state.streaming, now: now) ?? .unknown
     }
 }

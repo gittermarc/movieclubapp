@@ -5,15 +5,18 @@ nonisolated struct MovieSelectionFilterState: Equatable, Sendable {
     var genreIDs: Set<Int> = []
     var maximumRuntimeMinutes: Int? = nil
     var includeUnknown = false
+    var streaming = MovieSelectionStreamingFilter()
 
-    var activeCount: Int { (genreIDs.isEmpty ? 0 : 1) + (maximumRuntimeMinutes == nil ? 0 : 1) }
+    var activeCount: Int { (genreIDs.isEmpty ? 0 : 1) + (maximumRuntimeMinutes == nil ? 0 : 1) + (streaming.enabled ? 1 : 0) }
     var isActive: Bool { activeCount > 0 }
+    var validationMessage: String? { streaming.validationMessage }
     var summary: String {
         var parts: [String] = []
         if !genreIDs.isEmpty {
             parts.append(MovieSelectionGenre.catalog.filter { genreIDs.contains($0.id) }.map(\.name).joined(separator: " oder "))
         }
         if let maximumRuntimeMinutes { parts.append("Bis \(maximumRuntimeMinutes) Minuten") }
+        if streaming.enabled { parts.append(streaming.summary) }
         if isActive && includeUnknown { parts.append("Ungeprüfte einbezogen") }
         return parts.isEmpty ? "Alle zulässigen Filme" : parts.joined(separator: " · ")
     }

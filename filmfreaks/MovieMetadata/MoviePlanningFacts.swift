@@ -41,16 +41,32 @@ nonisolated struct MoviePlanningProvidersResult: Sendable {
     let outcome: MoviePlanningProviderOutcome
     let status: MovieSelectionCacheStatus
     let cachedAt: Date?
+    let expiresAt: Date?
+
+    init(country: TMDbWatchProvidersCountry?, outcome: MoviePlanningProviderOutcome,
+         status: MovieSelectionCacheStatus, cachedAt: Date?, expiresAt: Date? = nil) {
+        self.country = country
+        self.outcome = outcome
+        self.status = status
+        self.cachedAt = cachedAt
+        // Injected and legacy positive readers retain their policy boundary;
+        // strict repository reads pass the actual persisted expiry below.
+        self.expiresAt = expiresAt ?? cachedAt.map {
+            $0.addingTimeInterval(country == nil
+                ? TMDbMetadataCachePolicy.negativeWatchProviders.freshDuration
+                : TMDbMetadataCachePolicy.watchProviders.freshDuration)
+        }
+    }
 
     var isConfirmedFresh: Bool { status == .fresh && outcome != .unknown }
 
     static func confirmed(_ country: TMDbWatchProvidersCountry?, status: MovieSelectionCacheStatus,
-                          cachedAt: Date) -> Self {
+                          cachedAt: Date, expiresAt: Date? = nil) -> Self {
         let hasOffers = country.map {
             !($0.flatrate ?? []).isEmpty || !($0.ads ?? []).isEmpty || !($0.free ?? []).isEmpty
                 || !($0.rent ?? []).isEmpty || !($0.buy ?? []).isEmpty
         } ?? false
         return .init(country: country, outcome: hasOffers ? .offers : .noOffers,
-                     status: status, cachedAt: cachedAt)
+                     status: status, cachedAt: cachedAt, expiresAt: expiresAt)
     }
 }

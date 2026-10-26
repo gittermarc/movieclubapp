@@ -32,6 +32,14 @@ struct MovieSelectionFilterControls: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text("\(session.poolIDs.count) im Trefferpool · \(session.unknownIDs.count) ungeprüft")
                     .font(.footnote).foregroundStyle(.secondary)
+                if let message = session.state.validationMessage {
+                    Label(message, systemImage: "exclamationmark.triangle")
+                        .font(.callout).fixedSize(horizontal: false, vertical: true)
+                }
+                if let notice = session.decisionNotice {
+                    Text(notice).font(.footnote).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if !session.unknownIDs.isEmpty {
                     Button("Ungeprüfte anzeigen (\(session.unknownIDs.count))") {
                         onlyUnknown = true; showsResults = true

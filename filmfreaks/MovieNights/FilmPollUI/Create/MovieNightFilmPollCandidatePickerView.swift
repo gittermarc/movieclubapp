@@ -66,7 +66,14 @@ struct MovieNightFilmPollCandidatePickerView: View {
 
     private func candidate(_ row: MovieNightFilmPollCandidateRow) -> some View {
         let selected = model.draft.selectedMovieIDs.contains(row.id)
-        return Button { model.toggle(row.id) } label: {
+        let activation = filters.activationRevision
+        let decision = filters.revision
+        return Button {
+            guard filters.canUseSelection(activation: activation),
+                  selected || filters.admitCandidate(row.id, expectedRevision: decision,
+                    expectedActivation: activation) else { return }
+            model.toggle(row.id)
+        } label: {
             HStack(alignment: .top, spacing: 12) {
                 GoalPosterTileView(posterURL: row.ref.posterURL, size: .init(width: 40, height: 60), cornerRadius: 10)
                 VStack(alignment: .leading, spacing: 4) {

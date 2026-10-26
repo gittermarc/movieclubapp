@@ -14,6 +14,7 @@ struct ProposeMovieNightSheet: View {
     let groupId: String
     let initialDate: Date
     private let sourceAdmission: (@MainActor () -> Bool)?
+    private let sourceCommitAdmission: (@MainActor () -> Bool)?
 
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var movieStore: MovieStore
@@ -49,11 +50,13 @@ struct ProposeMovieNightSheet: View {
         initialDate: Date,
         initialSuggestedMovie: MovieNightMovieRef? = nil,
         context: MovieRatingWriteContext? = nil,
-        sourceAdmission: (@MainActor () -> Bool)? = nil
+        sourceAdmission: (@MainActor () -> Bool)? = nil,
+        sourceCommitAdmission: (@MainActor () -> Bool)? = nil
     ) {
         self.groupId = groupId
         self.initialDate = initialDate
         self.sourceAdmission = sourceAdmission
+        self.sourceCommitAdmission = sourceCommitAdmission
         _proposedStart = State(initialValue: initialDate)
         _note = State(initialValue: "")
         _suggestedMovie = State(initialValue: initialSuggestedMovie)
@@ -200,6 +203,7 @@ struct ProposeMovieNightSheet: View {
 
     private func propose() {
         guard isOpeningContextCurrent else { return }
+        guard sourceCommitAdmission?() ?? true else { return }
         guard let user = userStore.selectedUser else {
             showNoUserAlert = true
             return

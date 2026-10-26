@@ -1,5 +1,47 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-PLANUNG-PR 12/12 – gemeinsame Streamingentscheidung
+
+Die vorhandene flüchtige MovieSelectionFilterSession bleibt Besitzer der lokalen
+Wahl. Streamingkriterien und Providerfakten sind kleine Werte; reine
+dreiwertige Auswertung, lokale Cachearbeit, begrenzte Netzprüfung und SwiftUI
+bleiben getrennt. MovieStore/MovieNightStore und der appweite Refresh behalten
+ihre bisherigen Zuständigkeiten. Die persönlichen Anbieterpräferenzen werden
+nur über den bestehenden Store gelesen und ausdrücklich kopiert, niemals durch
+Planungsfilter geschrieben oder als Gruppenabonnement interpretiert.
+
+Provider- und Angebotsartenmengen werden jeweils ODER verknüpft; Genre,
+maximale Laufzeit und Streamingdimension gelten gemeinsam per UND. Ein
+aktivierter Filter mit ungültiger Region oder leerer Anbieter-/Artenmenge wird
+validiert und erzeugt keinen ungefilterten Ersatzpool. Ein Katalogwert beweist
+kein Filmangebot. Region und echte Cachezeit gehören zur Faktenentscheidung;
+Providerfrische wird beim ausdrücklichen Prüfen erneut gegen die aktuelle Uhr
+bewertet. Stale positive und negative Werte bleiben zuletzt bekannt und sind
+kein aktueller Verfügbarkeitsbeweis. Ein frischer erfolgreicher leerer Read
+ist dagegen ein belegter Nichttreffer.
+
+Die Sitzung verwendet den vorhandenen PR-11-Dienst für bewusste endliche
+Filmbatches. Regionswechsel sind echte Verbrauchergenerationen, auch bei
+DE → AT → DE. Öffentlich nutzbare Cachewerte können geteilt werden; abgelaufene
+Veröffentlichungsrechte bleiben abgelaufen. Die Katalogauswahl hat eine eigene
+begrenzte, deduplizierte Lesegrenze und keine Zeilenrequests. Sie öffnet weder
+einen zweiten persönlichen Präferenzspeicher noch eine zweite Domainqueue.
+
+Klassisches Roulette friert den tatsächlich zulässigen Pool beim Spinstart ein.
+Eine ausdrückliche Ergebnisaktion muss die aktuelle Filter-/Regions-/Pool- und
+Aktivierungsgrundlage erneut prüfen. Zeitablauf oder ein Kontext-/Filterrundlauf
+darf einen alten Gewinner nicht legitimieren. Null Treffer bleibt leer.
+Der PR-09-Losentscheid verwendet weiterhin ausschließlich seinen veröffentlichten
+und gebundenen Siegerpool; persönliche spätere Filter verändern ihn nicht.
+
+Persistierte Domain-Schemas, Journals, CloudKit-Feldtypen/-indizes/-routing und
+Projektkonfiguration ändern sich nicht. Bestehende PR-01–11- und Abschluss-
+Cloudvoraussetzungen gelten in Development und Production weiter. Die Serie ist
+im Quellstand vollständig; native Typprüfung, Builds, Tests, Geräte-/Accessibility-
+und Mehrgeräteabnahme werden nur nach tatsächlicher Ausführung bestätigt.
+Abnahme und Grenzen: PR_NOTES/TMC_PLANUNG_PR12.md, SERIES_ACCEPTANCE.md und
+VALIDATION.md im Lieferpaket.
+
 ## PR-11-Testnachtrag 01 – vollständiger Hinweis für ältere Cachewerte
 
 Die stale-Beschreibung nennt wieder keine aktuelle Netzprüfung und weiterhin

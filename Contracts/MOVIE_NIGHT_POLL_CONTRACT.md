@@ -1,4 +1,37 @@
-# Gemeinsame Termin- und Filmabstimmungen – TMC-PLANUNG-PR 04–09/12
+# Gemeinsame Termin- und Filmabstimmungen – TMC-PLANUNG-PR 04–12/12
+
+## PR 12/12 – Streamingfilter nur vor ausdrücklicher Kandidatenwahl
+
+Die PR-10-Quellpicker neuer Filmabstimmungen verwenden nun die gemeinsame
+Streamingsemantik mit Genre und maximaler Laufzeit. Persönliche Anbieter werden
+nur ausdrücklich in eine lokale Sitzung kopiert. Sie sind keine bestätigten
+Abos oder Rechte der Gruppe. Ein Filterwechsel löscht keine bewusst gewählte,
+inzwischen ausgeblendete UUID; die Oberfläche erhält deren transparente Prüfung.
+Die vorhandene Vorschau und PR-07/08-Veröffentlichungsannahme bleiben zuständig.
+
+Eine veröffentlichte Filmabstimmung bleibt eine feste Menge ihrer ursprünglichen
+Optionen. Weder Anbieter-/Regionspräferenzen eines späteren Betrachters noch
+lokale Filter verändern Optionen, Favoriten, Ergebnis oder den gebundenen
+PR-09-Siegerpool. Der Gleichstandsroulettepfad verwendet weiterhin genau diesen
+Pool. Andere Mitglieder brauchen weder dieselben Anbieter noch dieselben lokalen
+Filter. Ein Katalogeintrag oder veraltetes Angebot ist kein aktueller Filmbeweis.
+
+Providerfilter speichern keine Poll-/Ballotfelder und geben selbst keinen
+Commitnachweis. Bestehende Snapshotversion 5, Payloadversionen, bedingte Claims,
+Read-back-/Journal-/ACKgrenzen, Originalaktivierungen und Recovery bleiben
+unverändert. Keine neuen Felder, Recordtypen, Queryindizes, Parents oder Rechte
+in PR 12. MovieNightPoll und MovieNightPollBallot brauchen weiterhin ihre
+vorhandenen String-/Date-Felder und je groupId Queryable in Development und
+Production. Private/Shared behalten Gruppenroute und Group-Root-Parent;
+bekannte UUID-Gruppen ohne Route weichen nicht in Public aus.
+
+Die Serie ist im Quellstand vollständig. Tatsächlich ausgeführte Checks stehen
+im Lieferpaket VALIDATION.md; native vollständige Regression und Geräte-/
+Mehrgeräteabnahme sind davon getrennt. Der abschließende Weg einschließlich
+Terminantwort nach Verschiebung, genau einem Ergebnisabend, Presetkopie/Favoriten/
+Gleichstand, gefiltertem Pool und unverändertem Abschluss-/Ratinghandoff steht in
+SERIES_ACCEPTANCE.md und PR_NOTES/TMC_PLANUNG_PR12.md. Ältere Clients verstehen
+neue Planungsinhalte nicht zuverlässig; alle aktiv planenden Geräte aktualisieren.
 
 ## PR-09-Testnachtrag 01 – exakte historische ACKs und Mitgliederwechsel
 

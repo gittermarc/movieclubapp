@@ -1,4 +1,105 @@
-# Lokale Filmauswahlfilter – TMC-PLANUNG-PR 10/12
+# Lokale Filmauswahlfilter – TMC-PLANUNG-PR 10–12/12
+
+## PR 12/12 – produktiver Streamingfilter
+
+Diese Ergänzung schließt die frühere PR-12-Anschlussplanung ab. Die darunter
+stehenden PR-10/11-Aussagen zur damals fehlenden sichtbaren Streamingauswahl
+beschreiben ihren historischen Umfang. Die bisherigen Genre-/Laufzeit-,
+Auswahl-, Runtime-, Aktivierungs- und Domainverträge gelten weiter.
+
+### Kriterien und persönliche Vorauswahl
+
+Streaming ist ausdrücklich ein-/ausschaltbar. Ausgeschaltet schränkt es keinen
+zulässigen Pool ein. Bewusst aktiviert werden eine gültige ausdrücklich gewählte
+Region, mindestens ein positiver Anbieter und mindestens eine Angebotsart
+benötigt. Eine leere oder ungültige aktive Auswahl zeigt einen Validierungshinweis
+und autorisiert keinen ungefilterten Pool, auch bei Ungeprüfte einbeziehen.
+Regionen werden nicht aus fehlenden Filmangeboten nach US oder DE ersetzt.
+
+Ausgewählte Anbieter gelten ODER und ausgewählte Angebotsarten ebenfalls ODER.
+Ein Film passt zur Streamingdimension, wenn mindestens ein ausgewählter Anbieter
+in mindestens einer ausgewählten Art vorkommt. Streaming, Genre und inklusive
+maximale Laufzeit gelten gemeinsam UND. Standardarten beim Aktivieren sind
+flatrate (Abo), free (kostenlos) und ads (mit Werbung). rent (Leihen) und buy
+(Kaufen) benötigen eine ausdrückliche Auswahl und sind entsprechend beschriftet.
+
+WatchProvidersRegionSettings, WatchProviderPreferencesStore und der vorhandene
+WatchProviderCatalogRepository bleiben die Quellen. Persönliche Geräteanbieter
+werden ausschließlich durch eine sichtbare ausdrückliche Aktion übernommen.
+Der Planungsfilter schreibt weder Anbieter- noch Regionseinstellungen zurück.
+Es gibt keinen zweiten Präferenzstore, keinen persönlichen Cloudsync und keine
+Behauptung, diese Auswahl entspreche Abos der ganzen Gruppe.
+
+### Filmangebote, Region und Frische
+
+Der Anbieterkatalog ist nur die Auswahlhilfe und belegt kein Filmangebot.
+Definitive Treffer und Nichttreffer benötigen frische erfolgreich bestätigte
+Providerfakten der exakt gewählten Region. Die tatsächliche Angebotsmenge,
+Angebotsart, Region und Cachezeit bilden die Entscheidung. Ein frischer
+erfolgreicher leerer Bestand ist passt nicht. Ein Angebot in AT ist kein
+Nachweis für DE. Fehlende TMDb-ID, falsche Region, Fehler und Legacy-negative
+Einträge ohne bestätigte Erfolgsherkunft bleiben unbekannt.
+
+Stale positive und negative Daten werden höchstens als zuletzt bekannt mit
+Land und gespeichertem Stand erklärt; sie begründen keinen aktuellen Treffer.
+Die Frische richtet sich nach der vorhandenen Providerpolicy und wird bei der
+nächsten ausdrücklichen Pool-/Ergebnisprüfung erneut gegen die aktuelle Uhr
+bewertet. Eine während der offenen Wahl überschrittene Grenze bleibt nicht
+durch eine früher berechnete fresh-Markierung gültig. Es gibt kein sekündliches
+Frischepolling. Bestehende offizielle TMDb-/JustWatch-Hinweise und tatsächliche
+Quellenlinks bleiben erhalten; keine erfundenen direkten Anbieterlinks.
+
+### Begrenzte Arbeit und Verbraucherrechte
+
+Vorhandene Cacheangebote werden zuerst gelesen. Ungeprüfte Filme bleiben separat
+zähl-/prüfbar. Anbieterwahl, Region, Öffnen und Darstellung starten keinen
+Abruf des ganzen Backlogs. Die ausdrückliche PR-11-Aktion begrenzt jeden Batch
+weiter auf zwanzig unterschiedliche zulässige Film-IDs und den gemeinsamen
+Planungsnetzverkehr auf drei tatsächlich laufende Requests. Kataloganfragen
+werden ebenfalls begrenzt und dedupliziert, ohne je Filmzeile zu starten.
+Katalogfehler, keine Treffer, ungeprüft und fehlgeschlagene/offline Prüfung
+werden nicht zu derselben erfolgreichen leeren Datenmenge zusammengefasst.
+
+Jede verzögerte Veröffentlichung bindet vollständige Originalaktivierung,
+aktuelles Mitglied, Quellen-/Filterrevision, Region und Verbrauchergeneration.
+Nach Awaits werden diese Grenzen erneut geprüft. A → B → A und DE → AT → DE
+erneuern keine alten Rechte. Ein alter DE-Request darf im öffentlichen Cache
+nützlich bleiben, aber keine aktuelle AT-Wahl oder neue DE-Generation ersetzen.
+Keine neue Domainrefreshkaskade, Pollingschleife oder Providerqueue entsteht.
+
+### Auswahl und Roulette
+
+Alle PR-10-Planungspicker und klassisches Roulette verwenden dieselbe Semantik,
+eine knappe Zusammenfassung, Treffer/ungeprüft und Reset. Ausführliche Anbieterwahl
+liegt im Filterdialog. Bewusst gewählte inzwischen ausgeblendete Movie-UUIDs
+bleiben erhalten und transparent prüfbar; Filter löschen keine Zusammenstellung.
+
+Der konkrete aktuell zulässige Pool wird beim Spinstart festgehalten. Vor einer
+ausdrücklichen Ergebnisübernahme müssen Pool, Filter, Region, Frische und
+ursprüngliche Zulässigkeit dieselbe Entscheidung noch tragen. Andernfalls ist
+erneute Prüfung nötig. Es gibt keinen stillen Neustart und bei null Treffern
+keinen ungefilterten Ersatzpool. Das PR-09-Gleichstandsroulette bleibt an seine
+veröffentlichte Siegermenge gebunden; spätere persönliche Filter verändern sie
+ebenso wenig wie veröffentlichte Kandidaten oder Favoriten.
+
+### Serienabschluss und Schema
+
+PR 01–12 sind im Quellstand integriert. PR 12 ergänzt keine persistierten
+Domainfelder, Snapshot-/Journal-/Payloadversionen, CloudKit-Typen, Felder,
+Queryindizes, Parents oder Rechte. In Development und Production sind keine
+neuen Schemaaktionen erforderlich. Die bestehenden PR-01–11-/Abschluss-
+Voraussetzungen gelten unverändert. Alle aktiv planenden Geräte aktualisieren;
+Quellrollback migriert keine Appdaten zurück und löscht keinen Cache.
+
+Gezielte isolierte Tests ergänzen Landtrennung, OR/AND, Abo gegenüber rent/buy,
+frische positive/leere Ergebnisse, stale/Legacy-negative/Fehler/fehlende ID,
+leere aktive Wahl, persönliche Kopie ohne Präferenzwrite, Cachehit ohne Netz,
+Batchgrenzen, Regions-/Kontextrennen und veraltete Gewinner. Tatsächlich
+ausgeführte Checks stehen in VALIDATION.md des Lieferpakets. Native vollständige
+Regression, kleines iPhone/iPad, große Schrift, VoiceOver, Hell/Dunkel, Reduce
+Motion und Development-/Production-/Mehrgeräteabnahme bleiben bis zur tatsächlichen
+Ausführung offen. Der durchgehende Serienweg steht in SERIES_ACCEPTANCE.md und
+PR_NOTES/TMC_PLANUNG_PR12.md.
 
 ## Umfang und Besitzer
 

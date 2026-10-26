@@ -59,7 +59,7 @@ extension TMDbMetadataRepository {
     }
 
     func cachedPlanningProviders(for movieID: Int, regionCode: String, now: Date) async -> MoviePlanningProvidersResult {
-        guard let region = WatchProvidersRegionSettings.normalizedRegionCode(regionCode), let cacheStore else {
+        guard let region = MovieSelectionStreamingFilter(regionCode: regionCode).normalizedRegionCode, let cacheStore else {
             return .init(country: nil, outcome: .unknown, status: .unavailable, cachedAt: nil)
         }
         do {
@@ -73,7 +73,8 @@ extension TMDbMetadataRepository {
             if let marker = read.entry.providerResult, marker != "successful-response-v1" {
                 return .init(country: nil, outcome: .unknown, status: .failed, cachedAt: read.entry.createdAt)
             }
-            return .confirmed(read.payload, status: status, cachedAt: read.entry.createdAt)
+            return .confirmed(read.payload, status: status, cachedAt: read.entry.createdAt,
+                              expiresAt: read.entry.expiresAt)
         } catch { return .init(country: nil, outcome: .unknown, status: .failed, cachedAt: nil) }
     }
 
@@ -82,7 +83,7 @@ extension TMDbMetadataRepository {
         fetch: @Sendable (Int, String) async throws -> TMDbWatchProvidersCountry?
     ) async throws -> MoviePlanningProvidersResult {
         guard movieID > 0 else { throw MoviePlanningCacheError.invalidEntry }
-        guard let region = WatchProvidersRegionSettings.normalizedRegionCode(regionCode) else {
+        guard let region = MovieSelectionStreamingFilter(regionCode: regionCode).normalizedRegionCode else {
             throw MoviePlanningCacheError.invalidRegion
         }
         let cached = await cachedPlanningProviders(for: movieID, regionCode: region, now: now)
