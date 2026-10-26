@@ -1,5 +1,43 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-PLANUNG-PR 10/12 – gemeinsame lokale Kandidatenfilter
+
+SelectionFilters trennt kleine unveränderliche Candidate-Facts, exakte
+Genrezuordnung, reine dreistufige Auswertung, cache-only Lesedienst,
+MainActor-Präsentationssitzung und native Controls. Die bestehende Movie-UUID
+bleibt Identität. Genre-IDs/abgebildete lokale Namen stehen sofort bereit;
+Laufzeit und ergänzende Genres stammen nur aus brauchbaren bereits gespeicherten
+TMDbMovieDetails. Movie erhält kein Laufzeitfeld und wird nicht kopiert oder
+geschrieben. Fehlender Schlüssel, Lesefehler, fehlende ID und Cachefrische bleiben
+unterscheidbar. Der strikte Filterread löscht oder repariert keine Cachedateien.
+
+Bekannte positive TMDb-IDs werden außerhalb MainActor in begrenzten Blöcken
+gelesen und Ergebnisse gebündelt übernommen. Wiederverwendete Schlüssel erzeugen
+bei Suche/Filter/Resize keine weiteren Reads; keine Dateiinventur, Zeilentasks,
+Netzwerkfunktion oder zweite vollständige Metadatenablage. Runtimeisolation sperrt
+den produktiven Standardzugang; Tests injizieren lokale Quellen.
+Ohne aktive Kriterien oder bei vollständig lokal erfüllbaren Genreprüfungen
+startet kein Detailread; Laufzeit und offene Genres laden ausschließlich den
+bereits vorhandenen Cachewert.
+
+Eine Filterpräsentation besitzt ihre eigenen Werte sowie Originalkontext und
+Generation. Gruppen-/Profilaktivierungen entwerten alte asynchrone Publikationen.
+Roulette bindet Spin/Gewinner zusätzlich an die tatsächliche Poolrevision;
+geänderte Filterpools erneuern keine Vorschlagsrechte. Gewählte Movie-IDs sind
+von Suche/Kriterien getrennt. Veröffentlichte Film-Polls und deren Auswertung
+kennen diese späteren lokalen Betrachterfilter nicht.
+
+Die neue Film-Poll-Erstellung startet bei Backlog und Preset mit leerem
+selectedMovieIDs-Satz; useSource verändert die Quelle, übernimmt aber keine
+Filme automatisch. Explizite Wahlen bleiben unabhängig von späteren Kriterien
+erhalten. Die bisherige automatische Presetvorwahl wird gezielt ersetzt;
+Veröffentlichung, Commands und bestehende Persistenzgrenzen bleiben zuständig.
+
+Bestehende Stores, Domainrefresh, Planning-/Poll-/Completionannahmen, persistierte
+Schemas, CloudKit-Routing/-rechte und Rating-/Handoffbesitzer bleiben zuständig.
+Keine neuen Schemaaktionen. Vollständiger Vertrag und PR-11/12-Anschluss stehen
+in Contracts/MOVIE_NIGHT_SELECTION_FILTER_CONTRACT.md; native Prüfung bleibt offen.
+
 ## TMC-PLANUNG-PR 09 – Testnachtrag 01 vom 26.10.2026
 
 - Der native Nutzerlauf bestätigt erfolgreiche Appkompilierung und laufende App, meldet aber drei getrennte Fehlergruppen. Ein exakt bereits gespeicherter früherer Wiederzulassungsauftrag darf nach einer neueren Zulassung ausschließlich den aktuell gelesenen vollständigen Pollstand bestätigen. Der Cloudadapter behandelt diese lesende Wiederholung jetzt idempotent; weder eine alte Baseline noch ein veränderter Auftrag erhält neue Schreibrechte.

@@ -16,6 +16,7 @@ struct MovieRoulettePresetMoviePickerView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var searchText: String = ""
+    @StateObject private var filters = MovieSelectionFilterSession()
 
     private var filteredMovies: [Movie] {
         let sorted = movies.sorted { lhs, rhs in
@@ -28,16 +29,28 @@ struct MovieRoulettePresetMoviePickerView: View {
         }
 
         let trimmedSearch = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmedSearch.isEmpty == false else { return sorted }
-
         return sorted.filter { movie in
-            movie.title.localizedCaseInsensitiveContains(trimmedSearch) ||
-            movie.year.localizedCaseInsensitiveContains(trimmedSearch)
+            filters.includes(movie.id) && (trimmedSearch.isEmpty || movie.title.localizedCaseInsensitiveContains(trimmedSearch) ||
+            movie.year.localizedCaseInsensitiveContains(trimmedSearch))
         }
     }
 
     var body: some View {
         List {
+            Section { MovieSelectionFilterControls(session: filters, movies: movies) }
+            let visibleIDs = Set(filteredMovies.map(\.id))
+            let hiddenSelected = selectedMovieRefs.filter { !visibleIDs.contains($0.movieId) }
+            if !hiddenSelected.isEmpty {
+                Section {
+                    Text("\(hiddenSelected.count) ausgewählte Filme sind durch Filter oder Suche ausgeblendet oder nicht mehr im Backlog. Sie bleiben ausgewählt.")
+                        .font(.callout)
+                    ForEach(hiddenSelected, id: \.movieId) { ref in
+                        MovieNightSelectedMovieRowView(movie: ref) {
+                            selectedMovieRefs.removeAll { $0.movieId == ref.movieId }
+                        }
+                    }
+                } header: { Text("Weitere ausgewählte Filme") }
+            }
             Section {
                 ForEach(filteredMovies, id: \.id) { movie in
                     let movieRef = MovieNightMovieRef(movie: movie)
@@ -52,7 +65,7 @@ struct MovieRoulettePresetMoviePickerView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(movie.title)
                                     .font(.body.weight(.semibold))
-                                    .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
 
                                 Text(movie.year)
                                     .font(.footnote)
@@ -65,6 +78,7 @@ struct MovieRoulettePresetMoviePickerView: View {
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(isSelected ? displaySettings.tintColor : .secondary)
                         }
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -80,6 +94,8 @@ struct MovieRoulettePresetMoviePickerView: View {
             }
         }
         .tint(displaySettings.tintColor)
+        .movieSelectionFilterSession(filters, movies: movies)
+        .onChange(of: filters.activationRevision) { _, _ in searchText = "" }
     }
 
     private func toggle(movieRef: MovieNightMovieRef) {

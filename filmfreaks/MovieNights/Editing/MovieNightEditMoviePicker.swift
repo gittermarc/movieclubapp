@@ -6,14 +6,20 @@ struct MovieNightEditMoviePicker: View {
     @ObservedObject var model: MovieNightEditFormModel
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
+    @StateObject private var filters = MovieSelectionFilterSession()
 
     private var choices: [Movie] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        return model.choices.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) || $0.year.localizedCaseInsensitiveContains(query) }
+        return model.choices.filter { filters.includes($0.id) && (query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) || $0.year.localizedCaseInsensitiveContains(query)) }
     }
 
     var body: some View {
         List {
+            Section { MovieSelectionFilterControls(session: filters, movies: model.choices) }
+            if let selected = model.selectedMovie, !choices.contains(where: { $0.id == selected.movieId }) {
+                Text("\(selected.title) bleibt ausgewählt und wird durch Filter oder Suche ausgeblendet oder ist nicht mehr im Backlog verfügbar.")
+                    .font(.callout)
+            }
             Button {
                 model.select(nil)
                 dismiss()
@@ -38,5 +44,7 @@ struct MovieNightEditMoviePicker: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Titel oder Jahr suchen")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+        .movieSelectionFilterSession(filters, movies: model.choices)
+        .onChange(of: filters.activationRevision) { _, _ in search = "" }
     }
 }

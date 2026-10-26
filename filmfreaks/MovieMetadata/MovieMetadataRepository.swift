@@ -159,6 +159,13 @@ actor TMDbMetadataRepository {
         }
     }
 
+    /// Selection-only cache boundary. This path can never reach dependencies,
+    /// provider/collection reads, revalidation, cleanup or cache writes.
+    func cachedSelectionDetails(for movieID: Int, now: Date = Date()) async -> MovieSelectionCachedDetails {
+        guard let cacheStore else { return .init(status: .unavailable) }
+        return await cacheStore.selectionDetails(for: movieID, now: now)
+    }
+
     func refreshMetadata(for movieID: Int, profile: MovieMetadataRequestProfile) async throws -> MovieMetadataRepositoryResult {
         let normalizedProfile = profile.normalizedForCache
         let key = MovieMetadataRequestKey(movieID: movieID, profile: normalizedProfile)

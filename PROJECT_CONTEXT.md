@@ -1,5 +1,14 @@
 # PROJECT_CONTEXT.md
 
+## TMC-PLANUNG-PR 10/12 – Genre und Laufzeit lokal filtern
+
+- Gemeinsame kleine Candidate-Facts-Projektion, reine dreistufige Filterauswertung und fenster-/sitzungsbezogener Zustand für klassisches Roulette, neue Filmabstimmungen, gespeicherte Auswahlen sowie Vorschlag/Bearbeiten. Mehrere Genres gelten ODER, Genre und inklusive Maximaldauer UND. Ohne Kriterien keine Metadatenpflicht; nil/0-Laufzeit bleibt unbekannt.
+- Ausschließlich vorhandene Movie-Genrewerte und bekannte movieDetails-Cacheschlüssel. Keine Movie.runtime-Eigenschaft, Cloud-/Movie-Migration, TMDb-Neuanfrage, Anbieterprüfung oder unabhängige Refreshkaskade. Fehlende/fehlerhafte/abgelaufene Daten bleiben getrennt; brauchbarer alter Cache wird mit seinem vorhandenen Stand erklärt. Exakte Normalisierung und feste Namenszuordnung stehen im neuen Filtervertrag.
+- Native Filterauswahl mit Zusammenfassung/Zurücksetzen, getrennten ungeprüften Filmen und ausdrücklichem Einbeziehen. Suche, Kriterien und gewählte UUIDs bleiben getrennt; verborgene Auswahl wird erklärt. Geänderte Roulettepools entwerten alte Spins/Gewinner samt Vorschlagsaktion; Sitzungsausschlüsse schreiben nichts. Gruppen-/Profilrundläufe erneuern keine alten Rechte.
+- Neue Filmabstimmungen beginnen auch bei Presetquelle mit leerer Kandidatenwahl. Eine Quelle allein wählt keine Filme; erst ausdrückliche Taps übernehmen Kandidaten. Die frühere automatische Presetvorwahl und nur ihre betroffene Testerwartung werden gezielt ersetzt, während Quellen-/Kandidatenassertions bestehen bleiben.
+- Veröffentlichte Polloptionen, Stimmen, Presets, Film-/Backlog-/Sichtungs-/Rating-/Entwurfsdaten bleiben durch Filter unverändert. Der tatsächliche Abschluss-/Gesehen-Picker bleibt bestehen. Fünf Haupttabs, Domainbesitzer, persistierte Formate, CloudKit-Schema/-rechte und Projekt-/Buildkonfiguration ändern sich nicht. PR 11/12 bleiben getrennte Anschlüsse.
+- Isolierte Filter-/Cache-/Sitzungs-/Rouletteregressionen ergänzen den Bestand. Tatsächlich ausgeführte Prüfungen stehen im Lieferpaket VALIDATION.md; ohne Swift/Xcode/Simulator bleiben native Builds, Typprüfung, Testläufe und Geräteabnahme offen. Abnahmeweg: PR_NOTES/TMC_PLANUNG_PR10.md; verbindliche Semantik: Contracts/MOVIE_NIGHT_SELECTION_FILTER_CONTRACT.md.
+
 ## TMC-PLANUNG-PR 09 – Testnachtrag 01 vom 26.10.2026
 
 - Der native Nutzerlauf bestätigt erfolgreiche Appkompilierung und laufende App, meldet aber drei getrennte Fehlergruppen. Ein exakt bereits gespeicherter früherer Wiederzulassungsauftrag darf nach einer neueren Zulassung ausschließlich den aktuell gelesenen vollständigen Pollstand bestätigen. Der Cloudadapter behandelt diese lesende Wiederholung jetzt idempotent; weder eine alte Baseline noch ein veränderter Auftrag erhält neue Schreibrechte.

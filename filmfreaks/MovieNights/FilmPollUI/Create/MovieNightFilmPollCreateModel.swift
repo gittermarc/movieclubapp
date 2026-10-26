@@ -43,8 +43,9 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
         let candidates = MovieNightFilmPollCandidates(groupID: groupID,
             backlogMovies: movies.backlogMovies, watchedMovies: movies.movies)
         var input = MovieNightFilmPollCreateDraft(eventID: eventID, presetID: presetID)
-        input.selectedMovieIDs = MovieRoulettePreset.deduplicatedMovieRefs(preset?.movieRefs ?? [])
-            .map(\.movieId).filter { candidates.eligibleMovieIDs.contains($0) }
+        // A source is a pool, not consent to publish every film in that pool.
+        // PR 10 keeps selection separate from filters and requires explicit taps.
+        input.selectedMovieIDs = []
         draft = input; initialDraft = input
         selectedRefs = Dictionary(uniqueKeysWithValues: candidates.eligibleRefs.map { ($0.movieId, $0) })
         for publisher in [movies.objectWillChange, users.objectWillChange, nights.objectWillChange] {
@@ -137,8 +138,7 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
         guard canEdit else { return }
         draft.presetID = presetID
         sourceSnapshot = currentPreset
-        draft.selectedMovieIDs = MovieRoulettePreset.deduplicatedMovieRefs(currentPreset?.movieRefs ?? [])
-            .map(\.movieId).filter { candidates.eligibleMovieIDs.contains($0) }
+        draft.selectedMovieIDs = []
         draft.confirmsCandidates = false
         selectedRefs = Dictionary(uniqueKeysWithValues: candidates.eligibleRefs.map { ($0.movieId, $0) })
         message = nil

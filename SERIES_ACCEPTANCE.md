@@ -1,4 +1,32 @@
-# TMC-PLANUNG – PR 01–09 und integrierte Vorgängerserie
+# TMC-PLANUNG – PR 01–10 und integrierte Vorgängerserie
+
+## PR 10/12 – lokale Genre- und Laufzeitfilter, 26.10.2026
+
+Gemeinsamer Filterunterbau und erste produktive Oberfläche für klassisches
+Roulette, Backlog-/Presetpicker neuer Filmabstimmungen, gespeicherte Auswahlen
+sowie Vorschlag/Bearbeiten. Exakte Genrezuordnung, ODER/UND, inklusive
+Laufzeitgrenze und dreistufige Wahrheit sind im neuen Filtervertrag festgelegt.
+Ungeprüfte bleiben separat und nur ausdrücklich einbezogen; gewählte verborgene
+UUIDs werden erhalten und erklärt. Tatsächlich geänderte Roulettepools entwerten
+alte Spins/Gewinner. Null Treffer erzeugt keinen ungefilterten Ersatzpool.
+
+Eine neue Filmabstimmung übernimmt auch aus Presets ausschließlich ausdrücklich
+gewählte Filme. Init/Quellenwechsel starten mit leerem gewähltem UUID-Satz;
+die bisherige automatische Presetvorwahl und ihre eine betroffene Erwartung
+werden entsprechend ersetzt. Quellen-/Kandidatenprüfungen bleiben streng.
+
+Nur vorhandene Moviewerte und cache-only bekannte Detailkeys; keine neue TMDb-
+Anfrage, Filmmigration oder Streamingfilter. Veröffentlichte Polloptionen,
+Stimmen, Presets, Sichtungen, Bewertungen und Entwürfe bleiben durch Filtern
+identisch. Abschluss-/Gesehen-Picker, bestehende Stores/Refresh-/Handoffbesitzer,
+CloudKit-Schema/-rechte und Projektkonfiguration bleiben erhalten.
+
+Gezielte isolierte Filter-/Cache-/Sitzungs-/Roulettetests ergänzen unveränderte
+Regressionen. Tatsächlich ausgeführte statische und Installer-/Rollbackchecks
+stehen im Paket VALIDATION.md. Swift/Xcode/Simulator fehlen: Debug/Release,
+Build for Testing, native Suite sowie Geräte-/Accessibilityabnahme bleiben offen.
+Es wird kein gemessener Performancegewinn behauptet. Kurzer manueller Weg:
+PR_NOTES/TMC_PLANUNG_PR10.md. Keine neuen Development-/Production-Schritte.
 
 ## TMC-PLANUNG-PR 09 – Testnachtrag 01 vom 26.10.2026
 

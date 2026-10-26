@@ -13,6 +13,7 @@ struct ProposeMovieNightSheet: View {
 
     let groupId: String
     let initialDate: Date
+    private let sourceAdmission: (@MainActor () -> Bool)?
 
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var movieStore: MovieStore
@@ -32,6 +33,7 @@ struct ProposeMovieNightSheet: View {
         return movieStore.ratingWriteContext == openingContext
             && (openingContext.groupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines) == selectedGroupId
             && (userStore.currentGroupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines) == selectedGroupId
+            && (sourceAdmission?() ?? true)
     }
 
     private var isGroupContextReady: Bool {
@@ -46,10 +48,12 @@ struct ProposeMovieNightSheet: View {
         groupId: String,
         initialDate: Date,
         initialSuggestedMovie: MovieNightMovieRef? = nil,
-        context: MovieRatingWriteContext? = nil
+        context: MovieRatingWriteContext? = nil,
+        sourceAdmission: (@MainActor () -> Bool)? = nil
     ) {
         self.groupId = groupId
         self.initialDate = initialDate
+        self.sourceAdmission = sourceAdmission
         _proposedStart = State(initialValue: initialDate)
         _note = State(initialValue: "")
         _suggestedMovie = State(initialValue: initialSuggestedMovie)
@@ -97,7 +101,7 @@ struct ProposeMovieNightSheet: View {
                             selection: $suggestedMovie
                         )
                     } label: {
-                        Label("Alle Backlog-Filme", systemImage: "film.stack")
+                        Label("Filme filtern / alle Backlog-Filme", systemImage: "line.3.horizontal.decrease.circle")
                     }
                     .disabled(backlogMovies.isEmpty)
                 } header: {

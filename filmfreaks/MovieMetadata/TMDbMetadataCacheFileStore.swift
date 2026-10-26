@@ -83,6 +83,38 @@ actor TMDbMetadataCacheFileStore: TMDbMetadataCacheStore {
         }
     }
 
+    /// Read only the requested details key, retaining corrupt or future bytes.
+    /// The selection filter must distinguish failed reads from absent entries;
+    /// the general cache reader's best-effort cleanup is inappropriate here.
+    func selectionDetails(for movieID: Int, now: Date) async -> MovieSelectionCachedDetails {
+        let key = TMDbMetadataCacheKey.movieDetails(movieID: movieID)
+        let url = fileURL(for: key)
+        do {
+            let data = try Data(contentsOf: url)
+            let entry = try decoder.decode(TMDbMetadataCacheEntry.self, from: data)
+            guard entry.key == key else { return .init(status: .failed) }
+            let freshness = entry.freshness(now: now)
+            if entry.isNegative { return .init(status: .missing, cachedAt: entry.createdAt) }
+            guard let payload = entry.payload else { return .init(status: .failed, cachedAt: entry.createdAt) }
+            let details = try decoder.decode(TMDbMovieDetails.self, from: payload)
+            guard details.id == movieID else { return .init(status: .failed, cachedAt: entry.createdAt) }
+            let status: MovieSelectionCacheStatus
+            switch freshness {
+            case .fresh: status = .fresh
+            case .stale: status = .stale
+            case .expired: status = .expired
+            }
+            return .init(genreIDs: Set((details.genres ?? []).map(\.id).filter { $0 > 0 }),
+                         runtimeMinutes: details.runtime, status: status, cachedAt: entry.createdAt)
+        } catch {
+            let error = error as NSError
+            if error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError {
+                return .init(status: .missing)
+            }
+            return .init(status: .failed)
+        }
+    }
+
     func removeAll() async {
         try? fileManager.removeItem(at: directory)
         ensureDirectoryExists()

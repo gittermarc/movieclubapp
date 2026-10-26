@@ -4,6 +4,7 @@ internal import SwiftUI
 struct MovieNightFilmPollCandidatePickerView: View {
     @ObservedObject var model: MovieNightFilmPollCreateModel
     @State private var search = ""
+    @StateObject private var filters = MovieSelectionFilterSession()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -18,6 +19,7 @@ struct MovieNightFilmPollCandidatePickerView: View {
                 }
             }
             .pickerStyle(.menu).frame(minHeight: 44)
+            MovieSelectionFilterControls(session: filters, movies: sourceMovies)
             TextField("Titel oder Jahr suchen", text: $search)
                 .textFieldStyle(.roundedBorder).frame(minHeight: 44)
                 .accessibilityIdentifier("movieNight.filmPoll.create.search")
@@ -29,15 +31,35 @@ struct MovieNightFilmPollCandidatePickerView: View {
                     candidate(row)
                 }
             }
+            if !hiddenSelectedRows.isEmpty {
+                Text("\(hiddenSelectedRows.count) ausgewählte Filme sind durch Filter oder Suche ausgeblendet. Sie bleiben für die Vorschau ausgewählt.")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(hiddenSelectedRows) { row in candidate(row) }
+            }
         }
         .accessibilityIdentifier("movieNight.filmPoll.create.candidates")
+        .movieSelectionFilterSession(filters, movies: sourceMovies)
+        .onChange(of: filters.activationRevision) { _, _ in search = "" }
+    }
+
+    private var sourceMovies: [Movie] {
+        let ids = Set(model.candidateRows.filter { $0.availability == .available }.map(\.id))
+        return MovieRouletteBacklogIndex(backlogMovies: model.movies.backlogMovies,
+            activeGroupId: model.groupID).presetManagementMovies.filter { ids.contains($0.id) }
+    }
+
+    private var hiddenSelectedRows: [MovieNightFilmPollCandidateRow] {
+        let visible = Set(visibleRows.map(\.id))
+        return model.candidateRows.filter { model.draft.selectedMovieIDs.contains($0.id) && !visible.contains($0.id) }
     }
 
     private var visibleRows: [MovieNightFilmPollCandidateRow] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         return model.candidateRows.filter {
-            query.isEmpty || $0.ref.title.localizedCaseInsensitiveContains(query)
-                || $0.ref.year.localizedCaseInsensitiveContains(query)
+            ($0.availability != .available || filters.includes($0.id)) &&
+                (query.isEmpty || $0.ref.title.localizedCaseInsensitiveContains(query)
+                || $0.ref.year.localizedCaseInsensitiveContains(query))
         }
     }
 

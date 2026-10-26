@@ -18,6 +18,7 @@ struct MovieNightBacklogMoviePickerView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var searchText: String = ""
+    @StateObject private var filters = MovieSelectionFilterSession()
 
     private var selectedId: UUID? { selection?.movieId }
 
@@ -30,16 +31,21 @@ struct MovieNightBacklogMoviePickerView: View {
         }
 
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return base }
-
         return base.filter { movie in
-            movie.title.localizedCaseInsensitiveContains(q) ||
-            movie.year.localizedCaseInsensitiveContains(q)
+            filters.includes(movie.id) && (q.isEmpty || movie.title.localizedCaseInsensitiveContains(q) ||
+            movie.year.localizedCaseInsensitiveContains(q))
         }
     }
 
     var body: some View {
         List {
+            Section { MovieSelectionFilterControls(session: filters, movies: movies) }
+            if let selection, !filteredMovies.contains(where: { $0.id == selection.movieId }) {
+                Section("Aktuelle Auswahl") {
+                    Text("\(selection.title) bleibt ausgewählt und wird durch Filter oder Suche ausgeblendet.")
+                        .font(.callout)
+                }
+            }
             if selection != nil {
                 Section {
                     Button {
@@ -72,6 +78,8 @@ struct MovieNightBacklogMoviePickerView: View {
             }
         }
         .tint(displaySettings.tintColor)
+        .movieSelectionFilterSession(filters, movies: movies)
+        .onChange(of: filters.activationRevision) { _, _ in searchText = "" }
     }
 }
 
@@ -126,5 +134,7 @@ struct MovieNightBacklogMovieRow: View {
     NavigationStack {
         MovieNightBacklogMoviePickerView(title: "Backlog", movies: movies, selection: $selection)
             .environmentObject(DisplaySettings())
+            .environmentObject(MovieStore.preview())
+            .environmentObject(UserStore.preview())
     }
 }

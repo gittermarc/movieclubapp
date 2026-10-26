@@ -20,6 +20,9 @@ final class MovieRouletteViewModel: ObservableObject {
     @Published private(set) var availablePresets: [MovieRoulettePreset] = []
     @Published private(set) var selectedPresetId: UUID?
     @Published var selectedSource: MovieRouletteSource = .backlog
+    @Published private(set) var poolRevision = UUID()
+    @Published private(set) var activationRevision = UUID()
+    let selectionFilter: MovieSelectionFilterSession
 
     private var activeGroupId: String = ""
     private var backlogCandidates: [MovieRouletteCandidate] = []
@@ -29,9 +32,59 @@ final class MovieRouletteViewModel: ObservableObject {
     private var lastPresetIds: [UUID] = []
     private var spinKickoffTask: Task<Void, Never>?
     private var spinCompletionTask: Task<Void, Never>?
+    private var spinID = UUID()
+    private let spinDelay: @Sendable () async -> Void
+    private var filterContext: MovieSelectionFilterContext?
+    private var filterInputMovies: [Movie] = []
+    private var observations: [AnyCancellable] = []
+    private var activationObservations: [AnyCancellable] = []
 
-    init() {
+    init(selectionFilter: MovieSelectionFilterSession? = nil,
+         spinDelay: @escaping @Sendable () async -> Void = {
+             try? await Task.sleep(nanoseconds: MovieRouletteSpinEngine.animationDurationNanoseconds)
+         }) {
+        self.selectionFilter = selectionFilter ?? MovieSelectionFilterSession()
+        self.spinDelay = spinDelay
         groupName = MovieRouletteViewModel.defaultGroupName
+        observations.append(self.selectionFilter.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        })
+        observations.append(self.selectionFilter.poolChanges.sink { [weak self] _ in
+            self?.filterPoolDidChange()
+        })
+    }
+
+    /// Observe activation edges synchronously: SwiftUI may coalesce A → B → A.
+    func bindActivationSources(movies: MovieStore, users: UserStore) {
+        guard activationObservations.isEmpty else { return }
+        activationObservations.append(movies.$currentGroupId.dropFirst()
+            .sink { [weak self] _ in self?.invalidateActivation() })
+        activationObservations.append(users.$selectedUser.map { $0?.id }.removeDuplicates().dropFirst()
+            .sink { [weak self] _ in self?.invalidateActivation() })
+        activationObservations.append(users.$users.map { $0.map(\.id).sorted { $0.uuidString < $1.uuidString } }
+            .removeDuplicates().dropFirst().sink { [weak self] _ in self?.invalidateActivation() })
+    }
+
+    var filterMovies: [Movie] {
+        let ids = Set(currentSourceCandidates().map(\.id))
+        return filterInputMovies.filter { ids.contains($0.id) }
+    }
+
+    var filterCandidateRefs: [MovieNightMovieRef] { currentSourceCandidates().map(\.movieRef) }
+
+    var excludedCandidateCount: Int { excludedCandidateIds.count }
+
+    func restoreExcludedCandidates() {
+        guard !excludedCandidateIds.isEmpty else { return }
+        excludedCandidateIds.removeAll()
+        recalculateCandidates(clearWinner: true)
+    }
+
+    private func invalidateActivation() {
+        activationRevision = UUID()
+        filterContext = nil
+        selectionFilter.stop()
+        resetForGroupActivation()
     }
 
     var selectedPreset: MovieRoulettePreset? {
@@ -127,6 +180,10 @@ final class MovieRouletteViewModel: ObservableObject {
         if activeGroupId.isEmpty {
             return "Keine Gruppe aktiv"
         }
+        if filterMatchesWereExcluded { return "Alle Treffer für diese Runde entfernt" }
+        if selectionFilter.state.isActive, !currentSourceCandidates().isEmpty {
+            return selectionFilter.unknownIDs.isEmpty ? "Keine passenden Filme" : "Noch nicht genug Daten"
+        }
 
         switch selectedSource {
         case .backlog:
@@ -142,6 +199,14 @@ final class MovieRouletteViewModel: ObservableObject {
     var emptyStateMessage: String {
         if activeGroupId.isEmpty {
             return "Wähle zuerst eine Gruppe aus. Dann kann Filmroulette deren Backlog oder eure Auswahlen verwenden."
+        }
+        if filterMatchesWereExcluded {
+            return "Passende Filme wurden in dieser Runde ausdrücklich entfernt. Mit Entfernte Filme wieder einbeziehen stehen sie erneut zur Verfügung."
+        }
+        if selectionFilter.state.isActive, !currentSourceCandidates().isEmpty {
+            return selectionFilter.unknownIDs.isEmpty
+                ? "Kein Film erfüllt die aktiven Filter. Setze die Filter zurück oder ändere die Kriterien."
+                : "Für ungeprüfte Filme fehlen lokale Angaben. Du kannst sie ausdrücklich einbeziehen oder die Filter zurücksetzen."
         }
 
         switch selectedSource {
@@ -163,7 +228,8 @@ final class MovieRouletteViewModel: ObservableObject {
         backlogMovies: [Movie],
         currentGroupId: String?,
         currentGroupName: String?,
-        presets: [MovieRoulettePreset]
+        presets: [MovieRoulettePreset],
+        filterContext: MovieSelectionFilterContext? = nil
     ) {
         let normalizedGroupId = Self.normalizedValue(currentGroupId)
         let resolvedGroupName = Self.resolvedName(currentGroupName)
@@ -171,11 +237,16 @@ final class MovieRouletteViewModel: ObservableObject {
         let nextPresetIds = normalizedPresets.map(\.id)
         let previousGroupId = activeGroupId
         let previousSelectedPresetId = selectedPresetId
+        let previousFilterContext = self.filterContext
+        let contextWasReactivated = previousFilterContext != nil && previousFilterContext != filterContext
+        if contextWasReactivated { activationRevision = UUID() }
+        self.filterContext = filterContext
 
         let backlogIndex = MovieRouletteBacklogIndex(backlogMovies: backlogMovies, activeGroupId: normalizedGroupId)
         backlogCandidates = backlogIndex.candidates
+        filterInputMovies = backlogIndex.presetManagementMovies
 
-        if normalizedGroupId != activeGroupId {
+        if normalizedGroupId != activeGroupId || contextWasReactivated {
             selectedSource = .backlog
             selectedPresetId = nil
         }
@@ -187,10 +258,12 @@ final class MovieRouletteViewModel: ObservableObject {
         activeGroupId = normalizedGroupId
         groupName = resolvedGroupName
         availablePresets = normalizedPresets
+        refreshFilterFacts()
 
         let sourceCandidates = currentSourceCandidates()
         let sourceCandidateIds = sourceCandidates.map(\.id)
-        let shouldResetSession = normalizedGroupId != previousGroupId || sourceCandidateIds != lastSourceCandidateIds || nextPresetIds != lastPresetIds || previousSelectedPresetId != selectedPresetId
+        let shouldResetSession = normalizedGroupId != previousGroupId || sourceCandidateIds != lastSourceCandidateIds
+            || nextPresetIds != lastPresetIds || previousSelectedPresetId != selectedPresetId || previousFilterContext != filterContext
 
         if shouldResetSession {
             excludedCandidateIds.removeAll()
@@ -224,6 +297,7 @@ final class MovieRouletteViewModel: ObservableObject {
         guard selectedSource != source else { return }
         selectedSource = source
         excludedCandidateIds.removeAll()
+        refreshFilterFacts()
         recalculateCandidates(clearWinner: true)
     }
 
@@ -231,12 +305,17 @@ final class MovieRouletteViewModel: ObservableObject {
         guard selectedPresetId != presetId else { return }
         selectedPresetId = presetId
         excludedCandidateIds.removeAll()
+        refreshFilterFacts()
         recalculateCandidates(clearWinner: true)
     }
 
     func spin() {
         guard !candidates.isEmpty, !isSpinning else { return }
         guard let plan = MovieRouletteSpinEngine.makePlan(from: candidates) else { return }
+        let revision = poolRevision
+        spinID = UUID()
+        let requestID = spinID
+        let delay = spinDelay
 
         spinKickoffTask?.cancel()
         spinCompletionTask?.cancel()
@@ -248,18 +327,27 @@ final class MovieRouletteViewModel: ObservableObject {
         spinKickoffTask = Task { @MainActor [weak self] in
             await Task.yield()
             guard Task.isCancelled == false else { return }
-            self?.activeDisplayIndex = plan.targetIndex
+            guard let self, self.poolRevision == revision, self.spinID == requestID else { return }
+            self.activeDisplayIndex = plan.targetIndex
         }
 
         spinCompletionTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: MovieRouletteSpinEngine.animationDurationNanoseconds)
+            await delay()
             guard Task.isCancelled == false else { return }
             await MainActor.run {
                 guard Task.isCancelled == false else { return }
-                self?.winningCandidate = plan.winningCandidate
-                self?.isSpinning = false
+                guard let self, self.poolRevision == revision, self.spinID == requestID,
+                      self.candidates.contains(where: { $0.id == plan.winningCandidate.id }) else { return }
+                self.winningCandidate = plan.winningCandidate
+                self.isSpinning = false
             }
         }
+    }
+
+    /// Await the already-issued animation result without starting another spin.
+    /// The usual pool and activation checks still decide whether it is usable.
+    func waitForSpinCompletion() async {
+        await spinCompletionTask?.value
     }
 
     func removeWinningCandidateAndSpinAgain() {
@@ -302,11 +390,36 @@ final class MovieRouletteViewModel: ObservableObject {
     }
 
     private func applyExclusions(to sourceCandidates: [MovieRouletteCandidate]) -> [MovieRouletteCandidate] {
-        guard excludedCandidateIds.isEmpty == false else { return sourceCandidates }
-        return sourceCandidates.filter { excludedCandidateIds.contains($0.id) == false }
+        sourceCandidates.filter {
+            !excludedCandidateIds.contains($0.id)
+                && (filterContext == nil || !selectionFilter.state.isActive || selectionFilter.includes($0.id))
+        }
+    }
+
+    private var filterMatchesWereExcluded: Bool {
+        candidates.isEmpty && currentSourceCandidates().contains {
+            excludedCandidateIds.contains($0.id)
+                && (filterContext == nil || !selectionFilter.state.isActive || selectionFilter.includes($0.id))
+        }
+    }
+
+    private func refreshFilterFacts() {
+        guard let filterContext else { return }
+        selectionFilter.update(movies: filterMovies, context: filterContext,
+            candidateIDs: Set(currentSourceCandidates().map(\.id)))
+    }
+
+    private func filterPoolDidChange() {
+        let next = applyExclusions(to: currentSourceCandidates())
+        guard next.map(\.id) != candidates.map(\.id) else { return }
+        candidates = next
+        lastCandidateIds = next.map(\.id)
+        resetState(clearWinner: true)
     }
 
     private func resetState(clearWinner: Bool) {
+        poolRevision = UUID()
+        spinID = UUID()
         spinKickoffTask?.cancel()
         spinCompletionTask?.cancel()
         spinKickoffTask = nil
