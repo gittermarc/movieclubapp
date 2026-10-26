@@ -3,7 +3,7 @@ import Testing
 @testable import filmfreaks
 
 struct MovieNightFilmPollDateSurfaceIsolationTests {
-    @Test func dateSurfaceKeepsItsExistingFlowWhileSharedDomainRetainsFilmAndUnknownPolls() throws {
+    @Test func explicitDateFilterKeepsItsExistingFlowWhileSharedDomainRetainsFilmAndUnknownPolls() throws {
         let datePoll = try PollTestSupport.poll()
         let event = MovieNightEvent(groupId: datePoll.groupId,
             proposedStart: PollTestSupport.now, createdAt: PollTestSupport.now,
@@ -27,10 +27,15 @@ struct MovieNightFilmPollDateSurfaceIsolationTests {
         let polls = [datePoll, filmPoll, unknown]
         let projection = MovieNightPollListProjection.project(polls: polls, ballots: [],
             memberIDs: [PollTestSupport.creator], ownMemberID: PollTestSupport.creator,
-            now: PollTestSupport.now)
+            now: PollTestSupport.now, filter: .dates)
 
         #expect(projection.open.map(\.id) == [datePoll.id])
-        #expect(projection.history.map(\.id) == [unknown.id])
+        #expect(projection.history.isEmpty)
+        let all = MovieNightPollListProjection.project(polls: polls, ballots: [],
+            memberIDs: [PollTestSupport.creator], ownMemberID: PollTestSupport.creator,
+            now: PollTestSupport.now, events: [event])
+        #expect(Set(all.open.map(\.id)) == [datePoll.id, filmPoll.id])
+        #expect(all.history.map(\.id) == [unknown.id])
         #expect(polls.count == 3)
         #expect(polls[1] == filmPoll)
         #expect(filmPoll.issue == nil)

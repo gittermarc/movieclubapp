@@ -1,5 +1,14 @@
 # PROJECT_CONTEXT.md
 
+## TMC-PLANUNG-PR 08/12 – Filme gemeinsam abstimmen
+
+- Film-Poll-Oberfläche im bestehenden Planungshub ergänzt: gemeinsame Liste mit Artfiltern, Einstieg aus Filmabenddetails und Für Filmabend abstimmen in gespeicherten Roulette-Auswahlen. Vorhandene offene Polls werden angeboten; ohne eigenen zulässigen Abend ist der bestehende Vorschlagsablauf erreichbar. Keine implizite Terminerstellung.
+- Kleiner flüchtiger Erstellungsablauf mit aktuellen Zielinformationen, Backlog-/Presetquelle, Suche, zwei bis zwanzig per UUID getrennten Kandidaten und ausdrücklicher Ziel-/Vorschaubestätigung. Ungültige alte Presetrefs bleiben mit Gründen sichtbar, Quellen unverändert. Stable Command-/Poll-/Optionsidentitäten über IO-Retry.
+- Mehrfachfavoriten, bewusste leere Antwort, getrennte Rücknahme, Zählungen/Gleichstände und Mitgliedsansicht verwenden die PR-07-Domain. Eigene Gerätekonflikte erhalten Eingaben und verlangen Baselineprüfung. Titel/Notiz und ausdrücklicher Abbruch verwenden den vorhandenen Infoeditor; veröffentlichte Kandidaten bleiben fest.
+- Ursprüngliche vollständige Aktivierung, Profil-/Quellenlebensdauer, aktuelle Discoveryauthority und letzter Ziel-/Kandidatencheck begrenzen späte Aktionen. Cancel/Completion/Entfernen sperren Stimmen bei lesbarer Historie. Lesende Links zu Zielabend/aktuell vorgeschlagenem Film verwenden Ratingcheckpoint und tatsächliches Ende lokaler Sheets.
+- Snapshot 5 und sämtliche CloudKit-Formate/Felder/Indizes bleiben unverändert; bestehendes Development-/Production-Schema aus PR 04–07 ist Voraussetzung. Keine Gewinnerübernahme oder Losentscheidung (PR 09), kein Film-/Sichtungs-/Rating-/Entwurfs-/Presetwrite. Fünf Haupttabs und persistente Besitzer bleiben bestehen.
+- Neue isolierte FilmPollUI-Tests ergänzen reale Persistenz-/Read-back-/Pending-/Restartgrenzen, Favoritenzustände, Kandidaten-/Lifecycle-/Kontextrennen und Navigation. Nur der bisherige date-only-Projektionstest wird gezielt auf den ausdrücklichen Terminfilter umgestellt und um die gemischte Liste ergänzt. Keine Abschwächung/Timeoutänderung. Syntax-/Paketchecks ersetzt kein nativer Build: Swift/Xcode/Simulator fehlen, native Suite/Geräteprüfung bleiben offen. Abnahme: PR_NOTES/TMC_PLANUNG_PR08.md; tatsächlich ausgeführte Checks im Lieferpaket VALIDATION.md.
+
 ## TMC-PLANUNG-PR 07 – Testnachtrag 01 vom 26.10.2026
 
 - Der native Testlauf meldet im Preset-Snapshot-Test eine nicht leere gespeicherte Presetmenge. Ursache ist die Testfixture: Nach Veröffentlichung änderte/löschte sie presetsByGroup nur im Arbeitsspeicher, ohne diese Änderungen zu persistieren. Die spätere bestätigte Filmabend-/Polloperation liest den haltbaren Originalstand wieder ein. Daraus folgt kein fehlgeschlagener produktiver Preset-Löschauftrag.

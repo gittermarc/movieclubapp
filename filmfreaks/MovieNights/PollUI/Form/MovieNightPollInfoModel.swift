@@ -18,6 +18,7 @@ final class MovieNightPollInfoModel: ObservableObject {
     @Published private(set) var message: String?
     @Published private(set) var outcome: MovieNightPollOutcome?
     @Published private(set) var permissionWasDenied = false
+    @Published private(set) var filmTargetWasRetired = false
     private(set) var submission: MovieNightPollCommand?
     private var observations: [AnyCancellable] = []
 
@@ -39,6 +40,16 @@ final class MovieNightPollInfoModel: ObservableObject {
             if matches.count != 1 || matches.first != self.baseline { self.requiresReview = true }
         })
         observations.append(nights.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() })
+        if let content = try? poll.filmContent() {
+            observations.append(nights.$eventsByGroup.dropFirst().sink { [weak self] groups in
+                guard let self else { return }
+                let events = (groups[poll.groupId] ?? []).filter { $0.id == content.eventID }
+                if events.count != 1 || (try? MovieNightFilmPollEventEligibility.validate(poll,
+                    event: events.first, actorID: authority.actorID ?? poll.creatorID, creating: false)) == nil {
+                    self.filmTargetWasRetired = true
+                }
+            })
+        }
     }
 
     var isCurrent: Bool { openingAuthority.isCurrent }
@@ -56,6 +67,20 @@ final class MovieNightPollInfoModel: ObservableObject {
         guard let latest else { return "Die Abstimmung wurde entfernt. Deine Eingaben bleiben hier sichtbar." }
         guard latest.issue == nil, (try? latest.status()) == .open else {
             return "Diese Abstimmung ist geschlossen oder mit dieser Appversion nicht bearbeitbar."
+        }
+        if let content = try? latest.filmContent() {
+            let events = nights.events(for: latest.groupId).filter { $0.id == content.eventID }
+            guard !filmTargetWasRetired, events.count == 1, let event = events.first,
+                  (try? MovieNightFilmPollEventEligibility.validate(latest, event: event,
+                    actorID: openingAuthority.actorID ?? latest.creatorID, creating: false)) != nil,
+                  nights.completionPermits.isEmpty else {
+                return "Der Zielabend ist nicht mehr für Änderungen verfügbar. Die Abstimmung bleibt lesbar."
+            }
+            do {
+                if try nights.planningIsBlocked?(latest.groupId, event.id) == true {
+                    return "Für diesen Abend läuft bereits ein Abschluss. Die Abstimmung bleibt lesbar."
+                }
+            } catch { return "Der Abschlussstand ist nicht sicher lesbar. Änderungen bleiben vorerst gesperrt." }
         }
         return nil
     }

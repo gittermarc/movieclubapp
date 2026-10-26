@@ -13,12 +13,15 @@ struct MovieRouletteView: View {
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.movieNightFilmPollLinkAction) private var filmPollLinkAction
+    @Environment(\.appRatingHandoff) private var ratingHandoff
 
     @StateObject private var viewModel = MovieRouletteViewModel()
     @State private var presetManagerContext: PresetManagerContext?
     @MovieDetailAccessibility private var accessibility
     @State private var modelContext: MovieRatingWriteContext?
     @State private var proposalContext: ProposalContext?
+    @State private var pendingFilmPollLink: MovieNightFilmPollLinkRoute?
 
     private var currentGroupId: String {
         (movieStore.currentGroupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -113,6 +116,7 @@ struct MovieRouletteView: View {
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             presetManagerContext = nil
             proposalContext = nil
+            pendingFilmPollLink = nil
             viewModel.resetForGroupActivation()
             syncFromStores()
         }
@@ -133,7 +137,7 @@ struct MovieRouletteView: View {
             .environmentObject(displaySettings)
           }
         }
-        .sheet(item: $presetManagerContext) { presentation in
+        .sheet(item: $presetManagerContext, onDismiss: presetManagerDidDismiss) { presentation in
           if movieStore.ratingWriteContext == presentation.context {
             MovieRoulettePresetManagementView(
                 presets: currentGroupPresets,
@@ -159,12 +163,28 @@ struct MovieRouletteView: View {
                 }
             )
             .environmentObject(displaySettings)
+            .environment(\.movieNightFilmPollLinkAction, MovieNightFilmPollLinkAction { route in
+                let open = {
+                    guard route.isCurrent, route.context == presentation.context,
+                          presetManagerContext?.id == presentation.id else { return }
+                    pendingFilmPollLink = route
+                    presetManagerContext = nil
+                }
+                if let ratingHandoff { ratingHandoff.request(open, admission: { route.isCurrent }) }
+                else { open() }
+            })
           }
         }
     }
 
     private var defaultProposedStart: Date {
         Calendar.current.defaultMovieNightStart(for: .now)
+    }
+
+    private func presetManagerDidDismiss() {
+        let route = pendingFilmPollLink
+        pendingFilmPollLink = nil
+        if let route { filmPollLinkAction(route) }
     }
 
     private func removeWinnerAndSpinAgainAction(context: MovieRatingWriteContext) -> (() -> Void)? {
@@ -238,6 +258,7 @@ struct MovieRouletteView: View {
     .environmentObject(movieStore)
     .environmentObject(movieNightStore)
     .environmentObject(UserStore.preview())
+    .environmentObject(CloudKitGroupStore())
     .environmentObject(DisplaySettings())
 }
 

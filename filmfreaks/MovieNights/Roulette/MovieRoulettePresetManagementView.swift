@@ -17,13 +17,28 @@ struct MovieRoulettePresetManagementView: View {
 
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appRatingHandoff) private var handoff
+    @Environment(\.movieNightPlanningAccess) private var planningAccess
+    @EnvironmentObject private var movies: MovieStore
+    @EnvironmentObject private var nights: MovieNightStore
+    @EnvironmentObject private var users: UserStore
+    @EnvironmentObject private var groups: CloudKitGroupStore
 
     @State private var editingPreset: MovieRoulettePreset?
     @State private var isCreatingPreset: Bool = false
+    @State private var filmPollPresentation: MovieNightFilmPollPresentation?
+    @State private var filmPollMessage: String?
 
     var body: some View {
         NavigationStack {
-            List {
+          Group {
+            if let presentation = filmPollPresentation {
+                MovieNightFilmPollFlowView(nights: nights, movies: movies, users: users,
+                    authority: presentation.authority, presetID: presentation.presetID,
+                    makeAuthority: makeAuthority, onClose: { filmPollPresentation = nil })
+                    .id(presentation.id)
+            } else {
+              List {
                 if presets.isEmpty {
                     Section {
                         VStack(alignment: .leading, spacing: 8) {
@@ -38,6 +53,7 @@ struct MovieRoulettePresetManagementView: View {
                 } else {
                     Section("Auswahlen") {
                         ForEach(presets) { preset in
+                          VStack(alignment: .leading, spacing: 8) {
                             Button {
                                 editingPreset = preset
                             } label: {
@@ -58,6 +74,14 @@ struct MovieRoulettePresetManagementView: View {
                                 }
                             }
                             .buttonStyle(.plain)
+                            Button { openFilmPoll(presetID: preset.id) } label: {
+                                Label("Für Filmabend abstimmen", systemImage: "checklist")
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(minHeight: 44)
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("movieNight.preset.poll.\(preset.id.uuidString)")
+                          }
                         }
                         .onDelete { offsets in
                             let ids = offsets.map { presets[$0].id }
@@ -65,21 +89,26 @@ struct MovieRoulettePresetManagementView: View {
                                 onDeletePreset(id)
                             }
                         }
+                        if let filmPollMessage {
+                            Text(filmPollMessage).font(.callout).foregroundStyle(.secondary)
+                        }
                     }
                 }
+              }
             }
-            .navigationTitle("Auswahlen")
+          }
+            .navigationTitle(filmPollPresentation == nil ? "Auswahlen" : "Filmabstimmung")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fertig") { dismiss() }
+                    if filmPollPresentation == nil { Button("Fertig") { dismiss() } }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button {
+                    if filmPollPresentation == nil { Button {
                         isCreatingPreset = true
                     } label: {
                         Image(systemName: "plus")
-                    }
+                    } }
                 }
             }
             .tint(displaySettings.tintColor)
@@ -106,5 +135,29 @@ struct MovieRoulettePresetManagementView: View {
                 .environmentObject(displaySettings)
             }
         }
+    }
+
+    private func makeAuthority() -> MovieNightPlanningAuthority? {
+        planningAccess?.authority(movies: movies, users: users, nights: nights) ??
+            MovieNightPlanningAuthority(movies: movies, users: users, nights: nights, groups: groups)
+    }
+
+    private func openFilmPoll(presetID: UUID) {
+        guard let authority = makeAuthority(), authority.isCurrent,
+              let groupID = authority.context.groupId,
+              nights.roulettePreset(for: groupID, presetId: presetID) != nil else {
+            filmPollMessage = "Wähle dein aktuelles Mitgliedsprofil und prüfe den Gruppen-Schreibzugang. Die Auswahl muss weiterhin in dieser Gruppe bestehen."
+            return
+        }
+        filmPollMessage = nil
+        let presentation = MovieNightFilmPollPresentation(movies: movies, users: users, nights: nights,
+            authority: authority, presetID: presetID)
+        let open = {
+            guard presentation.isCurrent, authority.isCurrent, filmPollPresentation == nil,
+                  nights.roulettePreset(for: groupID, presetId: presetID) != nil else { return }
+            filmPollPresentation = presentation
+        }
+        if let handoff { handoff.request(open, admission: { presentation.isCurrent && authority.isCurrent }) }
+        else { open() }
     }
 }

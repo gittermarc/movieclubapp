@@ -25,7 +25,8 @@ struct MovieNightPollInfoView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Abstimmung bearbeiten").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                Text("Die veröffentlichten Terminoptionen bleiben fest. Titel und Notiz ändern keine Stimmen.").font(.callout)
+                Text(isFilm ? "Die veröffentlichten Filmkandidaten bleiben fest. Titel und Notiz ändern keine Stimmen."
+                    : "Die veröffentlichten Terminoptionen bleiben fest. Titel und Notiz ändern keine Stimmen.").font(.callout)
                 fields.disabled(!model.canEdit || !contextIsCurrent)
                 if model.requiresReview { reviewCard }
                 if let issue = model.availabilityIssue { Text(issue).font(.callout) }
@@ -64,7 +65,8 @@ struct MovieNightPollInfoView: View {
             Button("Abstimmung abbrechen", role: .destructive) { Task { await model.save(cancel: true) } }
             Button("Weiter bearbeiten", role: .cancel) {}
         } message: {
-            Text("Die Termine und bisherigen Antworten bleiben lesbar. Niemand kann danach weiter abstimmen. Ungespeicherte Titel- und Notizänderungen werden dabei nicht übernommen.")
+            Text(isFilm ? "Die Filme und bisherigen Favoriten bleiben lesbar. Niemand kann danach weiter abstimmen. Ungespeicherte Titel- und Notizänderungen werden dabei nicht übernommen."
+                : "Die Termine und bisherigen Antworten bleiben lesbar. Niemand kann danach weiter abstimmen. Ungespeicherte Titel- und Notizänderungen werden dabei nicht übernommen.")
         }
         .onAppear { onProtectionChange?(model.protectsDismissal) }
         .onChange(of: model.protectsDismissal) { _, value in onProtectionChange?(value) }
@@ -82,6 +84,8 @@ struct MovieNightPollInfoView: View {
         _ = groups.discovery
         return model.isCurrent
     }
+
+    private var isFilm: Bool { (try? model.baseline.kind()) == .film }
 
     private var fields: some View {
         VStack(alignment: .leading, spacing: 8) {

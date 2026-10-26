@@ -1,4 +1,36 @@
-# TMC-PLANUNG – PR 01–07 und integrierte Vorgängerserie
+# TMC-PLANUNG – PR 01–08 und integrierte Vorgängerserie
+
+## PR 08/12 – Filme gemeinsam abstimmen, 26.10.2026
+
+Im Quellstand vollständig ergänzt: Filmoberfläche im gemeinsamen Planungshub,
+Einstiege aus Zielabend und Roulette-Auswahl, aktueller eigener Zielabend,
+Backlog-/Presetkandidaten mit Gründen für alte Referenzen, Suche, zwei bis zwanzig
+UUID-getrennte Optionen, ausdrückliche Vorschau und stabile Veröffentlichung.
+Kein stiller Termin und keine Änderung gespeicherter Auswahlen.
+
+Mehrfachfavoriten, Keine Favoriten, vollständige Rücknahme, geantwortete/offene
+Mitglieder, Gleichstand und eigene gespeicherte Auswahl verwenden PR 07.
+Historie und ungültige Kandidaten bleiben lesbar. Eigene Gerätekonflikte erhalten
+Eingaben und verlangen ausdrückliche Prüfung; Titel/Notiz/Abbruch sind getrennte
+Erstelleraktionen. Zielabschluss/-cancel/-entfernen, unbekannte Daten und
+fehlgeschlagene Abschlussreads sperren neue Stimmen. Keine Gewinneraktion in
+PR 08; PR 09 bleibt ein eigener Anschluss.
+
+Neue isolierte Tests unter MovieNights/FilmPollUI prüfen echte Snapshot-/Read-back-
+Receipts, stabile Retry-Identität, Pending/ACK/Restart, Kandidatengrenzen, historische
+Quellen, parallele Mitglieder/eigenes CAS, Ziel-/Profil-/Gruppenrennen sowie
+Originalkontext nach tatsächlichem Hostende und Ratingcheckpoint. Der bisherige
+date-only-Test prüft ausdrücklich .dates und zusätzlich die gemeinsame Liste.
+Alle übrigen früheren Tests bleiben unverändert; keine Timeouts/Assertions
+abgeschwächt. Bestehende Rouletteanimation und Preseteditor bleiben erhalten.
+
+Ausgeführt: Syntaxparserprüfung der geänderten Swiftquellen und Tests,
+Quell-/Konfigurations-/Manifestkontrollen und Installer-/Rollbackprüfungen im
+Lieferpaket VALIDATION.md. Nicht ausgeführt: Swift-Typprüfung, Debug-/Releasebuild,
+native Unit-/UI-Suite und Geräte-/Accessibilityabnahme, weil Swift, Xcode und
+Simulator fehlen. Der kurze manuelle Weg und konkrete bestehende CloudKit-
+Voraussetzungen stehen in PR_NOTES/TMC_PLANUNG_PR08.md. PR 08 hat kein Schema,
+keine Rechte, Projektdatei, Signing-, Deployment- oder Concurrencyeinstellung geändert.
 
 ## PR-07-Testnachtrag 01 – Presetfixture, 26.10.2026
 

@@ -1,0 +1,246 @@
+{
+  "format": 1,
+  "patch_id": "TMC-PLANUNG-PR08",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "cd969e07af473310e502944a61b34072c2bee5a618ad607fe99f3561799fbb7b",
+      "after_sha256": "02d03c80d6215fe7ade41d93fe7ef5ec46a5ad9ca5d3a572384985a5b386da07",
+      "size_bytes": 313913
+    },
+    {
+      "path": "Contracts/MOVIE_NIGHT_POLL_CONTRACT.md",
+      "before_sha256": "f9937c5f135b490f33462f747335e36a972be47c486d967cab23d05db652e04b",
+      "after_sha256": "7d45dbbf792567ea5f0afef56b044cffc9267f662588858c3c0a6e52964c7073",
+      "size_bytes": 50398
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "d318d74f4f863f169d8e08a6237c135149de8ec9f459c573490dcb884eb42b9d",
+      "after_sha256": "a00fd3276cce2dd8cdb9cb88763df5b2562562a4dd3cf9ee080ea5848a9d280e",
+      "size_bytes": 249719
+    },
+    {
+      "path": "PR_NOTES/TMC_PLANUNG_PR08.md",
+      "before_sha256": null,
+      "after_sha256": "0a22dd8427b08d925064746fe5a71b719b996c3d132299f4b4563494de793bb3",
+      "size_bytes": 4845
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before_sha256": "a27554f4b18d1796733f4c15f43743dafb317f4832b391f8389db41b9ff46a05",
+      "after_sha256": "d729820d137a93b73294482c45a966e42b9c8006ca0b99fe9e1acbb7f14d6502",
+      "size_bytes": 35961
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+PollResult.swift",
+      "before_sha256": "d69622d7679adf683296a70405217b40f05bb3e816d459294735fdd793225ddd",
+      "after_sha256": "2139adc5f9ad55659aeb95e61b3dde9756521721d6ae769644397e9f1dd93fd7",
+      "size_bytes": 1553
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView.swift",
+      "before_sha256": "43945dfe2d759fc0f250985b7da165df5ab2c9e4a2f82878803d8ba633461899",
+      "after_sha256": "49c3eca50f041f8e1cf59669f8c05e5d3e141ee225335a45af955ec6e7ecea81",
+      "size_bytes": 8425
+    },
+    {
+      "path": "filmfreaks/MovieNights/Calendar/MovieNightCalendarContentView.swift",
+      "before_sha256": "db0964b7eed621c682aa2172aeba08e43bc0f140f6375eea87ea35ed8fe46227",
+      "after_sha256": "ce5b9107340efadd19009906ceaa85189963e6bcad31d6650dfb7158567040ae",
+      "size_bytes": 14128
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/Create/MovieNightFilmPollCandidatePickerView.swift",
+      "before_sha256": null,
+      "after_sha256": "52f8fb28579b9626d201da6d45af9338244bb188b152172f4059cafd13704f2c",
+      "size_bytes": 3738
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/Create/MovieNightFilmPollCreateDraft.swift",
+      "before_sha256": null,
+      "after_sha256": "91fa885a14caf0a87574160b4c289cc69e60c57ad9c7f96b0415faebddb40a4e",
+      "size_bytes": 2066
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/Create/MovieNightFilmPollCreateModel.swift",
+      "before_sha256": null,
+      "after_sha256": "664b9b0c71eb3d285c2de78997041d640c8ddf47ed241b3a95d8e60b32a752cd",
+      "size_bytes": 14404
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/Create/MovieNightFilmPollCreatePreviewView.swift",
+      "before_sha256": null,
+      "after_sha256": "0d8cec382400951c3e17057e3f7176594e9946c99681eb25a048922718ac2bd5",
+      "size_bytes": 1455
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/Create/MovieNightFilmPollCreateView.swift",
+      "before_sha256": null,
+      "after_sha256": "5280708ee6da84b94f5b54d8813374d32c54b015f2f17527b9c44d9f74526dbc",
+      "size_bytes": 10100
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/Detail/MovieNightFilmPollBallotModel.swift",
+      "before_sha256": null,
+      "after_sha256": "7d632cb3da7aa2b9d8ab9ff3a44b3f4f53a549f8ce6f2f6338524e81ec1da466",
+      "size_bytes": 13753
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/Detail/MovieNightFilmPollComparison.swift",
+      "before_sha256": null,
+      "after_sha256": "04eab557960645713323d9adf0afc265e6e87675f80b2b51dc1c9a9aa484b4d9",
+      "size_bytes": 3419
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/Detail/MovieNightFilmPollDetailView.swift",
+      "before_sha256": null,
+      "after_sha256": "aa89b1c7a0012523b15f79e02775ccc5f3edebbd46caea06fd03d9d64f69ada4",
+      "size_bytes": 15857
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/Detail/MovieNightFilmPollOptionView.swift",
+      "before_sha256": null,
+      "after_sha256": "bde74bbb1ed2c349373a3c71e0223009b1b6c346ace0e545b5eae55a2805637a",
+      "size_bytes": 2822
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/MovieNightFilmPollFlowView.swift",
+      "before_sha256": null,
+      "after_sha256": "465c9df1c628dd47e8bdf02b6d7e755621a419fd6c7377f58a7822987422a9ab",
+      "size_bytes": 3904
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/MovieNightFilmPollLinkRoute.swift",
+      "before_sha256": null,
+      "after_sha256": "35b20601957615bfcbaeb03422472c06359473766896c2e2ba08690be4736207",
+      "size_bytes": 4277
+    },
+    {
+      "path": "filmfreaks/MovieNights/FilmPollUI/MovieNightFilmPollPresentation.swift",
+      "before_sha256": null,
+      "after_sha256": "ca06c11f940f6e6090332c61be394ff4064ec952af6b41c92c69e2a116e5a6b5",
+      "size_bytes": 897
+    },
+    {
+      "path": "filmfreaks/MovieNights/PollUI/Form/MovieNightPollInfoModel.swift",
+      "before_sha256": "1d636853a21350eb2a8dab101bad88fae64094fb4befffae39295b74acf9dbdf",
+      "after_sha256": "cfb3e1e6adea107d29a4d7fc954df0ea153bb4d7458232e7c61f57e8ca21f4f3",
+      "size_bytes": 8304
+    },
+    {
+      "path": "filmfreaks/MovieNights/PollUI/Form/MovieNightPollInfoView.swift",
+      "before_sha256": "e23e5239983c9b5182c48a35ebeaa4da471ccc1de850b3d27b34e33d7cb31b30",
+      "after_sha256": "d00fb203c15296258dc3fb31b8340d39769ef8f670adc908d4583e9176c0b50f",
+      "size_bytes": 7835
+    },
+    {
+      "path": "filmfreaks/MovieNights/PollUI/MovieNightPollListProjection.swift",
+      "before_sha256": "834c64e3d5659a27640f86721f73be4b2cc85b4717ea95baffbd61dcc7b0c266",
+      "after_sha256": "f0ce387fd9ee66a87e62a8ff1204da538a95c349d505935d1032f4710a8c534d",
+      "size_bytes": 5580
+    },
+    {
+      "path": "filmfreaks/MovieNights/PollUI/MovieNightPollListView.swift",
+      "before_sha256": "e512a19104c8de5110570f921a1e0bc6c0f8aeb6ace2b9c4917bc8cb6de776bc",
+      "after_sha256": "01c6091e674aaa93a15978d6794dbd65de53c317e45aad1a2c14e30ab9ff5a04",
+      "size_bytes": 13780
+    },
+    {
+      "path": "filmfreaks/MovieNights/Roulette/MovieRoulettePresetManagementView.swift",
+      "before_sha256": "c1091cf016cee98d63da09f3512d062fe33ab2cf307895376af8b0974255553f",
+      "after_sha256": "98075098eb773c0ac539f1a98c048757dadf4d31ab73958479b37fc6b392518c",
+      "size_bytes": 7542
+    },
+    {
+      "path": "filmfreaks/MovieNights/Roulette/MovieRouletteView.swift",
+      "before_sha256": "c16c36654091d8b9101453bdd75cbb61e44f7dd8d945efb04b9c4fd3bfd451f7",
+      "after_sha256": "05894f7e35e4a6f47d1cb4e887233d273b8c0c962604505e44d635d19e340c1f",
+      "size_bytes": 11396
+    },
+    {
+      "path": "filmfreaks/MovieNights/Sheets/MovieNightDetailSheet/MovieNightDetailSheet+FilmPolls.swift",
+      "before_sha256": null,
+      "after_sha256": "333e5b1ef51737455d4feaa97b22985c46e767080b3e798fa599dc7f8654d92c",
+      "size_bytes": 3184
+    },
+    {
+      "path": "filmfreaks/MovieNights/Sheets/MovieNightDetailSheet/MovieNightDetailSheet.swift",
+      "before_sha256": "ecc6c1f4aedbd482927d494c6269d1ccdf82e4ccb5f6266dd57071a73bc3b125",
+      "after_sha256": "107417f32a58a2ac74e25cf018a251673caa79969f8243d48619c14033c4046f",
+      "size_bytes": 11865
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmPollUI/FilmPollBallotBoundaryTests.swift",
+      "before_sha256": null,
+      "after_sha256": "45f7be429c992b43e1e845e8fc748e85a5f70692dbe30c7b53cc1196d5467436",
+      "size_bytes": 5339
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmPollUI/FilmPollBallotPendingTests.swift",
+      "before_sha256": null,
+      "after_sha256": "e47a5ee9ba4eed6ea3aebfa103f3dfd49787dca2946ce7c52a228ae8102f9db6",
+      "size_bytes": 2098
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmPollUI/FilmPollBallotSurfaceTests.swift",
+      "before_sha256": null,
+      "after_sha256": "25209faf4499e8c52f39d2c4ddecd7acfb3e9433df387914bf2cc9a3de878113",
+      "size_bytes": 6217
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmPollUI/FilmPollCreationBoundaryTests.swift",
+      "before_sha256": null,
+      "after_sha256": "fce156e70fc9065f8ebfdddce73c5906529010bee0a5797464ff3f0a8ec2e96b",
+      "size_bytes": 5196
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmPollUI/FilmPollCreationPrebindTests.swift",
+      "before_sha256": null,
+      "after_sha256": "c261a82f4b0b0a5ce0ea47d53bdd517249b1354ddecc79ca5289d8e4bf071b17",
+      "size_bytes": 3185
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmPollUI/FilmPollCreationSurfaceTests.swift",
+      "before_sha256": null,
+      "after_sha256": "47d5db3061ec15309d02a6e0a542086cb622230aaf0c5340d5ebea3a49a547a1",
+      "size_bytes": 6304
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmPollUI/FilmPollInformationSurfaceTests.swift",
+      "before_sha256": null,
+      "after_sha256": "77757fc622d12db587f488472aee2eabbf6bf150eef12f4ab3a2a664ecdd71cb",
+      "size_bytes": 5163
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmPollUI/FilmPollLinkRouteTests.swift",
+      "before_sha256": null,
+      "after_sha256": "a91d8d4007a4e1f0ce00549e924b4a565b55306a727442a1f00c7fd3a47f32b7",
+      "size_bytes": 5570
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmPollUI/FilmPollListSurfaceTests.swift",
+      "before_sha256": null,
+      "after_sha256": "beb6b7a036b6121dcc6ac071cc78382bf34925246bf98c98a543d3df7154fdef",
+      "size_bytes": 4386
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmPollUI/FilmPollUISupport.swift",
+      "before_sha256": null,
+      "after_sha256": "976db3aec5cc7e9b82db1343525f7d69af462492e62a9a16d200791246ca50f5",
+      "size_bytes": 1657
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/FilmPolls/MovieNightFilmPollDateSurfaceIsolationTests.swift",
+      "before_sha256": "ac13a75ea728004e827702e551048d9344add1b34c1a99ba0d17e95319e7e612",
+      "after_sha256": "2543618b7c91404412cf84915479d006efff65da8c2d2f0b21b89d3a93102407",
+      "size_bytes": 2405
+    }
+  ],
+  "sentinels": [
+    {
+      "path": "filmfreaks.xcodeproj/project.pbxproj",
+      "sha256": "b75b3e86086d34be598908b67d6d2825c31e6c66f32eee776292f3bedb65c618"
+    }
+  ]
+}

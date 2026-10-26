@@ -31,6 +31,7 @@ struct MovieNightDetailSheet: View {
     @Environment(\.calendar) var calendar
     @Environment(\.timeZone) var timeZone
     @Environment(\.locale) var dateLocale
+    @Environment(\.appRatingHandoff) var ratingHandoff
 
     @State var showDeleteConfirm: Bool = false
     @State private var openingContext: MovieRatingWriteContext?
@@ -42,6 +43,8 @@ struct MovieNightDetailSheet: View {
     @State var planningFeedback: String?
     @State var editForm: MovieNightEditFormModel?
     @State var schedulingForm: MovieNightSchedulingFormModel?
+    @State var filmPollPresentation: MovieNightFilmPollPresentation?
+    @State var filmPollProtected = false
 
     init(
         groupId: String,
@@ -115,13 +118,20 @@ struct MovieNightDetailSheet: View {
         }
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             showDeleteConfirm = false
-            if !isEmbedded && editForm == nil && schedulingForm == nil { dismiss() }
+            if !isEmbedded && editForm == nil && schedulingForm == nil && filmPollPresentation == nil { dismiss() }
         }
     }
 
     private var detailContent: some View {
             Group {
-                if let form = schedulingForm {
+                if let presentation = filmPollPresentation {
+                    MovieNightFilmPollFlowView(nights: movieNightStore, movies: movieStore, users: userStore,
+                        authority: presentation.authority, eventID: eventId, pollID: presentation.pollID,
+                        makeAuthority: makeFilmPollAuthority,
+                        onClose: { filmPollPresentation = nil; filmPollProtected = false },
+                        onProtectionChange: { filmPollProtected = $0 })
+                        .id(presentation.id)
+                } else if let form = schedulingForm {
                     MovieNightSchedulingFormView(model: form,
                         onClose: { if schedulingForm?.id == form.id { schedulingForm = nil } },
                         onSuccess: { result in
@@ -156,6 +166,7 @@ struct MovieNightDetailSheet: View {
                             }
                             headerCard(event: event)
                             editingEntry(event: event)
+                            filmPollEntry(event: event)
                             completionCard(event: event)
                             if event.permitsProposalActions { myResponseCard(event: event) }
                             participantsCard(event: event)
@@ -174,17 +185,17 @@ struct MovieNightDetailSheet: View {
                     .padding()
                 }
             }
-            .navigationTitle(schedulingForm?.title ?? (editForm == nil ? "Filmabend" : "Filmabend bearbeiten"))
+            .navigationTitle(filmPollPresentation != nil ? "Filmabstimmung" : schedulingForm?.title ?? (editForm == nil ? "Filmabend" : "Filmabend bearbeiten"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    if !isEmbedded && completionForm == nil && editForm == nil && schedulingForm == nil {
+                    if !isEmbedded && completionForm == nil && editForm == nil && schedulingForm == nil && filmPollPresentation == nil {
                         Button("Fertig") { dismiss() }
                     }
                 }
 
                 ToolbarItem(placement: .primaryAction) {
-                    if completionForm == nil, editForm == nil, schedulingForm == nil, let event, event.permitsProposalActions,
+                    if completionForm == nil, editForm == nil, schedulingForm == nil, filmPollPresentation == nil, let event, event.permitsProposalActions,
                        userStore.selectedUser?.id == event.proposerUserId {
                       Menu {
                             schedulingMenu(event: event)

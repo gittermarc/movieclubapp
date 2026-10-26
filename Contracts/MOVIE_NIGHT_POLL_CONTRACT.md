@@ -1,4 +1,90 @@
-# Gemeinsame Termin- und Filmabstimmungen – TMC-PLANUNG-PR 04–07/12
+# Gemeinsame Termin- und Filmabstimmungen – TMC-PLANUNG-PR 04–08/12
+
+## PR 08/12 – produktive Filmabstimmung
+
+Stand 26.10.2026: Filmabstimmung ist über die gemeinsame Liste, den Zielabend
+und gespeicherte Roulette-Auswahlen bedienbar. Der nachfolgende historische
+PR-07-Anschlussplan ist damit für die Oberfläche erfüllt. Verbindliche
+Gewinnerübernahme und Losentscheid bleiben ausdrücklich PR 09.
+
+### Einstiege und flüchtige Eingaben
+
+- Abstimmungen im vorhandenen Planungshub enthält Alle, Termine, Filme und
+  Nur lesbar als native Artfilter. Beide Arten teilen die bisherigen Lade-,
+  Discovery-, Datei-, Sync- und Fehlerzustände. Bekannte Film-Polls werden
+  ausdrücklich aufgelöst; unbekannte Daten bleiben geschützt sichtbar.
+- Zielabenddetails zeigen zugehörige offene und historische Film-Polls allen
+  Mitgliedern. Der aktuelle Vorschlagende kann ohne bereits offene Filmfrage
+  Film abstimmen beginnen. Der Erstellungsablauf bietet vorhandene offene
+  Fragen an; ein weiterer Poll entsteht ausschließlich durch Veröffentlichung.
+- Auswahlen im Roulette bietet Für Filmabend abstimmen. Ohne Ziel-ID wird ein
+  zulässiger eigener aktueller Abend ausdrücklich gewählt. Ohne solchen Abend
+  führt Filmabend vorschlagen zum bestehenden Vorschlagsformular; es gibt
+  keinen impliziten Date.now-Termin und keinen neuen Abend beim Pollabschluss.
+- Routen führen IDs, vollständigen ursprünglichen MovieRatingWriteContext und
+  ursprüngliche Präsentations-/Profilaktivierung. Werte werden nach Übergaben
+  erneut gelesen; eine frische Aktionsauthority erneuert keine alte Sitzung.
+  A → B → A und Quelle entfernen/wiederherstellen beleben keine alte Aktion.
+- Backlog oder gespeicherte Auswahl sind Kandidatenquellen. Veraltete Referenzen
+  bleiben mit Grund sichtbar. Suche und eine vorbereitete reine sichtbare
+  Teilmengenprojektion verändern weder Quelle noch Kandidatenidentitäten.
+  Zwei bis zwanzig unterschiedliche Movie-UUIDs, vollständige Titel/Jahre und
+  aktuelle Zielinformationen werden vor Veröffentlichung ausdrücklich bestätigt.
+  Änderungen am Ziel entwerten die Bestätigung und laufende alte Zulassung.
+- Titel ist optional (ohne Eingabe Filmwahl für den Filmabend), Notiz optional;
+  die bestehenden Textgrenzen gelten ohne Kürzung. Kandidatenbestätigung nennt:
+  Diese Auswahl wird für die Abstimmung festgehalten. Deine gespeicherte Auswahl
+  bleibt bestehen. Der erzeugte Command bleibt über IO-Retry identisch.
+
+### Antworten, Historie und Übergaben
+
+Die Oberfläche verwendet ausschließlich PR-07-Auswertung und Commands.
+Mehrere Favoriten sind erlaubt; Favoriten speichern ersetzt den ganzen eigenen
+Satz. Keine Favoriten setzt bewusst submitted mit leerer Menge; Rücknahme setzt
+withdrawn und zählt wieder offen. Öffnen oder bloßes Entwählen ohne Speichern
+ist keine Antwort. Eigene fremde Gerätestände verlangen ausdrückliche Prüfung
+der aktuellen Baseline; Eingaben bleiben erhalten, keine automatische Union.
+
+Posterzeilen zeigen volle Titel/Jahre, Stimmen und Favoriten. Historisch nicht
+mehr zulässige Optionen bleiben mit Grund und bisherigen Stimmen sichtbar;
+neue Auswahl ist gesperrt, ein alter eigener Favorit bleibt entfernbar.
+Ergebnis und Mitgliedsansicht benennen führende verfügbare Filme, Gleichstand,
+geantwortete/offene Mitglieder und aktuelle eigene gespeicherte Antwort.
+Der Stimmenstand legt keinen Gewinner fest. Keine PR-09-Platzhalteraktion.
+
+Ersteller bearbeiten Titel/Notiz oder brechen ausdrücklich ab. Kandidaten sind
+nach Veröffentlichung unveränderlich. Cancel/Completion/Entfernen des Zielabends
+sperren neue Stimmen, ohne Polls, Ballots oder Sichtungsdaten zu verändern.
+Informationsänderung am Abend verändert keine Favoriten. Read-only-Ziel- und
+Filmverknüpfungen lösen aktuelle IDs auf und prüfen ihre ursprüngliche Sitzung
+nach dem Ratingcheckpoint erneut. Kalender- und Preset-Sheets reichen einen
+solchen Link erst aus ihrem tatsächlichen onDismiss an die Shell weiter.
+
+Ungespeicherte Eingaben und unbestätigte Speicheraufträge verwenden den
+vorhandenen Poll-Schließschutz/Fensterhandoff; laufende Writes sperren Schließen.
+Konflikt, fehlende Berechtigung, ungültiger Kontext und IO-Fehler bleiben
+unterscheidbar. Bestätigte Annahme und Pendingdarstellung folgen denselben
+haltbaren Receipts und ACKs; keine zweite Outbox, Refreshkaskade oder Viewschleife.
+
+### Schema, Abnahme und Grenze
+
+Snapshot bleibt 5 (liest 1 bis 5), Poll-/Ballot-/Filminhalt Schema 1 und
+Dirty-Journal bleiben unverändert. completionPayload, unbekannte Daten und
+Originalreferenzen werden erhalten. Keine neue CloudKit-Spalte, Recordart,
+Queryindex-, Parent-, Routing- oder Rechteänderung. Die unten dokumentierten
+MovieNightPoll/MovieNightPollBallot-Felder samt groupId Queryable und vorhandene
+Eventfelder müssen in Development und Production bestehen. Private/Shared
+bleiben am Group-Root; UUID-Gruppen ohne bestätigte Route erhalten kein Public.
+Alle aktiv planenden Geräte aktualisieren; Quellrollback migriert keine Appdaten.
+
+Neue isolierte FilmPollUI-Tests ergänzen echte Datei-/Read-back-/Receipt-/Restart-
+Grenzen, leere Antworten/Rücknahme, parallele Mitglieder, eigenes Geräte-CAS,
+Lifecycle-, Quellen-, Profil-/Gruppenrundläufe und geschützte Navigation.
+Der bisherige date-only-Test verwendet ausdrücklich den Terminfilter; seine
+alte Erwartung wird nicht auf die neue gemeinsame Liste übertragen.
+Keine Assertions abgeschwächt oder Timeouts erhöht. Native Swift-/Xcode-/
+Simulatorausführung bleibt hier offen. Checks und manueller Weg:
+PR_NOTES/TMC_PLANUNG_PR08.md und VALIDATION.md im Lieferpaket.
 
 ## TMC-PLANUNG-PR 07/12 – zweite typisierte Abstimmungsart
 

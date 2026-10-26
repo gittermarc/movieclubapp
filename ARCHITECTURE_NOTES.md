@@ -1,5 +1,15 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-PLANUNG-PR 08/12 – flüchtige Filmabstimmung über vorhandener Domain
+
+FilmPollUI/Create trennt Draft/Kandidatenprojektion, Modell, Picker, Vorschau und Formular. FilmPollUI/Detail trennt eigenes Ballotmodell, PR-07-Auswertung mit Namensprojektion, adaptive Posterzeile und Detailhost. MovieNightFilmPollFlowView verbindet ausschließlich IDs mit denselben geliehenen Stores; weder Domainkopie noch neuer IO-/Refreshbesitzer entsteht. Die gemeinsame Poll-Liste filtert die typisierte Art und erklärt unlesbare Inhalte weiterhin getrennt.
+
+Erstellung bindet aktuelle Quellen und Zielabend vor dem Commit. Explizite Zielbestätigung wird bei dessen Änderung ungültig; ursprüngliche Sitzungsauthority bleibt unabhängig von frischer Aktionsauthority verbindlich. Der einmal erzeugte Command bleibt für Speicherprüfung erhalten. Eigene Stimmen verwenden ganzes submitted/withdrawn-Payload und exakte eigene Baseline. Keine Favoriten ist ausdrücklich submitted leer. Bestätigte Annahme stammt aus den vorhandenen Receipts, Pending/ACK aus dem bisherigen Store. Kein eigener Gewinneralgorithmus oder Eventwrite.
+
+MovieNightFilmPollPresentation und die lesende MovieNightFilmPollLinkRoute halten Originalaktivierung und monotone Quellen-/Profillebensdauer. Lokale Kalender-/Preset-Sheets puffern Links bis onDismiss; die Shell wiederholt danach bestehenden Ratingcheckpoint und aktuelle Auflösung. Der vorhandene Poll-Schließschutz schützt flüchtige Eingaben einschließlich unsicherer Speicheraufträge, ohne Ratingentwürfe zu erzeugen. Lifecycle-/Workflow-Readfehler geben keine Abstimmfreigabe.
+
+Die zwei bestehenden Pollrecordtypen samt payload String, groupId Queryable und Group-Root-Parent, Snapshot 5 sowie Journal-/Payloadversionen ändern sich nicht. Kein Public-Fallback für kontextlose UUID-Gruppen, keine CloudKit-/Rechteaktion. Kandidaten und Historie bleiben unabhängig von Sternen, Sichtung und Presets. PR 09 (Gewinnerübernahme/Los) bleibt offen. Isolierte Tests und manuelle Abnahme sind in PR_NOTES/TMC_PLANUNG_PR08.md dokumentiert; Swift-Typprüfung und native Tests fehlen hier weiterhin.
+
 ## PR-07-Testnachtrag 01 – echte Preset-Schreibgrenze in der Fixture
 
 MovieNightFilmPollTargetTests prüft weiterhin, dass eine veröffentlichte

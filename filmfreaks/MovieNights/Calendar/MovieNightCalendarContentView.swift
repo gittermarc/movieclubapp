@@ -22,6 +22,8 @@ struct MovieNightCalendarContentView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.movieNightRatingAction) private var movieNightRatingAction
+    @Environment(\.movieNightFilmPollLinkAction) private var filmPollLinkAction
+    @Environment(\.appRatingHandoff) private var ratingHandoff
 
     @State private var monthAnchor: Date
     @State private var selectedDay: Date
@@ -31,6 +33,7 @@ struct MovieNightCalendarContentView: View {
     @State private var proposal: ProposalPresentation?
     @State private var selectedEvent: SelectedEvent? = nil
     @State private var pendingRating: MovieNightRatingRoute?
+    @State private var pendingFilmPollLink: MovieNightFilmPollLinkRoute?
 
     init(initialDate: Date = .now) {
         _monthAnchor = State(initialValue: Calendar.current.startOfMonth(for: initialDate))
@@ -132,6 +135,7 @@ struct MovieNightCalendarContentView: View {
             proposal = nil
             selectedEvent = nil
             pendingRating = nil
+            pendingFilmPollLink = nil
             updateSnapshot()
         }
         .onChange(of: monthAnchor) { _, newValue in
@@ -181,13 +185,26 @@ struct MovieNightCalendarContentView: View {
                 .environmentObject(movieNightStore)
                 .environmentObject(userStore)
                 .environmentObject(displaySettings)
+                .environment(\.movieNightFilmPollLinkAction, MovieNightFilmPollLinkAction { route in
+                    let open = {
+                        guard route.isCurrent, route.context == selection.context,
+                              selectedEvent?.id == selection.id else { return }
+                        pendingFilmPollLink = route
+                        selectedEvent = nil
+                    }
+                    if let ratingHandoff { ratingHandoff.request(open, admission: { route.isCurrent }) }
+                    else { open() }
+                })
           }
         }
     }
 
     private func detailDidDismiss() {
+        let filmRoute = pendingFilmPollLink
+        pendingFilmPollLink = nil
         let route = pendingRating
         pendingRating = nil
+        if let filmRoute { filmPollLinkAction(filmRoute); return }
         guard let route else { return }
         movieNightRatingAction(route)
     }

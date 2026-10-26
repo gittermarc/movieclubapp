@@ -1,0 +1,28 @@
+import Foundation
+internal import SwiftUI
+
+struct MovieNightFilmPollCreatePreviewView: View {
+    @ObservedObject var model: MovieNightFilmPollCreateModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Vorschau").font(.headline).accessibilityAddTraits(.isHeader)
+            Text("Diese Auswahl wird für die Abstimmung festgehalten. Deine gespeicherte Auswahl bleibt bestehen.")
+                .font(.callout)
+            Text("Nach der Veröffentlichung bleiben die Kandidaten unveränderlich. Die Abstimmung wählt noch keinen endgültigen Film.")
+                .font(.callout).foregroundStyle(.secondary)
+            ForEach(model.selectedRows) { row in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(row.ref.title) (\(row.ref.year))").font(.body.weight(.semibold))
+                    if let reason = row.unavailableReason { Text(reason).font(.callout) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Toggle("Ich habe die zulässigen Kandidaten in der Vorschau geprüft", isOn: Binding(
+                get: { model.draft.confirmsCandidates }, set: { value in model.edit { $0.confirmsCandidates = value } }))
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("movieNight.filmPoll.create.confirmCandidates")
+        }
+        .padding(14).movieNightCardSurface()
+    }
+}

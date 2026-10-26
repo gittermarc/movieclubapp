@@ -11,6 +11,7 @@ struct MovieNightPollListView: View {
     @Environment(\.movieNightPlanningAccess) private var injectedAccess
     @Environment(\.appRatingHandoff) private var handoff
     @State private var presentation: Presentation?
+    @State private var kindFilter: MovieNightPollKindFilter = .all
 
     private var groupID: String { movies.ratingWriteContext.groupId ?? "" }
     private var memberIDs: Set<UUID> {
@@ -22,7 +23,10 @@ struct MovieNightPollListView: View {
     }
     private var projection: MovieNightPollListProjection {
         .project(polls: nights.pollsByGroup[groupID] ?? [], ballots: nights.pollBallotsByGroup[groupID] ?? [],
-            memberIDs: memberIDs, ownMemberID: ownID, now: Date())
+            memberIDs: memberIDs, ownMemberID: ownID, now: Date(),
+            events: nights.events(for: groupID),
+            candidates: MovieNightFilmPollCandidates(groupID: groupID,
+                backlogMovies: movies.backlogMovies, watchedMovies: movies.movies), filter: kindFilter)
     }
     private var canCreate: Bool {
         guard !groupID.isEmpty, ownID != nil, nights.isLoaded,
@@ -48,8 +52,8 @@ struct MovieNightPollListView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
                 VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
-                    Label("Termine gemeinsam finden", systemImage: "checklist").font(.headline)
-                    Text("Vergleicht eure Terminpräferenzen. Eine Antwort ist noch keine Zusage für einen festgelegten Filmabend.")
+                    Label("Gemeinsam planen", systemImage: "checklist").font(.headline)
+                    Text("Vergleicht Termine oder wählt eure Filmfavoriten. Eine Antwort ist noch keine Zusage und legt keinen Film fest.")
                         .fixedSize(horizontal: false, vertical: true)
                     Button(action: openCreate) {
                         Label("Terminabstimmung erstellen", systemImage: "plus.circle")
@@ -58,6 +62,18 @@ struct MovieNightPollListView: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(!canCreate)
                     .accessibilityIdentifier("movieNight.polls.create")
+                    Button { openCreateFilm() } label: {
+                        Label("Filmabstimmung erstellen", systemImage: "film")
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.bordered).disabled(!canCreate)
+                    .accessibilityIdentifier("movieNight.polls.createFilm")
+                    Picker("Abstimmungsart", selection: $kindFilter) {
+                        ForEach(MovieNightPollKindFilter.allCases) { filter in
+                            Text(filter.title).tag(filter)
+                        }
+                    }
+                    .pickerStyle(.menu).frame(minHeight: 44)
                 }
                 .padding(displaySettings.metrics.cardPadding)
                 .movieNightCardSurface()
@@ -139,7 +155,11 @@ struct MovieNightPollListView: View {
                 Button { openDetail(item.poll) } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(item.poll.title).font(.headline).foregroundStyle(.primary)
+                        Label(item.kind == .film ? "Filme" : item.kind == .date ? "Termine" : "Nur lesbar",
+                            systemImage: item.kind == .film ? "film" : "calendar")
+                            .font(.caption).foregroundStyle(.secondary)
                         Text(item.statusText).foregroundStyle(.secondary)
+                        if let text = item.ownAnswerText { Text(text) }
                         if item.openAnswerCount > 0 {
                             Text("Deine Antwort ist bei \(item.openAnswerCount) Optionen offen.")
                         }
@@ -171,15 +191,27 @@ struct MovieNightPollListView: View {
     }
 
     @ViewBuilder private func editor(_ item: Presentation) -> some View {
-        if let poll = item.poll {
+        if item.isFilm {
+            MovieNightFilmPollFlowView(nights: nights, movies: movies, users: users,
+                authority: item.authority, pollID: item.pollID,
+                makeAuthority: { makeAuthority() }, onClose: { presentation = nil })
+                .id(item.id)
+        } else if let pollID = item.pollID,
+                  let poll = nights.pollsByGroup[item.context.groupId ?? ""]?.first(where: { $0.id == pollID }) {
             MovieNightPollDetailView(poll: poll, groupID: item.context.groupId ?? "",
                 authority: item.authority, makeAuthority: { makeAuthority() }, nights: nights, users: users,
                 onClose: { presentation = nil })
                 .id(item.id)
-        } else {
+        } else if item.pollID == nil {
             MovieNightPollCreateView(authority: item.authority, nights: nights,
                 makeAuthority: { makeAuthority() }, onClose: { presentation = nil })
                 .id(item.id)
+        } else {
+            ContentUnavailableView {
+                Label("Abstimmung nicht mehr verfügbar", systemImage: "checklist")
+            } description: {
+                Text("Der gespeicherte Stand wurde entfernt. Öffne eine aktuelle Abstimmung aus der Übersicht.")
+            } actions: { Button("Zur Übersicht") { presentation = nil } }
         }
     }
 
@@ -193,7 +225,7 @@ struct MovieNightPollListView: View {
         let authority = makeAuthority()
         let open = {
             guard authority.isCurrent, canCreate, presentation == nil else { return }
-            presentation = Presentation(poll: nil, context: authority.context, authority: authority)
+            presentation = Presentation(pollID: nil, isFilm: false, context: authority.context, authority: authority)
         }
         if let handoff { handoff.request(open, admission: { authority.isCurrent }) }
         else { open() }
@@ -207,7 +239,8 @@ struct MovieNightPollListView: View {
             guard identity.isCurrent, movies.ratingWriteContext == context, poll.groupId == context.groupId,
                   presentation == nil,
                   nights.pollsByGroup[poll.groupId]?.contains(where: { $0.id == poll.id }) == true else { return }
-            presentation = Presentation(poll: poll, context: context, authority: authority)
+            presentation = Presentation(pollID: poll.id, isFilm: (try? poll.kind()) == .film,
+                context: context, authority: authority)
         }
         if let handoff {
             handoff.request(open, admission: {
@@ -218,8 +251,21 @@ struct MovieNightPollListView: View {
 
     private struct Presentation: Identifiable {
         let id = UUID()
-        let poll: MovieNightPoll?
+        let pollID: UUID?
+        let isFilm: Bool
         let context: MovieRatingWriteContext
         let authority: MovieNightPlanningAuthority
+    }
+
+    private func openCreateFilm() {
+        guard canCreate else { return }
+        let authority = makeAuthority()
+        let open = {
+            guard authority.isCurrent, canCreate, presentation == nil else { return }
+            presentation = Presentation(pollID: nil, isFilm: true,
+                context: authority.context, authority: authority)
+        }
+        if let handoff { handoff.request(open, admission: { authority.isCurrent }) }
+        else { open() }
     }
 }
