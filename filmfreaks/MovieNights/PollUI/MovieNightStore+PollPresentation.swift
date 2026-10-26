@@ -13,7 +13,7 @@ extension MovieNightStore {
         if records.contains(where: { $0.cloudPending }) {
             let subject = memberID == nil ? "Änderungen" : "Deine Antwort"
             if let error = lastCloudSyncErrorByGroup[groupID] {
-                return "\(subject) lokal dauerhaft gespeichert. Synchronisierung fehlgeschlagen: \(error)"
+                return "\(subject) lokal dauerhaft gespeichert. Synchronisierung fehlgeschlagen. \(MovieNightPollCloudIssue.displayMessage(for: error))"
             }
             return "\(subject) lokal dauerhaft gespeichert · Synchronisierung ausstehend."
         }

@@ -1,5 +1,23 @@
 # Gemeinsame Terminabstimmungen – TMC-PLANUNG-PR 04–05/12
 
+## PR-05-Nachtrag vom 26.10.2026 – Fehlendes Cloudschema
+
+Der Gerätebefund Did not find record type: MovieNightPollBallot belegt einen
+fehlenden Antworttyp in der Umgebung des laufenden Builds. Auch wenn ein Poll
+schon gespeichert werden kann, sind beide Typen samt Queryindizes erforderlich.
+Das Schema wird weiterhin ausschließlich manuell nach der Tabelle unten
+eingerichtet. Keine automatische Probeabstimmung/-stimme, Public-Ersatzroute,
+Tokenlöschung oder fiktiver Leerstand behebt diesen Zustand.
+
+Die Liste bündelt denselben Cloudfehler zu einem erklärten Hinweis und zeigt
+keine rohen CKError-Dumps. Eigenständige lokale/quarantänisierte Datenfehler
+bleiben getrennt. Ein einzelner bestätigter Upload ist keine Bestätigung des
+gesamten Abrufs. Home beobachtet den Pollread separat und benennt das fehlende
+Schema. Nach dessen Einrichtung muss derselbe zentrale Refresh erfolgreich
+abschließen; erst dann werden Fehler, Backfillmarker und Token regulär geklärt.
+Weitere gleichzeitig vorhandene Fehler bleiben sichtbar. Formatversionen und
+CloudKit-Schemaanforderungen entsprechen unverändert PR 04.
+
 ## PR 05 – Produktive Oberfläche und konkrete Zustände
 
 PR 05 ergänzt ausschließlich die Bedienung der folgenden PR-04-Domain. Im

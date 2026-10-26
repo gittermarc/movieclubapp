@@ -37,7 +37,8 @@ struct MovieNightPollBallotSurfaceTests {
             #expect(stored.pollBallotsByGroup[f.group]?.count == 1)
             #expect(stored.pollRecords.count == 3)
             #expect(stored.eventsByGroup[f.group] == [f.event])
-            #expect(f.movies.movies.first?.watchedDate == nil)
+            #expect(f.movies.movies == [f.watched])
+            #expect(f.movies.backlogMovies == [f.backlog])
         }
     }
 

@@ -81,8 +81,9 @@ struct MovieNightPollListView: View {
     @ViewBuilder private var statusContent: some View {
         if groupID.isEmpty {
             notice("Keine Gruppe ausgewählt", detail: "Wähle eine vorhandene Gruppe, um ihre Abstimmungen zu sehen.")
-        } else if let issue = nights.localPersistenceError {
-            notice("Abstimmungen konnten nicht gelesen werden", detail: issue)
+        } else if nights.localPersistenceError != nil {
+            notice("Abstimmungen konnten nicht gelesen werden",
+                detail: "Der lokal gespeicherte Stand konnte nicht sicher gelesen werden. Vorhandene Daten bleiben erhalten. Versuche es erneut.")
         } else if !nights.isLoaded || nights.activeContext != movies.ratingWriteContext {
             ProgressView("Abstimmungen werden geladen")
         } else {
@@ -90,16 +91,9 @@ struct MovieNightPollListView: View {
             if ownID == nil {
                 notice("Profil auswählen", detail: "Du kannst die Abstimmungen lesen. Zum Antworten wähle dein aktuelles Mitgliedsprofil.")
             }
-            if let issue = nights.pollIssuesByGroup[groupID] {
-                notice("Abstimmungsdaten prüfen", detail: issue)
-            }
-            if let read = nights.pollCloudReadByGroup[groupID], case .failed(let message, _) = read {
-                notice("Cloudabruf fehlgeschlagen", detail: "Gespeicherte Abstimmungen bleiben sichtbar. \(message)")
-            } else if nights.useCloud && nights.pollCloudReadByGroup[groupID] != .succeeded {
-                notice("Cloudstand noch nicht bestätigt", detail: "Die sichtbaren Daten sind der gespeicherte Stand. Ein ungeprüfter Abruf bestätigt keine leere Liste.")
-            }
-            if let error = nights.lastCloudSyncErrorByGroup[groupID] {
-                notice("Synchronisierung fehlgeschlagen", detail: "Lokal angenommene Änderungen bleiben gespeichert. \(error)")
+            ForEach(statusNotices) { item in
+                notice(item.title, detail: item.detail)
+                    .accessibilityIdentifier("movieNight.polls.notice.\(item.id)")
             }
             Button("Erneut laden", systemImage: "arrow.clockwise") {
                 let context = movies.ratingWriteContext
@@ -114,17 +108,25 @@ struct MovieNightPollListView: View {
         }
     }
 
+    private var statusNotices: [MovieNightPollStatusNotice] {
+        let unreadable = nights.pollStoredIssues.contains { $0.groupID == nil || $0.groupID == groupID }
+            || nights.pollCloudOpaqueRecords.contains { $0.groupID == groupID }
+            || (nights.pollsByGroup[groupID] ?? []).contains { $0.issue != nil }
+        return MovieNightPollStatusProjection.project(issue: nights.pollIssuesByGroup[groupID],
+            read: nights.pollCloudReadByGroup[groupID], syncError: nights.lastCloudSyncErrorByGroup[groupID],
+            useCloud: nights.useCloud, hasUnreadableData: unreadable)
+    }
+
     @ViewBuilder private var accessNotice: some View {
         if injectedAccess == nil {
             let result = groups.discovery
             if result.availability(for: groupID) == .unavailable {
                 let problem = result.problem(for: groupID)
                 notice(problem?.kind == .permissionDenied ? "Gruppenzugriff entzogen" : "Gruppe nicht mehr verfügbar",
-                    detail: problem?.message ?? "Der aktuelle Gruppenabruf bestätigt keinen Zugriff. Gespeicherte Abstimmungen bleiben lesbar.")
+                    detail: "Der aktuelle Gruppenabruf bestätigt keinen Zugriff. Gespeicherte Abstimmungen bleiben lesbar.")
             } else if !canCreate && ownID != nil {
                 notice("Schreibzugang noch nicht bestätigt",
-                    detail: result.problem(for: groupID)?.message ?? result.accountProblem?.message ??
-                        "Prüfe den Gruppen- und iCloud-Status. Vorübergehende Cloudfehler löschen keine Abstimmungen.")
+                    detail: "Prüfe den Gruppen- und iCloud-Status. Vorübergehende Cloudfehler löschen keine Abstimmungen.")
             }
         }
     }

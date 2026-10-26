@@ -21,7 +21,8 @@ struct MovieNightPollSyncPresentationTests {
             f.nights.lastCloudSyncErrorByGroup[f.group] = "Isolierter Serverfehler"
             let failed = f.nights.pollSyncMessage(groupID: f.group, pollID: command.pollID)
             #expect(failed?.contains("Synchronisierung fehlgeschlagen") == true)
-            #expect(failed?.contains("Isolierter Serverfehler") == true)
+            #expect(failed?.contains("lokal dauerhaft gespeichert") == true)
+            #expect(failed?.contains("Isolierter Serverfehler") == false)
             let stored = try await f.local.loadConfirmed()
             #expect(stored.pollsByGroup[f.group]?.first?.id == command.pollID)
             #expect(stored.pollRecords.first?.cloudPending == true)

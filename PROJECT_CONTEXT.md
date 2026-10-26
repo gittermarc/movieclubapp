@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## TMC-PLANUNG-PR 05 – Sync-/Testnachtrag 02 vom 26.10.2026
+
+- Neuer Gerätebefund: MovieNightPollBallot fehlt in der tatsächlich verwendeten CloudKit-Umgebung. Eine bestätigte einzelne Pollanlage belegt weder den vorhandenen Ballottyp noch einen vollständigen Pollread. Dieser Fehler hält die erforderliche MovieNight-Domain zu Recht unvollständig; keine Daten, Backfillmarker oder Token werden dafür als erfolgreicher Leerstand quittiert.
+- Derselbe Cloudfehler erscheint in der Abstimmungsliste einmal als verständlicher deutscher Hinweis. Eigenständige unlesbare/quarantänisierte Daten bleiben zusätzlich sichtbar; technische CKError-Dumps werden nicht als Oberflächentext ausgegeben. Dauerhafte lokale Annahme, Pending und bestätigter einzelner Upload bleiben getrennte Zustände.
+- Home beobachtet zusätzlich den tatsächlichen Pollreadstatus. Sein Hinweis benennt fehlende Cloudstruktur konkret und verschwindet nicht durch einen erfolgreichen fremden Write. Erst ein bestätigter erfolgreicher Read ohne weitere Fehler räumt ihn auf. Keine neue Refreshkaskade und keine Änderung an Domainerfolg, Cloudrechten oder Schema.
+- Der Vergleichstest wertet das nichtwerfende allSatisfy-Prädikat vor dem Testing-Makro aus; Fachassertion und Testfälle bleiben erhalten. Neue isolierte Projektions-/Beobachtungs-/Recoverytests ergänzen die Regressionen. Native Prüfung bleibt ohne Swift/Xcode/Simulator offen; ausgeführte Paketprüfungen stehen im Lieferpaket.
+- Die weiterhin erforderliche manuelle Ergänzung beider PR-04-Typen samt groupId-Queryable-Indizes ist in Contracts/MOVIE_NIGHT_POLL_CONTRACT.md und CLOUDKIT_EINRICHTUNG.md des Lieferpakets konkret beschrieben. Hier wurde keine CloudKit-Änderung durchgeführt.
+
 ## TMC-PLANUNG-PR 05/12 – Termine beantworten und vergleichen
 
 - Im beigefügten PR-04-Stand ist ausschließlich die produktive Terminabstimmungsoberfläche ergänzt. Der vorhandene Planungshub hat Kalender, Roulette und Abstimmungen; Club und globales Menü öffnen Abstimmungen ausdrücklich über denselben Shell-/Handoffweg. Fünf Haupttabs bleiben erhalten. Kein Ergebnisabend, keine Ergebnisübernahme, kein Poll-Homefokus, keine künstliche Aktivität und kein Push werden erzeugt.

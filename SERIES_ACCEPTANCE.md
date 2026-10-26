@@ -1,5 +1,24 @@
 # TMC-PLANUNG – PR 01–05 und integrierte Vorgängerserie
 
+## PR-05-Nachtrag 02 – Schemafehler und Testmakro, 26.10.2026
+
+Der neue Quellstand korrigiert die allSatisfy-Keypath-Auswertung vor dem
+Testing-Makro im Vergleichstest und bündelt doppelte Cloudfehler lesbar.
+Neue isolierte Tests prüfen konkrete Schemaerkennung ohne pauschales Umdeuten
+von Unknown Item, sichere Oberflächentexte, unabhängige Datenprobleme,
+weiterhin dauerhafte Pendingantworten und den beobachteten Home-Lesestatus.
+Ein einzelner erfolgreicher Write darf den fehlgeschlagenen Read nicht räumen.
+Die vorhandenen echten Persistenz-/Backfill-/Tokenregressionen bleiben erhalten.
+
+Lokale Abnahme: Build for Testing, Poll- und ClubHome-Tests sowie gesamte
+bisherige Suite. In der für den Gerätebuild verwendeten CloudKit-Umgebung beide
+PR-04-Typen und groupId-Queryable-Indizes prüfen/einrichten; anschließend Erneut
+laden. Danach eigene Teilantwort auf zwei Geräten prüfen, App neu starten und
+Home ohne Fehlbanner kontrollieren. Bei absichtlich fehlendem Schema bleibt
+ein konkreter Hinweis sichtbar; lokal angenommene Daten bleiben erhalten.
+Swift/Xcode/Simulator und ein Live-CloudKit-Zugriff stehen hier nicht bereit;
+native Builds, Geräteabnahme und Schemaeinrichtung sind noch offen.
+
 ## PR 05/12 – Termine beantworten und vergleichen, 25.10.2026
 
 Im Quellstand umgesetzt: dritter Bereich Abstimmungen im bestehenden Planungshub,

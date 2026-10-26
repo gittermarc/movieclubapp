@@ -1,5 +1,20 @@
 # ARCHITECTURE_NOTES.md
 
+## PR-05-Nachtrag – Lesestatus und Fehlerdarstellung
+
+MovieNightPollCloudIssue bildet ausschließlich rohe Fehlertexte auf sichere
+deutsche Anzeigetexte ab. Eine konkrete fehlende Polltyp-/groupId-Indexmeldung
+wird von gewöhnlichen Netzwerk-, Rechte- und sonstigen Fehlern unterschieden;
+Unknown Item allein belegt kein fehlendes Schema. Rohfehler bleiben bei den
+bestehenden Store-/Syncbesitzern. MovieNightPollStatusProjection bündelt die
+mehrfach beobachtete Cloudursache und erhält eigenständige Datenprobleme.
+
+ClubHomeRefreshMessage erklärt den tatsächlichen Pollread und die bisherigen
+Syncfehler gemeinsam. Das vorhandene Home-Binding beobachtet dazu zusätzlich
+pollCloudReadByGroup. Ein Upload-ACK kann den Gruppen-Writerfehler räumen,
+bestätigt aber keinen zuvor gescheiterten Pflichtread. Alle Token-, Backfill-,
+Persistenz-, Berechtigungs- und zentralen Refreshgrenzen bleiben unverändert.
+
 ## TMC-PLANUNG-PR 05/12 – Flüchtige Bedienung über der Poll-Domain
 
 PollUI/Form trennt strikte zivile Datumsauflösung, Entwurfswerte, Erstellung und

@@ -17,8 +17,9 @@ struct MovieNightPollComparisonSurfaceTests {
         let comparison = try MovieNightPollComparison(poll: poll, ballots: [first, second, departed],
             members: users, ownID: PollTestSupport.creator)
         let evaluation = try #require(comparison.evaluation)
+        let allOptionsAreTied = evaluation.options.allSatisfy { $0.isTied }
         #expect(evaluation.options.map(\.rank) == [1, 1])
-        #expect(evaluation.options.allSatisfy(\.isTied))
+        #expect(allOptionsAreTied)
         #expect(evaluation.options.allSatisfy { $0.yes == 1 && $0.open == 2 })
         #expect(comparison.historicalMemberCount == 1)
         #expect(comparison.members.count == 3)
