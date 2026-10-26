@@ -4,6 +4,10 @@ internal import SwiftUI
 /// section title and feature actions; only this wrapper owns sheet dismissal.
 struct MovieNightPlanningSheetView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appRatingHandoff) private var inheritedHandoff
+    @StateObject private var localHandoff = AppRatingHandoffCoordinator()
+
+    private var handoff: AppRatingHandoffCoordinator { inheritedHandoff ?? localHandoff }
 
     let initialSection: MovieNightPlanningSection
 
@@ -14,9 +18,10 @@ struct MovieNightPlanningSheetView: View {
     var body: some View {
         NavigationStack {
             MovieNightPlanningView(initialSection: initialSection)
+                .environment(\.appRatingHandoff, handoff)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Fertig") { dismiss() }
+                        Button("Fertig") { handoff.request { dismiss() } }
                     }
                 }
         }

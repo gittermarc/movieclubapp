@@ -1,0 +1,187 @@
+import Foundation
+import Testing
+@testable import filmfreaks
+
+@MainActor
+struct MovieNightPollFormModelTests {
+    @Test func emptyAndAbandonedCreationNeverWriteAndAConfirmedCreationCannotBeRepeated() async throws {
+        try await withPlanningFixture { f in
+            let model = createModel(f)
+            let before = try await f.local.loadConfirmed()
+            #expect(!model.canSave && !model.hasChanges)
+            await model.save()
+            let unchanged = try await f.local.loadConfirmed()
+            #expect(unchanged == before)
+            fill(model)
+            #expect(model.canSave && model.hasChanges)
+            await model.save()
+            #expect(model.isComplete && !model.canSave && !model.protectsDismissal)
+            let operation = try #require(model.submission?.id)
+            await model.save()
+            let stored = try await f.local.loadConfirmed()
+            #expect(stored.pollsByGroup[f.group]?.count == 1)
+            #expect(stored.pollRecords.count == 1 && stored.pollRecords.first?.id == operation)
+            #expect(stored.eventsByGroup[f.group] == [f.event])
+            #expect(f.movies.movies == [f.watched] && f.movies.backlogMovies == [f.backlog])
+        }
+    }
+
+    @Test func readBackFailureKeepsExactInputAndCommandUntilSameOperationIsConfirmed() async throws {
+        try await withPlanningFixture { f in
+            let model = createModel(f)
+            fill(model)
+            let input = model.draft
+            f.files.failWrite("movieNights.json", readBack: true)
+            await model.save()
+            let command = try #require(model.submission)
+            if case .storageFailure? = model.outcome {} else { Issue.record("Read-back muss als Speicherfehler sichtbar sein.") }
+            #expect(model.draft == input && model.needsStorageRetry && !model.canEdit)
+            model.edit { $0.title = "Darf den unklaren Auftrag nicht ändern" }
+            #expect(model.draft == input)
+            await model.save()
+            #expect(model.isComplete && model.submission == command)
+            let saved = try await f.local.loadConfirmed()
+            #expect(saved.pollRecords.count == 1 && saved.pollRecords.first?.command == command)
+            #expect(saved.pollsByGroup[f.group]?.count == 1)
+        }
+    }
+
+    @Test func doubleTapDuringAdmissionAndActivationRoundTripCannotCreateAnotherPoll() async throws {
+        try await withPlanningFixture { f in
+            let model = createModel(f)
+            fill(model)
+            let gate = SnapshotBuildTestGate()
+            f.control.accessGate = gate
+            let save = Task { await model.save() }
+            try await dataSafetyEventually("Formular wartet an der Zulassung.") { gate.isHolding }
+            #expect(model.isSaving && !model.canSave && !model.canEdit)
+            await model.save()
+            f.activate("completion-other")
+            f.activate(f.group)
+            gate.release()
+            await save.value
+            #expect(!model.isCurrent && model.hasChanges)
+            let saved = try await f.local.loadConfirmed()
+            let hasNoPolls = saved.pollsByGroup[f.group]?.isEmpty ?? true
+            #expect(saved.pollRecords.isEmpty && hasNoPolls)
+        }
+    }
+
+    @Test func informationConflictRetainsTypedTextUntilExplicitLatestBaselineReview() async throws {
+        try await withPlanningFixture { f in
+            let poll = try await seedPoll(f)
+            let model = infoModel(poll, f)
+            #expect(!model.canSave && !model.hasChanges)
+            model.setTitle("Mein noch ungespeicherter Titel")
+            let remote = try MovieNightPollCommand.updateInformation(baseline: poll,
+                title: "Neuer Titel vom zweiten Gerät", note: "Neue Notiz", now: PollTestSupport.now)
+            let result = await f.nights.performPoll(remote, authority: f.planningAuthority())
+            #expect(result == .confirmed(remote.id))
+            #expect(model.requiresReview && !model.canSave && model.title == "Mein noch ungespeicherter Titel")
+            #expect(model.latest?.title == "Neuer Titel vom zweiten Gerät")
+            model.reviewLatest()
+            #expect(!model.requiresReview && model.canSave && model.title == "Mein noch ungespeicherter Titel")
+            await model.save()
+            #expect(model.isComplete)
+            let saved = try await f.local.loadConfirmed()
+            #expect(saved.pollsByGroup[f.group]?.first?.title == "Mein noch ungespeicherter Titel")
+            #expect(saved.pollsByGroup[f.group]?.first?.payload == poll.payload)
+        }
+    }
+
+    @Test func foreignMemberCannotEditInformationAndCreatorCancellationKeepsOptionsAndHistory() async throws {
+        try await withPlanningFixture { f in
+            let poll = try await seedPoll(f)
+            f.users.selectedUser = f.namesake
+            let foreign = infoModel(poll, f)
+            #expect(!foreign.canEdit && !foreign.canCancel && !foreign.canSave)
+            foreign.setTitle("Fremde Änderung")
+            await foreign.save(cancel: true)
+            #expect(foreign.title == poll.title && foreign.submission == nil)
+            f.users.selectedUser = f.member
+            let creator = infoModel(poll, f)
+            creator.setNote("Nicht unbemerkt mit dem Abbruch speichern")
+            #expect(creator.canCancel)
+            await creator.save(cancel: true)
+            #expect(creator.isComplete)
+            let saved = try await f.local.loadConfirmed()
+            let cancelled = try #require(saved.pollsByGroup[f.group]?.first)
+            let status = try cancelled.status()
+            #expect(status == .cancelled && cancelled.payload == poll.payload && cancelled.note == poll.note)
+            #expect(saved.eventsByGroup[f.group] == [f.event])
+            #expect(f.movies.movies == [f.watched] && f.movies.backlogMovies == [f.backlog])
+        }
+    }
+
+    @Test func offlineCreationShowsDurablePendingAndSurvivesRestart() async throws {
+        let f = try CompletionWorkflowFixture(cloudQueues: true)
+        do {
+            try await f.seed()
+            let model = createModel(f)
+            fill(model)
+            await model.save()
+            if case .acceptedPendingSync? = model.outcome {} else { Issue.record("Offlineannahme braucht einen sichtbaren Pendingbeleg.") }
+            #expect(model.isComplete && model.message?.contains("Lokal gespeichert") == true)
+            let command = try #require(model.submission)
+            await f.restart()
+            let saved = try await f.local.loadConfirmed()
+            #expect(saved.pollRecords.count == 1 && saved.pollRecords.first?.command == command)
+            #expect(saved.pollRecords.first?.cloudPending == true)
+            #expect(f.nights.pollsByGroup[f.group]?.first?.id == model.pollID)
+            await f.cleanup()
+        } catch {
+            await f.cleanup()
+            throw error
+        }
+    }
+
+    @Test func confirmedPermissionDenialPreservesInputAndDisablesFurtherEditingUntilReopen() async throws {
+        try await withPlanningFixture { f in
+            let model = MovieNightPollCreateModel(authority: f.planningAuthority(), nights: f.nights,
+                makeAuthority: { f.planningAuthority() }, planningTimeZoneID: "Europe/Berlin",
+                now: { PollTestSupport.now }, perform: { _, _ in .permissionDenied })
+            fill(model)
+            let input = model.draft
+            await model.save()
+            #expect(model.outcome == .permissionDenied && model.permissionWasDenied)
+            #expect(!model.canSave && !model.canEdit && model.draft == input)
+            #expect(model.protectsDismissal && !model.isComplete)
+            let saved = try await f.local.loadConfirmed()
+            #expect(saved.pollRecords.isEmpty)
+        }
+    }
+
+    private func createModel(_ f: CompletionWorkflowFixture) -> MovieNightPollCreateModel {
+        MovieNightPollCreateModel(authority: f.planningAuthority(), nights: f.nights,
+            makeAuthority: { f.planningAuthority() }, planningTimeZoneID: "Europe/Berlin",
+            now: { PollTestSupport.now }, perform: { command, authority in
+                await f.nights.performPoll(command, authority: authority, now: PollTestSupport.now)
+            })
+    }
+
+    private func fill(_ model: MovieNightPollCreateModel) {
+        model.edit {
+            $0.title = "Unser nächster Filmabend"
+            $0.options[0].dateText = "01.06.2099"
+            $0.options[0].timeText = "19:30"
+            $0.options[1].dateText = "02.06.2099"
+            $0.options[1].timeText = "20:00"
+        }
+    }
+
+    private func seedPoll(_ f: CompletionWorkflowFixture) async throws -> MovieNightPoll {
+        let create = try MovieNightPollCommand.createDatePoll(groupID: f.group, creatorID: f.member.id,
+            title: "Gemeinsamer Abend", options: [.init(utcMinute: 30_000_060), .init(utcMinute: 30_000_120)],
+            planningTimeZoneID: "Europe/Berlin", now: PollTestSupport.now)
+        let result = await f.nights.performPoll(create, authority: f.planningAuthority(), now: PollTestSupport.now)
+        #expect(result == .confirmed(create.id))
+        return try #require(f.nights.pollsByGroup[f.group]?.first)
+    }
+
+    private func infoModel(_ poll: MovieNightPoll, _ f: CompletionWorkflowFixture) -> MovieNightPollInfoModel {
+        MovieNightPollInfoModel(poll: poll, authority: f.planningAuthority(), nights: f.nights,
+            makeAuthority: { f.planningAuthority() }, now: { PollTestSupport.now }, perform: { command, authority in
+                await f.nights.performPoll(command, authority: authority, now: PollTestSupport.now)
+            })
+    }
+}

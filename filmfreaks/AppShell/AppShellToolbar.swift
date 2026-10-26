@@ -35,6 +35,8 @@ struct AppShellToolbar: ToolbarContent {
                     .accessibilityIdentifier("shell.global.calendar")
                 Button { navigate(.roulette) } label: { Label("Roulette", systemImage: "dice") }
                     .accessibilityIdentifier("shell.global.roulette")
+                Button { navigate(.polls) } label: { Label("Abstimmungen", systemImage: "checklist") }
+                    .accessibilityIdentifier("shell.global.polls")
                 Button { navigate(.statistics(.overview)) } label: { Label("Statistikübersicht", systemImage: "chart.bar") }
                     .accessibilityIdentifier("shell.global.stats")
                 Button { navigate(.statistics(.tasteDynamics)) } label: { Label("Geschmack & Dynamik", systemImage: "person.2.wave.2") }

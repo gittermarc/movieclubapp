@@ -105,10 +105,11 @@ struct ClubHomeNextMovieNightView: View {
 
     private var planningActions: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: displaySettings.metrics.rowHStackSpacing) { calendarButton; rouletteButton }
+            HStack(spacing: displaySettings.metrics.rowHStackSpacing) { calendarButton; rouletteButton; pollsButton }
             VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
                 calendarButton
                 rouletteButton
+                pollsButton
             }
         }
     }
@@ -123,6 +124,12 @@ struct ClubHomeNextMovieNightView: View {
         Button("Roulette", systemImage: "dice") { open(.roulette) }
             .buttonStyle(.bordered).controlSize(.large).frame(minHeight: 44)
             .accessibilityIdentifier("shell.club.roulette")
+    }
+
+    private var pollsButton: some View {
+        Button("Abstimmungen", systemImage: "checklist") { open(.polls) }
+            .buttonStyle(.bordered).controlSize(.large).frame(minHeight: 44)
+            .accessibilityIdentifier("shell.club.polls")
     }
 
     private func open(_ action: ClubHomeAction) {

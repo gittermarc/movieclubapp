@@ -12,7 +12,11 @@ internal import SwiftUI
 struct MovieNightPlanningView: View {
 
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @EnvironmentObject private var movies: MovieStore
+    @EnvironmentObject private var users: UserStore
+    @EnvironmentObject private var nights: MovieNightStore
     @Environment(\.movieNightCompletion) private var completionCoordinator
+    @Environment(\.appRatingHandoff) private var handoff
     @State private var selectedSection: MovieNightPlanningSection
 
     init(initialSection: MovieNightPlanningSection = .defaultSection) {
@@ -35,11 +39,23 @@ struct MovieNightPlanningView: View {
             MovieNightCalendarContentView(initialDate: completionCoordinator?.now() ?? .now)
         case .roulette:
             MovieRouletteView()
+        case .polls:
+            MovieNightPollListView()
         }
     }
 
     private var planningSectionPicker: some View {
-        MovieNightPlanningSectionPicker(selection: $selectedSection)
+        MovieNightPlanningSectionPicker(selection: Binding(get: { selectedSection }, set: { section in
+            guard section != selectedSection else { return }
+            let context = movies.ratingWriteContext
+            let identity = MovieNightPresentationIdentity(movies: movies, users: users, nights: nights)
+            if let handoff {
+                handoff.request({ selectedSection = section }, admission: {
+                    identity.isCurrent && movies.ratingWriteContext == context
+                })
+            }
+            else { selectedSection = section }
+        }))
             .padding(.horizontal, 16)
             .padding(.vertical, displaySettings.metrics.cardInnerSpacing)
             .movieNightBarSurface()

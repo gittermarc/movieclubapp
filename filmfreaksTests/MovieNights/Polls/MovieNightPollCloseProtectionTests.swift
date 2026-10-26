@@ -1,0 +1,176 @@
+import Foundation
+import Testing
+@testable import filmfreaks
+
+@MainActor
+struct MovieNightPollCloseProtectionTests {
+    @Test func activePollSaveBlocksNavigationWithoutReportingARatingCheckpointFailure() async throws {
+        let decision = MovieNightPollCloseDecision()
+        decision.update(hasChanges: true, isSaving: true)
+        let handoff = AppRatingHandoffCoordinator()
+        let id = UUID()
+        var dismissed = false
+        var navigated = false
+        handoff.register(id: id, close: { await decision.prepareForHandoff(handoff, sessionID: id) },
+            dismiss: { dismissed = true })
+        handoff.request { navigated = true }
+        try await dataSafetyEventually("Saving poll did not reject its close request") { !handoff.isTransitioning }
+        #expect(!dismissed)
+        #expect(!navigated)
+        #expect(!handoff.checkpointFailed)
+        #expect(!handoff.hasPendingRequest)
+        #expect(!decision.isAsking)
+        #expect(handoff.activeSessionID == id)
+        handoff.didDismiss(id: id)
+    }
+
+    @Test func enteringInfoBeforeDetailDisappearsWaitsThenRegistersWithoutReplacingIt() async throws {
+        let handoff = AppRatingHandoffCoordinator()
+        let detail = MovieNightPollHandoffRegistration()
+        let info = MovieNightPollHandoffRegistration()
+        let detailID = UUID()
+        let infoID = UUID()
+        detail.activate(id: detailID, coordinator: handoff, close: { true }, dismiss: {})
+        info.activate(id: infoID, coordinator: handoff, close: { true }, dismiss: {})
+        #expect(detail.isRegistered)
+        #expect(!info.isRegistered)
+        #expect(handoff.activeSessionID == detailID)
+        detail.deactivate()
+        try await dataSafetyEventually("Info editor did not register after its predecessor disappeared") {
+            info.isRegistered
+        }
+        #expect(handoff.activeSessionID == infoID)
+        #expect(!detail.isRegistered)
+        info.deactivate()
+        #expect(handoff.activeSessionID == nil)
+    }
+
+    @Test func disappearingEditorCannotReregisterFromAnAlreadyQueuedOwnershipChange() {
+        let handoff = AppRatingHandoffCoordinator()
+        let ownerID = UUID()
+        handoff.register(id: ownerID, close: { true }, dismiss: {})
+        var queued: [@MainActor () -> Void] = []
+        let waiting = MovieNightPollHandoffRegistration(schedule: { queued.append($0) })
+        waiting.activate(id: UUID(), coordinator: handoff, close: { true }, dismiss: {})
+        handoff.didDismiss(id: ownerID)
+        waiting.deactivate()
+        #expect(!queued.isEmpty)
+        for action in queued { action() }
+        #expect(!waiting.isRegistered)
+        #expect(handoff.activeSessionID == nil)
+        var calls = 0
+        handoff.request { calls += 1 }
+        #expect(calls == 1)
+    }
+
+    @Test func waitingPollCannotHijackAnExistingRatingCloseCheckpoint() async throws {
+        let handoff = AppRatingHandoffCoordinator()
+        let ratingID = UUID()
+        let poll = MovieNightPollHandoffRegistration()
+        var ratingCloses = 0
+        var pollCloses = 0
+        var ratingDismissed = false
+        handoff.register(id: ratingID, close: { ratingCloses += 1; return true },
+            dismiss: { ratingDismissed = true })
+        poll.activate(id: UUID(), coordinator: handoff, close: { pollCloses += 1; return true }, dismiss: {})
+        handoff.request {}
+        try await dataSafetyEventually("Original rating checkpoint was not retained") { ratingDismissed }
+        #expect(ratingCloses == 1)
+        #expect(pollCloses == 0)
+        #expect(handoff.activeSessionID == ratingID)
+        poll.deactivate()
+        handoff.didDismiss(id: ratingID)
+        await Task.yield()
+        #expect(!poll.isRegistered)
+        #expect(handoff.activeSessionID == nil)
+    }
+
+    @Test func unchangedCloseDoesNotAskAndActiveSaveCannotClose() async {
+        let decision = MovieNightPollCloseDecision()
+        decision.update(hasChanges: false, isSaving: false)
+        let clean = await decision.prepareToClose()
+        #expect(clean)
+        #expect(!decision.isAsking)
+        decision.update(hasChanges: true, isSaving: true)
+        let saving = await decision.prepareToClose()
+        #expect(!saving)
+        #expect(!decision.isAsking)
+    }
+
+    @Test func keepingInputsCancelsHeldNavigationWithoutAFalseCheckpointFailure() async throws {
+        let decision = MovieNightPollCloseDecision()
+        decision.update(hasChanges: true, isSaving: false)
+        let handoff = AppRatingHandoffCoordinator()
+        let id = UUID()
+        var dismissed = false
+        var navigated = false
+        handoff.register(id: id, close: { await decision.prepareToClose() }, dismiss: { dismissed = true })
+        handoff.request { navigated = true }
+        try await dataSafetyEventually("Poll discard decision did not appear") { decision.isAsking }
+        #expect(!dismissed)
+        #expect(!navigated)
+        handoff.cancelPending()
+        decision.resolve(discard: false)
+        try await dataSafetyEventually("Kept poll editor did not finish its close decision") { !handoff.isTransitioning }
+        #expect(!dismissed)
+        #expect(!navigated)
+        #expect(!handoff.checkpointFailed)
+        #expect(!handoff.hasPendingRequest)
+        #expect(handoff.activeSessionID == id)
+        handoff.didDismiss(id: id)
+    }
+
+    @Test func explicitDiscardStillWaitsForActualInlineRemovalAndRunsOnlyLatestNavigation() async throws {
+        let decision = MovieNightPollCloseDecision()
+        decision.update(hasChanges: true, isSaving: false)
+        let handoff = AppRatingHandoffCoordinator()
+        let id = UUID()
+        var dismissals = 0
+        var navigated: [String] = []
+        handoff.register(id: id, close: { await decision.prepareToClose() }, dismiss: { dismissals += 1 })
+        handoff.request { navigated.append("old") }
+        try await dataSafetyEventually("Poll discard decision did not appear") { decision.isAsking }
+        handoff.request { navigated.append("latest") }
+        decision.resolve(discard: true)
+        try await dataSafetyEventually("Discarded inline poll editor was not asked to close") { dismissals == 1 }
+        #expect(navigated.isEmpty)
+        handoff.didDismiss(id: UUID())
+        #expect(navigated.isEmpty)
+        handoff.didDismiss(id: id)
+        handoff.didDismiss(id: id)
+        #expect(navigated == ["latest"])
+        #expect(handoff.activeSessionID == nil)
+    }
+
+    @Test func sharedContextWaitsForBothWindowsAndDoesNotSaveAPollAsARatingDraft() async throws {
+        let registry = AppWindowRatingHandoffs()
+        let first = AppRatingHandoffCoordinator()
+        let second = AppRatingHandoffCoordinator()
+        let firstDecision = MovieNightPollCloseDecision()
+        let secondDecision = MovieNightPollCloseDecision()
+        firstDecision.update(hasChanges: true, isSaving: false)
+        secondDecision.update(hasChanges: true, isSaving: false)
+        let firstID = UUID()
+        let secondID = UUID()
+        var firstDismissed = false
+        var secondDismissed = false
+        var changes = 0
+        first.register(id: firstID, close: { await firstDecision.prepareToClose() }, dismiss: { firstDismissed = true })
+        second.register(id: secondID, close: { await secondDecision.prepareToClose() }, dismiss: { secondDismissed = true })
+        registry.register(windowID: UUID(), coordinator: first)
+        registry.register(windowID: UUID(), coordinator: second)
+        registry.request { changes += 1 }
+        try await dataSafetyEventually("Both poll windows did not ask before changing shared context") {
+            firstDecision.isAsking && secondDecision.isAsking
+        }
+        firstDecision.resolve(discard: true)
+        try await dataSafetyEventually("First poll window did not begin removal") { firstDismissed }
+        first.didDismiss(id: firstID)
+        #expect(changes == 0)
+        #expect(!secondDismissed)
+        secondDecision.resolve(discard: true)
+        try await dataSafetyEventually("Second poll window did not begin removal") { secondDismissed }
+        second.didDismiss(id: secondID)
+        #expect(changes == 1)
+    }
+}

@@ -5,7 +5,7 @@ struct MovieNightPlanningSectionPicker: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.layoutDirection) private var direction
-    @ScaledMetric(relativeTo: .body) private var minimumSegmentWidth: CGFloat = 240
+    @ScaledMetric(relativeTo: .body) private var minimumSegmentWidth: CGFloat = 360
 
     var body: some View {
         Group {

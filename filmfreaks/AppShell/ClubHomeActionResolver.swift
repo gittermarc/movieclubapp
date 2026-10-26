@@ -26,6 +26,7 @@ nonisolated enum ClubHomeActionResolver {
             return .navigate(.ratingDrafts)
         case .calendar: return .navigate(.calendar)
         case .roulette: return .navigate(.roulette)
+        case .polls: return .navigate(.polls)
         case .discover: return .navigate(.discover(focusSearch: true))
         case .activity: return .navigate(.activity)
         case .goals: return .navigate(.statistics(.goals))

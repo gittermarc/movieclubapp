@@ -1,4 +1,84 @@
-# Gemeinsame Terminabstimmungen – TMC-PLANUNG-PR 04/12
+# Gemeinsame Terminabstimmungen – TMC-PLANUNG-PR 04–05/12
+
+## PR 05 – Produktive Oberfläche und konkrete Zustände
+
+PR 05 ergänzt ausschließlich die Bedienung der folgenden PR-04-Domain. Im
+Planungshub stehen Kalender, Roulette und Abstimmungen. Die vorhandene Clubroute
+kann Abstimmungen ausdrücklich öffnen. Kein sechster Tab, weiterer Stack,
+Live-Store, Viewpoller, Ergebnisabend oder künstlicher Homefokus wird eingeführt.
+Der Listenhost liest vorhandene Storewerte; nur Erneut laden fordert denselben
+zentralen Refresh an. Keine Repositoryaufrufe aus Zellen oder onAppear.
+
+| Oberfläche/Zustand | Verhalten |
+|---|---|
+| Keine Gruppe | Auswahlhinweis; keine leere bestätigte Cloudliste und keine automatische Auswahl |
+| Keine aktuelle Person | Umfragen lesen; Profilauswahl für eigene Antworten/Erstellung |
+| Laden / lokale Datei nicht lesbar | Eigener Lade-/Fehlerzustand, keine erfundene leere Sammlung |
+| Gruppe fehlt / Rechte entzogen | Bestätigten Discoverybefund benennen, erhaltene lokale Daten lesbar |
+| Vorübergehender Cloudfehler / ungeprüfter Read | Gespeicherten Stand und Abrufproblem erklären; kein gelesener leerer Erfolg |
+| Leere gültig gelesene Sammlung | Offene und vergangene Bereiche mit passenden Leerhinweisen |
+| Offen / vergangene Optionen | Aktuelle eigene Antworten bearbeitbar, einzelne Optionen dürfen offen bleiben; vergangene Zeitpunkte bleiben sichtbar markiert |
+| Abgebrochen / später aufgelöst / unbekannt | Lesbare Metadaten und unterstützte Inhalte erhalten; keine aktive Abstimm-/Erstelleraktion |
+| Eigene Antwort verändert | Explizite Aktion Antworten speichern; unverändert keine Operation |
+| Lokal angenommen / Sync ausstehend | Dauerhafte Annahme ausdrücklich benennen; Cloudfehler löscht die Antwort nicht |
+| Cloudfehler nach Annahme | Lokalen Erfolg und fehlgeschlagene Synchronisierung gleichzeitig anzeigen |
+| Bestätigter ACK | Beobachtbarer Annahmebeleg aktualisiert die Pendingdarstellung ohne weiteren Read |
+| Speicher-/Read-backfehler | Eingabe und exakten Command behalten; Speicherung prüfen verwendet dieselbe Operations-ID |
+| Fremder eigener Ballot / Informationskonflikt | Lokale Eingabe unverändert halten; aktuellen gespeicherten Stand zeigen, Baseline nur ausdrücklich prüfen; keine Union und kein automatisches Rebase |
+| Kontextwechsel / bestätigter Rechteverlust | Ursprüngliche Sitzung für neue Mutationen sperren; zurückkehrendes A erneuert sie nicht |
+
+Erstellung beginnt mit zwei leeren Datum-/Uhrzeilen, ohne veröffentlichbare
+Date.now-Defaults. Zwei bis zwölf Optionen sind vor Veröffentlichung hinzufügbar
+und entfernbar. Titel 1–80 und Notiz bis 1000 Zeichen werden nicht gekürzt.
+TT.MM.JJJJ und HH:mm werden strikt in der angegebenen Planungszeitzone aufgelöst.
+Kalendernormalisierung darf keine ungültigen Tage/Frühlingslücken verschieben;
+bei wiederholter Winterzeit muss ausdrücklich erstes/zweites Vorkommen gewählt
+werden. Duplikate sind gleiche UTC-Zeitpunkte. Vorschau nennt Wochentag, Datum,
+Uhrzeit und Zone; abweichende Geräteanzeigezone wird erklärt. Publication nutzt
+unverändert die PR-04-Validierung und deren erneute aktuelle Uhr an der Diskgrenze.
+
+Eigene Ballots behalten originale Poll-/Ballotbaseline und Aktivierung. Jede
+Option bietet Passt, Vielleicht, Passt nicht und Offen mit mindestens 44 Punkten.
+Die gesamte eigene Menge wird ausdrücklich gespeichert, keine fremde Person
+beschrieben. Ein neuer Command erhält eigene Authority, ersetzt aber niemals
+die originale Sitzungszulassung. Ein exakter Read-back-Retry bleibt derselbe
+Auftrag. Nach Annahme stammt die neue eigene Baseline aus genau dessen Receipt;
+ein schon neuerer Snapshot verlangt wiederum Prüfung. Erneutes Öffnen verändert
+keine Abstimmung und speichert keine unveränderte Antwort automatisch.
+
+Vergleich verwendet aktuelle UserStore-Mitglieder und Namen sowie die bestehende
+reine Auswertung. Entfernte Personen bleiben Historie, erzeugen keine weiteren
+Teilnehmer; neue Mitglieder sind offen. Die Übersicht nennt alle vier Zählungen,
+wer wie geantwortet hat und sichtbare Gleichstände statt eines eindeutigen Siegers.
+Eine breite reguläre Ansicht kann eine beschriftete Matrix verwenden; iPhone,
+schmale Spalten und Accessibilitygrößen zeigen dieselben Informationen vertikal.
+Eine Terminpräferenz ist ausdrücklich noch keine Zusage zum Filmabend.
+
+Erstellerinformationen bleiben von unveränderlichen Optionen getrennt. Titel/
+Notiz sind bearbeitbar, Abbruch benötigt eine ausdrückliche Bestätigung. Andere
+Personen erhalten nur die eigene Antwortbearbeitung, solange die Umfrage offen
+ist. Unbekannte äußere/innere Daten bleiben schreibgesperrt und unverändert.
+
+Die Inlineeditoren hängen am vorhandenen Rating-/Fensterhandoff, speichern dabei
+jedoch keinen Ratingentwurf. Globale Ziel-/Tab-/Bereichs-/Kontextwechsel warten
+auf ausdrückliches Verwerfen und tatsächliches Entfernen. Weiter bearbeiten
+verwirft den wartenden Navigationsauftrag. Lokales Schließen und interaktives
+Schließen sind ebenfalls geschützt, während Speicherung wird nicht geschlossen.
+Handoffregistrierungen ersetzen keinen aktiven Ratinghost; beim Wechsel zwischen
+Pollteilflächen wird dessen tatsächliche Freigabe abgewartet. Aufgeschobene
+Registrierungen bereits entfernter Teilflächen verfallen. Neue Zielaufrufe
+prüfen nach dem Ratingcheckpoint erneut ihren vollständigen Originalkontext.
+
+Snapshot bleibt Version 4, Poll-/Ballotschema bleibt 1. Published-Receiptmetadaten
+sind nur eine Beobachtbarkeitsänderung. PR 05 ergänzt keine CloudKit-Felder,
+Recordtypen, Queryindizes oder ACLs. Die PR-04-Schritte unten bleiben Voraussetzung;
+es wurde weder Development-/Production-Schema noch Berechtigung geändert.
+Ergebnisübernahme bleibt ein separater Auftrag in PR 06, ohne Platzhalteraktion.
+
+Neue isolierte Model-/Projektions-/Datei-/Handofftests und offener nativer
+Abnahmeweg stehen in SERIES_ACCEPTANCE.md; tatsächlich ausgeführte Checks im
+Lieferpaket in VALIDATION.md. Historische PR-04-Umfangsaussagen darunter beschreiben
+deren ursprünglichen Abschluss vor Einführung dieser Oberfläche.
 
 ## Umfang und Besitzer
 

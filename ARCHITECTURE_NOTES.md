@@ -1,5 +1,35 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-PLANUNG-PR 05/12 – Flüchtige Bedienung über der Poll-Domain
+
+PollUI/Form trennt strikte zivile Datumsauflösung, Entwurfswerte, Erstellung und
+Erstellerinformationen. PollUI/Detail trennt eigene Ballotsitzung, reine
+Mitglieder-/Ergebnisprojektion und adaptive SwiftUI-Darstellung. Der kleine
+PollUI-Listenhost liefert Gruppen-/Lesezustände, konkrete Einstiege und die
+reine Aufteilung offen/vergangener Stand. Er startet keinen automatischen Read;
+Erneut laden verwendet die bestehende zentrale Refreshweiterleitung.
+
+Originale MovieNightPlanningAuthority und vollständiger WriteContext bleiben bis
+zum Verlassen der Sitzung bestehen. Ein neuer kurzlebiger Commandpermit ersetzt
+keine Originalrechte. Fremde Baselines werden nur nach ausdrücklich sichtbarer
+Prüfung übernommen, Eingaben bleiben dabei erhalten. Ein bestätigter Ballot nimmt
+seine eigene Baseline aus dem exakten Annahmebeleg, nicht aus einem möglicherweise
+bereits neueren Snapshot. Ungeklärte IO-Writes behalten denselben Command.
+
+Die bestehenden AppNavigationIntent-/Club-Destination-/Home-Actiontypen erhalten
+polls. Der vorhandene Planungspicker passt drei Bereiche adaptiv an. Neue Ziele
+passieren den vorhandenen Ratinghandoff und prüfen danach den ursprünglichen
+Kontext erneut. Ein flüchtiger Poll-Schließteilnehmer verwendet dieselbe
+Fensterregistrierung, ohne Ratingentwürfe zu speichern. Bei Detail→Informations-
+editor wartet die Registrierung auf die tatsächliche Freigabe des vorherigen
+Besitzers; abgehängte Sitzungen können sich nicht erneut registrieren.
+
+MovieNightStore.pollRecords ist Published, damit ein bestätigter dauerhafter ACK
+auch ohne weiteren Cloudread sichtbar wird. Die Metadatenprojektion liest nur
+bereits vorhandene Receipts und gruppengebundene Syncfehler. Keine neue Persistenzdatei,
+Queue, Transportgarantie, Schema-/CloudKit-/Projektkonfigurationsänderung.
+Der aktuelle Pollvertrag beschreibt Oberflächenzustände und native Abnahme.
+
 ## TMC-PLANUNG-PR 04 – Testnachtrag 03: aktuelle Speichererwartungen
 
 writeVerified erzeugt seit PR 04 ausdrücklich Snapshotversion 4. Lesen alter

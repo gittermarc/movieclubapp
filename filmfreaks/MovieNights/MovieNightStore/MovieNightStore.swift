@@ -37,7 +37,7 @@ final class MovieNightStore: ObservableObject {
     @Published var pollIssuesByGroup: [String: String] = [:]
     @Published var pollCloudReadByGroup: [String: DomainRefreshResult] = [:]
     @Published var eventCloudReadByGroup: [String: DomainRefreshResult] = [:]
-    var pollRecords: [MovieNightPollRecord] = []
+    @Published var pollRecords: [MovieNightPollRecord] = []
     var pollBackfillVersions: [String: Int] = [:]
     var pollStoredIssues: [MovieNightPollStoredIssue] = []
     var pollCloudOpaqueRecords: [MovieNightPollCloudOpaqueRecord] = []

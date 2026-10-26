@@ -68,6 +68,9 @@ final class AppShellState: ObservableObject {
         case .roulette:
             selectedTab = .club
             clubPath = [.roulette]
+        case .polls:
+            selectedTab = .club
+            clubPath = [.polls]
         case .activity:
             selectedTab = .club
             clubPath = [.activity]

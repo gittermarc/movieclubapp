@@ -20,5 +20,6 @@ nonisolated enum ClubHomeAction: Equatable, Sendable {
     case tasteDynamics
     case calendar
     case roulette
+    case polls
     case discover
 }

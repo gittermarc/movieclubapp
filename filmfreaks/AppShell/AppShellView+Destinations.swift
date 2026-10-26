@@ -8,6 +8,7 @@ extension AppShellView {
                 switch destination {
                 case .calendar: MovieNightPlanningView(initialSection: .calendar)
                 case .roulette: MovieNightPlanningView(initialSection: .roulette)
+                case .polls: MovieNightPlanningView(initialSection: .polls)
                 case .activity: GroupActivityListView()
                 case .pendingMovieNightResponses: ClubPendingResponsesView()
                 case .ratingDrafts: ClubRatingDraftListView()

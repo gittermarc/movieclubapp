@@ -5,6 +5,7 @@ nonisolated enum AppNavigationIntent: Equatable, Sendable {
     case club(ClubHomeActionRequest)
     case calendar
     case roulette
+    case polls
     case activity
     case pendingMovieNightResponses
     case ratingDrafts
@@ -20,6 +21,7 @@ nonisolated enum AppNavigationIntent: Equatable, Sendable {
 nonisolated enum AppClubDestination: Hashable, Sendable {
     case calendar
     case roulette
+    case polls
     case activity
     case pendingMovieNightResponses
     case ratingDrafts

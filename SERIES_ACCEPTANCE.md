@@ -1,4 +1,54 @@
-# TMC-PLANUNG – PR 01–04 und integrierte Vorgängerserie
+# TMC-PLANUNG – PR 01–05 und integrierte Vorgängerserie
+
+## PR 05/12 – Termine beantworten und vergleichen, 25.10.2026
+
+Im Quellstand umgesetzt: dritter Bereich Abstimmungen im bestehenden Planungshub,
+explizite Club-/Shellroute, Erstellung, eigene Teilantworten/Rücknahme, Vergleich,
+Informationsbearbeitung und ausdrücklicher Abbruch durch den Ersteller. PR 06
+und die Ergebnisübernahme bleiben offen. Es gibt dafür keine Ersatz-/Platzhalter-
+aktion. Die fünf Tabs und bestehenden Domain-/Refresh-/Ratingbesitzer bleiben.
+
+Neue isolierte Tests prüfen Formulargrenzen und Sommerzeit, mehrere Optionen,
+Teilantworten/No-op/Rücknahme, aktuelle/entfernte Mitglieder, Gleichstände,
+Ersteller-/eigene Rechte, echte lokale Annahme/Read-back/Retry/Neustart,
+Pending-/Fehlerdarstellung, konkurrierende eigene Baselines, Doppeltaps,
+Aktivierungsrundläufe, Abbruch/opaque Daten und Schließschutz einschließlich
+zweier Fenster. Bestehende Tests bleiben erhalten; nur die ausdrücklich
+ersetzte Zweibereichserwartung wird auf Kalender/Roulette/Abstimmungen erweitert.
+
+Hier ausgeführt: statische Quellen-/Integritäts-/Konfigurationskontrollen und
+ausführbare Installer-/Rollbackprüfungen einschließlich Originalbyte-Rundlauf
+auf einer Wegwerfkopie. Einzelheiten und konkrete Ergebnisse: VALIDATION.md im
+Lieferpaket. Swift, Xcode und Simulator fehlen; kein nativer Build, Swift-Testlauf
+oder gemessener Layout-/Performanceerfolg wird behauptet.
+
+Manueller kurzer Abnahmeweg:
+
+1. Debug und Release mit bestehendem Scheme bauen; neue Poll-/Shelltests sowie
+   bisherige Unit-/UI-Suite ausführen. Eine Testgruppe und eigenes Profil wählen.
+2. Club → Abstimmungen öffnen. Zwei bis zwölf ausdrückliche zukünftige Termine
+   anlegen; Duplikat, Vergangenheit, ungültige Zone, Sommerzeitlücke und doppelte
+   Winterzeit prüfen. Eingaben verwerfen/weiter bearbeiten beim Bereichs-, Tab-
+   und Profilwechsel testen. Kein Filmabend erscheint im Kalender/Home.
+3. Auf zwei Geräten mit verschiedenen aktuellen Mitgliedern unabhängig einzelne
+   Optionen beantworten und ausdrücklich speichern. Offen lassen/zurücknehmen;
+   neu öffnen und neu starten. Zahlen, aktuelle Namen und Gleichstand vergleichen.
+4. Dasselbe Mitglied auf zwei Geräten bearbeiten: fremder Stand darf Eingaben
+   nicht ersetzen/vereinigen. Aktuellen Stand prüfen und erneut speichern. Offline-
+   Annahme, Serverfehler, Pendinganzeige, Neustart und anschließenden ACK prüfen.
+5. Als Ersteller Titel/Notiz bearbeiten, feste Optionen prüfen und Abbruch zuerst
+   verwerfen, dann bestätigen. Als anderes Mitglied keine fremden Antworten oder
+   Erstellertexte ändern können. Neue/entfernte Mitglieder und unbekannte Payloads
+   prüfen; gespeicherte Nachbarn und Abschlussdaten bleiben erhalten.
+6. Kleines iPhone, iPad/Split View, größte Schrift, VoiceOver, Hell/Dunkel,
+   Reduce Motion und RTL prüfen. Auf schmaler Breite vollständige Karten statt
+   einer horizontalen Pflichttabelle. Kalender-, Roulette-, Abschluss- und
+   Bewertungsrouten sowie alle fünf Tabs anschließend kurz prüfen.
+
+PR 05 führt keine CloudKit-Schemaänderung aus. Die PR-04-Typen MovieNightPoll und
+MovieNightPollBallot mit je groupId Queryable sowie deren Felder müssen manuell
+in Development und nach Abnahme in Production vorliegen. Konkrete Schritte und
+Altclientgrenzen: Contracts/MOVIE_NIGHT_POLL_CONTRACT.md.
 
 ## PR 04 – Testnachtrag 03 vom 25.10.2026
 

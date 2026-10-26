@@ -11,6 +11,7 @@ import Foundation
 enum MovieNightPlanningSection: String, CaseIterable, Identifiable {
     case calendar
     case roulette
+    case polls
 
     var id: String { rawValue }
 
@@ -22,6 +23,8 @@ enum MovieNightPlanningSection: String, CaseIterable, Identifiable {
             return "Kalender"
         case .roulette:
             return "Roulette"
+        case .polls:
+            return "Abstimmungen"
         }
     }
 
@@ -31,6 +34,8 @@ enum MovieNightPlanningSection: String, CaseIterable, Identifiable {
             return "Kalender"
         case .roulette:
             return "Filmroulette"
+        case .polls:
+            return "Abstimmungen"
         }
     }
 }
