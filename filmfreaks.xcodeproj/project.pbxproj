@@ -28,6 +28,7 @@
 		601135C72EDA0D1C002C1CFD /* filmfreaksTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = filmfreaksTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		601135D12EDA0D1C002C1CFD /* filmfreaksUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = filmfreaksUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6011360F2EDAEAE0002C1CFD /* Untitled.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Untitled.swift; sourceTree = "<group>"; };
+		605C00B9308FA0F600199604 /* TMC-Deutsch.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = "TMC-Deutsch.xctestplan"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -89,6 +90,7 @@
 		601135B12EDA0D19002C1CFD = {
 			isa = PBXGroup;
 			children = (
+				605C00B9308FA0F600199604 /* TMC-Deutsch.xctestplan */,
 				601135BC2EDA0D19002C1CFD /* filmfreaks */,
 				601135CA2EDA0D1C002C1CFD /* filmfreaksTests */,
 				601135D42EDA0D1C002C1CFD /* filmfreaksUITests */,
