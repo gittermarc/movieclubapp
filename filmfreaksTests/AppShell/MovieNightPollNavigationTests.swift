@@ -23,7 +23,7 @@ struct MovieNightPollNavigationTests {
     @Test func clubPollActionDoesNotRequireOrInventAHomeFocusNight() {
         let fixture = ClubHomeTestFixture()
         let input = fixture.input()
-        let snapshot = ClubHomeSnapshotBuilder.build(input)
+        let snapshot = ClubHomeSnapshotBuilder.build(input: input)
         let request = ClubHomeActionRequest(context: input.context, action: .polls)
 
         let resolution = ClubHomeActionResolver.resolve(request, input: input)
