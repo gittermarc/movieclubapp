@@ -90,7 +90,7 @@ actor TMDbMetadataRepository {
     }
 
     private let dependencies: Dependencies
-    private let cacheStore: TMDbMetadataCacheFileStore?
+    let cacheStore: TMDbMetadataCacheFileStore?
     private var inFlightMetadata: [MovieMetadataRequestKey: Task<MovieMetadataResponse, Error>] = [:]
     private var inFlightWatchProviders: [MovieMetadataWatchProvidersKey: Task<TMDbWatchProvidersCountry?, Error>] = [:]
 
@@ -329,28 +329,13 @@ actor TMDbMetadataRepository {
         dependencies: Dependencies,
         cacheStore: TMDbMetadataCacheFileStore?
     ) async throws -> TMDbWatchProvidersCountry? {
-        do {
-            let providers = try await dependencies.fetchMovieWatchProviders(movieID, regionCode)
-            await cacheStore?.write(
-                providers,
-                for: .watchProviders(movieID: movieID, regionCode: regionCode),
-                policy: providers == nil ? .negativeWatchProviders : .watchProviders,
-                now: Date(),
-                isNegative: providers == nil
-            )
-            return providers
-        } catch TMDbError.missingAPIKey {
-            throw TMDbError.missingAPIKey
-        } catch {
-            await cacheStore?.write(
-                Optional<TMDbWatchProvidersCountry>.none,
-                for: .watchProviders(movieID: movieID, regionCode: regionCode),
-                policy: .negativeWatchProviders,
-                now: Date(),
-                isNegative: true
-            )
-            throw error
-        }
+        let providers = try await dependencies.fetchMovieWatchProviders(movieID, regionCode)
+        // Errors/cancellation leave every existing cache byte untouched. In
+        // particular, a failed response must never create a negative cache.
+        try? await cacheStore?.writeConfirmedProviders(
+            providers, movieID: movieID, regionCode: regionCode, now: Date()
+        )
+        return providers
     }
 
     private static func fetchAndCacheCollectionDetailsIfAvailable(

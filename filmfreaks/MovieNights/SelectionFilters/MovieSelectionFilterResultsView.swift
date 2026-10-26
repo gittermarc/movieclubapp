@@ -19,7 +19,7 @@ struct MovieSelectionFilterResultsView: View {
         NavigationStack {
             List {
                 Section {
-                    Text("Lokale Werte aus Filmsammlung und Detailcache. Kein aktueller Online-Abgleich.")
+                    Text("Werte aus Filmsammlung und Metadatencache. Fehlende Daten werden ausschließlich durch eine ausdrücklich gestartete Prüfung nachgeladen; der angezeigte Zeitpunkt beschreibt den gespeicherten Stand.")
                         .font(.footnote).foregroundStyle(.secondary)
                     if onlyUnknown {
                         Text(session.state.includeUnknown ? "Ungeprüfte sind ausdrücklich im Trefferpool enthalten." : "Ungeprüfte sind nicht im Trefferpool enthalten.")
@@ -44,7 +44,7 @@ struct MovieSelectionFilterResultsView: View {
                 }
                 if rows.isEmpty { Text("Keine ungeprüften Filme in dieser Auswahl.") }
             }
-            .navigationTitle(onlyUnknown ? "Ungeprüfte Filme" : "Lokale Prüfergebnisse")
+            .navigationTitle(onlyUnknown ? "Ungeprüfte Filme" : "Prüfergebnisse")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
         }

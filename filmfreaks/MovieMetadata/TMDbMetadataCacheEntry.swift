@@ -11,6 +11,9 @@ nonisolated struct TMDbMetadataCacheEntry: Codable, Equatable, Sendable {
     let expiresAt: Date
     let staleUntil: Date
     let isNegative: Bool
+    /// Only successful provider responses receive this marker. Missing/unknown
+    /// markers on legacy negatives never prove that a movie is unavailable.
+    let providerResult: String?
     let payload: Data?
 
     init(
@@ -19,6 +22,7 @@ nonisolated struct TMDbMetadataCacheEntry: Codable, Equatable, Sendable {
         expiresAt: Date,
         staleUntil: Date,
         isNegative: Bool = false,
+        providerResult: String? = nil,
         payload: Data?
     ) {
         self.key = key
@@ -26,6 +30,7 @@ nonisolated struct TMDbMetadataCacheEntry: Codable, Equatable, Sendable {
         self.expiresAt = expiresAt
         self.staleUntil = staleUntil
         self.isNegative = isNegative
+        self.providerResult = providerResult
         self.payload = payload
     }
 

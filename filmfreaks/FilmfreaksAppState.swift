@@ -28,6 +28,7 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
     let displaySettings: DisplaySettings
     let appRefresh: AppRefreshCoordinator
     let movieNightCompletion: MovieNightCompletionCoordinator
+    let planningMetadata: MoviePlanningEnrichmentService
     @Published var showSplash = true
 
     var refreshObservers: [NSObjectProtocol] = []
@@ -50,6 +51,7 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
         networkMonitor = NetworkMonitor.shared
         displaySettings = DisplaySettings()
         appRefresh = AppRefreshCoordinator()
+        planningMetadata = .processShared
         movieNightCompletion = MovieNightCompletionCoordinator(movieStore: movies, userStore: userStore,
             movieNightStore: movieNightStore,
             journal: MovieNightCompletionWorkflowJournal(rootURL: movies.persistence.rootURL),

@@ -1,4 +1,41 @@
-# TMC-PLANUNG – PR 01–10 und integrierte Vorgängerserie
+# TMC-PLANUNG – PR 01–11 und integrierte Vorgängerserie
+
+## PR 11 – Testnachtrag 01, 26.10.2026
+
+Nutzerbefund: App kompiliert und läuft; eine bestehende Assertion zu älteren
+Cachewerten schlägt fehl. Der Anzeigetext enthält wieder keine aktuelle
+Netzprüfung sowie den PR-11-Hinweis zur ausdrücklichen Nachprüfung.
+Der bestehende Test und alle seine Fach-/Zeitstempelassertions bleiben exakt
+erhalten. Ausschließlich ein produktiver Erklärungstext und Abschlussdokumente
+ändern sich. Native Wiederholung bleibt hier ohne Swift/Xcode offen;
+ausgeführte Paketprüfungen stehen im Nachtragspaket VALIDATION.md.
+
+## PR 11/12 – fehlende Metadaten kontrolliert nachladen, 26.10.2026
+
+Der explizite Planungsbatch ergänzt den lokalen PR-10-Filter. Pro Start werden
+höchstens zwanzig unterschiedliche zulässige Film-IDs bearbeitet; weitere
+Prüfungen brauchen eine bewusste Aktion. Kein Start durch Darstellung, Suche,
+Filterwechsel oder Scrollen. Drei tatsächliche Planungsnetzrequests pro Prozess,
+geteilte Endpunkte für mehrere Verbraucher und Abbruchrechte sind eigenständig
+begrenzt. Schmale Facts verwenden keine Credits, Empfehlungen oder Collections.
+
+Frische vollständige Details und schmale Fakten werden aus dem bestehenden
+Cache wiederverwendet. Veraltete Daten werden bewusst revalidiert. Erfolgreich
+leere Providerantworten sind von Fehlern und alten negativen Einträgen ohne
+Herkunft getrennt. Teilerfolge bleiben verwendbar; Fehler sind keine erfolgreichen
+leeren Ersatzantworten. Eine begrenzte ausdrückliche Wiederholung respektiert
+retryAfter. Quellen-/Kontextwechsel entwerten alte Arbeit; Roulettepool und
+Gewinner verwenden weiter die bestehenden Revisionsgrenzen.
+
+Keine Änderung an Domain-Snapshots/-Journals, Movie.runtime, Appdaten, CloudKit-
+Schema/-rechten, Projektdatei, Scheme, Sprachen, Signing oder Concurrency.
+PR 12 bleibt der getrennte Anschluss für die sichtbare Streamingauswahl.
+Die neuen isolierten Fach-/Cache-/Transport-/Sitzungstests und vorhandene
+Detail-/QuickAdd-/Discoveryregressionen sind Teil der nativen Abnahme.
+Hier fehlen Swift, Xcode und Simulator; daher werden keine nativen Builds,
+Testläufe oder Performancegewinne behauptet. Die tatsächlich ausgeführten
+Syntax-, Integritäts-, Installer- und Rollbackprüfungen stehen in VALIDATION.md
+im Lieferpaket. Manueller Ablauf: PR_NOTES/TMC_PLANUNG_PR11.md.
 
 ## PR 10/12 – lokale Genre- und Laufzeitfilter, 26.10.2026
 

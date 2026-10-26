@@ -19,7 +19,7 @@ struct MovieNightFilmPollCandidatePickerView: View {
                 }
             }
             .pickerStyle(.menu).frame(minHeight: 44)
-            MovieSelectionFilterControls(session: filters, movies: sourceMovies)
+            MovieSelectionFilterControls(session: filters, movies: sourceMovies, searchText: search)
             TextField("Titel oder Jahr suchen", text: $search)
                 .textFieldStyle(.roundedBorder).frame(minHeight: 44)
                 .accessibilityIdentifier("movieNight.filmPoll.create.search")
@@ -41,6 +41,7 @@ struct MovieNightFilmPollCandidatePickerView: View {
         .accessibilityIdentifier("movieNight.filmPoll.create.candidates")
         .movieSelectionFilterSession(filters, movies: sourceMovies)
         .onChange(of: filters.activationRevision) { _, _ in search = "" }
+        .onChange(of: model.draft.presetID) { _, _ in filters.invalidateMetadataScope() }
     }
 
     private var sourceMovies: [Movie] {

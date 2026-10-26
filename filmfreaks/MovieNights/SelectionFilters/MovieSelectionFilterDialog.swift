@@ -67,7 +67,7 @@ struct MovieSelectionFilterDialog: View {
                 Section {
                     Toggle("Ungeprüfte einbeziehen", isOn: $session.state.includeUnknown)
                 } footer: {
-                    Text("Standardmäßig sind nur bestätigte Treffer im Pool. Fehlende oder unbrauchbare Daten bleiben ungeprüft. Es werden ausschließlich lokale Daten verwendet; dieser Filter lädt keine neuen Metadaten.")
+                    Text("Standardmäßig sind nur bestätigte Treffer im Pool. Fehlende oder unbrauchbare Daten bleiben ungeprüft. Die Filterwahl liest zuerst lokale Daten. Nur die ausdrückliche Aktion Fehlende Daten prüfen lädt höchstens 20 Filme nach.")
                 }
                 Section {
                     Button("Filter zurücksetzen") { session.state = MovieSelectionFilterState() }

@@ -83,6 +83,88 @@ actor TMDbMetadataCacheFileStore: TMDbMetadataCacheStore {
         }
     }
 
+    /// Strict selection reads never repair, delete or replace unreadable bytes.
+    func readRetainingBytes<Payload: Decodable & Sendable>(
+        _ type: Payload.Type, for key: TMDbMetadataCacheKey, now: Date
+    ) throws -> TMDbMetadataCacheRead<Payload>? {
+        let url = fileURL(for: key)
+        let bytes: Data
+        do { bytes = try Data(contentsOf: url) }
+        catch {
+            let failure = error as NSError
+            if failure.domain == NSCocoaErrorDomain && failure.code == NSFileReadNoSuchFileError { return nil }
+            throw MoviePlanningCacheError.readFailed
+        }
+        do {
+            let entry = try decoder.decode(TMDbMetadataCacheEntry.self, from: bytes)
+            guard entry.key == key else { throw MoviePlanningCacheError.invalidEntry }
+            let payload: Payload?
+            if entry.isNegative {
+                payload = nil
+            } else {
+                guard let data = entry.payload else { throw MoviePlanningCacheError.invalidEntry }
+                payload = try decoder.decode(type, from: data)
+            }
+            return .init(entry: entry, freshness: entry.freshness(now: now), payload: payload)
+        } catch let error as MoviePlanningCacheError {
+            throw error
+        } catch {
+            throw MoviePlanningCacheError.readFailed
+        }
+    }
+
+    /// A planning result never claims durable cache success from a Void write.
+    /// Existing malformed envelopes remain untouched; domain files are never used.
+    func writeVerified<Payload: Codable & Sendable>(
+        _ payload: Payload?, for key: TMDbMetadataCacheKey,
+        policy: TMDbMetadataCachePolicy, now: Date,
+        isNegative: Bool = false, providerResult: String? = nil
+    ) throws {
+        let url = fileURL(for: key)
+        if fileManager.fileExists(atPath: url.path) {
+            do {
+                let old = try decoder.decode(TMDbMetadataCacheEntry.self, from: Data(contentsOf: url))
+                guard old.key == key else { throw MoviePlanningCacheError.invalidEntry }
+                if let marker = old.providerResult, marker != "successful-response-v1" {
+                    throw MoviePlanningCacheError.unsupportedVersion
+                }
+                if !old.isNegative, let oldPayload = old.payload {
+                    _ = try decoder.decode(Payload.self, from: oldPayload)
+                }
+            } catch let error as MoviePlanningCacheError {
+                throw error
+            } catch {
+                throw MoviePlanningCacheError.readFailed
+            }
+        }
+        do {
+            try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+            let dates = policy.dates(now: now)
+            let entry = TMDbMetadataCacheEntry(
+                key: key, createdAt: now, expiresAt: dates.expiresAt, staleUntil: dates.staleUntil,
+                isNegative: isNegative, providerResult: providerResult,
+                payload: try payload.map { try encoder.encode($0) }
+            )
+            let bytes = try encoder.encode(entry)
+            try bytes.write(to: url, options: [.atomic])
+            guard try Data(contentsOf: url) == bytes else { throw MoviePlanningCacheError.writeNotVerified }
+        } catch let error as MoviePlanningCacheError {
+            throw error
+        } catch {
+            throw MoviePlanningCacheError.writeNotVerified
+        }
+    }
+
+    func writeConfirmedProviders(
+        _ country: TMDbWatchProvidersCountry?, movieID: Int, regionCode: String?, now: Date
+    ) throws {
+        try writeVerified(
+            country, for: .watchProviders(movieID: movieID, regionCode: regionCode),
+            policy: country == nil ? .negativeWatchProviders : .watchProviders,
+            now: now, isNegative: country == nil, providerResult: "successful-response-v1"
+        )
+    }
+
     /// Read only the requested details key, retaining corrupt or future bytes.
     /// The selection filter must distinguish failed reads from absent entries;
     /// the general cache reader's best-effort cleanup is inappropriate here.

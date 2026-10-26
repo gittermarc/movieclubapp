@@ -6,14 +6,17 @@ struct MovieSelectionFilterControls: View {
     @ObservedObject var session: MovieSelectionFilterSession
     let movies: [Movie]
     let candidateRefs: [MovieNightMovieRef]?
+    let searchText: String
     @State private var showsFilters = false
     @State private var showsResults = false
     @State private var onlyUnknown = true
 
-    init(session: MovieSelectionFilterSession, movies: [Movie], candidateRefs: [MovieNightMovieRef]? = nil) {
+    init(session: MovieSelectionFilterSession, movies: [Movie], candidateRefs: [MovieNightMovieRef]? = nil,
+         searchText: String = "") {
         self.session = session
         self.movies = movies
         self.candidateRefs = candidateRefs
+        self.searchText = searchText
     }
 
     var body: some View {
@@ -34,7 +37,8 @@ struct MovieSelectionFilterControls: View {
                         onlyUnknown = true; showsResults = true
                     }.frame(minHeight: 44, alignment: .leading)
                 }
-                Button("Lokale Prüfergebnisse") { onlyUnknown = false; showsResults = true }
+                MovieSelectionEnrichmentControls(session: session)
+                Button("Prüfergebnisse") { onlyUnknown = false; showsResults = true }
                     .frame(minHeight: 44, alignment: .leading)
                 if session.poolIDs.isEmpty {
                     Text(session.unknownIDs.isEmpty ? "Keine passenden Filme" : "Noch nicht genug Daten")
@@ -52,6 +56,8 @@ struct MovieSelectionFilterControls: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
+        .onAppear { session.setSearchText(searchText) }
+        .onChange(of: searchText) { _, value in session.setSearchText(value) }
         .sheet(isPresented: $showsFilters) {
             MovieSelectionFilterDialog(session: session)
         }

@@ -21,6 +21,7 @@ nonisolated struct MovieSelectionCandidateFacts: Equatable, Sendable {
     let tmdbID: Int?
     let genreIDs: Set<Int>
     let genresComplete: Bool
+    let genresFromCache: Bool
     let genreSourceDescription: String
     let runtimeMinutes: Int?
     let cacheStatus: MovieSelectionCacheStatus
@@ -41,18 +42,22 @@ nonisolated struct MovieSelectionCandidateFacts: Equatable, Sendable {
         if !ids.isEmpty {
             genreIDs = ids
             genresComplete = true
+            genresFromCache = false
             genreSourceDescription = "Genre-IDs aus dem lokalen Film; Erfassungsalter nicht hinterlegt."
         } else if localNamesComplete {
             genreIDs = Set(mapped)
             genresComplete = true
+            genresFromCache = false
             genreSourceDescription = "Exakt zugeordnete lokale Genrenamen; Erfassungsalter nicht hinterlegt."
         } else if usable, let cached, !cached.genreIDs.isEmpty {
             genreIDs = Set(mapped).union(cached.genreIDs)
             genresComplete = true
-            genreSourceDescription = "Genres aus dem lokalen Detailcache."
+            genresFromCache = true
+            genreSourceDescription = "Genres aus dem lokalen Metadatencache."
         } else {
             genreIDs = Set(mapped)
             genresComplete = false
+            genresFromCache = false
             genreSourceDescription = "Lokale Genreangaben sind unvollständig."
         }
         runtimeMinutes = usable ? cached?.runtimeMinutes.flatMap { $0 > 0 ? $0 : nil } : nil
@@ -67,14 +72,14 @@ nonisolated enum MovieSelectionCacheStatus: Equatable, Sendable {
 
     var explanation: String {
         switch self {
-        case .notRead: return "Lokaler Detailcache noch nicht ausgewertet."
+        case .notRead: return "Lokaler Metadatencache noch nicht ausgewertet."
         case .noTMDbID: return "Keine TMDb-ID vorhanden; weitere Daten sind lokal nicht prüfbar."
-        case .missing: return "Kein lokaler Detailcache vorhanden."
-        case .unavailable: return "Lokaler Detailcache ist nicht verfügbar."
-        case .failed: return "Lokaler Detailcache konnte nicht gelesen werden."
-        case .expired: return "Der lokale Detailcache ist zu alt und wird nicht als Nachweis verwendet."
-        case .fresh: return "Brauchbarer lokaler Detailcache; keine aktuelle Netzprüfung."
-        case .stale: return "Älterer, noch brauchbarer lokaler Detailcache; keine aktuelle Netzprüfung."
+        case .missing: return "Kein lokaler Metadatencache vorhanden."
+        case .unavailable: return "Lokaler Metadatencache ist nicht verfügbar."
+        case .failed: return "Lokaler Metadatencache konnte nicht gelesen werden."
+        case .expired: return "Der lokale Metadatenstand ist zu alt und wird nicht als Nachweis verwendet."
+        case .fresh: return "Frischer gespeicherter Metadatenstand."
+        case .stale: return "Älterer, noch brauchbarer Metadatenstand; keine aktuelle Netzprüfung. Ausdrücklich erneut prüfbar."
         }
     }
 }

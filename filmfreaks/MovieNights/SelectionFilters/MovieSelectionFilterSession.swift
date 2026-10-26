@@ -7,6 +7,7 @@ final class MovieSelectionFilterSession: ObservableObject {
     @Published var state = MovieSelectionFilterState() {
         didSet {
             if oldValue != state, !isUpdating {
+                enrichment.invalidate()
                 publishPoolIfChanged()
                 startCacheReadIfNeeded()
             }
@@ -17,6 +18,7 @@ final class MovieSelectionFilterSession: ObservableObject {
     @Published private(set) var revision = UUID()
     @Published private(set) var activationRevision = UUID()
     let poolChanges = PassthroughSubject<Set<UUID>, Never>()
+    let enrichment: MovieSelectionEnrichmentModel
 
     private let reader: MovieSelectionCacheReader
     private var context: MovieSelectionFilterContext?
@@ -27,8 +29,122 @@ final class MovieSelectionFilterSession: ObservableObject {
     private var task: Task<Void, Never>?
     private var lastPool: Set<UUID> = []
     private var isUpdating = false
+    private var enrichmentObservation: AnyCancellable?
+    private var activationObservations: [AnyCancellable] = []
+    private var sourceMovies: [Movie] = []
+    private var searchText = ""
+    private var interactionLocked = false
+    private var metadataExcludedIDs: Set<UUID> = []
+    private weak var metadataGroups: CloudKitGroupStore?
+    private var metadataScopeIsCurrent: @MainActor (MovieSelectionFilterContext) -> Bool = { _ in true }
 
-    init(reader: MovieSelectionCacheReader = .live()) { self.reader = reader }
+    init(reader: MovieSelectionCacheReader = .live(),
+         enrichment: MovieSelectionEnrichmentModel? = nil) {
+        self.reader = reader
+        self.enrichment = enrichment ?? MovieSelectionEnrichmentModel()
+        enrichmentObservation = self.enrichment.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+    }
+
+    func attachMetadata(_ environment: MovieSelectionMetadataEnvironment?) {
+        enrichment.attach(environment?.service)
+        metadataGroups = environment?.groups
+    }
+
+    func bindActivationSources(movies: MovieStore, users: UserStore,
+                               metadata: MovieSelectionMetadataEnvironment?) {
+        attachMetadata(metadata)
+        metadataScopeIsCurrent = { [weak movies, weak users] original in
+            guard let movies, let users, let memberID = original.memberID else { return false }
+            return movies.ratingWriteContext == original.context
+                && users.groupActivationID == original.profileActivationID
+                && users.selectedUser?.id == original.memberID
+                && users.users.contains { $0.id == memberID }
+        }
+        guard activationObservations.isEmpty else { return }
+        activationObservations.append(movies.$currentGroupId.dropFirst().sink { [weak self] _ in self?.stop() })
+        activationObservations.append(users.$selectedUser.map { $0?.id }.removeDuplicates().dropFirst()
+            .sink { [weak self] _ in self?.stop() })
+        activationObservations.append(users.$users.map { $0.map(\.id).sorted { $0.uuidString < $1.uuidString } }
+            .removeDuplicates().dropFirst().sink { [weak self] _ in self?.stop() })
+        if let groups = metadata?.groups {
+            activationObservations.append(groups.$discovery.map(\.ticket).removeDuplicates().dropFirst()
+                .sink { [weak self] _ in self?.enrichment.invalidate() })
+        }
+    }
+
+    func setSearchText(_ value: String) {
+        guard searchText != value else { return }
+        searchText = value
+        enrichment.invalidate()
+    }
+
+    func setInteractionLocked(_ value: Bool) {
+        interactionLocked = value
+        if value { enrichment.cancel() }
+    }
+
+    func setMetadataExcludedIDs(_ value: Set<UUID>) {
+        guard metadataExcludedIDs != value else { return }
+        metadataExcludedIDs = value
+        enrichment.invalidate()
+    }
+
+    func invalidateMetadataScope() { enrichment.invalidate() }
+
+    var metadataCandidateIDs: [Int] {
+        guard state.isActive else { return [] }
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        var seen = Set<Int>()
+        let sorted = sourceMovies.sorted {
+            let order = $0.title.localizedCaseInsensitiveCompare($1.title)
+            return order == .orderedSame ? $0.id.uuidString < $1.id.uuidString : order == .orderedAscending
+        }
+        return sorted.compactMap { movie in
+            guard candidateIDs.contains(movie.id), !metadataExcludedIDs.contains(movie.id), let facts = factsByID[movie.id],
+                  let id = facts.tmdbID,
+                  query.isEmpty || movie.title.localizedCaseInsensitiveContains(query)
+                    || movie.year.localizedCaseInsensitiveContains(query) else { return nil }
+            let needsRuntime = state.maximumRuntimeMinutes != nil && facts.runtimeMinutes == nil
+            let needsGenres = !state.genreIDs.isEmpty && !facts.genresComplete
+            let staleNeeded = facts.cacheStatus == .stale && (state.maximumRuntimeMinutes != nil
+                || (!state.genreIDs.isEmpty && facts.genresFromCache))
+            if status(for: movie.id) == .notMatching && !staleNeeded { return nil }
+            guard needsRuntime || needsGenres || staleNeeded else { return nil }
+            guard seen.insert(id).inserted else { return nil }
+            return id
+        }
+    }
+
+    var remainingMetadataCount: Int {
+        metadataCandidateIDs.filter { !enrichment.attemptedIDs.contains($0) }.count
+    }
+
+    var canCheckMetadata: Bool {
+        context.map(metadataScopeIsCurrent) == true && !interactionLocked && !isLoading && !enrichment.isRunning
+            && enrichment.isAvailable && remainingMetadataCount > 0
+    }
+
+    var canRetryMetadata: Bool {
+        context.map(metadataScopeIsCurrent) == true && !interactionLocked && !isLoading
+            && !enrichment.isRunning && enrichment.isAvailable && enrichment.hasRetryCandidates
+    }
+
+    func checkMissingMetadata(retry: Bool = false) {
+        guard let originalContext = context, metadataScopeIsCurrent(originalContext), !interactionLocked, !isLoading,
+              retry ? !enrichment.retryableIDs.isEmpty : canCheckMetadata else { return }
+        let current = generation
+        let ticket = metadataGroups?.discoveryTicket
+        enrichment.start(movieIDs: retry ? enrichment.retryableIDs : metadataCandidateIDs,
+            needs: .init(needsGenres: !state.genreIDs.isEmpty, needsRuntime: state.maximumRuntimeMinutes != nil),
+            retry: retry) { [weak self] results in
+                guard let self, self.generation == current, self.context == originalContext,
+                      !self.interactionLocked, self.metadataScopeIsCurrent(originalContext),
+                      self.metadataGroups?.discoveryTicket == ticket else { return }
+                let values = results.compactMapValues(\.facts)
+                self.cachedDetails.merge(values) { _, new in new }
+                self.rebuildFacts()
+            }
+    }
 
     var poolIDs: Set<UUID> {
         Set(candidateIDs.filter { includes($0) })
@@ -61,9 +177,11 @@ final class MovieSelectionFilterSession: ObservableObject {
         var next: [UUID: MovieSelectionFactSeed] = [:]
         for movie in movies where next[movie.id] == nil { next[movie.id] = MovieSelectionFactSeed(movie: movie) }
         let nextIDs = requestedIDs ?? Set(next.keys)
-        guard context != newContext || seeds != next || candidateIDs != nextIDs else { return }
+        guard context != newContext || seeds != next || candidateIDs != nextIDs
+            || sourceMovies != movies else { return }
         let changedContext = context != nil && context != newContext
         isUpdating = true
+        enrichment.invalidate()
         task?.cancel()
         task = nil
         generation = UUID()
@@ -73,6 +191,7 @@ final class MovieSelectionFilterSession: ObservableObject {
         }
         context = newContext
         seeds = next
+        sourceMovies = movies
         candidateIDs = nextIDs
         rebuildFacts()
         isLoading = false
@@ -113,12 +232,16 @@ final class MovieSelectionFilterSession: ObservableObject {
     /// Ordinary search/layout and navigation within the same choice do not stop.
     func stop() {
         isUpdating = true
+        enrichment.invalidate()
         task?.cancel()
         task = nil
         generation = UUID()
         activationRevision = UUID()
         context = nil
         seeds = [:]
+        sourceMovies = []
+        searchText = ""
+        metadataExcludedIDs = []
         candidateIDs = []
         factsByID = [:]
         isLoading = false
@@ -126,6 +249,10 @@ final class MovieSelectionFilterSession: ObservableObject {
         isUpdating = false
         publishPoolIfChanged()
     }
+
+    /// Cancels finite network work without resetting choices when a sheet hides
+    /// its source. No unbegun batch is allowed to survive a closed picker.
+    func suspendMetadataWork() { enrichment.cancel() }
 
     /// Await only this presentation's current cache work, without starting IO.
     func waitForPendingCacheReads() async {

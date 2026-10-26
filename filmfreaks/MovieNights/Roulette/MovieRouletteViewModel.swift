@@ -16,7 +16,9 @@ final class MovieRouletteViewModel: ObservableObject {
     @Published private(set) var displayCandidates: [MovieRouletteCandidate] = []
     @Published private(set) var activeDisplayIndex: Int = 0
     @Published private(set) var winningCandidate: MovieRouletteCandidate?
-    @Published private(set) var isSpinning: Bool = false
+    @Published private(set) var isSpinning: Bool = false {
+        didSet { selectionFilter.setInteractionLocked(isSpinning) }
+    }
     @Published private(set) var availablePresets: [MovieRoulettePreset] = []
     @Published private(set) var selectedPresetId: UUID?
     @Published var selectedSource: MovieRouletteSource = .backlog
@@ -77,6 +79,7 @@ final class MovieRouletteViewModel: ObservableObject {
     func restoreExcludedCandidates() {
         guard !excludedCandidateIds.isEmpty else { return }
         excludedCandidateIds.removeAll()
+        selectionFilter.setMetadataExcludedIDs([])
         recalculateCandidates(clearWinner: true)
     }
 
@@ -267,6 +270,7 @@ final class MovieRouletteViewModel: ObservableObject {
 
         if shouldResetSession {
             excludedCandidateIds.removeAll()
+            selectionFilter.setMetadataExcludedIDs([])
         }
 
         let nextCandidates = applyExclusions(to: sourceCandidates)
@@ -290,13 +294,16 @@ final class MovieRouletteViewModel: ObservableObject {
         selectedSource = .backlog
         selectedPresetId = nil
         excludedCandidateIds.removeAll()
+        selectionFilter.setMetadataExcludedIDs([])
         recalculateCandidates(clearWinner: true)
     }
 
     func selectSource(_ source: MovieRouletteSource) {
         guard selectedSource != source else { return }
         selectedSource = source
+        selectionFilter.invalidateMetadataScope()
         excludedCandidateIds.removeAll()
+        selectionFilter.setMetadataExcludedIDs([])
         refreshFilterFacts()
         recalculateCandidates(clearWinner: true)
     }
@@ -304,13 +311,15 @@ final class MovieRouletteViewModel: ObservableObject {
     func selectPreset(_ presetId: UUID) {
         guard selectedPresetId != presetId else { return }
         selectedPresetId = presetId
+        selectionFilter.invalidateMetadataScope()
         excludedCandidateIds.removeAll()
+        selectionFilter.setMetadataExcludedIDs([])
         refreshFilterFacts()
         recalculateCandidates(clearWinner: true)
     }
 
     func spin() {
-        guard !candidates.isEmpty, !isSpinning else { return }
+        guard !candidates.isEmpty, !isSpinning, !selectionFilter.enrichment.isRunning else { return }
         guard let plan = MovieRouletteSpinEngine.makePlan(from: candidates) else { return }
         let revision = poolRevision
         spinID = UUID()
@@ -364,6 +373,7 @@ final class MovieRouletteViewModel: ObservableObject {
         guard sourceCandidateIds.contains(candidateId) else { return false }
 
         excludedCandidateIds.insert(candidateId)
+        selectionFilter.setMetadataExcludedIDs(excludedCandidateIds)
         let nextCandidates = applyExclusions(to: currentSourceCandidates())
         candidates = nextCandidates
         lastCandidateIds = nextCandidates.map(\.id)

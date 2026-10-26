@@ -49,7 +49,7 @@ struct MovieRouletteStageCard: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(displaySettings.tintColor)
-            .disabled(viewModel.candidates.isEmpty || viewModel.isSpinning)
+            .disabled(viewModel.candidates.isEmpty || viewModel.isSpinning || viewModel.selectionFilter.enrichment.isRunning)
             .accessibilityIdentifier("movieNight.roulette.spin")
         }
         .padding(m.cardPadding + 2)

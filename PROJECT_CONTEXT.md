@@ -1,5 +1,20 @@
 # PROJECT_CONTEXT.md
 
+## TMC-PLANUNG-PR 11 – Testnachtrag 01 vom 26.10.2026
+
+- Der native Nutzerlauf bestätigt erfolgreiche Appkompilierung und laufende App, meldet aber eine fehlgeschlagene Textassertion im bestehenden MovieSelectionFilterTruthTests. PR 11 hatte den Hinweis keine aktuelle Netzprüfung aus der Beschreibung älterer, noch brauchbarer Cachewerte entfernt.
+- Ausschließlich die stale-Beschreibung erhält diesen sachlich weiterhin richtigen Hinweis zurück und behält die ausdrückliche erneute Prüfbarkeit. Filterberechnung, Frischegrenzen, Netz-/Cacheabläufe und sämtliche bestehenden Testerwartungen bleiben unverändert. Ein Cachezeitpunkt allein ist kein aktueller Netzprüfungsnachweis.
+- Keine Änderungen an Persistenz, CloudKit, Appdaten oder Projekt-/Buildkonfiguration. Native Wiederholung des bestehenden Tests bleibt ohne Swift/Xcode hier offen; ausgeführte Syntax-/Quellintegritäts-/Installer-/Rollbackchecks stehen im Nachtragspaket VALIDATION.md. Details: PR_NOTES/TMC_PLANUNG_PR11_TESTFIX01.md.
+
+## TMC-PLANUNG-PR 11/12 – kontrollierte Metadatenprüfung
+
+- Die gemeinsamen Planungsfilter erhalten eine ausdrückliche, endliche Aktion für fehlende bzw. veraltete Fakten. Ein Start umfasst höchstens zwanzig unterschiedliche zulässige TMDb-Film-IDs; weitere Filme benötigen einen neuen Tap. Öffnen, Suche, Filterwechsel, Scrollen und wiederholte Darstellung starten ausschließlich die vorhandene lokale Cacheprojektion.
+- Ein dauerhaft geteilter, injizierbarer Planungsdienst verwendet dieselbe Repository-/Dateicacheimplementierung. Sein eigenes prozessweites Requestbudget erlaubt höchstens drei tatsächlich laufende Netzaufrufe, auch für mehrere Fenster und zwei benötigte Endpunkte. Gleiche laufende Endpunkte werden geteilt; der Abbruch eines Verbrauchers entzieht anderen Verbrauchern keine Arbeit. Das ist keine globale Netzwerkgrenze für bestehende Detail-/Discoveryfeatures.
+- Genre und Laufzeit kommen vom schmalen movie-Endpunkt ohne append_to_response. Ein eigener versionierter planningFacts-Schlüssel erhält vollständige movieDetails unverändert. Frische vollständige Detailfakten werden wiederverwendet; ältere Fakten werden ausschließlich auf ausdrücklichen Auftrag revalidiert. Der Dienst schreibt keine Movie-, Sichtungs-, Rating-, Entwurfs-, Poll- oder Presetwerte.
+- Anbieterfehler schreiben keinen negativen Cache mehr. Erfolgreiche Angebote, erfolgreich keine Angebote und unbekannte/fehlgeschlagene Prüfungen sind typisiert getrennt. Alte negative Einträge ohne Erfolgsherkunft sind für verbindliche Filterentscheidungen unbestätigt. Providerabruf ist eine ausdrückliche API für PR 12; eine sichtbare Streamingfilterauswahl gehört weiterhin nicht zu PR 11.
+- Endlicher Fortschritt, verwendbare Teilerfolge, Fehler und eine begrenzte ausdrückliche Wiederholung sind an die jeweilige Sitzung gebunden. Quellen-/Such-/Filter-/Aktivierungswechsel und Schließen beenden unbegonnene Arbeit und entwerten alte Veröffentlichung. Roulette und Nachladen ändern keinen laufenden Spinpool.
+- Cacheformat ergänzt optionale Herkunft und ein eigenes Facts-Schema 1. Domain-Snapshots, Journals, CloudKit-Schema/-rechte und alle Projekt-/Build-/Sprach-/Concurrencykonfigurationen bleiben unverändert. Abschluss und tatsächliche Prüfgrenzen: PR_NOTES/TMC_PLANUNG_PR11.md, Contracts/MOVIE_NIGHT_SELECTION_FILTER_CONTRACT.md und VALIDATION.md im Lieferpaket. Native Builds/Tests bleiben hier ohne Apple-Toolchain offen.
+
 ## TMC-PLANUNG-PR 10/12 – Genre und Laufzeit lokal filtern
 
 - Gemeinsame kleine Candidate-Facts-Projektion, reine dreistufige Filterauswertung und fenster-/sitzungsbezogener Zustand für klassisches Roulette, neue Filmabstimmungen, gespeicherte Auswahlen sowie Vorschlag/Bearbeiten. Mehrere Genres gelten ODER, Genre und inklusive Maximaldauer UND. Ohne Kriterien keine Metadatenpflicht; nil/0-Laufzeit bleibt unbekannt.

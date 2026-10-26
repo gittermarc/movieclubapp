@@ -39,7 +39,7 @@ struct MovieNightBacklogMoviePickerView: View {
 
     var body: some View {
         List {
-            Section { MovieSelectionFilterControls(session: filters, movies: movies) }
+            Section { MovieSelectionFilterControls(session: filters, movies: movies, searchText: searchText) }
             if let selection, !filteredMovies.contains(where: { $0.id == selection.movieId }) {
                 Section("Aktuelle Auswahl") {
                     Text("\(selection.title) bleibt ausgewählt und wird durch Filter oder Suche ausgeblendet.")

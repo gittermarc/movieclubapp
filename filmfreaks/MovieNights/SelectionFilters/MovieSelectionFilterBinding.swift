@@ -8,13 +8,20 @@ private struct MovieSelectionFilterBinding: ViewModifier {
     let movies: [Movie]
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var userStore: UserStore
+    @Environment(\.movieSelectionMetadata) private var metadata
 
     func body(content: Content) -> some View {
         content
-            .onAppear { update() }
+            .onAppear {
+                session.bindActivationSources(movies: movieStore, users: userStore, metadata: metadata)
+                update()
+            }
+            .onDisappear { session.suspendMetadataWork() }
             .onChange(of: movies) { _, _ in update() }
             .onChange(of: movieStore.ratingWriteContext) { _, _ in update() }
             .onChange(of: userStore.groupActivationID) { _, _ in update() }
+            .onChange(of: userStore.users.map(\.id)) { _, _ in update() }
+            .onChange(of: session.activationRevision) { _, _ in update() }
             .onReceive(userStore.$selectedUser.map { $0?.id }.removeDuplicates()) { memberID in
                 update(memberID: memberID)
             }

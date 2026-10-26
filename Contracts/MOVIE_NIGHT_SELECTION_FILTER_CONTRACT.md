@@ -37,6 +37,142 @@ zentrale Domainrefresh bleiben erhalten. Filtern startet keinen Domainrefresh.
   und Noch nicht genug Daten bleiben verschieden. Zurücksetzen bleibt direkt
   erreichbar; bei null Treffern kein Spin und kein ungefilterter Ersatzpool.
 
+## PR 11/12 – ausdrückliche begrenzte Nachprüfung
+
+Die PR-10-Regeln zu Genrezuordnung, dreiwertiger Bewertung, nil/0-Laufzeit,
+explizitem Einbeziehen ungeprüfter Filme und lokalen Auswahlrechten gelten
+weiter. Die nachfolgenden PR-10-Aussagen zu ausschließlich movieDetails und
+fehlendem Netzanschluss beschreiben den Vorgänger; PR 11 erweitert genau diese
+Lesegrenze um den folgenden ausdrücklichen Auftrag.
+
+### Start, Priorität und Ende
+
+Fehlende Daten prüfen startet nur durch eine Benutzeraktion. Ein Batch enthält
+höchstens zwanzig unterschiedliche positive TMDb-IDs aus dem aktuell zulässigen
+Quellpool unter aktueller Suche und aktiven Kriterien. Die Reihenfolge ist
+deterministisch; doppelte Movie-UUIDs derselben TMDb-ID verursachen keinen
+zusätzlichen Abruf. Bereits frisch geprüfte Fakten werden wiederverwendet.
+Fehlende TMDb-IDs und unzulässige historische Presetreferenzen erzeugen keinen
+Request. Die Oberfläche erklärt, dass die Prüfung den aktuellen Such-/Quellpool
+verwendet. Nach dem endlichen Batch stoppt die Arbeit. Weitere 20 prüfen braucht
+eine neue bewusste Aktion; es gibt weder Folgeseiten noch Hintergrundauffüllung.
+
+Öffnen, Scrollen, Zeilen-onAppear, Suche, Filteränderung, erneutes Rendern und
+Layoutwechsel starten keine Netzwerkprüfung. Die lokale Cacheprojektion bleibt
+sofort verwendbar. Nur aktive benötigte Genre-/Laufzeitdimensionen werden
+geprüft. Providerarbeit verlangt einen ausdrücklichen Regionsauftrag über die
+PR-12-API; PR 11 zeigt keine Streamingfilterauswahl.
+
+### Prozessbudget und geteilte Arbeit
+
+Die Liveumgebung hält einen gemeinsamen injizierbaren Planungsdienst.
+Sein Requestbesitzer dedupliziert laufende Fakten nach Film-ID und Provider
+nach Film-ID plus normalisierter Region. Insgesamt laufen in dieser neuen
+Planungsanreicherung höchstens drei tatsächliche Netzwerkrequests gleichzeitig,
+auch über Fenster/Verbraucher und beide Endpunkte hinweg. Ein Permit wird erst
+nach dem tatsächlichen Transportende freigegeben; ein nicht kooperativ
+abgebrochener Transport belegt es weiterhin. Cachehits belegen kein Permit.
+Begrenzte Worker erzeugen keine Taskgruppe für den gesamten Backlog.
+Diese Grenze gilt nicht für bisherige fremde Detail-/Discoveryrequests.
+
+Verbraucher haben eigene Abbruchrechte. Nur der letzte Verbraucher darf einen
+geteilten Transport abbrechen. Quellen-/Such-/Filterwechsel, Gruppen-/Profil-
+oder Mitgliedswechsel und Schließen stoppen unbegonnene Arbeit. Alte Antworten
+können gruppenunabhängig im Metadatencache nützlich sein; Veröffentlichung in
+die konkrete Auswahl verlangt weiterhin Originalaktivierung, aktuelle
+Sitzungs-/Quellenrevision und gültigen Verbraucher. A → B → A belebt keine
+alten Rechte. Die bestehende Account-/Routingentwertung bleibt wirksam.
+Während Nachladen ist kein Spinstart zulässig; während eines Spins startet
+kein Nachladen. Tatsächliche spätere Pooländerungen entwerten alte Gewinner
+weiter über die PR-10-Poolrevision.
+
+### Facts-Endpunkt und Cache
+
+Genre-/Laufzeitfakten verwenden GET /3/movie/{id} mit Sprache und API-Key,
+ohne append_to_response. Keine Credits, Keywords, Videos, Images, Release Dates,
+External IDs, Empfehlungen oder Collections werden angefordert. Weder
+detailPage noch quickAdd wird als vermeintlich schmaler Transport verwendet.
+Vorhandene frische vollständige Detailfakten erfüllen den Auftrag ohne Netz.
+Frische schmale Antworten mit weiterhin unbekannten Werten sind erfolgreich
+geprüft, aber kein Beweis passender Filterdaten; sie werden nicht endlos neu
+angefragt. Ältere Fakten sind nur nach ausdrücklichem Start zu revalidieren.
+
+Der vorhandene TMDbMetadataCacheFileStore erhält namespace planningFacts mit
+movieID, eigener Nutzlast Schema 1 (schemaVersion, movieID, genreIDs,
+runtimeMinutes). Die äußere v1-Schlüsselform bleibt erhalten. Frische entspricht
+movieDetails: dreißig Tage frisch, bis neunzig Tage älter aber brauchbar, danach
+kein Filterbeweis. Full-Details und schmale Fakten überschreiben einander nicht.
+Frische Einträge haben Vorrang vor älteren/abgelaufenen. Bei gleicher brauchbarer
+Frische bleibt eine vorhandene positive Laufzeit erhalten, danach ein
+vorhandener Genresatz, ansonsten entscheidet der neuere Speicherzeitpunkt.
+Alle Werte und der angezeigte Zeitpunkt stammen dabei aus genau einem echten
+Eintrag; es entsteht kein erfundener gemeinsamer Erhebungszeitpunkt. Filmmodell,
+Movie.runtime und Domain-Snapshot/-Journalversionen ändern sich nicht.
+
+Strikte Reads unterscheiden fehlend, fehlerhaft, unbekannte Version und
+Frische; sie löschen/reparieren keine beschädigten Dateien. Ein unbekannter
+Facts-Payload wird nicht durch einen neuen Write ersetzt. Neue schmale Writes
+werden atomar geschrieben und exakt zurückgelesen; ein nicht bestätigter
+Write liefert einen Speicherfehler und keinen haltbaren Erfolgsnachweis.
+Diskarbeit bleibt im Cacheactor außerhalb von MainActor. Tests/Previews
+injizieren isolierte Ressourcen, Transport, Uhr und Requestbudget; Livezugriff
+benutzt weiterhin die Runtimegrenze.
+
+### Providerherkunft und PR-12-API
+
+Der vorhandene watchProviders-Schlüssel bleibt regionsgebunden. Der optionale
+Umschlagwert providerResult = successful-response-v1 belegt einen tatsächlichen
+erfolgreichen Abruf. Alte Umschläge ohne dieses Feld bleiben lesbar. Alte
+isNegative-Einträge ohne diese Herkunft liefern für die neue Filterentscheidung
+unknown; sie sind kein bestätigtes Nichtangebot. Alte positive Antworten können
+verwendet werden. Fehler, fehlender API-Key, Cancellation und Decodierprobleme
+schreiben keinen negativen Eintrag und zerstören keinen brauchbaren positiven
+Cache. Ein Länderobjekt mit ausschließlich leeren Angebotslisten gilt ebenfalls
+als erfolgreich ohne Angebote; ein Link allein belegt kein Angebot.
+
+cachedPlanningProviders liefert MoviePlanningProvidersResult mit country,
+outcome (offers/noOffers/unknown), status und cachedAt. isConfirmedFresh ist
+nur für frischen erfolgreichen Herkunftsstand wahr. planningProviders nimmt
+Film-ID, ausdrücklich normalisierte Region, injizierte Uhr und Transport.
+Nur frische bestätigte Ergebnisse erfüllen die Prüfung ohne Netz. PR 12 muss
+stale/unknown/failed als ungeprüft behandeln und seine konkrete Angebotsart und
+Providerentscheidung selbst aus country projizieren. Region gehört auch zum
+geteilten Requestschlüssel; DE → US → DE entwertet alte Verbraucherrechte.
+Die bisherigen Detail-/QuickAdd-Aufrufer behalten ihre optionalen Read-APIs.
+
+### Fehler, Wiederholung und Abnahme
+
+Der Fortschritt nennt erledigte Filme und den endlichen Batchumfang. Kleine
+gebündelte Wertupdates halten Teilerfolge verwendbar; ein Fehler wird nicht zu
+einer erfolgreichen leeren Ersatzantwort. Offline, fehlender API-Key, HTTP 429,
+sonstige Transport-/Decodierfehler, Speicherfehler und Abbruch bleiben
+unterscheidbar. Kein automatischer Retry. Eine ausdrückliche begrenzte
+Wiederholung gilt einmal je fehlgeschlagener ID und aktueller Sitzung;
+retryAfter ist frühester neuer
+Versuch, kein Anlass für einen Hintergrundtimer oder endlosen Spinner.
+Ein ausdrücklicher Abbruch derselben Sitzung übernimmt noch die tatsächlich
+abgeschlossenen, bestätigten Ergebnisse aus dem finalen endlichen Snapshot,
+auch wenn die nächste Dreier-Fortschrittsgruppe noch nicht erreicht war.
+Unbegonnene IDs werden für eine spätere bewusste Aktion freigegeben.
+Scope-/Spin-/Schließentwertung dagegen entzieht Veröffentlichung sofort.
+
+Isolierte angehaltene Fake-Transporte prüfen Dreierlimit, zwanzig verschiedene
+IDs, keine Folgerunde, Mehrfenster-Deduplizierung, Einzelverbraucherabbruch,
+beide Endpunkte unter einem Budget, Cachehits, stale Revalidation, bestätigte
+leere und fehlgeschlagene Providerantworten, Legacy-negative Herkunft,
+429/Retrygrenze, fehlenden Key, Teilerfolge und veraltete Sitzungsantworten.
+Endpunktzähler schließen Detail-/Credits-/Empfehlungs-/Collectionabrufe aus.
+Vorhandene Detail-, QuickAdd-, Discovery- und Domainregressionen bleiben
+erhalten. Tatsächlich ausgeführte Checks stehen im Lieferpaket VALIDATION.md.
+
+Es gibt keine neuen CloudKit-Recordtypen, Felder, Queryindizes, Parents oder
+Routing-/Rechteänderungen. In Development und Production sind für PR 11 keine
+Schemaaktionen erforderlich. Ältere Appversionen ignorieren schmale Keys und
+optionale Herkunft, können selbst aber wieder herkunftslose Legacy-negative
+Einträge schreiben; deshalb muss die PR-12-Entscheidung stets die Herkunft
+prüfen. Kein Public-Fallback für bekannte UUID-Gruppen. Quellrollback ist keine
+Appdatenmigration und leert keine Caches oder Appdaten.
+
 ## Exakte Genrezuordnung
 
 Vorhandene positive Movie.genreIds haben Vorrang. Ohne solche IDs werden

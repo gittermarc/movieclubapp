@@ -52,6 +52,10 @@ nonisolated struct TMDbMetadataCacheKey: Codable, Hashable, Sendable {
         TMDbMetadataCacheKey(namespace: "movieDetails", movieID: movieID)
     }
 
+    static func planningFacts(movieID: Int) -> TMDbMetadataCacheKey {
+        TMDbMetadataCacheKey(namespace: "planningFacts", movieID: movieID, variant: "schema-1")
+    }
+
     static func watchProviders(movieID: Int, regionCode: String?) -> TMDbMetadataCacheKey {
         TMDbMetadataCacheKey(namespace: "watchProviders", movieID: movieID, regionCode: regionCode)
     }

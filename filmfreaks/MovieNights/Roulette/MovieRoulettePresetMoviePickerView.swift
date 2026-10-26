@@ -37,7 +37,7 @@ struct MovieRoulettePresetMoviePickerView: View {
 
     var body: some View {
         List {
-            Section { MovieSelectionFilterControls(session: filters, movies: movies) }
+            Section { MovieSelectionFilterControls(session: filters, movies: movies, searchText: searchText) }
             let visibleIDs = Set(filteredMovies.map(\.id))
             let hiddenSelected = selectedMovieRefs.filter { !visibleIDs.contains($0.movieId) }
             if !hiddenSelected.isEmpty {

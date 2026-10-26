@@ -15,6 +15,7 @@ struct MovieRouletteView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.movieNightFilmPollLinkAction) private var filmPollLinkAction
     @Environment(\.appRatingHandoff) private var ratingHandoff
+    @Environment(\.movieSelectionMetadata) private var metadata
 
     @StateObject private var viewModel = MovieRouletteViewModel()
     @State private var presetManagerContext: PresetManagerContext?
@@ -120,9 +121,11 @@ struct MovieRouletteView: View {
         }
         .sensoryFeedback(.success, trigger: viewModel.winningCandidate?.id)
         .onAppear {
+            viewModel.selectionFilter.bindActivationSources(movies: movieStore, users: userStore, metadata: metadata)
             viewModel.bindActivationSources(movies: movieStore, users: userStore)
             syncFromStores()
         }
+        .onDisappear { viewModel.selectionFilter.suspendMetadataWork() }
         .task(id: context) {
             guard movieStore.ratingWriteContext == context else { return }
             await movieNightStore.refreshFromCloud(groupId: context.groupId, force: false)

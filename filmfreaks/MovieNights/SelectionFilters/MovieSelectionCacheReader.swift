@@ -15,7 +15,7 @@ actor MovieSelectionCacheReader {
             return MovieSelectionCacheReader { _ in .init(status: .unavailable) }
         }
         let repository = TMDbMetadataRepository(cacheStore: TMDbMetadataCacheFileStore())
-        return MovieSelectionCacheReader { id in await repository.cachedSelectionDetails(for: id) }
+        return MovieSelectionCacheReader { id in await repository.cachedPlanningFacts(for: id, now: Date()) }
     }
 
     /// A caller supplies blocks of at most 32 known IDs. Each block yields a

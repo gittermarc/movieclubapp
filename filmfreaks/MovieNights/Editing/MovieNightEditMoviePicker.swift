@@ -15,7 +15,7 @@ struct MovieNightEditMoviePicker: View {
 
     var body: some View {
         List {
-            Section { MovieSelectionFilterControls(session: filters, movies: model.choices) }
+            Section { MovieSelectionFilterControls(session: filters, movies: model.choices, searchText: search) }
             if let selected = model.selectedMovie, !choices.contains(where: { $0.id == selected.movieId }) {
                 Text("\(selected.title) bleibt ausgewählt und wird durch Filter oder Suche ausgeblendet oder ist nicht mehr im Backlog verfügbar.")
                     .font(.callout)

@@ -1,5 +1,53 @@
 # ARCHITECTURE_NOTES.md
 
+## PR-11-Testnachtrag 01 – vollständiger Hinweis für ältere Cachewerte
+
+Die stale-Beschreibung nennt wieder keine aktuelle Netzprüfung und weiterhin
+die ausdrückliche erneute Prüfbarkeit. Der vorhandene reine Filterprojektor
+fügt unverändert den gespeicherten Stand hinzu. Die in PR 11 vereinfachte
+Formulierung hatte die bestehende korrekte Textassertion verletzt.
+Frische, Filterregeln, Cacheherkunft und IO-/Sitzungsbesitz ändern sich nicht;
+keine Testerwartung wird abgeschwächt oder ersetzt. Die native Wiederholung
+bleibt hier ohne Apple-Toolchain offen.
+
+## TMC-PLANUNG-PR 11/12 – eigener begrenzter Metadatenverbraucher
+
+Die bestehende Liveumgebung besitzt den gemeinsamen Planungsdienst. Er ergänzt
+die PR-10-Faktenprojektion und erhält deren fensterbezogene Sitzung; er besitzt
+keinen Movie-/User-/MovieNight-Store und keine Refreshkaskade. Bestehende
+MovieMetadataLoadCoordinator-Instanzen und QuickAdd behalten ihre bisherige
+Repositorylebensdauer. Das Requestbudget gilt ausschließlich den neuen
+Planungstransporten und zählt Endpunkte, nicht Filme oder Taskgruppen.
+
+Explizite Batches begrenzen unterschiedliche positive TMDb-IDs auf zwanzig.
+Begrenzte Worker teilen einen gemeinsamen deduplizierenden Transportbesitzer.
+Ein Permit bleibt bis zum tatsächlichen Ende des Transports belegt, auch bei
+einem nicht kooperativen Abbruch. Verbraucherrechte sind davon getrennt;
+abgebrochene bzw. veraltete UI-Aufträge veröffentlichen keine späten Ergebnisse.
+Facts und Provider verwenden gemeinsam dasselbe Dreierbudget. Es gibt keine
+automatische Folgeseite, keinen automatischen Retry und keine Zeilenrequests.
+
+TMDbMetadataRepository verwendet frische vollständige Detailcachefakten oder
+den eigenen planningFacts-Schlüssel. Der kleine Facts-Payload ist explizit
+Schema 1. Strikte Filterreads behalten beschädigte/unbekannte Bytes; bestätigte
+neue Cachewrites verwenden Write/Read-back. Diskzugriff bleibt im Cacheactor.
+Schmale Fakten überschreiben keinen vollständigen Detailpayload. Anbieter-
+Erfolg erhält eine optionale Herkunft im bestehenden Cacheumschlag. Ein Fehler
+überschreibt keinen brauchbaren positiven Stand und erzeugt keinen bestätigten
+Nichtangebotsnachweis. Fehlende Herkunft alter negativer Einträge ist unknown.
+
+Die UI bindet Quellenrevision, Suche, Kriterien, Originalaktivierung und
+Profil-/Mitgliedskontext an jeden Batch. Teilerfolge werden als kleine
+Wertmengen veröffentlicht. Eine alte Antwort darf gruppenunabhängig im Cache
+nützlich bleiben, aber keine veraltete konkrete Auswahl oder Navigation ändern.
+PR 12 erhält eine regionsgebundene Provider-API mit Herkunft und Frische;
+sichtbare Providerfilter werden hier nicht ergänzt. Domainpersistenz und
+CloudKit-Routing, Rechte, Schema und Projektkonfiguration bleiben unverändert.
+
+Gezielte isolierte Tests stehen neben den bestehenden Metadata- und
+SelectionFilters-Suiten. Tatsächlich ausgeführte Prüfungen und verbleibende
+native Typ-/Build-/Geräteabnahme stehen im Lieferpaket VALIDATION.md.
+
 ## TMC-PLANUNG-PR 10/12 – gemeinsame lokale Kandidatenfilter
 
 SelectionFilters trennt kleine unveränderliche Candidate-Facts, exakte

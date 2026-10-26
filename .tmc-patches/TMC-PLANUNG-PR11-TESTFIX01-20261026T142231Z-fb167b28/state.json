@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "package_id": "TMC-PLANUNG-PR11-TESTFIX01",
+  "manifest_sha256": "b1127d50c8d8e7ed7f16d94f9a5d05a0703b00a245b5cb75a86be60778345be8",
+  "project_root": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "installed",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "34d528dca3851bb0bf00ed113cac720ad3f1efa29af73343c4effc41d68c41a1",
+      "after_sha256": "3d4d4058325e459bb894c630844158ffd31cce51a306dce8e36f477993af2176",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "42e86ccb77be0ce888cb2b24f83ec8ac86cec3a8df2ff4e9bb6cb761c128f00d",
+      "after_sha256": "388deb3abb91dde613c1a4f0f7e9d8ad1704081ebe80d06a6395a2f6ec367c62",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before_sha256": "293b0e86ed01286129ab66f47c8ea2ef91bbdb8b7fc2bdc049cd37a838774fcf",
+      "after_sha256": "1ee489faa8f17c566f8d2d9da36bf7e9270cb3199ffe6562463e1f77aba9adc0",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/SelectionFilters/MovieSelectionCandidateFacts.swift",
+      "before_sha256": "cfae713f5becd2daa9312268dfbe50fcce13eb748b0602b776d772a8dd7784e3",
+      "after_sha256": "9345a13416d4bf958be127bfee1a3dac9a1ec58740fc87e6e89f220cdd96bf74",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "PR_NOTES/TMC_PLANUNG_PR11_TESTFIX01.md",
+      "before_sha256": null,
+      "after_sha256": "423de6a16545f285a5885f4ea79e280c5ca21e842cc57ca9e2a41f8b01e8c99f",
+      "mode": 420,
+      "before_mode": null
+    }
+  ],
+  "created_directories": [],
+  "applied_paths": [
+    "ARCHITECTURE_NOTES.md",
+    "PROJECT_CONTEXT.md",
+    "SERIES_ACCEPTANCE.md",
+    "filmfreaks/MovieNights/SelectionFilters/MovieSelectionCandidateFacts.swift",
+    "PR_NOTES/TMC_PLANUNG_PR11_TESTFIX01.md"
+  ]
+}
