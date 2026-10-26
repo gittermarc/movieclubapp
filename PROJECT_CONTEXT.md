@@ -1,5 +1,20 @@
 # PROJECT_CONTEXT.md
 
+## TMC-PLANUNG-PR 06 – Testnachtrag 01 vom 26.10.2026
+
+- Nutzer bestätigt erfolgreichen Appbuild und funktionierende App. Drei Assertions im älteren MovieNightPollSnapshotCompatibilityTests behandeln Snapshotversion 5 noch als unbekannt, obwohl PR 06 ausdrücklich Versionen 1 bis 5 liest. Daher scheitern beide Fehlererwartungen und der anschließende Bytevergleich als Folge des zulässigen Writes in die isolierte Testdatei.
+- Die Zukunftsfixture verwendet jetzt Version 6. Beide unsupportedVersion-Erwartungen und der exakte Dateierhalt bleiben erhalten; zusätzlich wird der Dateierhalt schon unmittelbar nach dem abgewiesenen Read geprüft. Die alten Version-1–3-Fixtures enthalten ausdrücklich kein pollFinalizations-Feld und verlangen einen leeren Recoverybestand ohne Migrationswrite.
+- Nur eine Testdatei und Dokumentation geändert. Produktionsquellen, Snapshotguard/-writes, CloudKit, Projektkonfiguration und übrige Tests bleiben bytegleich zum gelieferten PR-06-Stand. Keine Tests abgeschwächt, keine Timeouts erhöht. Quell-/Paket-/Installer-/Rollbackchecks stehen im Nachtragspaket; native Wiederholung bleibt hier ohne Swift/Xcode offen.
+
+## TMC-PLANUNG-PR 06/12 – Abstimmungstermin als Filmabend festlegen
+
+- Meilenstein B ist im Quellstand implementiert: explizite Erstellerwahl mit letzter geprüfter Auswertung, stabiler Ergebnis-ID und PR-03-Festlegungsfakt. Alle Teilnahmeantworten starten offen; Titel/Notiz bleiben vollständig in event.note, kein Film wird gewählt und keine Sichtung/Bewertung/Entwurfsdatei verändert.
+- Haltbare Phasen intent → claimed → eventCommitted → resolved verwenden denselben MovieNightStore, Persistenceactor, Snapshot und Dirty-Eventslot. Ein tatsächlicher Cloudread und bedingter Pollclaim binden den vollständigen Wiederaufnahmeplan. Andere Wahlen sind Konflikte; verlorene ACKs werden exakt gelesen. Zielwrites erzeugen ausschließlich ein neues oder bestätigen das identische ursprüngliche Event.
+- Zustellungsmarke und lokale Löschbelege verhindern ungeprüfte Wiederanlage. Fremde, später bearbeitete/gelöschte/abgeschlossene Ziele pausieren altes Replay. Ungeklärte Abwesenheit nach angefangenem Cloudwrite bleibt ausdrücklich manuell zu prüfen. Unbeanspruchte Absichten lassen sich nur ausdrücklich und bei frischem belegtem open-Poll retirieren; Audit bleibt erhalten.
+- Recovery folgt ausschließlich erfolgreichem bestehendem Domainrefresh im passenden Kontext. Profil-/Gruppen-/Account-/Routingrundläufe und Quellenleases entwerten alte Verbraucher. Ergebnislink benutzt Ratingcheckpoint und tatsächliches Hostende. Fünf Tabs und bisherige Domainbesitzer bleiben bestehen.
+- Snapshot 5 liest 1 bis 5, neue Receipts Schema 1; unbekannte neue Receipts sperren den strikten Read ohne Dateiverlust. Keine neuen CloudKit-Felder/Typen/Indizes/Rechte; bestehendes Poll-payload und Eventfelder tragen den Plan. Alle aktiv planenden Geräte aktualisieren; Quellrollback ist keine Snapshot-Downgrade-Migration.
+- Neue isolierte Fach-/Datei-/Transport-/Queue-/Recovery-/Oberflächen-/Handofftests ergänzen Regressionen. Drei alte Testassertions erwarten jetzt geschriebenen Snapshot 5 bei weiterhin alten Eingaben. Swift, Xcode und Simulator fehlen: native Builds, Testläufe und Geräteabnahme bleiben offen. Details: Contracts/MOVIE_NIGHT_POLL_CONTRACT.md und Lieferpaket VALIDATION.md.
+
 ## TMC-PLANUNG-PR 05 – Sync-/Testnachtrag 02 vom 26.10.2026
 
 - Neuer Gerätebefund: MovieNightPollBallot fehlt in der tatsächlich verwendeten CloudKit-Umgebung. Eine bestätigte einzelne Pollanlage belegt weder den vorhandenen Ballottyp noch einen vollständigen Pollread. Dieser Fehler hält die erforderliche MovieNight-Domain zu Recht unvollständig; keine Daten, Backfillmarker oder Token werden dafür als erfolgreicher Leerstand quittiert.

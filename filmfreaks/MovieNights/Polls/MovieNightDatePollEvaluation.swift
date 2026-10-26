@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct MovieNightPollCount: Equatable, Sendable {
+nonisolated struct MovieNightPollCount: Codable, Equatable, Sendable {
     let option: MovieNightPollDateOption
     let yes: Int
     let maybe: Int
@@ -13,12 +13,12 @@ nonisolated struct MovieNightPollCount: Equatable, Sendable {
     let isTied: Bool
 }
 
-nonisolated struct MovieNightPollUsedRevision: Equatable, Sendable {
+nonisolated struct MovieNightPollUsedRevision: Codable, Equatable, Sendable {
     let memberID: UUID
     let revision: UUID
 }
 
-nonisolated struct MovieNightDatePollEvaluation: Equatable, Sendable {
+nonisolated struct MovieNightDatePollEvaluation: Codable, Equatable, Sendable {
     let pollID: UUID
     let groupID: String
     let contentRevision: UUID

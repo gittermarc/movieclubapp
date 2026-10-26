@@ -1,4 +1,54 @@
-# TMC-PLANUNG – PR 01–05 und integrierte Vorgängerserie
+# TMC-PLANUNG – PR 01–06 und integrierte Vorgängerserie
+
+## PR-06-Testnachtrag 01 – Kompatibilitätstest, 26.10.2026
+
+Appbuild und Appfunktion sind laut Nutzer erfolgreich. Die drei Fehler im alten
+Poll-Snapshot-Kompatibilitätstest stammen aus dessen überholter Erwartung, dass
+Version 5 unbekannt sei. Zukunftsfixture jetzt Version 6, beide konkreten
+unsupportedVersion-Erwartungen und bytegleicher Erhalt bleiben erhalten; der
+Erhalt wird zusätzlich direkt nach dem Read geprüft. Version-1–3-Fixtures lassen
+das neue Recoveryfeld tatsächlich weg und verlangen eine leere Lesedarstellung
+ohne Dateischreibzugriff. Produktionsquellen und übrige Tests bleiben unverändert.
+
+Hier ausgeführte Quell-/Paket-/Installer-/Rollbackprüfungen: VALIDATION.md im
+Nachtragspaket. Swift/Xcode/Simulator fehlen. Auf dem Mac den gemeldeten Test
+actualVersionOneThroughThreeDecodeWithoutPollMigrationWrites erneut ausführen,
+danach Poll-/PollFinalization-/Persistence-Tests und die bisherige Suite prüfen.
+Keine CloudKit-Aktion oder Appdatenbereinigung erforderlich.
+
+## PR 06/12 – Ergebnisübernahme und Meilenstein B
+
+Implementiert: ausdrückliche Terminwahl, aktueller Erstellerzugang, stabiler
+durabler Übernahmeplan, bedingter Cloudclaim, idempotenter einzelner Ergebnisabend,
+festgehaltene Auswertung und geschützter Ergebnislink. Alle Responses beginnen
+offen; die explizite Festlegung bleibt unabhängig von Absagen erhalten.
+
+Neue isolierte Tests unter MovieNights/PollFinalization sowie Poll-/Shelltests
+prüfen Plan, lokale Datei-/Read-backgrenzen und jede Phase, konkurrierende Claims,
+verlorene ACKs, fehlende/fremde/geänderte/abgeschlossene Ziele, late Ballots,
+Journalrestart/alte Tokens, unbekannte Versionen und Kontext-/Ratinghandoffs.
+Vorhandene Regressionen bleiben erhalten; nur drei ausdrücklich geschriebene
+Snapshotversionserwartungen werden von 4 auf 5 aktualisiert.
+
+Hier ausgeführt werden Quell-/Paket-/Konfigurationsprüfungen und echte
+Installer-/Rollbackversuche auf Wegwerfkopien (VALIDATION.md im ZIP). Swift,
+Xcode, xcrun und Simulator fehlen; Debug/Release, Build for Testing, native
+Unit-/UI-Suite und Geräte-/Accessibilityabnahme sind noch offen.
+
+Kurzer manueller Weg: aktualisierte Testgeräte, Umfrage mit Gleichstand und
+offenen Antworten; nicht führenden Termin ausdrücklich übernehmen; ein Abend,
+reservierte ID, offene Antworten und feste Planung trotz Absage prüfen. Zwei
+Geräte wählen unterschiedlich, Doppeltap/Offline/Neustart/ACKverlust und späte
+Stimmen prüfen. Fremde, gelöschte, bearbeitete und abgeschlossene Ziel-ID darf
+nicht überschrieben/wiederangelegt werden. Profil-/Gruppenumlauf und offenen
+Ratingeditor beim Ergebnislink prüfen. iPhone/Split View, größte Schrift,
+VoiceOver/Hell/Dunkel/Reduce Motion prüfen. Vollständige Fallliste und konservative
+Pausengrenze nach Zustellungsmarke: MOVIE_NIGHT_POLL_CONTRACT.md.
+
+Keine zusätzlichen CloudKit-Typen/Felder/Indizes oder Berechtigungsänderungen.
+Bestehende PR-04-Pollstruktur und PR-01–03-Eventfelder in verwendeter Development-
+und Production-Umgebung kontrollieren. Snapshot 5 verlangt aktuelle Geräte;
+Quellrollback beinhaltet keine Rückmigration gespeicherter Appdaten.
 
 ## PR-05-Nachtrag 02 – Schemafehler und Testmakro, 26.10.2026
 

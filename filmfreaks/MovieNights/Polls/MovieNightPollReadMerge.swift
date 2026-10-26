@@ -75,7 +75,7 @@ nonisolated enum MovieNightPollReadMerge {
             if let index = polls.firstIndex(where: { $0.id == poll.id }) {
                 // Cancel is terminal in this schema, even after an older echo.
                 if (try? polls[index].status()) == .cancelled, (try? poll.status()) == .open { continue }
-                polls[index] = poll
+                polls[index] = try MovieNightPollFinalizationMerge.preserving(polls[index], in: poll)
             } else { polls.append(poll) }
         }
         for ballot in batch.ballots {

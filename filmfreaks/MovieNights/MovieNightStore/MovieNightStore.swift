@@ -45,6 +45,8 @@ final class MovieNightStore: ObservableObject {
     var pollBallotRemovedKeys: Set<String> = []
     var pollBusy: Set<String> = []
     var pollPermits: [String: MovieNightCompletionPermit] = [:]
+    @Published var pollFinalizations: [MovieNightPollFinalizationRecord] = []
+    var pollFinalizationCloud: (any MovieNightPollFinalizationCloudWriting)?
 
     // MARK: - Sync transparency (per group)
 
@@ -111,7 +113,8 @@ final class MovieNightStore: ObservableObject {
         contextProvider: (() -> MovieRatingWriteContext)? = nil,
         cloudWriter: (any MovieNightCloudWriting)? = nil,
         dirtyJournal: MovieNightCloudDirtyJournal? = nil,
-        networkIsAvailable: (() -> Bool)? = nil
+        networkIsAvailable: (() -> Bool)? = nil,
+        finalizationCloud: (any MovieNightPollFinalizationCloudWriting)? = nil
     ) {
         let needsFallback = persistence == nil || defaults == nil
         let resources = DataSafetyRuntime.requiresIsolation && needsFallback ? DataSafetyResources(component: "movie-nights") : nil
@@ -159,6 +162,7 @@ final class MovieNightStore: ObservableObject {
         let writer: (any MovieNightCloudWriting)?
         if let cloudWriter { writer = cloudWriter }
         else { writer = self.cloudStore }
+        self.pollFinalizationCloud = finalizationCloud ?? (writer as? any MovieNightPollFinalizationCloudWriting)
         if let writer {
             self.cloudSyncCoordinator = MovieNightCloudSyncCoordinator(
                 cloudStore: writer,

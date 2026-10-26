@@ -7,13 +7,15 @@ struct MovieNightPollDetailView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @EnvironmentObject private var movies: MovieStore
     @EnvironmentObject private var groups: CloudKitGroupStore
+    @Environment(\.movieNightPollResultAction) private var openResult
     @State private var showsDiscard = false
     @State private var showsInfo = false
+    @State private var showsFinalization = false
     @State private var closeIntent: CloseIntent = .overview
     let onClose: () -> Void
     let onProtectionChange: ((Bool) -> Void)?
 
-    private enum CloseIntent { case overview, information }
+    private enum CloseIntent { case overview, information, finalization }
 
     init(poll: MovieNightPoll, groupID: String, authority: MovieNightPlanningAuthority?,
          makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority?,
@@ -28,7 +30,12 @@ struct MovieNightPollDetailView: View {
 
     var body: some View {
         Group {
-            if showsInfo, let authority = model.authority, let poll = model.currentPoll {
+            if showsFinalization, let authority = model.authority, let poll = model.currentPoll {
+                MovieNightPollFinalizationView(poll: poll, authority: authority, movies: movies,
+                    nights: model.nights, users: model.users,
+                    makeAuthority: { model.makeAuthority() ?? authority }, onClose: { showsFinalization = false },
+                    onProtectionChange: onProtectionChange)
+            } else if showsInfo, let authority = model.authority, let poll = model.currentPoll {
                 MovieNightPollInfoView(poll: poll, authority: authority, nights: model.nights,
                     makeAuthority: { model.makeAuthority() ?? authority }, onClose: { showsInfo = false },
                     onProtectionChange: onProtectionChange)
@@ -39,9 +46,10 @@ struct MovieNightPollDetailView: View {
             }
         }
         .onChange(of: model.isProtected) { _, protected in
-            if !showsInfo { onProtectionChange?(protected) }
+            if !showsInfo && !showsFinalization { onProtectionChange?(protected) }
         }
         .onChange(of: showsInfo) { _, value in onProtectionChange?(value || model.isProtected) }
+        .onChange(of: showsFinalization) { _, value in onProtectionChange?(value || model.isProtected) }
         .onAppear { onProtectionChange?(model.isProtected) }
         .onDisappear { onProtectionChange?(false) }
     }
@@ -50,13 +58,35 @@ struct MovieNightPollDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
                 overview
+                if let plan = resultPlan {
+                    MovieNightPollFrozenResultView(plan: plan, isResolved: (try? displayedPoll.status()) == .resolved,
+                        canOpen: resultRoute != nil, onOpen: {
+                            if let route = resultRoute { openResult(route) }
+                        }, onResume: canStartFinalization ? { requestClose(.finalization) } : nil)
+                }
                 if let content = try? displayedPoll.dateContent() {
-                    if let authority = model.authority, authority.actorID != nil {
+                    if let authority = model.authority, authority.actorID != nil, (try? displayedPoll.status()) == .open {
                         MovieNightPollOwnAnswersView(model: model, content: content)
                             .disabled(!contextIsCurrent)
                     }
                     if let comparison = comparison {
+                        if resultPlan != nil {
+                            Text("Aktuell gelesener Stimmenbestand · getrennt von der festgehaltenen Ergebnisauswertung")
+                                .font(.subheadline.bold())
+                        }
                         MovieNightPollComparisonView(comparison: comparison, now: model.now())
+                    }
+                    if canStartFinalization, resultPlan == nil {
+                        if hasLocalFinalization {
+                            Text("Eine ausdrückliche Terminwahl ist bereits lokal gesichert. Die verbindliche Übernahme ist noch zu prüfen; Fortsetzen verwendet denselben Auftrag.")
+                                .font(.callout)
+                        }
+                        Button(hasLocalFinalization ? "Übernahme prüfen und fortsetzen" : "Abstimmungstermin festlegen", systemImage: "calendar.badge.checkmark") {
+                            requestClose(.finalization)
+                        }
+                        .buttonStyle(.borderedProminent).frame(minHeight: 44)
+                        .disabled(model.isSaving || model.needsStorageRetry)
+                        .accessibilityIdentifier("movieNight.poll.finalize.open")
                     }
                 } else {
                     Text(MovieNightPollError.unreadable.localizedDescription)
@@ -84,7 +114,7 @@ struct MovieNightPollDetailView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if model.authority != nil { saveBar }
+            if model.authority != nil, (try? displayedPoll.status()) == .open { saveBar }
         }
         .interactiveDismissDisabled(model.isProtected)
         .background(MovieNightDismissalGuard(blocked: model.isProtected, onAttempt: { requestClose(.overview) }))
@@ -109,7 +139,7 @@ struct MovieNightPollDetailView: View {
                 Text("Geplant in \(content.planningTimeZoneID). Die angezeigten Zeiten gelten für \(TimeZone.current.identifier).")
                     .font(.callout).foregroundStyle(.secondary)
             }
-            if model.requiresReview {
+            if model.requiresReview, (try? displayedPoll.status()) == .open {
                 Text("Die Abstimmung oder deine gespeicherte Antwort hat sich geändert. Deine Eingaben bleiben erhalten.").font(.callout)
                 if let comparison, let ownID = model.authority?.actorID {
                     ForEach(comparison.content.options) { option in
@@ -122,7 +152,9 @@ struct MovieNightPollDetailView: View {
                     .disabled(model.currentIssue != nil || model.isSaving || model.needsStorageRetry)
                     .accessibilityIdentifier("movieNight.poll.review")
             }
-            if let issue = model.currentIssue, model.authority != nil { Text(issue).font(.callout) }
+            if let issue = model.currentIssue, model.authority != nil, (try? displayedPoll.status()) == .open {
+                Text(issue).font(.callout)
+            }
             if model.authority == nil {
                 Text("Zum Antworten ist ein aktuelles ausgewähltes Gruppenmitglied mit bestätigtem Schreibzugang erforderlich.")
                     .font(.callout).foregroundStyle(.secondary)
@@ -171,10 +203,27 @@ struct MovieNightPollDetailView: View {
         contextIsCurrent && model.currentIssue == nil && displayedPoll.creatorID == model.authority?.actorID && (try? displayedPoll.status()) == .open
             && (try? displayedPoll.validate()) != nil && (try? displayedPoll.dateContent()) != nil
     }
+    private var canStartFinalization: Bool {
+        guard contextIsCurrent, displayedPoll.creatorID == model.authority?.actorID,
+              displayedPoll.issue == nil, !model.needsStorageRetry else { return false }
+        let status = try? displayedPoll.status()
+        return status == .open || status == .claimed
+    }
+    private var resultPlan: MovieNightPollFinalizationPlan? { try? displayedPoll.finalizationPlan() }
+    private var hasLocalFinalization: Bool {
+        model.nights.pollFinalizations.contains {
+            !$0.isRetired && $0.groupID == displayedPoll.groupId && $0.pollID == displayedPoll.id && $0.plan.actorID == model.authority?.actorID
+        }
+    }
+    private var resultRoute: MovieNightPollResultRoute? {
+        MovieNightPollResultRoute(poll: displayedPoll, movies: movies, users: model.users, nights: model.nights)
+    }
     private var statusText: String {
         switch try? displayedPoll.status() {
         case .open: return "Offen"
         case .cancelled: return "Abgebrochen"
+        case .claimed: return "Ergebnis gewählt · Übernahme ausstehend"
+        case .resolved: return "Ausgewertet · Filmabend festgelegt"
         case nil: return "Unbekannter oder nicht lesbarer Status · nur lesen"
         }
     }
@@ -191,6 +240,7 @@ struct MovieNightPollDetailView: View {
         switch closeIntent {
         case .overview: onClose()
         case .information: showsInfo = true
+        case .finalization: showsFinalization = true
         }
     }
 }

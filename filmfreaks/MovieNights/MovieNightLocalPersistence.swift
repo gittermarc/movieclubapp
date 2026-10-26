@@ -44,8 +44,9 @@ actor MovieNightLocalPersistence {
         var pollCloudOpaqueRecords: [MovieNightPollCloudOpaqueRecord]
         var pollRemovedKeys: Set<String>
         var pollBallotRemovedKeys: Set<String>
+        var pollFinalizations: [MovieNightPollFinalizationRecord]
 
-        static func empty(schemaVersion: Int = 4) -> Snapshot {
+        static func empty(schemaVersion: Int = 5) -> Snapshot {
             Snapshot(
                 schemaVersion: schemaVersion,
                 savedAt: .now,
@@ -72,7 +73,8 @@ actor MovieNightLocalPersistence {
             pollIssues: [MovieNightPollStoredIssue] = [],
             pollCloudOpaqueRecords: [MovieNightPollCloudOpaqueRecord] = [],
             pollRemovedKeys: Set<String> = [],
-            pollBallotRemovedKeys: Set<String> = []
+            pollBallotRemovedKeys: Set<String> = [],
+            pollFinalizations: [MovieNightPollFinalizationRecord] = []
         ) {
             self.schemaVersion = schemaVersion
             self.savedAt = savedAt
@@ -90,6 +92,7 @@ actor MovieNightLocalPersistence {
             self.pollCloudOpaqueRecords = pollCloudOpaqueRecords
             self.pollRemovedKeys = pollRemovedKeys
             self.pollBallotRemovedKeys = pollBallotRemovedKeys
+            self.pollFinalizations = pollFinalizations
         }
 
         // Backwards compatibility: Snapshot schema v1 didn't have `activityByGroup`.
@@ -97,7 +100,7 @@ actor MovieNightLocalPersistence {
             let c = try decoder.container(keyedBy: CodingKeys.self)
 
             self.schemaVersion = c.contains(.schemaVersion) ? try c.decode(Int.self, forKey: .schemaVersion) : 1
-            guard (1...4).contains(schemaVersion) else { throw MovieNightCompletionError.unsupportedVersion }
+            guard (1...5).contains(schemaVersion) else { throw MovieNightCompletionError.unsupportedVersion }
             self.savedAt = c.contains(.savedAt) ? try c.decode(Date.self, forKey: .savedAt) : .now
             self.eventsByGroup = try c.decode([String: [MovieNightEvent]].self, forKey: .eventsByGroup)
             self.responsesByGroup = try c.decode([String: [MovieNightResponse]].self, forKey: .responsesByGroup)
@@ -147,6 +150,18 @@ actor MovieNightLocalPersistence {
                 ? try c.decode(Set<String>.self, forKey: .pollRemovedKeys) : []
             self.pollBallotRemovedKeys = c.contains(.pollBallotRemovedKeys)
                 ? try c.decode(Set<String>.self, forKey: .pollBallotRemovedKeys) : []
+            guard schemaVersion < 5 || c.contains(.pollFinalizations) else { throw MovieNightPollError.unreadable }
+            self.pollFinalizations = c.contains(.pollFinalizations)
+                ? try c.decode([MovieNightPollFinalizationRecord].self, forKey: .pollFinalizations) : []
+            var finalizationKeys: Set<String> = []
+            var finalizationOperations: Set<MovieNightPollReceiptIdentity> = []
+            for record in pollFinalizations {
+                try record.validate()
+                let key = MovieNightPollIdentity.pollRecordName(groupID: record.groupID, pollID: record.pollID)
+                let operation = MovieNightPollReceiptIdentity(groupID: record.groupID, operationID: record.id)
+                if !record.isRetired, !finalizationKeys.insert(key).inserted { throw MovieNightPollError.unreadable }
+                guard finalizationOperations.insert(operation).inserted else { throw MovieNightPollError.unreadable }
+            }
         }
 
         enum CodingKeys: String, CodingKey {
@@ -154,6 +169,7 @@ actor MovieNightLocalPersistence {
             case pendingCompletionIDs, planningRecords, pollsByGroup, pollBallotsByGroup, pollRecords
             case pollBackfillVersions, pollCloudOpaqueRecords
             case pollRemovedKeys, pollBallotRemovedKeys
+            case pollFinalizations
         }
 
         func encode(to encoder: Encoder) throws {
@@ -185,6 +201,7 @@ actor MovieNightLocalPersistence {
             try c.encode(pollCloudOpaqueRecords, forKey: .pollCloudOpaqueRecords)
             try c.encode(pollRemovedKeys.sorted(), forKey: .pollRemovedKeys)
             try c.encode(pollBallotRemovedKeys.sorted(), forKey: .pollBallotRemovedKeys)
+            try c.encode(pollFinalizations, forKey: .pollFinalizations)
         }
     }
 

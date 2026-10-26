@@ -61,6 +61,10 @@ nonisolated struct MovieNightPollCommand: Codable, Equatable, Sendable {
         case .update(let baseline, let replacement):
             try baseline.validate(); try replacement.validate()
             guard baseline.creatorID == actorID else { throw MovieNightPollError.permissionDenied }
+            let replacementStatus = try replacement.status()
+            guard replacementStatus == .open || replacementStatus == .cancelled else {
+                throw MovieNightPollError.conflict
+            }
             guard try baseline.status() == .open,
                   baseline.id == replacement.id, baseline.groupId == replacement.groupId,
                   baseline.creatorID == replacement.creatorID, baseline.createdAt == replacement.createdAt,

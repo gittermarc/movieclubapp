@@ -614,3 +614,15 @@ verhindert Zurücksetzen angenommener Antworten nach Neustart. Der künstliche
 Vorschlagsfall hat nun tatsächlich eine offene Mitgliedsantwort, damit die neue
 gemeinsame Einstimmigkeitsregel dieselbe unveränderte UI-Erwartung prüft. Es gibt
 keine automatische Livefreigabe aufgrund von `useCloud: false` oder DEBUG.
+## TMC-PLANUNG-PR 06/12 – Festlegung eines Abstimmungsergebnisses
+
+Die Ergebnisübernahme erstellt genau das vorreservierte Event mit bestehendem
+scheduled-Raw-Value und explizitem PR-03-Festlegungsfakt. Sie erzeugt keine
+Teilnahmeantworten, auch nicht für den Ersteller; Passt/Vielleicht bleiben
+Pollpräferenzen. Titel/Notiz werden ohne eigenes Eventtitelmodell vollständig
+in note übernommen, kein Film wird automatisch gewählt. Der vollständige Plan
+fixiert Operation, Termrevision, Urheber und Zeit vor dem ersten Seiteneffekt.
+Abwesenheit/geänderte/abgeschlossene Ziele sperren altes Replay. Verbindliche
+Zustandsmaschine, Snapshot-5-Migration, Cloud-CAS und konservative Löschgrenze:
+MOVIE_NIGHT_POLL_CONTRACT.md. Keine neue Schema-/Rechteänderung in PR 06.
+

@@ -32,6 +32,14 @@ struct MovieNightPollCloudWriter {
         let fetched = try await access.fetch(recordID)
         try check(isCurrent)
         var current = try fetched.map { try MovieNightPollRecordCodec.poll($0.record, groupID: groupID) }
+        // A successful immutable result claim carries its exact accepted open
+        // ancestor. An old source-upload ACK may have been lost before that
+        // claim. Confirm only this precise historical endpoint; never replay
+        // the open payload over a claimed/resolved poll or accept another edit.
+        if let current, let plan = try current.finalizationPlan() {
+            guard plan.baseline == records.last?.poll else { throw MovieNightPollError.conflict }
+            return
+        }
         let original = current
         var startIndex = 0
         for (index, entry) in records.enumerated() where current == entry.poll { startIndex = index + 1 }

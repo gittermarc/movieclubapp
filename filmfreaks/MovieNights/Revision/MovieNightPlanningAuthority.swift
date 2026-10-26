@@ -10,6 +10,7 @@ final class MovieNightPlanningAuthority {
     let profileActivationID: UUID
     let storeRevision: UUID
     let permit = MovieNightCompletionPermit()
+    var finalizationSource: MovieNightPollFinalizationLease?
     private let movies: MovieStore
     private let users: UserStore
     private weak var nights: MovieNightStore?
@@ -86,5 +87,12 @@ final class MovieNightPlanningAuthority {
         guard isCurrent, let nights else { throw MovieNightPlanningError.invalidContext }
         return try MovieNightPlanningSourceLease(command: command, movies: movies, nights: nights,
             permit: permit, accepted: nights.planningRecords.contains { $0.id == command.id })
+    }
+
+    func bindFinalization(_ plan: MovieNightPollFinalizationPlan) throws -> MovieNightPollFinalizationLease {
+        guard isCurrent, let nights else { throw MovieNightPollError.invalidContext }
+        let source = try MovieNightPollFinalizationLease(plan: plan, nights: nights, permit: permit)
+        finalizationSource = source
+        return source
     }
 }

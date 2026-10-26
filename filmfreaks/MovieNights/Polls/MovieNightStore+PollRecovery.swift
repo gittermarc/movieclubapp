@@ -5,6 +5,7 @@ extension MovieNightStore {
         pollsByGroup = snapshot.pollsByGroup
         pollBallotsByGroup = snapshot.pollBallotsByGroup
         pollRecords = snapshot.pollRecords
+        pollFinalizations = snapshot.pollFinalizations
         pollBackfillVersions = snapshot.pollBackfillVersions
         pollStoredIssues = snapshot.pollIssues
         pollCloudOpaqueRecords = snapshot.pollCloudOpaqueRecords
@@ -81,13 +82,14 @@ extension MovieNightStore {
     }
 
     func pollSnapshot() -> MovieNightLocalPersistence.Snapshot {
-        MovieNightLocalPersistence.Snapshot(schemaVersion: 4, savedAt: .now,
+        MovieNightLocalPersistence.Snapshot(schemaVersion: 5, savedAt: .now,
             eventsByGroup: eventsByGroup, responsesByGroup: responsesByGroup,
             activityByGroup: activityByGroup, presetsByGroup: presetsByGroup,
             planningRecords: planningRecords, pollsByGroup: pollsByGroup,
             pollBallotsByGroup: pollBallotsByGroup, pollRecords: pollRecords,
             pollBackfillVersions: pollBackfillVersions, pollIssues: pollStoredIssues,
             pollCloudOpaqueRecords: pollCloudOpaqueRecords,
-            pollRemovedKeys: pollRemovedKeys, pollBallotRemovedKeys: pollBallotRemovedKeys)
+            pollRemovedKeys: pollRemovedKeys, pollBallotRemovedKeys: pollBallotRemovedKeys,
+            pollFinalizations: pollFinalizations)
     }
 }

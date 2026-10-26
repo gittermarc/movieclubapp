@@ -9,6 +9,9 @@ struct MovieNightPendingPollSave {
 nonisolated struct MovieNightPollOperationKey: Hashable, Sendable {
     let groupID: String
     let operationID: UUID
+    init(groupID: String, operationID: UUID) {
+        self.groupID = groupID; self.operationID = operationID
+    }
     init(_ record: MovieNightPollRecord) {
         groupID = record.groupID
         operationID = record.id

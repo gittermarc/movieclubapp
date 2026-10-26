@@ -37,6 +37,7 @@ nonisolated struct MovieNightCloudDirtyJournalEntry: Codable, Equatable, Identif
     var planningRecords: [MovieNightPlanningRecord]? = nil
     var planningCreation: MovieNightEvent? = nil
     var pollRecords: [MovieNightPollRecord]? = nil
+    var finalizationPlan: MovieNightPollFinalizationPlan? = nil
 
     var id: String { "\(groupId):\(recordType.rawValue):\(recordId)" }
 }
@@ -148,6 +149,7 @@ final class MovieNightCloudDirtyJournal {
         if let previous = current.first(where: { $0.recordType == .event && $0.recordId == event.id.uuidString }) {
             entry.planningRecords = previous.planningRecords
             entry.planningCreation = previous.planningCreation
+            entry.finalizationPlan = previous.finalizationPlan
         }
         if isCreation { entry.planningCreation = event }
         current.removeAll { $0.recordType == .event && $0.recordId == event.id.uuidString }

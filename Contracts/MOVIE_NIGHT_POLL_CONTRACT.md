@@ -352,3 +352,148 @@ Home/Kalender, unbekannte Sichtung, Bewertung und Entwurf müssen unverändert s
 PR 04 ergänzt keine sichtbare Oberfläche; Geräte-/Accessibilityabnahme der neuen
 Bedienung folgt mit PR 5. PR 5 verwendet dieselben Commands/Authorities/Resultate,
 PR 6 dieselbe stabile Ergebnis-ID mit einem dann ausdrücklich bestätigten Commit.
+# TMC-PLANUNG-PR 06/12 – Ergebnis ausdrücklich übernehmen
+
+## Verbindlicher aktueller Umfang
+
+Meilenstein B ist im Quellstand implementiert: gemeinsam Termine beantworten,
+vergleichen und genau eine ausdrücklich gewählte Option als festgelegten Abend
+übernehmen. Native Build-/Test-/Geräteabnahme bleibt offen. Historische Aussagen
+zu noch fehlender Oberfläche oder Ergebnisübernahme beschreiben PR 04/05.
+
+Nur das aktuell ausgewählte erstellende Mitglied mit aktuellem tatsächlichem
+Schreibzugang darf entscheiden. Die letzte angezeigte Auswertung nennt Ränge,
+Gleichstände und offene Antworten; auch eine nicht führende Option ist wählbar.
+Vergangene Optionen werden erklärt und gesperrt, niemals zeitlich verschoben.
+Die Bestätigung nennt den Zeitpunkt und: „Es entsteht ein festgelegter Filmabend.
+Die Mitglieder antworten für diesen Abend erneut.“ Alle Teilnahmeantworten,
+einschließlich des Erstellers, bleiben offen. Kein Ballot wird zur Zusage.
+
+Der Abend verwendet ausschließlich resultEventID und den PR-03-Festlegungsfakt
+mit dem bestehenden scheduled-Wert. Kein Film wird gewählt. Titel und Notiz
+stehen vollständig als Titel + zwei Zeilenumbrüche + ursprüngliche Notiz in
+event.note; nil und eine ausdrücklich leere Notiz bleiben im Plan unterscheidbar.
+Operations-/Terminrevision, Urheber, Erstellungs-/Festlegungszeit und das komplette
+Event sind einmal im Plan fixiert. Retry erzeugt keine neuen Fachidentitäten.
+Sichtung, Abschlussdaten, Rating und Entwürfe werden nicht geschrieben.
+
+## Zustandsmaschine und bestätigte Grenzen
+
+| Phase | Haltbarer Nachweis und erlaubter nächster Schritt |
+|---|---|
+| intent | Vollständiger Plan im bestehenden Snapshot, atomarer Write und exakter Read-back vor dem ersten Claim. Noch keine verbindliche Cloudwahl. |
+| claimed | Exakt beanspruchter Poll mit vollständigem Plan; Cloudgruppen benötigen tatsächlichen Serverread und bedingten Save auf dessen Version. Lokale injizierte Stores vergleichen an derselben serialisierten Actorgrenze. |
+| eventCommitted | Reserviertes Event lokal neu angelegt oder exakt bestätigt, ohne Responses; derselbe Eventslot im bestehenden Dirty-Journal übernimmt die Cloudzustellung. |
+| resolved | Eventzustellung und finaler Pollstand tatsächlich bestätigt; lokaler finaler Snapshot/Read-back und exakter operationsgebundener ACK vor dem Entfernen des Queuetokens. |
+| intent + isRetired | Ausschließlich ausdrücklich verworfene, noch nicht beanspruchte Absicht. Audit bleibt erhalten; die alte Operation darf keinen neuen Claim beginnen. Eine neue Auswahl braucht erneute bewusste Prüfung. |
+| pausiert | Konflikt, beschädigte Daten, Rechte-/Kontextverlust oder nicht belegbare Zielabwesenheit. Keine Rekonstruktion und keine automatische Neuwahl. |
+
+MovieNightPollFinalizationPlan Schema 1 enthält Originalpoll, ausgewählte Option,
+Actor, feste Zeit, aktuelle Mitglieds-IDs, Ballots, verwendete Ballotrevisionen,
+vollständige Rang-/Zählauswertung und exaktes Ergebnis-Event. claimed/resolved
+liegen im bestehenden statusPayload. Späte Stimmen verändern diesen Snapshot
+nicht; die Oberfläche beschriftet den laufenden Stimmenbestand getrennt.
+Ein verlorenes Claim-ACK wird ausschließlich durch erneutes Lesen genau dieses
+Plans bestätigt. Eine andere Auswahl/Operation ist ein Konflikt, kein LWW.
+
+Vor dem ersten fehlenden Eventcreate bindet ein weiterer bedingter Pollsave eine
+deliveryAttemptID. Nur der diese Sperrmarke selbst bestätigende laufende Aufruf
+darf das bisher fehlende Event neu schreiben. Eine vorhandene Ziel-ID wird nur
+bei exaktem ursprünglichem Event bestätigt. Fremde, bearbeitete, abgesagte oder
+abgeschlossene Ziele werden nicht überschrieben. Fehlt das Ziel nach einer
+früheren Zustellungsmarke, ist „nie geschrieben“ gegenüber „später gelöscht“ nicht
+belegbar: sichtbare Pause statt Wiederanlage. Das betrifft auch einen Absturz
+unmittelbar nach der Marke und vor dem Eventwrite. Zwei Records/Queuesteps bilden
+keine globale Transaktion; dieser konservative Fall benötigt manuelle Prüfung.
+
+Nach Eventcommit oder finalem Pollcommit kann der nächste berechtigte aktuelle
+Kontext denselben Auftrag aus dem Serverpoll fortsetzen, auch ohne ursprüngliche
+lokale Datei. Vor lokaler Recovery-Veröffentlichung wird das tatsächliche
+Cloudziel erneut geprüft. Bekannte lokale Zielabwesenheit wird targetRemoved;
+alte Snapshots oder alte ACKs dürfen diese Sperre nicht zurücknehmen. Spätere
+manuelle Eventänderungen bleiben erhalten, altes Replay pausiert.
+
+Unbeanspruchte Auswahlen können nach ausdrücklicher Bestätigung verworfen werden.
+In Cloudgruppen muss ein frischer tatsächlicher Pollread zuerst open ohne Claim
+belegen; Offline-/ACK-Ungewissheit erlaubt kein Verwerfen. Lokaler IO vergleicht
+nochmals Phase, Quelle und fehlendes Ziel. Eine inzwischen konkurrierende
+Cloudwahl verhindert jeden späteren anderen Claim weiterhin per CAS. Retirierte
+Auditzeilen verschwinden nicht aus alten oder neuen Snapshots.
+
+Ein tatsächlich gelesener bereits bindender Servergewinner ist stärker als eine
+lokale unbeanspruchte/retirierte Absicht: Die Actorgrenze kann unter frischer
+Authority den exakten vorhandenen Claim übernehmen und eine unterlegene reine
+Absicht als Audit retirieren. Auch ein verspätet gelesener Claim der exakt zuvor
+retirierten Operation darf als vorhandener Serverfakt fortgesetzt werden; eine
+retirierte Operation mit weiterhin offenem Poll darf niemals neu claimen.
+
+## Besitzer, Zulassung und Recovery
+
+MovieNightStore koordiniert über seinen vorhandenen Persistenceactor und seine
+Taskkette. pollFinalizations sind Annahme-/Recoverybelege im selben Snapshot,
+keine weitere Outbox. finalizationPlan am bestehenden Event-Journaleintrag hält
+ihn vom gewöhnlichen Upsert fern. Derselbe Flush liefert beanspruchte Ergebnisse
+vor möglichen konfliktbehafteten späten Ballots; Quellen-ACKs können den exakt
+im Claim gebundenen Vorgänger bestätigen, ohne die Umfrage wieder zu öffnen.
+
+Originale volle activationID, ausgewähltes Mitglied, Profilaktivierung,
+Discovery-/Account-/Routingzulassung und monotone Poll-/Zielquellenleases gelten
+über sämtliche Awaits bis zur lokalen Veröffentlichung und zum ACK. A→B→A
+belebt nichts. Zielbearbeitung bleibt bis zur tatsächlichen Entfernung des
+Übernahme-Queuetokens gesperrt. Versuche je äußerem Auslöser sind begrenzt;
+fachliche Konflikte pausieren sofort. Kein Timer oder zweiter Refreshbesitzer.
+Automatische Wiederaufnahme startet ausschließlich nach erfolgreichem bestehendem
+Domainrefresh im passenden aktuellen Kontext. Kein Gruppen-/Profilwechsel.
+
+Der Ergebnislink verwendet die vorhandene Fensterhandoffgrenze. Erst nach
+Bewertungscheckpoint und tatsächlichem Hostende wird das aktuelle reservierte
+Ziel geöffnet. Auch ein während der Übernahme neu geöffneter Ratingeditor wird
+geschützt. Ein entwerteter Consumer erhält keinen späten Erfolg oder Zielwechsel.
+
+## Datenentwicklung und CloudKit
+
+Snapshotwrites erzeugen Version 5, Decoder lesen 1 bis 5. Version 5 verlangt das
+explizite Feld pollFinalizations; alte Snapshots ohne dieses Feld bleiben lesbar.
+Unbekannte/beschädigte Receiptversionen oder verschachtelte Planfelder sperren
+den strikten gesamten Snapshotread ohne Write; die Originaldatei bleibt erhalten.
+Poll-/Ballot-Rohdatenquarantäne und completionPayload bleiben verlustfrei.
+Neue Pollstatuswerte claimed/resolved ergänzen Schema 1; unbekannte Status-/
+Zusatzdaten bleiben bei Altclients schreibgesperrt. Alle aktiv planenden Geräte
+müssen aktualisiert werden. Ein lokaler Downgrade von Snapshot 5 ist nicht
+unterstützt; der Quellcode-Rollback ist keine Datenmigration.
+
+PR 06 benötigt keine neuen CloudKit-Felder, Recordtypen, Indizes, Parents oder
+Rechte. Der vollständige Plan und die Zustellungsmarke stehen in der bestehenden
+MovieNightPoll.payload-Spalte (String, Umschlag mit statusPayload). Das Ergebnis
+nutzt die vorhandenen Eventfelder einschließlich planningPayload/schedulingPayload
+als String. Beide PR-04-Polltypen mit groupId Queryable und die PR-01–03-Eventfelder
+müssen in der tatsächlich verwendeten Development-/Production-Umgebung bestehen.
+Private/Shared behalten Gruppenroute und Group-Root-Parent; bekannte UUID-Gruppen
+ohne Route erhalten keinen Public-Fallback. Kein Schema/Recht wurde geändert.
+
+Manuell: vorhandenes Development-Schema/Feldtypen/Indizes kontrollieren, zwei
+berechtigte Geräte in isolierter privater/geteilter Testgruppe aktualisieren,
+unten beschriebene Rennen prüfen und erst danach dieselbe vorhandene Struktur
+in Production kontrollieren. Für PR 06 gibt es keine zusätzliche bereitzustellende
+Schemaänderung und keine neue serverseitige Erstellerrolle.
+
+## Abnahme
+
+Isolierte neue Tests decken Fachregeln, echte Actor-/Datei-/Read-backgrenzen,
+Phasen/Neustart, zwei Auswahlclaims, verlorene ACKs, Zustellungsfence, verspätete
+Stimmen, alte Queuetokens, unveränderte Ratings/Sichtungen, Kontextumlauf,
+unbekannte Daten und das tatsächliche Rating-/Hosthandoff ab. Sie verwenden
+DataSafetyResources und lokale Dienste. Ausgeführte Checks: VALIDATION.md im
+Lieferpaket; keine native Ausführung wird behauptet.
+
+Geräteabnahme: Umfrage mit Gleichstand/offenen Antworten erstellen; bewusst
+nicht führende Option wählen; Bestätigung prüfen; alle Responses offen, explizite
+Festlegung trotz Absage, genau ein Event mit reservierter ID in Kalender/Home.
+Zwei Geräte wählen verschiedene Optionen; genau ein Claim gewinnt. Doppeltap,
+Offline/Retry, Neustart an jeder Phase, verlorene Claim-/Event-/Final-ACKs,
+pending Eventsave, späten Ballot, entfernte/abgesagte Quelle, fremde Ziel-ID,
+später bearbeitetes/gelöschtes/abgeschlossenes Ziel und A→B→A prüfen. Ein offener
+Ratingeditor muss beim Ergebnislink erst tatsächlich gesichert/geschlossen sein.
+Schmales iPhone, Split View, Accessibilityschrift, VoiceOver, Hell/Dunkel und
+Reduce Motion mitprüfen. Native Unit-/UI-Suite sowie Debug/Release bleiben offen.
+

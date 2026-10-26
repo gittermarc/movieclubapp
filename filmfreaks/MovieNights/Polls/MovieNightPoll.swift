@@ -1,13 +1,15 @@
 import Foundation
 
 nonisolated enum MovieNightPollStatus: String, Codable, Sendable {
-    case open, cancelled
+    case open, cancelled, claimed, resolved
 }
 
 nonisolated struct MovieNightPollStatusContent: Codable, Equatable, Sendable {
     var schemaVersion = 1
     let status: MovieNightPollStatus
-    static let keys: Set<String> = ["schemaVersion", "status"]
+    var finalization: MovieNightPollFinalizationPlan? = nil
+    var deliveryAttemptID: UUID? = nil
+    static let keys: Set<String> = ["schemaVersion", "status", "finalization", "deliveryAttemptID"]
 }
 
 /// Common envelope. A reserved result ID is identity only, never an Event.
@@ -46,7 +48,32 @@ nonisolated struct MovieNightPoll: Codable, Equatable, Sendable, Identifiable {
 
     func status() throws -> MovieNightPollStatus {
         guard schemaVersion == 1, extraFields.isEmpty else { throw MovieNightPollError.unreadable }
-        return try statusPayload.decode(MovieNightPollStatusContent.self, keys: MovieNightPollStatusContent.keys).status
+        let value = try statusPayload.decode(MovieNightPollStatusContent.self, keys: MovieNightPollStatusContent.keys)
+        switch value.status {
+        case .open, .cancelled:
+            guard value.finalization == nil, value.deliveryAttemptID == nil else { throw MovieNightPollError.unreadable }
+        case .claimed, .resolved:
+            guard let plan = value.finalization else { throw MovieNightPollError.unreadable }
+            try plan.validate()
+            guard plan.pollID == id, plan.groupID == groupId, plan.actorID == creatorID,
+                  plan.baseline.payload == payload, plan.baseline.resultEventID == resultEventID,
+                  plan.baseline.title == title, plan.baseline.note == note,
+                  plan.baseline.createdAt == createdAt, revision == plan.operationID,
+                  updatedAt == plan.requestedAt else { throw MovieNightPollError.unreadable }
+        }
+        return value.status
+    }
+
+    func finalizationPlan() throws -> MovieNightPollFinalizationPlan? {
+        _ = try status()
+        return try statusPayload.decode(MovieNightPollStatusContent.self,
+            keys: MovieNightPollStatusContent.keys).finalization
+    }
+
+    func finalizationDeliveryAttemptID() throws -> UUID? {
+        _ = try status()
+        return try statusPayload.decode(MovieNightPollStatusContent.self,
+            keys: MovieNightPollStatusContent.keys).deliveryAttemptID
     }
 
     var contentRevision: UUID? { try? dateContent().contentRevision }

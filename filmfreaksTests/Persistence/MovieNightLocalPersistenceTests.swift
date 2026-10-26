@@ -17,7 +17,7 @@ struct MovieNightLocalPersistenceTests {
         await persistence.save(snapshot)
         let loaded = await persistence.load()
 
-        #expect(loaded.schemaVersion == 4)
+        #expect(loaded.schemaVersion == 5)
         #expect(loaded.eventsByGroup == snapshot.eventsByGroup)
         #expect(loaded.responsesByGroup == snapshot.responsesByGroup)
         #expect(loaded.activityByGroup == snapshot.activityByGroup)
@@ -38,7 +38,7 @@ struct MovieNightLocalPersistenceTests {
 
         let loaded = await persistence.load()
 
-        #expect(loaded.schemaVersion == 4)
+        #expect(loaded.schemaVersion == 5)
         #expect(loaded.eventsByGroup.isEmpty)
         #expect(loaded.responsesByGroup.isEmpty)
         #expect(loaded.activityByGroup.isEmpty)
@@ -74,7 +74,7 @@ struct MovieNightLocalPersistenceTests {
         await persistence.save(snapshot)
         let loaded = await persistence.load()
 
-        #expect(loaded.schemaVersion == 4)
+        #expect(loaded.schemaVersion == 5)
         #expect(loaded.presetsByGroup == snapshot.presetsByGroup)
     }
 

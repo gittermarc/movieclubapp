@@ -42,8 +42,12 @@ extension FilmfreaksLiveAppEnvironment {
             // Existing process owner, after matching Movie/Member/Night loads.
             // This does not request another refresh or change group/profile.
             let context = result.context
-            Task { @MainActor [weak completion] in
+            Task { @MainActor [weak completion, weak movies, weak members, weak nights, weak groups] in
                 await completion?.resumePending(context: context)
+                guard let movies, let members, let nights, let groups,
+                      movies.ratingWriteContext == context else { return }
+                let authority = MovieNightPlanningAuthority(movies: movies, users: members, nights: nights, groups: groups)
+                await nights.resumePollFinalizations(context: context, authority: authority)
             }
         }
         movies.contextDidActivate = { [weak self] context in

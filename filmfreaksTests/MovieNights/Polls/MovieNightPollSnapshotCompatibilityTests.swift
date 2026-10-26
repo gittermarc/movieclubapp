@@ -17,7 +17,7 @@ struct MovieNightPollSnapshotCompatibilityTests {
         for version in [1, 2, 3] {
             var legacy = object
             legacy["schemaVersion"] = version
-            for key in ["pollsByGroup", "pollBallotsByGroup", "pollRecords", "pollBackfillVersions", "pollCloudOpaqueRecords", "pollRemovedKeys", "pollBallotRemovedKeys"] {
+            for key in ["pollsByGroup", "pollBallotsByGroup", "pollRecords", "pollBackfillVersions", "pollCloudOpaqueRecords", "pollRemovedKeys", "pollBallotRemovedKeys", "pollFinalizations"] {
                 legacy.removeValue(forKey: key)
             }
             let bytes = try JSONSerialization.data(withJSONObject: legacy, options: [.sortedKeys])
@@ -27,14 +27,18 @@ struct MovieNightPollSnapshotCompatibilityTests {
             #expect(loaded.eventsByGroup[event.groupId]?.first?.id == event.id)
             #expect(loaded.pollsByGroup.isEmpty)
             #expect(loaded.pollRecords.isEmpty)
+            #expect(loaded.pollFinalizations.isEmpty)
             let afterRead = try Data(contentsOf: url)
             #expect(afterRead == bytes)
         }
         var future = object
-        future["schemaVersion"] = 5
+        // PR 06 writes and accepts version 5. Version 6 remains unsupported.
+        future["schemaVersion"] = 6
         let futureBytes = try JSONSerialization.data(withJSONObject: future, options: [.sortedKeys])
         try futureBytes.write(to: url)
         await #expect(throws: MovieNightCompletionError.unsupportedVersion) { _ = try await local.loadConfirmed() }
+        let afterFutureRead = try Data(contentsOf: url)
+        #expect(afterFutureRead == futureBytes)
         await #expect(throws: MovieNightCompletionError.unsupportedVersion) { try await local.commitSnapshot(.empty()) }
         let afterFuture = try Data(contentsOf: url)
         #expect(afterFuture == futureBytes)

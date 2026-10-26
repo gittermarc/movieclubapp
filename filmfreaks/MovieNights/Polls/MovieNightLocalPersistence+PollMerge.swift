@@ -33,6 +33,25 @@ extension MovieNightLocalPersistence {
                 }
                 var list = incoming.pollsByGroup[group] ?? []
                 if let index = list.firstIndex(where: { $0.id == poll.id }) {
+                    // A real conditional server claim beats locally pending
+                    // original creates, information changes or cancellation.
+                    // Their receipts remain audit/retry conflicts, never a way
+                    // to reopen or replace the immutable accepted choice.
+                    if (try? list[index].finalizationPlan()) != nil,
+                       (try? poll.finalizationPlan()) == nil {
+                        if poll.issue != nil {
+                            let raw = try decoder.decode(MovieNightCompletionJSON.self, from: encoder.encode(poll))
+                            let issue = MovieNightPollStoredIssue(kind: .poll, groupID: group, raw: raw)
+                            if !incoming.pollIssues.contains(issue) { incoming.pollIssues.append(issue) }
+                        }
+                        incoming.pollsByGroup[group] = list
+                        continue
+                    }
+                    if (try? poll.finalizationPlan()) != nil {
+                        list[index] = try MovieNightPollFinalizationMerge.preserving(poll, in: list[index])
+                        incoming.pollsByGroup[group] = list
+                        continue
+                    }
                     let wasCancelled = (try? poll.status()) == .cancelled
                     let incomingCancelled = (try? list[index].status()) == .cancelled
                     if incomingCancelled, poll.issue != nil {
@@ -43,7 +62,8 @@ extension MovieNightLocalPersistence {
                     if !incomingCancelled && list[index].issue == nil && (unseen || poll.issue != nil || wasCancelled) {
                         list[index] = poll
                     }
-                } else if unseen || poll.issue != nil || (try? poll.status()) == .cancelled { list.append(poll) }
+                } else if unseen || poll.issue != nil || (try? poll.status()) == .cancelled ||
+                    (try? poll.finalizationPlan()) != nil { list.append(poll) }
                 incoming.pollsByGroup[group] = list
             }
         }

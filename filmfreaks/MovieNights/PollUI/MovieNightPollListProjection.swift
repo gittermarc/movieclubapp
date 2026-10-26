@@ -31,8 +31,14 @@ nonisolated struct MovieNightPollListProjection: Equatable, Sendable {
             let canAnswer = ownMemberID.map { memberIDs.contains($0) } == true && status == .open
             let unanswered = canAnswer ? (evaluation?.options.filter { $0.ownDecision == nil }.count ?? content.options.count) : 0
             let isPast = content.options.allSatisfy { $0.startDate <= now }
-            let item = MovieNightPollListItem(poll: poll, openAnswerCount: unanswered,
-                statusText: status == .cancelled ? "Abgebrochen" : (isPast ? "Vergangen · offen" : "Offen"))
+            let statusText: String
+            switch status {
+            case .open: statusText = isPast ? "Vergangen · offen" : "Offen"
+            case .cancelled: statusText = "Abgebrochen"
+            case .claimed: statusText = "Ergebnis gewählt · Übernahme ausstehend"
+            case .resolved: statusText = "Ausgewertet · Filmabend festgelegt"
+            }
+            let item = MovieNightPollListItem(poll: poll, openAnswerCount: unanswered, statusText: statusText)
             if status == .open && !isPast { open.append(item) }
             else { history.append(item) }
         }

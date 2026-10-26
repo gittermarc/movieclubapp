@@ -1,5 +1,38 @@
 # ARCHITECTURE_NOTES.md
 
+## PR-06-Testnachtrag 01 – Zukunftsfixture und Snapshot 5
+
+Die äußere Snapshotversion 5 ist seit PR 06 unterstützt. Der alte Poll-
+Kompatibilitätstest verwendet deshalb Version 6 für die unverändert strikte
+unsupportedVersion-Grenze. Der Byteerhalt wird nach abgewiesenem Read und Write
+getrennt verlangt. Legacyversionen 1–3 entfernen auch pollFinalizations vollständig;
+die leere Projektion darf weiterhin keinen Migrationswrite auslösen. Keine
+Produktions-, Format-, Schema- oder Konfigurationsänderung.
+
+## TMC-PLANUNG-PR 06/12 – Übernahme im bestehenden MovieNight-Besitz
+
+PollFinalization trennt unveränderlichen Wertplan, bestätigte Actorpatches,
+Quellenlease, Storekoordination und Adapter derselben Eventoutbox. Der Plan
+enthält die gesamte frozen Auswertung und das exakte explizit festgelegte Event.
+Er wird vor Cloudaktionen lokal bestätigt und im erfolgreichen Poll-CAS auf dem
+Server vollständig gebunden. claimed/resolved sind Pollstatuswerte; Eventstatus
+und PR-03-Festlegungsfakt bleiben unverändert. Kein Response-/Movie-/Ratingwrite.
+
+Snapshot 5 und Dirty-Journal-finalizationPlan sichern Phasen-/Tokenbesitz.
+Serverseitige Zustellungsmarken und create-only/Eventidentitätsprüfung verhindern
+Wiederanlage bei unklarer Löschung; spätere Änderungen werden nie zurückgesetzt.
+Retirierte unbeanspruchte Absichten bleiben Audit. Unbekannte Plan-/Receiptdaten
+werden konservativ schreibgesperrt, alte Snapshots können weder Claim noch Phase
+oder Löschnachweis zurücksetzen. Der vorhandene Refreshabschluss startet passende
+Recovery ohne neue Kaskade; derselbe Flush und dessen begrenzte Versuche bleiben.
+
+PollUI/Finalization rendert bewusste Auswahl und frozen Ergebnis getrennt vom
+laufenden Stimmenbestand. AppShellView+PollResult prüft die ursprüngliche
+persönliche Aktivierung vor/nach Ratingcheckpoint und nach tatsächlichem
+Sheetende. Projekt-/Scheme-/Signing-/Concurrencykonfiguration bleibt unverändert.
+Keine neue CloudKit-Schemaänderung; vollständiger Vertrag und Geräteweg stehen
+in MOVIE_NIGHT_POLL_CONTRACT.md. Native Verifikation bleibt ohne Appletools offen.
+
 ## PR-05-Nachtrag – Lesestatus und Fehlerdarstellung
 
 MovieNightPollCloudIssue bildet ausschließlich rohe Fehlertexte auf sichere

@@ -67,7 +67,7 @@ struct MovieNightPollListView: View {
                    nights.activeContext == movies.ratingWriteContext {
                     pollSection("Offene Abstimmungen", items: projection.open,
                         empty: "Keine offenen Abstimmungen.")
-                    pollSection("Vergangene und abgebrochene Abstimmungen", items: projection.history,
+                    pollSection("Beendete und vergangene Abstimmungen", items: projection.history,
                         empty: "Keine vergangenen Abstimmungen.")
                 }
             }

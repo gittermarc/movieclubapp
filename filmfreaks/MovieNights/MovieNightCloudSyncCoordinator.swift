@@ -20,6 +20,7 @@ final class MovieNightCloudSyncCoordinator {
         var token: UUID
         var planningRecords: [MovieNightPlanningRecord] = []
         var planningCreation: MovieNightEvent? = nil
+        var finalizationPlan: MovieNightPollFinalizationPlan? = nil
     }
 
     struct PendingActivitySave {
@@ -78,6 +79,13 @@ final class MovieNightCloudSyncCoordinator {
     var blockedPollOperations: Set<MovieNightPollOperationKey> = []
     var activePollOperationIDs: Set<MovieNightPollOperationKey> = []
     var pollRetryCounts: [MovieNightPollOperationKey: Int] = [:]
+    var finalizationAdmission: (@MainActor (MovieNightPollFinalizationPlan) async throws -> MovieNightPlanningAuthority)?
+    var finalizationDidSync: (@MainActor (MovieNightPollFinalizationPlan, MovieNightPoll, MovieNightPlanningAuthority) async throws -> Void)?
+    var blockedFinalizations: Set<MovieNightPollOperationKey> = []
+    var activeFinalization: MovieNightPollOperationKey?
+    var finalizationRetryCounts: [MovieNightPollOperationKey: Int] = [:]
+    var finalizationTransport: (any MovieNightPollFinalizationCloudWriting)?
+    var finalizationIsConfirmed: (@MainActor (MovieNightPollFinalizationPlan) -> Bool)?
 
     private let debounceNanoseconds: UInt64
 
@@ -161,7 +169,8 @@ final class MovieNightCloudSyncCoordinator {
         }
         let key = MovieNightEventQueueKey(groupId: gid, eventId: event.id)
         pendingEventSaves[key] = PendingEventSave(groupId: gid, event: saved, token: token,
-            planningRecords: entry.planningRecords ?? [], planningCreation: entry.planningCreation)
+            planningRecords: entry.planningRecords ?? [], planningCreation: entry.planningCreation,
+            finalizationPlan: entry.finalizationPlan)
         pendingEventDeletes.removeValue(forKey: key)
         publishPendingCount(for: gid)
         scheduleFlush()
@@ -281,7 +290,8 @@ final class MovieNightCloudSyncCoordinator {
                 guard let event = entry.event else { continue }
                 let key = MovieNightEventQueueKey(groupId: gid, eventId: event.id)
                 pendingEventSaves[key] = PendingEventSave(groupId: gid, event: event, token: entry.token,
-                    planningRecords: entry.planningRecords ?? [], planningCreation: entry.planningCreation)
+                    planningRecords: entry.planningRecords ?? [], planningCreation: entry.planningCreation,
+                    finalizationPlan: entry.finalizationPlan)
                 pendingEventDeletes.removeValue(forKey: key)
 
             case (.event, .delete):
@@ -356,6 +366,8 @@ final class MovieNightCloudSyncCoordinator {
         planningRetryCounts.removeAll()
         blockedPollOperations.removeAll()
         pollRetryCounts.removeAll()
+        blockedFinalizations.removeAll()
+        finalizationRetryCounts.removeAll()
         scheduledFlush?.cancel()
         scheduledFlush = nil
         Task { await self.flushNow() }
@@ -408,6 +420,7 @@ final class MovieNightCloudSyncCoordinator {
         // Flush group-by-group so routing (db/zone) stays simple.
         for gid in groupIds {
             let snapshot = snapshotForGroup(gid).excludingPlanning(blockedPlanningOperations)
+                .excludingFinalizations(blockedFinalizations)
             if snapshot.isEmpty && !hasEligiblePolls(groupID: gid) { continue }
 
             // WICHTIG: Sharing/Zone Gruppen dürfen niemals in die Public DB fallen.
@@ -419,8 +432,11 @@ final class MovieNightCloudSyncCoordinator {
             }
 
             do {
+                // A late rejected ballot must not starve an already claimed
+                // result. Both still use this one group flush and dirty queue.
+                let ordinarySnapshot = try await sendFinalizations(from: snapshot, groupID: gid)
                 try await sendPolls(groupID: gid)
-                let batches = snapshot.cloudKitModificationBatches(
+                let batches = ordinarySnapshot.cloudKitModificationBatches(
                     maxItemsPerBatch: Self.maxCloudKitModificationsPerOperation
                 )
 
@@ -443,13 +459,14 @@ final class MovieNightCloudSyncCoordinator {
                     publishPendingCount(for: gid)
                 }
 
-                if !pendingEventSaves.values.contains(where: { $0.groupId == gid && ($0.event.completionPayload != nil || !$0.planningRecords.isEmpty) }),
+                if !pendingEventSaves.values.contains(where: { $0.groupId == gid && ($0.event.completionPayload != nil || !$0.planningRecords.isEmpty || $0.finalizationPlan != nil) }),
                    !pendingResponseSaves.values.contains(where: { $0.groupId == gid && !$0.planningRecords.isEmpty }),
                    !pendingPollSaves.values.contains(where: { $0.groupID == gid }) {
                     batchDidSucceed(gid)
                 }
 
             } catch {
+                recordFinalizationDeliveryFailure(error)
                 recordPollDeliveryFailure(error)
                 let attempted = activePlanningOperationIDs
                 for id in attempted {
@@ -476,7 +493,8 @@ final class MovieNightCloudSyncCoordinator {
         // Aber nur, wenn es auch wirklich eine Gruppe gibt, die wir aktuell routen können.
         let remainingEligible = pendingGroupIds().filter {
             isRoutingReady(for: $0) && !blockedCompletionGroups.contains($0)
-                && (!snapshotForGroup($0).excludingPlanning(blockedPlanningOperations).isEmpty || hasEligiblePolls(groupID: $0))
+                && (!snapshotForGroup($0).excludingPlanning(blockedPlanningOperations)
+                    .excludingFinalizations(blockedFinalizations).isEmpty || hasEligiblePolls(groupID: $0))
         }
         if !remainingEligible.isEmpty {
             scheduleFlush()

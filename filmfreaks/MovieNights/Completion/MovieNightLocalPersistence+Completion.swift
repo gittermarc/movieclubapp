@@ -30,6 +30,7 @@ extension MovieNightLocalPersistence {
         copy.pendingCompletionIDs = stored.pendingCompletionIDs
         try preservePlanning(stored: stored, incoming: &copy)
         try preservePolls(stored: stored, incoming: &copy)
+        try preserveFinalizations(stored: stored, incoming: &copy)
         return copy
     }
 
@@ -72,7 +73,7 @@ extension MovieNightLocalPersistence {
 
     func writeVerified(_ snapshot: Snapshot) throws {
         var copy = snapshot
-        copy.schemaVersion = 4
+        copy.schemaVersion = 5
         copy.savedAt = .now
         let data = try encoder.encode(copy)
         try fileAccess.write(data, fileURL)

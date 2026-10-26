@@ -4,7 +4,7 @@ extension MovieNightCloudDirtyJournalEntry {
     private enum CodingKeys: String, CodingKey {
         case groupId, recordType, recordId, operation, token, updatedAt
         case event, response, responseEventId, responseUserId, activity, preset
-        case planningRecords, planningCreation, pollRecords
+        case planningRecords, planningCreation, pollRecords, finalizationPlan
     }
 
     init(from decoder: Decoder) throws {
@@ -23,6 +23,16 @@ extension MovieNightCloudDirtyJournalEntry {
             planningRecords: c.contains(.planningRecords) ? try c.decode([MovieNightPlanningRecord].self, forKey: .planningRecords) : nil,
             planningCreation: c.contains(.planningCreation) ? try c.decode(MovieNightEvent.self, forKey: .planningCreation) : nil,
             pollRecords: c.contains(.pollRecords) ? try c.decode([MovieNightPollRecord].self, forKey: .pollRecords) : nil)
+        finalizationPlan = c.contains(.finalizationPlan)
+            ? try c.decode(MovieNightPollFinalizationPlan.self, forKey: .finalizationPlan) : nil
+        if let plan = finalizationPlan {
+            try plan.validate()
+            guard recordType == .event, operation == .save, groupId == plan.baseline.groupId,
+                  event == plan.resultEvent, recordId == plan.resultEvent.id.uuidString,
+                  planningRecords == nil, planningCreation == nil, pollRecords == nil else {
+                throw MovieNightPollError.unreadable
+            }
+        }
         let ids = (planningRecords ?? []).map(\.id)
         guard Set(ids).count == ids.count else { throw MovieNightPlanningError.unreadable }
         for record in planningRecords ?? [] {
@@ -65,5 +75,6 @@ extension MovieNightCloudDirtyJournalEntry {
         try c.encodeIfPresent(planningRecords, forKey: .planningRecords)
         try c.encodeIfPresent(planningCreation, forKey: .planningCreation)
         try c.encodeIfPresent(pollRecords, forKey: .pollRecords)
+        try c.encodeIfPresent(finalizationPlan, forKey: .finalizationPlan)
     }
 }
