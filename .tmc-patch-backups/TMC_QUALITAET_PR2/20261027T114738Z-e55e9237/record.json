@@ -1,0 +1,97 @@
+{
+  "patch_id": "TMC_QUALITAET_PR2",
+  "project": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "installed",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "cbd3aacc99e2002e5b465ade62e53d18f2a772076c4acafd4a444ec8cf42da96",
+      "after_sha256": "b58c3489a19fbf38957f7a20ed58507d7f51d1d5539c090b31732a9d6ab79176",
+      "mode": 420
+    },
+    {
+      "path": "Contracts/QUALITY_CONTRACT.md",
+      "before_sha256": "85e0205f022a433c620c5e8ddd8acf91514bac343ce6a25f4275938fe168ac5b",
+      "after_sha256": "e6c5538bccbecf3f05830ffb200df7b9e66550d32f1c2715bb3f8bc7e4b889c7",
+      "mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "80cd83ef52fe05d8c67602b8d45867108acea243766e6e71421be2f8bcad50f5",
+      "after_sha256": "9d3f91257b4c15a6b2fbf530c8f0e4d579c547bb8c9280ba80fa03966be2bb8a",
+      "mode": 420
+    },
+    {
+      "path": "PR_NOTES/TMC_QUALITAET_PR2.md",
+      "before_sha256": null,
+      "after_sha256": "6e7292fcac051d93929a4fffed48afa2729cc786c63076ffc56145b16d9f5861",
+      "mode": 420
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before_sha256": "5d7f349ee8e0b41812f30058ffd1bc39aa467058f92a6e82fb3e608876bfe5ac",
+      "after_sha256": "d3aa45ca79a3f8f58501e3db8a99aecff60c16e407706091e4aaea1189124efc",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Timeline/TimelineCardInformationView.swift",
+      "before_sha256": null,
+      "after_sha256": "b2c258034519173af5e44b817485c7a0b3732901d4827d0de54605ff8ee4cf1c",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Timeline/TimelineCardLayoutPolicy.swift",
+      "before_sha256": null,
+      "after_sha256": "003ee3c3baa9c263beca4a6bfa52658194d93d6c76904fa92266122dc79361f8",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Timeline/TimelineCardPresentation.swift",
+      "before_sha256": null,
+      "after_sha256": "590a52cffe897cc963f43929e4133336e362f55681c512438a150853baf8c8d4",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Timeline/TimelinePosterViewport.swift",
+      "before_sha256": null,
+      "after_sha256": "d2d2f9dbc584b0a6c2856138e2d3e97ae44c471d6adf4383b047129ad6a1047f",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Timeline/timelinepostercard.swift",
+      "before_sha256": "03084fc8b6cd011f908820efe04d176896143ed337df28d20118c596cfb5d815",
+      "after_sha256": "c78cdf57371fd77d9af53ad97adff42979af0f14c3672cda8b318fca3eb6405b",
+      "mode": 384
+    },
+    {
+      "path": "filmfreaksTests/Timeline/Quality/TimelineCardAccessibilityTests.swift",
+      "before_sha256": null,
+      "after_sha256": "1bc246f3d4f5910098adddf43fafc276681a99719350155a0e819b7c6cd5727d",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Timeline/Quality/TimelineCardLayoutTests.swift",
+      "before_sha256": null,
+      "after_sha256": "6fab555a957a8e9073eaa34cd5edaf1f62a35b29be7e41efa01c13e3aa2e2f67",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Timeline/Quality/TimelinePosterMotionTests.swift",
+      "before_sha256": null,
+      "after_sha256": "df311f167dd77d69d69eb51dcf9ef0f1da4557bb4671b814b971a93b35502c15",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Timeline/Quality/TimelineQualityNativeHost.swift",
+      "before_sha256": null,
+      "after_sha256": "c5fdfe52e41d699a7fb027df8f3df002fc2c23e6dd9e4e65bc379c750b5ef130",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Timeline/Quality/TimelineQualityTestSupport.swift",
+      "before_sha256": null,
+      "after_sha256": "d3d9811b643e009c455325caa1e537c5772eb5986f15a47c8f245e46c05346ff",
+      "mode": 420
+    }
+  ]
+}

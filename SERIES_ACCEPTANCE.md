@@ -1,5 +1,30 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-QUALITAET – PR 2/7, Quellstand vom 27.10.2026
+
+Die Timelinepräsentation ist im Quellstand um adaptive Informationsflächen,
+begrenzte Postergrößen, einen statischen Reduce-Motion-Pfad und ein vollständiges
+gemeinsames VoiceOver-Label ergänzt. Die vorhandene Filmnavigation einschließlich
+Gruppe und activationID, Filter, Monatsordnung und Bewertungsberechnung bleiben
+erhalten. PR 1 und die folgenden Abnahmen der Vorgängerserien gelten unverändert.
+
+Neue isolierte Tests unter filmfreaksTests/Timeline/Quality ergänzen die
+unveränderten TimelineSnapshotBuilderTests, TimelineViewModelTests und
+TimelineContextTests einschließlich A → B → A und Navigationsidentität. Locale,
+Schrift, Accessibility und Bildquellen werden lokal injiziert. Es gibt keine
+Änderung an Gerätesprache, AppleLanguages, AppleLocale oder Systemeinstellungen.
+
+Lokal offen bleiben ohne Swift/Xcode: Debug/Release, native Typprüfung und
+Warnungen, die neuen Hosting-/Projektions-/Bewegungsprüfungen, die vollständige
+bestehende Unit-/UI-Suite und die Geräteabnahme. Dabei kleines iPhone, breites
+iPad, schmales Split View, größte Accessibility-Schrift, lange Titel/Orte,
+fehlendes Poster, statische Bewegung, alle Bewertungssichtbarkeiten und VoiceOver
+als einzelner Navigationslink prüfen. Undatierte Filme bleiben nach dem
+unveränderten Snapshotvertrag außerhalb der Timeline; Datum unbekannt wird nur
+an einer isolierten Karte geprüft. Der konkrete Weg steht in
+PR_NOTES/TMC_QUALITAET_PR2.md. Tatsächlich ausgeführte Quell-, Installer-,
+Rollback- und Paketprüfungen stehen getrennt in VALIDATION.md des ZIPs.
+
 ## TMC-QUALITAET – PR 1/7, Quellstand vom 27.10.2026
 
 Adaptive Gruppenkennzahlen und Kriterienprofile, vollständige Mitgliederköpfe

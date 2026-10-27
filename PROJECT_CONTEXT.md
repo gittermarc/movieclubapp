@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## TMC-QUALITAET – PR 2/7: lesbare und bewegungsarme Timeline
+
+- Timelinekarten behalten bei normalem Platzbedarf die Posterüberlagerung. Die tatsächlich angebotene Kartenbreite und eine native Messung der vollständigen Informationsfläche entscheiden über Überlagerung, mitwachsende Fläche unter dem Poster oder breite Anordnung nebeneinander. Accessibility-Schrift bleibt vertikal; Poster sind in den erweiterten Anordnungen auf 360 beziehungsweise 280 Punkte Breite begrenzt.
+- Titel, Datum, Ort und Jahr wachsen ohne Zeilenlimit mit. Datum und Ort können sich stapeln. Eine gemeinsame reine Projektion liefert sichtbare Inhalte und die vollständige VoiceOver-Zusammenfassung; ausgeblendete Bewertungen und verbotene TMDb-Fallbacks erscheinen auch dort nicht. Fehlende Daten bleiben unbekannt, leere Orte werden wie bisher weggelassen.
+- MovieDetailAccessibility wählt bei reduzierter Bewegung einen statischen Posterpfad mit reiner Größenmessung ohne Scrollkoordinaten und Überhang. Normal bleibt die subtile begrenzte Parallaxbewegung erhalten. DisplaySettings steuert Abstände, Rundungen und Schrift; die vorhandene Kontrasthilfe verstärkt Umrisse.
+- TimelineRowView und TimelineMovieDestination bleiben erhalten: derselbe NavigationLink trägt Film-UUID, Gruppe und activationID, löst aktuell im vorhandenen Store auf und weist alte Ziele ab. Filter, Monatsordnung, Statistik, Bewertungsberechnung, Ratinghosts, Entwürfe, Checkpoints, Handoffs, Push und Syncqueues bleiben unverändert. PR 1 und alle bisherigen Tests bleiben erhalten.
+- Neue isolierte Timeline-/Hosting-/Projektionsprüfungen ergänzen den Bestand. Native Typprüfung, Debug/Release, vollständige Suite und Geräte-/VoiceOverabnahme bleiben hier ohne Swift/Xcode offen. Verbindlich: Contracts/QUALITY_CONTRACT.md. Abnahme: PR_NOTES/TMC_QUALITAET_PR2.md; tatsächlich ausgeführte Checks: VALIDATION.md im Lieferpaket.
+
 ## TMC-QUALITAET – PR 1/7: adaptive Bewertungsübersichten
 
 - Gruppenkennzahlen und beide Kriterienprofile verwenden dasselbe kleine Layout anhand der tatsächlich angebotenen Breite und skalierter Mindestspaltenbreite. Accessibility-Schrift erzwingt eine Spalte; Kriteriennamen und Zahlen wachsen ohne Abschneiden oder Verkleinern mit.

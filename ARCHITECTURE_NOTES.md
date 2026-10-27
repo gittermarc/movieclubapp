@@ -1,5 +1,56 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-QUALITAET – PR 2/7: adaptive Timelinepräsentation
+
+TimelineCardPresentation ist die unveränderliche lesende Projektion für sichtbare
+Texte und das zusammenhängende Kartenlabel. Datum wird mit lokal übergebener
+Locale, Kalender und Zeitzone formatiert; nil heißt Datum unbekannt. Nichtleere
+Orte bleiben unverändert, leere/fehlende Orte entfallen. Die bestehenden
+groupAverage-/displayAverage-Funktionen und alle drei Bewertungsoptionen
+bestimmen denselben optionalen Wert für Oberfläche und VoiceOver.
+
+TimelinePosterCardView misst über onGeometryChange ausschließlich seine Breite
+und eine verborgene vollständige TimelineCardInformationView. Diese Messfläche
+hat keine Bilder, Aktionen, Scrollkoordinaten oder Accessibilitykinder. Ihre
+Ergebnisse sind an Breite, Projektion, Schriftgröße, Schriftentwurf und Dichte
+gebunden; sie verändern keine Domainwerte. Eine geänderte Komposition verändert
+die Messgrundlage nicht. Die reine TimelineCardLayoutPolicy entscheidet:
+Accessibility immer vertikal; sonst nebeneinander ab 240 + 320 × Schriftfaktor
++ zweimal Padding + Zwischenraum. Unterhalb dieser Grenze bleiben ab xxLarge
+oder unter 300 Punkten breite Karten vertikal. Eine normale Überlagerung ist
+nur zulässig, wenn die vollständige natürliche Information höchstens 36 Prozent
+der Posterhöhe und höchstens 150 × Schriftfaktor Punkte benötigt.
+
+AnyLayout erhält die gemeinsame Posterkomponente beim Wechsel zwischen Zeile
+und Spalte. Die Informationsfläche wächst unabhängig von der Posterhöhe;
+vertikale Poster sind höchstens 360, seitliche höchstens 280 Punkte breit.
+TimelineCardInformationView verwendet natürliche Texthöhen und ViewThatFits für
+Metadaten; Accessibility-Schrift stapelt Datum und Ort ausdrücklich.
+DisplaySettings liefert Metriken, Rundungen und Schriftentwurf. Die opake
+sekundäre Systemfläche und MovieRatingCardStyle.border verwenden die bestehende
+Oberflächen-/Kontrastbasis, ohne neuen Material- oder Blurpfad.
+Die dunkle Informationsbasis auf dem Poster wird bei reduzierter Transparenz
+oder erhöhtem Kontrast vollständig opak. Bereits vor der ersten Breitenmessung
+reserviert das Seitenverhältnis einen tatsächlichen begrenzten Posterplatz.
+
+TimelinePosterViewport trennt statisches und bewegtes Rendering vor der
+Geometrieabfrage. Bei reduzierter Bewegung wird nur die Viewportgröße gelesen;
+es gibt keine frame(in:)-Abfrage und keinen Parallaxüberhang. Nur der bewegte
+Zweig liest die bestehende timelineScroll-Koordinate, begrenzt den Offset und
+fordert denselben vorbereiteten Posterpfad mit mindestens 70 Punkten Überhang
+an. Beide Zweige bleiben zugeschnitten; der bekannte Filmicon-Fallback bleibt.
+
+Die ganze Karte bleibt das Label des bestehenden NavigationLink. Poster und
+Messfläche sind dekorativ; das Kartenlabel ignoriert untergeordnete Elemente
+und spricht ausschließlich die gemeinsame Projektion. TimelineMovieDestination,
+aktuelles Storebinding, Ablehnung veralteter Aktivierungen, Snapshotbuilder und
+ViewModel bleiben unverändert. Keine neuen Stores, Routen, Sheets, Tasks,
+Persistenz-, CloudKit- oder Projektkonfigurationsänderungen. Die PR-1-Helfer und
+Bewertungsabläufe bleiben erhalten. Native Hostingtests müssen gemountete
+Karten nach den Geometriecallbacks prüfen; eine erste synchrone sizeThatFits-
+Messung allein belegt die endgültige Komposition nicht. Abnahme und offene
+Apple-SDK-Prüfungen: PR_NOTES/TMC_QUALITAET_PR2.md und VALIDATION.md im ZIP.
+
 ## TMC-QUALITAET – PR 1/7: gemeinsames lesendes Bewertungslayout
 
 MovieRatingAdaptiveGrid verwendet ein kleines eager SwiftUI-Layout für höchstens

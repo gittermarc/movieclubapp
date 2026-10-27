@@ -78,3 +78,78 @@ Systemeinstellungen, produktiven Dateien, Defaults oder Netzabfragen.
 Native Typprüfung, Builds, Hostingtests, vollständige bestehende Suite und
 VoiceOver-/Geräteabnahme werden nur nach tatsächlicher Ausführung bestätigt.
 Die Lieferung benennt ausgeführte Checks und offene native Prüfungen getrennt.
+
+## Erweiterung ab PR 2/7: Timelinekarten
+
+Die folgenden Regeln ergänzen ausschließlich die Timelinepräsentation. Sämtliche
+PR-1-Regeln sowie WATCHED_DATE_CONTRACT, RATING_CONTINUATION_CONTRACT und
+RUNTIME_ISOLATION_CONTRACT gelten weiter.
+
+### Lesbare Komposition
+
+- Die tatsächliche Kartenbreite und eine native Messung der vollständigen
+  Information bestimmen die Anordnung. Bildschirmmodell und Gerätekategorie
+  sind keine Entscheidungsgrundlage. Die Messfläche enthält weder Bilder noch
+  Aktionen, Scrollkoordinaten oder zugängliche Inhalte.
+- Bei normaler Schrift bleibt die vertraute Überlagerung erhalten, sofern die
+  Karte mindestens 300 Punkte breit ist und die vollständige Information in
+  höchstens 36 Prozent der Posterhöhe beziehungsweise 150 × Schriftfaktor Punkte
+  passt. Es wird nichts gekürzt, um dieses Kriterium zu erfüllen.
+- Ab xxLarge oder bei schmaler angebotener Breite stehen die Informationen
+  unter dem Poster, sofern keine ausreichend breite Anordnung nebeneinander
+  möglich ist. Auf breiten Containern darf die Anordnung
+  nebeneinander stehen, wenn mindestens 240 + 320 × Schriftfaktor + zweimal
+  Padding + Zwischenraum Punkte verfügbar sind. Accessibility-Schrift erzwingt
+  unabhängig von der Breite eine vertikale Anordnung.
+- Die Informationshöhe wächst natürlich. Vollständiger Titel, Datum, Ort und
+  Jahr haben weder feste Zeilenzahl noch erzwungene Verkleinerung. Datum und Ort
+  können umbrechen und untereinander stehen. Poster sind in vertikalen
+  Informationskarten höchstens 360, nebeneinander höchstens 280 Punkte breit.
+- Abstände, Rundungen und Schriftentwurf stammen aus DisplaySettings. Die
+  zusätzliche Informationsfläche ist opak und verwendet secondarySystemBackground;
+  erhöhter Kontrast verwendet die bestehende gemeinsame Umrisshilfe. Keine neue
+  Ansichtseinstellung und kein neuer Blur-/Filmlook. Die dunkle Informationsbasis
+  auf dem Poster wird bei reduzierter Transparenz oder erhöhtem Kontrast opak.
+
+### Projektion, Bewegung und Navigation
+
+TimelineCardPresentation liefert dieselben tatsächlichen Inhalte für Text und
+VoiceOver: Titel, Jahr, Datum, vorhandener Ort und optionaler angezeigter Wert.
+showRatings, showTMDbRatingsInLists und ratingDisplayMode gelten gemeinsam für
+beide Ausgaben. Verborgene Werte sind auch aus der Beschreibung ausgeschlossen;
+Gruppen-/TMDb-Auswahl und Bewertungsberechnung bleiben bei den bestehenden
+Funktionen. Poster, Messfläche und dekorative Elemente werden nicht zusätzlich
+vorgelesen. Die Karte bleibt ein einziges vorhandenes Navigationsziel.
+
+nil beim Sichtungsdatum bedeutet Datum unbekannt; es wird kein Datum erfunden
+oder gespeichert. Der unveränderte TimelineSnapshotBuilder schließt undatierte
+Filme weiterhin aus seinen Datumsgruppen aus. Fehlender/blanker Ort wird wie
+bisher weggelassen; nichtleere Werte werden nur gelesen. Fehlendes oder nicht
+ladbares Poster behält den Filmicon-Fallback.
+
+MovieDetailAccessibility bestimmt die Bewegungspräferenz einschließlich lokaler
+Testinjektion. Bei reduceMotion ist der statische Posterzweig maßgeblich: nur
+Größenmessung, keine Scrollkoordinate, kein Offset und kein Überhang. Nur der
+normale Zweig liest die bestehende Scrollkoordinate und verwendet die subtile
+begrenzte Parallaxbewegung mit ausreichendem Überhang. Beide Zweige verwenden
+die tatsächliche Viewportgröße und korrekten Bildzuschnitt.
+
+TimelineRowView behält genau seinen bisherigen NavigationLink.
+TimelineMovieDestination und TimelineMovieDetailDestinationView behalten
+Film-UUID, Gruppe, activationID, aktuelle Auflösung im bestehenden MovieStore
+und Ablehnung alter Ziele einschließlich A → B → A. Keine unabhängige Detailroute,
+kein zusätzliches Sheet und kein neuer Navigations- oder Domainbesitzer.
+Filter, Monatsordnung, Statistik, Ratinghosts, Entwürfe, Checkpoints, Handoffs,
+Push, Syncqueues, Datenformate und CloudKit bleiben unverändert.
+
+### Nachweis PR 2
+
+Neue native Layoutprüfungen umfassen schmale/breite Container, größte Schrift,
+lange Titel/Orte, unbekanntes Datum und fehlendes Poster. Die reine Layoutregel,
+statischer/bewegter Posterpfad und die gemeinsame zugängliche Projektion mit
+ein-/ausgeblendeten Bewertungen werden gezielt geprüft. Gemountete Karten müssen
+nach den Geometriecallbacks beurteilt werden; eine erste synchrone Größenmessung
+allein belegt keine endgültige Komposition. Labeltests ersetzen keine native
+VoiceOver-Abnahme. Die bestehenden Timeline- und PR-1-Tests bleiben unverändert.
+Alle Daten, Defaults und Bildquellen sind isoliert; Locale, Schrift und
+Accessibility bleiben lokale Injektionen. Keine Sprach- oder Systemänderung.
