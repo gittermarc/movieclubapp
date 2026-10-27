@@ -27,6 +27,7 @@ final class MovieNightStore: ObservableObject {
     @Published var completionIssuesByEvent: [UUID: String] = [:]
     var completionPermits: [UUID: MovieNightCompletionPermit] = [:]
     var personalCalendarLeases: [MovieNightCalendarWeakLease] = []
+    var personalReminderLeases: [MovieNightReminderWeakLease] = []
     @Published var planningIssuesByEvent: [MovieNightEventQueueKey: String] = [:]
     var planningRecords: [MovieNightPlanningRecord] = []
     var planningBusy: Set<MovieNightEventQueueKey> = []
@@ -210,6 +211,7 @@ final class MovieNightStore: ObservableObject {
         guard contextProvider.map({ $0() == context }) ?? true else { return }
         guard activeContext != context else { return }
         invalidatePersonalCalendarLeases()
+        invalidatePersonalReminderLeases()
         for permit in completionPermits.values { permit.invalidate() }
         for permit in planningPermits.values { permit.invalidate() }
         for permit in pollPermits.values { permit.invalidate() }
@@ -220,6 +222,7 @@ final class MovieNightStore: ObservableObject {
 
     func invalidateRefreshSession() {
         invalidatePersonalCalendarLeases()
+        invalidatePersonalReminderLeases()
         for permit in planningPermits.values { permit.invalidate() }
         for permit in pollPermits.values { permit.invalidate() }
         // Account notifications use this existing invalidation boundary.

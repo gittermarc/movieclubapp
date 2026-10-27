@@ -1,5 +1,65 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-KALENDER – PR 2/5: bestätigter Sollwunsch vor Systemaktion
+
+Die neuen kleinen Typen unter `MovieNights/PersonalPlanning/Reminders` trennen
+Choice/Operation, Quellenfakten, Schedulingcheckpoint, reinen Plan und spätere
+Systembelege. Es gibt keine zweite persistierte Event-/Antwortsammlung. Der
+Checkpoint hält nur Statusgrund, Terminidentität und Nachrichtendaten. Namen
+sind Anzeigedaten; Schlüssel und Payloadempfänger verwenden Mitglieds-UUIDs.
+
+`MovieNightReminderPreferenceStore` ist der gemeinsame MainActor-Besitzer.
+Abwartbare `set`-/`reconcile`-Transaktionen enthalten intern keine Suspension:
+frischer Read, Zulassung, Änderung, atomarer Write und identischer Read-back.
+`snapshot` ist ebenfalls ein bestätigter frischer Read. Nach unklarem Abschluss
+gibt es keinen optimistischen Cache. Identischer Operationsretry bestätigt nur
+die ursprüngliche Annahme, überschreibt keinen jüngeren Wunsch und erzeugt
+keine neuen UI- oder Zustellrechte. Unveränderte Wahlen behalten Choice und
+Generation; echte Änderungen und ausdrückliche Reaktivierung erhalten neue
+Choice-ID und monotone Generation. Das streng geprüfte Operationsjournal
+enthält kleine Annahmebelege, keine Eventkopien.
+
+Dateiadapter und ressourcenfreie Speicheradapter sind injizierbar. Shared
+prüft die Runtime vor Livepfadauflösung; der Dateiadapter prüft jeden Zugriff.
+Fehlende Dateien erzeugen beim Lesen keine Verzeichnisse. Versionen und
+bekannte Feldmengen werden bis zu verschachtelten Belegen/Terminen geprüft;
+Korruption ist kein leerer Bestand. Die Kalenderhistorie besitzt weiterhin
+ihren eigenen unveränderten Dateinamen und Besitzer.
+
+Die neue Reminderlease nutzt `MovieNightCalendarReadAccess` und dieselben
+persönlichen Kontextgrenzen wie PR 1. Zusätzlich werden bei Annahme die
+gelieferten Mitglieder-/Antwortfakten mit der erfassten Basis verglichen.
+Der PR-1-Adapter verlangt einen beim Aufruf gelesenen aktuellen Faktenresolver.
+Ein eigener schwacher Leaseregistrierungsanschluss neben dem Kalenderanschluss
+entwertet bei Storeaktivierung und Refreshsitzungswechsel monoton. Das schreibt
+keinen Wunsch und verändert keine Kalenderlease. Ausschalten benötigt aktuelle
+Leserechte, aber keine zukünftige fachliche Planbarkeit des Abends.
+
+`MovieNightReminderPlanner(now:)` kennt ausschließlich Sendable-Werte. Sein
+Ergebnis enthält neue kleine Checkpoints, gewünschte Requests und begründete
+Outcomes. Die Persistenzgrenze gibt Requests erst nach bestätigter Übernahme
+der Checkpoints frei. SHA-256 über kanonisch längenpräfixierte Identitätsfelder
+liefert reproduzierbare eigene Request-IDs. Der dauerhaft monotone Zähler
+verhindert, dass A → B → A alte Zustellbelege wieder gültig macht. Status,
+Nachricht oder Terminänderungen beeinflussen den Checkpoint; `updatedAt`
+beweist keinen Termin. Kapazitätszurückstellung ändert das Opt-in nicht.
+
+Die Quellenprojektion verlangt ausdrücklich vollständige aktuelle Reads oder
+einen ungeklärten Zustand. Fehlende Events sind ohne expliziten Löschbeweis
+ungeklärt. Bereits beobachtete bestätigte Absage, Entfernung, Completion oder
+Mitglieds-/Gruppenverlust werden terminal gespeichert. Unlesbarer Abschluss
+bleibt blockiert. Ein künftiger Lifecyclebesitzer muss Zwischen-Endfakten
+geordnet annehmen, bevor er wieder vorhandene Quellen weitergibt; ein reiner
+Planer kann einen nie gelieferten Zwischenzustand nicht rekonstruieren.
+PR 3–5 besitzen diesen produktiven Anschluss und die tatsächliche OS-Grenze.
+Dieser PR liefert funktionale lokale Ablage und Planung, keine Dummyregistrierung.
+
+Der eigene Namespace und Payload-/DeliveryReceipt-Decoder sind streng
+versioniert; Systembelege werden hier weder erzeugt noch gespeichert. Saved,
+ready, paused, leadElapsed und deferredByCapacity sind keine bestätigten
+Systemregistrierungen. Keine neue View, Refreshdomain, Cloudqueue, Berechtigung
+oder Projektkonfiguration gehört zu PR 2.
+
 ## TMC-KALENDER – PR 1/5: persönliche lesende Übergabe an EventKitUI
 
 MovieNightCalendarEligibility projiziert die fachliche Zulassung auf bestehenden

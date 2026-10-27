@@ -1,5 +1,173 @@
 # Persönliche Filmabendplanung
 
+## Umfang PR 2/5: dauerhafte Wünsche und vollständiger reiner Planer
+
+Dieser Abschnitt ist der neueste Stand. PR 1 bleibt vollständig erhalten.
+PR 2 implementiert die funktionale lokale Wunschannahme, Quellenzustände,
+Generationstransitionen, Payloadbindung und begrenzte Sollplanung. Produktive
+Reminderoberfläche, Berechtigungen, UNUserNotificationCenter und tatsächliche
+Systemregistrierung/Lifecycle folgen in PR 3–5. Es gibt weder Dummy-OS-Dienst
+noch einen als Zustellung ausgegebenen Speichervorgang.
+
+### Persönlicher Wunsch und lesende Zulassung
+
+`MovieNightReminderKey` besteht aus ursprünglicher Gruppe, Mitglieds-UUID und
+Event-ID. Nur eine Wahl je Schlüssel ist aktuell: Aus, 30 Minuten, 2 Stunden
+oder 24 Stunden vorher. Zeiten sind verstrichene Dauern vor dem kanonischen
+Start: 1.800, 7.200 beziehungsweise 86.400 Sekunden. Kein Kalender-Save, keine
+Teilnahmeantwort und keine Abstimmung erzeugt eine Erinnerung. Eine
+Präferenzmutation verändert keine Teilnahme, Planung, Sichtung oder Bewertung.
+`CurrentUserIdentityStore`, Namen und `reviewerID` bestimmen keinen Empfänger.
+
+Alle neuen Aufträge benötigen genau zum bestätigten lokalen Commit eine
+aktuelle `MovieNightReminderAdmission` für denselben Schlüssel. Die eigene
+monotone Reminderlease übernimmt PR-1-Lesegrenzen über
+`MovieNightCalendarReadAccess`, vollständigen `MovieRatingWriteContext`,
+ausgewählte tatsächliche UUID, Gruppen-/Profil-/Storeaktivierung,
+Refreshsitzung, Discovery-Runtime und Routingrevision. Quelle und tatsächliche
+Mitglieder-/Antwortbasis müssen unverändert sein. Ein Kalenderleaseadapter
+verlangt zusätzlich einen bei der Prüfung aktuellen Faktenresolver und
+vergleicht die vollständigen gelieferten Fakten damit. Keine Zulassung beruht
+auf CloudKit-Schreibrechten oder einem globalen best-effort-Namen.
+
+Zum Aktivieren beziehungsweise Ändern auf einen aktiven Vorlauf müssen aktuelle
+Quelle und PR-1-Eligibility einen konkreten zukünftigen geplanten/festgelegten
+Abend bestätigen. Für Ausschalten reicht der aktuelle persönliche Lesekontext;
+die Reminderlease fordert dafür keine Planbarkeit und erlaubt beispielsweise
+Vorschläge, vergangene oder abgesagte Quellen. Persistierter Wunsch und
+Annahmebeleg sind keine flüchtigen UI-Rechte. Normale Profil-/Gruppenwechsel
+entwerten die Lease, übertragen und löschen aber keine Wünsche. Mehrere
+ausdrücklich gesetzte UUID-Wünsche bleiben auf demselben Gerät erhalten.
+Lesbare Empfänger-/Gruppenlabels der Requests enthalten Namen und ursprüngliche
+Kennungen; die Payload enthält stets die vollständige Empfänger-UUID.
+
+### Bestätigte lokale Annahme und Fehler
+
+`MovieNightReminderPreferenceStore.shared` ist der gemeinsame Besitzer aller
+Fenster. Injizierbare `MovieNightReminderPersistence`-Adapter lesen/schreiben
+eine eigene JSON-Datei unter
+`personalPlanning/reminderPreferences-v1.json`. Runtimefreigabe geht dem
+Livepfad voraus und wird bei jedem Zugriff erneut geprüft. Isolierte Shared-
+Konstruktion verwendet nur Speicher. Konstruktion und fehlender Read legen
+keinen Ordner an. Die PR-1-Kalenderhistorie bleibt getrennt bytegleich erhalten.
+Keine Daten gelangen in MovieNightLocalPersistence, RatingDraftStore,
+Cloudrecords, Gruppenaktivität oder eine zweite Filmsammlung.
+
+`set` und `reconcile` sind abwartbar. Die jeweilige MainActor-Transaktion
+enthält intern keine Suspension: frischer Read, aktuelle Zulassung, Änderung,
+atomarer Write, identischer bestätigter Read-back. Damit werden konkurrierende
+Fensteränderungen am gemeinsamen Besitzer geordnet. `snapshot` liest ebenfalls
+frisch und wirft bei Fehlern. Eine fehlende Datei ist ein leerer Bestand;
+unlesbare, unbekannte oder semantisch widersprüchliche Daten sind es niemals.
+Alle gespeicherten Hüllen, Versionen und verschachtelten bekannten Feldmengen
+werden geprüft. Unbekannte Zusatzfelder und zukünftige Versionen verhindern
+Writes und bleiben unverändert. Injektionsadapter können Reads, Writes und
+Read-back unabhängig scheitern lassen.
+
+Ein Write kann bereits angekommen sein, obwohl dessen Read-back scheitert.
+Deshalb wird kein optimistischer neuer Stand publiziert und kein Plan
+zurückgegeben. Der nächste Zugriff liest erneut. Stabile Operations-IDs und
+das kleine bestätigte Annahmejournal erkennen exakte Retries; dieselbe ID mit
+anderem Inhalt ist ein Konflikt. Identischer Retry liefert nur seinen
+ursprünglichen Beleg und ändert einen inzwischen neueren Wunsch nicht. Dafür
+werden keine neuen UI-Rechte behauptet. Ein neuer Auftrag mit unverändertem
+Wert behält Choice-ID und Generation. Echte Vorlaufänderung, Aus→An und
+ausdrückliche erneute Aktivierung nach Beendigung verwenden eine neue Choice-ID.
+Historische Annahmen, ihre Ursprünge und der aktuelle Schlüssel müssen
+konsistent sein. Kalenderübernahmebelege verleihen keinerlei Reminder-Opt-in.
+
+### Autoritative Quelle, Blockierung, Pause und Beendigung
+
+Der Planer bekommt ausschließlich Werte. `MovieNightReminderSourceFacts`
+bedeutet eine aktuelle autoritativ bekannte Event-/Antwort-/Mitgliederbasis;
+die Projektionsfunktion verlangt einen ausdrücklichen vollständigen Read oder
+notLoaded/partial/temporary. Fehlende erforderliche Fakten, doppelte Quelle,
+unlesbare Planung/Festlegung und unlesbarer Abschluss erhalten eigene
+blockierte Zustände. Ein fehlendes Event ohne expliziten Löschbeweis ist
+missingFacts, kein Tombstone. Ein unvollständiger Read mit leerer Mitgliederliste
+ist kein bestätigter Mitgliedsverlust.
+
+Die wirksame Planung stammt aus `MovieNightEffectiveResponses.status`.
+Automatische Planung und gültige ausdrückliche Festlegung sind gleichwertig
+planbar. Offene eigene Teilnahme ist erlaubt. Die eigene aktuelle Antwort
+wird mit derselben Termin- und Vorrangregel wie die gemeinsame Projektion
+ermittelt: passende aktuelle Antwort vor einer neueren alten Terminantwort.
+Eine gültige eigene Absage pausiert, eine alte Absage tut das nicht. Kein
+Planungsschritt erzeugt eine stellvertretende Zusage.
+
+Verschobene Termine folgen dem bestehenden persönlichen Wunsch. Ein erneut
+offener Vorschlag pausiert bis zu neuer Planung/Festlegung, ohne Teilnahme zu
+bestätigen. Film, Notiz oder Anzeigename dürfen Nachrichtendaten aktualisieren,
+ohne ein neues Opt-in zu erfinden. Ein bestätigter Cancel, lesbarer Abschluss,
+ausdrückliches Aus, bestätigte Entfernung, bestätigter Mitglieds- oder
+Gruppenzugriffsverlust beendet die passende Wahl dauerhaft. Wiedereinfügen
+derselben UUID oder Wiederöffnen reaktiviert sie nicht. Ein neues ausdrückliches
+Aktivieren benötigt aktuelle Rechte und neue Choice/Generation.
+
+Die bisherige Storecache-Erhaltung ist ausdrücklich kein Quellenbeweis:
+Legacy-Eventvollreads erhalten lokale Quellen; Mitgliederreads können lokale
+Mitglieder beziehungsweise Seeds erhalten. Arraylängen allein dürfen deshalb
+keine Autorität begründen. Der spätere Lifecyclebesitzer muss echte bestätigte
+Read-/Delta-/Verlustgrenzen geordnet an `reconcile` liefern, Endfakten vor
+späteren Wiedereinfügungen dauerhaft annehmen und flüchtige UI-Wechsel davon
+trennen. Ein nie gelieferter Zwischenzustand lässt sich aus einem wieder
+identischen Endsnapshot nicht rekonstruieren. PR 2 startet keine zusätzliche
+Refreshkaskade und schließt keine ungeprüften Storeanschlüsse an OS-Aktionen an.
+
+### Generation, Zeitplanung und tatsächliche Systembelege
+
+`MovieNightReminderPlanner(now:)` ist Sendable und rein: keine Stores,
+Dateien, Cloud-, Timer- oder OS-Aufrufe. Der injizierte Zeitpunkt gehört zum
+Wert. Ein kleines `MovieNightReminderEvidence` mit Statusgrund, Nachricht und
+vollständigem `MovieNightTermIdentity` bildet den Schedulingcheckpoint.
+Terminrevision und kanonische Millisekunden werden verwendet, niemals
+`updatedAt`. Reine Neuabgleiche erzeugen weder Zufalls-ID noch neue Generation.
+Jede echte Checkpointänderung erhöht die haltbare Generation, einschließlich
+Pause→Fortsetzung, Quellen-/Nachrichtenänderung und Terminrückwechsel. A→B→A
+kann deshalb keine alten Zustellbelege wieder gültig machen. Überlauf sperrt.
+
+Nur `fireDate > now` erzeugt einen gewünschten Request. Gleichheit, vergangener
+Auslöser oder vergangener Start führen zu leadElapsed beziehungsweise
+startPassed. Es gibt keine sofortige Nachholmitteilung beim nächsten Start.
+Die Zustände gespeicherter Wunsch, ready, pausiert/blockiert, Vorlauf verstrichen
+und Kapazitätszurückstellung bleiben getrennt. Keiner davon ist eine
+Systemregistrierung. Beendete Choices behalten einen konsistenten terminalen
+Checkpoint; beschädigte widersprüchliche Endmarker sperren statt wiederzubeleben.
+
+Der enge Namespace lautet
+`de.marcfechner.the-movie-club.personal-night-reminder.v1.`.
+Die Request-ID ist SHA-256 über kanonisch längenpräfixierte Identitätsfelder.
+Payloadschema 1 bindet Gruppe/Event, recipientID, Choice-ID, Schedulegeneration
+und vollständigen Termin. Strikte Decoder lehnen unbekannte Versionen, Felder
+und fremde Terminbindungen ab; `reviewerID` ersetzt kein recipientID.
+`MovieNightReminderDeliveryReceipt` hat ein eigenes Schema 1, Payload,
+Request-ID und Bestätigungszeitpunkt. Nur ein künftiger tatsächlich erfolgreicher
+Systemadapter darf einen solchen Beleg erzeugen. Die Modelle definieren die
+Prüfgrenze; PR 2 schreibt keine Zustellbelege und behauptet keine Zustellung.
+
+Der gewünschte Systemplan umfasst höchstens 32 eigene offene Erinnerungen,
+früheste Auslösezeit zuerst, dann stabiler Gruppe/Mitglied/Event-Schlüssel und
+Request-ID. Bereits ausstehende fremde Requests reduzieren diese vorsichtige
+Appgrenze bis auf null; 32 ist keine behauptete OS-Garantie. Fremde Requests
+werden weder geändert noch zur Löschung ausgegeben. Überzählige Wünsche
+bleiben gespeichert und erhalten `deferredByCapacity`, damit die spätere
+Oberfläche sie erklären und ein späterer Abgleich sie berücksichtigen kann.
+Kapazitätsänderung allein erzeugt keine neue Choice/Schedulegeneration.
+
+### Prüfung PR 2
+
+Isolierte Tests unter `MovieNights/PersonalPlanning` prüfen Vorlaufgrenzen,
+Sommerzeit in beiden Richtungen, lokale Zeitzonenformatierung, Vergangenheit,
+gemeinsame Statusprojektion, aktuelle/alte Antworten, Termin-/Quellenrundläufe,
+Endmarker, unbekannte Daten, Nachrichtenupdates, Payload-/Belegbindung und
+32er-Appbudget. Speicherprüfungen umfassen Neustart, parallele Änderungen,
+idempotente Retries, Read-/Write-/Read-back-Fehler, fremde Versionen/Felder,
+semantische Schäden und erhaltene Kalenderhistorie. Eine reale isolierte
+Domainfixture prüft unveränderte Film-/Rating-/Teilnahme-/Night-/Queuezustände
+bei Präferenzwrites. Tests verwenden keine produktiven Ressourcen oder
+veränderten Systemeinstellungen. Native Ergebnisse bleiben ohne tatsächlichen
+Swift-/Xcode-Lauf offen; die Lieferung benennt ausgeführte Paketchecks separat.
+
 ## Umfang PR 1/5: bewusste Kalenderkopie
 
 Ein aktuell ausgewähltes tatsächliches Gruppenmitglied kann einen geeigneten

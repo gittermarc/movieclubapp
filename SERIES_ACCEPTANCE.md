@@ -1,5 +1,41 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-KALENDER – PR 2/5: Wünsche und Zeitplaner, 27.10.2026
+
+PR 1 und PR 2 sind im Quellstand implementiert. Die produktive
+Reminderoberfläche, Berechtigungen, OS-Registrierung und deren Lifecycle aus
+PR 3–5 bleiben offen. Alle Aussagen älterer Abschnitte zur noch fehlenden
+Wunschablage beziehungsweise Zeitplanung werden durch diesen Stand ersetzt.
+
+Neue isolierte Tests prüfen alle Vorläufe und ihre exklusive Zukunftsgrenze,
+beide Sommerzeitwechsel und unveränderte Zeitzonenanzeige, Vergangenheit,
+automatische Planung/manuelle Festlegung, offene Teilnahme, aktuelle/alte
+Absage, Termin-/Statusrundläufe, Cancel/Reopen, Removal/Reinsert, Completion,
+unbekannte Quellen und beschädigte Planung. Weitere Tests prüfen 32er-Appbudget,
+fremde Pendingrequests, stabile Gleichstände, mehrere Gruppen und gleichnamige
+Profil-UUIDs, strikte Payload-/Belegbindung und neue Generationen.
+
+Die lokalen Speicherprüfungen umfassen Neustart, unveränderte Wahl, idempotenten
+Retry nach späterer Änderung, parallele Fensteraufträge, aktuelle Leserechte,
+Write-/Read-back-Fehler, widersprüchliche/future-version Inhalte und erhaltene
+Kalenderhistorie. Eine bestehende isolierte Domainfixture prüft echte
+Präferenzwrites gegen unveränderte Events, Antworten, Filme, Ratings, Journale
+und Cloudqueues. Kein Test verändert produktive Ressourcen oder Einstellungen.
+
+Auf dem Mac: unverändertes Scheme `filmfreaks`, zuerst neue Reminder- und alle
+PR-1-Kalendertests, danach bestehende Planungs-/Completion-/Discovery-/Refresh-/
+Rating-/Runtime-Regression und vollständiger Testplan. Debug und Release samt
+Warnungen prüfen. Die Kalenderübergabe in beiden Detailhosts einschließlich
+Save/Cancel und tatsächlichen inneren/äußeren Sheetenden erneut abnehmen.
+Für PR 2 gibt es noch keinen Reminder-Schalter in der App und keine zu prüfende
+Systemmitteilung. Details: `PR_NOTES/TMC_KALENDER_PR2.md`.
+
+Native Ergebnisse werden erst nach tatsächlicher Ausführung bestätigt. Hier
+fehlen Swift/Xcode; Build, Typprüfung und native Tests sind offen. Ausgeführte
+Quell-/Hash-/Installer-/Rollbackprüfungen stehen in der Paketdatei VALIDATION.md.
+Projektdateien, Signing, Entitlements, Sprach-/Concurrencymodus und Cloudschema
+bleiben unverändert. Rollback des Quellpatches verändert keine Appdaten.
+
 ## TMC-KALENDER – PR 1/5: persönliche Kalenderkopie, 27.10.2026
 
 PR 1 ist im Quellstand implementiert; App-Erinnerungen aus PR 2–5 bleiben offen.

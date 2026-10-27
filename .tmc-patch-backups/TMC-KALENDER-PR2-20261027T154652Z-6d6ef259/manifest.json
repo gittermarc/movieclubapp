@@ -1,0 +1,150 @@
+{
+  "patchID": "TMC-KALENDER-PR2",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before": "1df7f64eeb621761ba5c2b3f50b664e54160551319878cbe7e05300d6115f644",
+      "after": "e00019489b0da518e154e3dae6d38f8b37f35e2af888f8a1a099cb531ef71f2d"
+    },
+    {
+      "path": "Contracts/MOVIE_NIGHT_PERSONAL_PLANNING_CONTRACT.md",
+      "before": "36fad07eb8f8235399072d525221616ce44b744f36156a0a52847b636e14f923",
+      "after": "406784254a4005107d5caf072e7fa66c88999e266b7b234c2b021f2b16f5e7a3"
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before": "f562c4442711876adde47bb784f7c381d0e8a6cdeb4caed205b52709015432d4",
+      "after": "0ac77c51fb6a6df720df6ce36c913a131d4a2ce4be969cacbb851a0e3cf7268d"
+    },
+    {
+      "path": "PR_NOTES/TMC_KALENDER_PR2.md",
+      "before": null,
+      "after": "e44b9021f12289f227ac0e0833b783a03aba26e2f197e8f19c1a8daf998f03ac"
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before": "fcb8bb967053199d44229c58e53ace57e408e69d13b610f6b9ecf39cf594aff3",
+      "after": "3caf0976c3cd515c45cdaac9246f28ed00f5d5c277d8562fe721efe481ac372e"
+    },
+    {
+      "path": "filmfreaks/MovieNights/MovieNightStore/MovieNightStore.swift",
+      "before": "f6e1a7b65cef14c937209a92a63247aeb1cc84f9be6f79655bf67a4c63f49b54",
+      "after": "fb45e956d82727f57610f46b9688903e10ac9e902dfdb2570d3b6586714ee2d4"
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/Reminders/MovieNightReminderAcceptance.swift",
+      "before": null,
+      "after": "cfed8b32d91892e0c3dc6121e5d734d00172612e63a5f120958a934a9097f74a"
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/Reminders/MovieNightReminderAdmission.swift",
+      "before": null,
+      "after": "9abc2c4ad3b791ae43f5dc341550b9fed52ead6d462a53dac09a58dee526935c"
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/Reminders/MovieNightReminderChoice.swift",
+      "before": null,
+      "after": "0615f183ad08cb9bbc0c03b2e514657243a857ea9029b35cb6bed42546b9606f"
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/Reminders/MovieNightReminderPayloadDecoding.swift",
+      "before": null,
+      "after": "a32af9f5356e84fd62d87a2ba916d263f6a9e79da260f140d4cd07596351fe99"
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/Reminders/MovieNightReminderPersistence.swift",
+      "before": null,
+      "after": "78cb7deaa48361fc6c4fecbe18c2985545298ccc7adadbbd926ede1af2bdc2c6"
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/Reminders/MovieNightReminderPlanner.swift",
+      "before": null,
+      "after": "d8e15a58078c79545ba30afdafcfd38b0905c7f5ae1ec4253365d08999fbb3ce"
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/Reminders/MovieNightReminderPreferenceStore.swift",
+      "before": null,
+      "after": "4b5ab63bd2ed886ae57712cd71a972d4b665b62ec71d24e16558e67264bee4ad"
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/Reminders/MovieNightReminderReadLease.swift",
+      "before": null,
+      "after": "e2c0d87038ff8e3c255c0f720ec3c48796a840e381d197cdeed926e6b680349e"
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/Reminders/MovieNightReminderRequest.swift",
+      "before": null,
+      "after": "bd931547fbd4c4ad4a29d79147e279ac9a5890c65778b077fdee02be81757f3f"
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/Reminders/MovieNightReminderSnapshot.swift",
+      "before": null,
+      "after": "40829ea7a8d23c1a7540a4409e23cbbd7a65679f64f3093b20df1dff71a66039"
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/Reminders/MovieNightReminderSource.swift",
+      "before": null,
+      "after": "db3d97b417f249d9049c7e6bdd23e3dd5a38bbc69cef85ed6189510f483df7b3"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/MovieNightReminderAdmissionTests.swift",
+      "before": null,
+      "after": "ad4e10dc734c94d2f09e3b3c8dcfe71707b8f02fa24f903f6eec38b724933908"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/MovieNightReminderDomainIsolationTests.swift",
+      "before": null,
+      "after": "bd0eaabbec2906a07880d6bd202701ed9cbbd4a17cd621a25ba9a44339d9ffe4"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/MovieNightReminderOriginIntegrityTests.swift",
+      "before": null,
+      "after": "2497c313762e69eb59c28164401cfb96caa8987aeb49c5b03070bbbbe350ef71"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/MovieNightReminderPersistenceTests.swift",
+      "before": null,
+      "after": "6ecc8ce4de27c7edaff6c62e7b5f2af7ffe768797e5e73a2efb25e0add996571"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/MovieNightReminderPreferenceStoreTests.swift",
+      "before": null,
+      "after": "f1fdfd12103b8f4f9007d66aa2a8e4dae33275be324a5ff6d3249dfbb6c718c9"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/MovieNightReminderStorageTestSupport.swift",
+      "before": null,
+      "after": "646114b135a94f1bbb923c8c84ad82d370ad9c641ddd1f62248771d768b52893"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/Reminders/MovieNightReminderCapacityPlannerTests.swift",
+      "before": null,
+      "after": "3b50996ccc2caac68fbed863e118e69e5c1ced4e78da50342db84ab8571b7878"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/Reminders/MovieNightReminderLifecyclePlannerTests.swift",
+      "before": null,
+      "after": "b8dbed948ebe080da65c858d7f6f469fc2f336984ad15034f508bb1f0d6c45b5"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/Reminders/MovieNightReminderPayloadTests.swift",
+      "before": null,
+      "after": "62184ccca454894fa96e4e2d1038e06811305fe75ac8e4d56584246d0074a2be"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/Reminders/MovieNightReminderPlannerTestSupport.swift",
+      "before": null,
+      "after": "e0a3a87e41e499d9792f8bb1564daca4013b3ffb1b545c837fe4995f38b21ea5"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/Reminders/MovieNightReminderStrictDecoderTests.swift",
+      "before": null,
+      "after": "9d7d1938b821b6020670bb6f6b5107db97321aedcb4132a96044a095e8a38c81"
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/Reminders/MovieNightReminderTimePlannerTests.swift",
+      "before": null,
+      "after": "74939b2c15f740aba1fc40002bdc5e930e0a8bf78a21812e3d848eaf193c45cd"
+    }
+  ]
+}
