@@ -91,6 +91,7 @@ extension MovieNightStore {
                 continue
             }
             recordPlanningSourceRemoval(groupID: groupId, eventID: id)
+            reminderDomainDidChange?(.eventRemoved(groupID: groupId, eventID: id))
             byId.removeValue(forKey: id)
         }
 

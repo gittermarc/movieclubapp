@@ -57,6 +57,7 @@ extension UserStore {
     }
 
     func invalidateRefreshSession() {
+        reminderDomainDidChange?(.memberSourceInvalidated)
         refreshSessionID = UUID()
         memberRefreshReceipt = nil
         lastRefreshAt = nil

@@ -1,5 +1,105 @@
 # Persönliche Filmabendplanung
 
+## Umfang PR 3/5: tatsächlicher Adapter und produktiver Prozessabgleich
+
+Dieser Abschnitt ist der neueste Stand; nachfolgende PR-1/2-Abschnitte erklären
+die erhaltenen Grundlagen. Tapnavigation folgt in PR 4, Bedienung in PR 5.
+
+### Systemwirkung, Reihenfolge und Belege
+
+Genau ein `MovieNightReminderProcessOwner` gehört der Liveumgebung. Er verwendet
+deren bestehende Stores und den geteilten persönlichen Wunschstore. Kein View
+besitzt einen zusätzlichen Reconciler. Das injizierbare
+`MovieNightNotificationClient`-Protokoll umfasst tatsächliche Settings,
+Pending-/Deliveredreads, Add und gezielte Removes. Der Liveadapter verwendet
+UNUserNotificationCenter hinter der bestehenden Runtimegrenze. Isolierte Tests
+verwenden kontrollierbare lokale Fakes einschließlich gehaltener, nicht
+kooperativ abbrechbarer Systemoperationen.
+
+Jeder verwendete Plan folgt einem frischen persönlichen Read und bestätigtem
+Write/Read-back seiner nötigen Übergänge. Der Quellenledger wird ebenfalls vor
+OS-Anwendung bestätigt. Ein gespeicherter Wunsch ist weder Addannahme noch
+Pendingnachweis. `successfulAdds` belegt nur tatsächlich erfolgreich
+zurückgekehrte Addoperationen. `confirmedPending` mit Beobachtungszeit belegt
+einen tatsächlich gelesenen exakten Request. Ein verlorener Addcallback kann
+über Pending wiedererkannt werden, ohne einen Addbeleg zu erfinden. Keiner der
+Belege garantiert Zustellung oder berechtigt zu neuem UI-Handeln.
+
+Der Reconciler führt höchstens eine Mutation gleichzeitig aus. Neue Auslöser
+ersetzen höchstens einen wartenden zusammengeführten Planauftrag. Alte Adds und
+Removes laufen tatsächlich aus, bevor der neueste Sollstand angewendet oder
+die alte Wirkung kompensiert wird. Removes benötigen einen Abwesenheitsread;
+unbestätigte entfernte IDs sperren neue Adds. Eine veraltete Entfernung kann
+daher keinen späteren eigenen Add unter derselben ID treffen. Auch ältere
+widersprüchliche Payloads werden vor Ersetzung gezielt entfernt und bestätigt.
+Fehler bleiben im lesbaren Systemzustand. Pro äußerem Auslöser gibt es höchstens
+zwei Abgleichdurchgänge; keinen dauernden Timerloop.
+
+Die Request-ID ist jetzt SHA-256 über kanonisch längenpräfixiertes Schema,
+Gruppe, Event und recipientID. Choice-/Termin-/Nachrichtenwechsel benutzen
+dieselbe logische ID. Choice-ID, Schedulegeneration und vollständiger Termin
+bleiben strikt versionierte Payloadwerte und werden unabhängig von der ID
+geprüft. Nur strikt erkannte eigene Requests im engen Namespace dürfen entfernt
+oder ersetzt werden. Unbekannte Payloadversionen/Requests, fremde IDs und
+`ff.act.` bleiben unverändert und reduzieren das PR-2-Appbudget von 32.
+
+Der Trigger ist einmalig, vollständiges Datum im gregorianischen Kalender mit
+festem UTC-Bezug, ohne Wiederholung. Der absolute Auslöser folgt kanonischen
+Terminmillisekunden minus genau 1.800/7.200/86.400 Sekunden. Vergangene Auslöser
+werden nicht nachgeholt. Zeit und tatsächlicher Fremdbestand werden auch nach
+gehaltenem OS-IO geprüft; Kapazitätszurückstellung erhält den Wunsch.
+
+### Quellen und Lebenszyklus
+
+Storecallbacks ergänzen Publisher an tatsächlichen Read-/Mutationsgrenzen.
+Mitgliedsreadbelege enthalten tatsächliche Serverwerte mit bereits angenommenen
+lokalen Mutationen, niemals bloß die bei leerem Read erhaltenen/gequeue-ten
+UI-Seeds. Erfolgreiche Nightdeltas bestätigen die bestehende Basis; erhaltende
+Legacyvollreads bestätigen nur tatsächlich gelesene Quellen. Fehlende Quelle
+ist ohne Tombstone missingFacts. Lokale Termin-/Status-/Antwort-/Abschlussänderungen
+reagieren vor Cloud-ACKs. Endfakten werden vor Wiederöffnen/Wiedereinfügen
+dauerhaft übernommen. Quellenänderungen werden vor unmittelbaren UI-Wechseln
+synchron als bestätigte persönliche Checkpoints gesichert.
+
+`reminderSources-v1.json` enthält nur kleine persönliche Scheduling-Signaturen
+und die Account-Pausengrenze. Andere Gruppen und Profile verwenden ihre
+ausdrücklichen gespeicherten Wünsche und zuletzt tatsächlich bestätigten
+Signaturen unter weiterhin bestätigtem Gruppenbezug; UI-Abwesenheit ist kein
+Löschgrund. Neue widersprüchliche Fakten oder ungeklärte Readgrundlagen
+entwerten alte Signaturen. Keine Eventsammlung und kein Allgruppen-Cloudscan
+entstehen. Unbekannte oder beschädigte persönliche Dateien bleiben unverändert
+und blockieren neue Systemplanung.
+
+Gruppen-/Profilauswahl entwertet UI-Leases, überträgt aber keine Wünsche.
+Runtime-, Account- und Routinggrenzen entwerten laufende Rechte. Tatsächlicher
+Accountwechsel sichert eine dauerhafte Pause vor neuer Anwendung; ursprüngliche
+Wünsche benötigen wieder passenden bestätigten Zugriff und frische Event-/
+Antwort-/Mitgliedsbelege. Weder Discoveryrequest noch Runtime- oder Routing-UUID
+wird als persistente Account-ID gespeichert. Fehlendes Konto und Einschränkung
+sind Pausegründe, kein erfundener endgültiger Gruppenaustritt.
+
+Lokale Fakten, erfolgreiche zentrale Reads, Appaktivierung, relevante Uhr- und
+Zeitzonenereignisse sowie Berechtigungszustandsänderungen reihen Abgleich ein.
+Die vorhandene `appRefresh.didComplete`-Closure behält zuerst Pushfreigabe und
+anschließend bestehende Completion-/Poll-Recovery; ergänzt wird ein nicht
+abgewarteter Reminderauftrag ohne weiteren Refresh. Pflichtreads warten keine
+OS-Mitteilungsarbeit ab. Ohne neue Ausführung/frische Daten sind fremde
+Offlineänderungen nicht garantiert rechtzeitig bekannt.
+
+### Bestehende Berechtigungsverantwortung
+
+`NotificationsPermissionManager` behält bisherigen Bootstrap, denselben
+Delegate, ursprüngliche Einmal-Dialogpolitik und APNs-Registrierung. Injizierte
+ausdrückliche UI-Autorisierung teilt laufende Requests. Die spätere Oberfläche
+darf sie nur nach Nutzeraktion aufrufen. Settingsreads unterscheiden authorized,
+provisional/ephemeral, denied, notDetermined und temporären Lesefehler. didRequest
+ist historische Bootstrappolitik, kein Berechtigungsbeleg. Veraltete Reads
+verlieren auch ihre Rückgaberechte gegenüber Verbrauchern.
+
+Neue isolierte Tests prüfen diese Grenzen ohne echte Berechtigungsdialoge,
+Cloudkonto oder geänderte Systemeinstellungen. Native Erfolge werden erst nach
+tatsächlicher lokaler Ausführung bestätigt; Paketvalidierung steht separat.
+
 ## Umfang PR 2/5: dauerhafte Wünsche und vollständiger reiner Planer
 
 Dieser Abschnitt ist der neueste Stand. PR 1 bleibt vollständig erhalten.

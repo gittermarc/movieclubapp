@@ -31,9 +31,9 @@ nonisolated struct MovieNightReminderPayload: Codable, Equatable, Sendable {
     var requestID: String {
         // Canonical length-delimited data, independent of JSON/dictionary order
         // and Swift's process-randomized Hasher. No fresh ID on reconciliation.
-        let fields = [String(schemaVersion), groupID, eventID.uuidString, recipientID.uuidString,
-            choiceID.uuidString, String(scheduleGeneration), String(term.schemaVersion),
-            term.revisionID?.uuidString ?? "legacy", String(term.startMilliseconds)]
+        // A logical personal reminder keeps one OS slot across revisions and
+        // off/on choices. Exact payload/generation verification stays separate.
+        let fields = [String(schemaVersion), groupID, eventID.uuidString, recipientID.uuidString]
         let canonical = fields.map { "\($0.utf8.count):\($0)" }.joined()
         let digest = SHA256.hash(data: Data(canonical.utf8)).map { String(format: "%02x", $0) }.joined()
         return MovieNightReminderNamespace.prefix + digest

@@ -18,12 +18,36 @@ final class MovieNightStore: ObservableObject {
 
     // MARK: - Published state
 
-    @Published var eventsByGroup: [String: [MovieNightEvent]] = [:]
-    @Published var responsesByGroup: [String: [MovieNightResponse]] = [:]
+    @Published var eventsByGroup: [String: [MovieNightEvent]] = [:] {
+        didSet {
+            if isLoaded {
+                let changed = Set(oldValue.keys).union(eventsByGroup.keys)
+                    .filter { oldValue[$0] != eventsByGroup[$0] }
+                if !changed.isEmpty { reminderDomainDidChange?(.nightGroupsChanged(groupIDs: Set(changed))) }
+            }
+            reminderDomainDidChange?(.nightChanged)
+        }
+    }
+    @Published var responsesByGroup: [String: [MovieNightResponse]] = [:] {
+        didSet {
+            if isLoaded {
+                let changed = Set(oldValue.keys).union(responsesByGroup.keys)
+                    .filter { oldValue[$0] != responsesByGroup[$0] }
+                if !changed.isEmpty { reminderDomainDidChange?(.nightGroupsChanged(groupIDs: Set(changed))) }
+            }
+            reminderDomainDidChange?(.nightChanged)
+        }
+    }
     @Published var activityByGroup: [String: [MovieNightActivityEvent]] = [:]
     @Published var presetsByGroup: [String: [MovieRoulettePreset]] = [:]
-    @Published var isLoaded: Bool = false
-    @Published var localPersistenceError: String?
+    @Published var isLoaded: Bool = false {
+        didSet { reminderDomainDidChange?(.nightChanged) }
+    }
+    @Published var localPersistenceError: String? {
+        didSet { reminderDomainDidChange?(.nightChanged) }
+    }
+    /// One process-owned personal observer. It never owns or triggers a read.
+    var reminderDomainDidChange: (@MainActor (MovieNightReminderDomainEvidence) -> Void)?
     @Published var completionIssuesByEvent: [UUID: String] = [:]
     var completionPermits: [UUID: MovieNightCompletionPermit] = [:]
     var personalCalendarLeases: [MovieNightCalendarWeakLease] = []
@@ -221,6 +245,7 @@ final class MovieNightStore: ObservableObject {
     }
 
     func invalidateRefreshSession() {
+        reminderDomainDidChange?(.nightSourceInvalidated)
         invalidatePersonalCalendarLeases()
         invalidatePersonalReminderLeases()
         for permit in planningPermits.values { permit.invalidate() }

@@ -45,6 +45,7 @@ extension MovieNightStore {
         list.append(event)
         list.sort(by: { $0.proposedStart < $1.proposedStart })
         eventsByGroup[groupId] = list
+        reminderDomainDidChange?(.localEventChanged(groupID: groupId, eventID: event.id))
 
         let activity = MovieNightActivityEvent(
             groupId: groupId,
@@ -114,6 +115,7 @@ extension MovieNightStore {
             return
         }
         let removedResponses = (responsesByGroup[groupId] ?? []).filter { $0.eventId == eventId }
+        reminderDomainDidChange?(.eventRemoved(groupID: groupId, eventID: eventId))
 
         let removed: MovieNightEvent? = {
             guard let list = eventsByGroup[groupId] else { return nil }

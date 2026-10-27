@@ -28,6 +28,7 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
     let displaySettings: DisplaySettings
     let appRefresh: AppRefreshCoordinator
     let movieNightCompletion: MovieNightCompletionCoordinator
+    let movieNightReminders: MovieNightReminderProcessOwner
     let planningMetadata: MoviePlanningEnrichmentService
     let startupPresentation = AppStartupPresentation.live()
 
@@ -58,6 +59,12 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
             handoffs: AppPushInbox.shared.handoffs,
             authorization: { MovieNightCompletionLiveAccess.ticket(context: $0, groups: groups) },
             verifyWriteAccess: { try await MovieNightCompletionLiveAccess.verify(context: $0, groups: groups) })
+        movieNightReminders = MovieNightReminderProcessOwner(movies: movies, users: userStore,
+            nights: movieNightStore, groups: groups, preferences: .shared,
+            ledger: MovieNightReminderSourceLedger(persistence: MovieNightReminderFilePersistence(
+                rootURL: movies.persistence.rootURL, fileName: "reminderSources-v1.json",
+                allowsAccess: { DataSafetyRuntime.allowsLiveServices })),
+            client: MovieNightUNNotificationClient(), permissions: .shared)
         installPlanningDeliveryAdmission()
         installRefreshOwnership()
     }

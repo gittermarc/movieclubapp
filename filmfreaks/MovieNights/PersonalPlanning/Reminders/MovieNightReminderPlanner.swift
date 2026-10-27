@@ -78,6 +78,16 @@ nonisolated struct MovieNightReminderPlanner: Sendable {
         case .membershipLost: return checkpoint(.membershipLost)
         case .groupAccessLost: return checkpoint(.groupAccessLost)
         case .available(let facts): return evaluate(choice, facts: facts)
+        case .confirmedCheckpoint(let evidence):
+            guard (try? evidence.validate(key: choice.key)) != nil else { return checkpoint(.missingFacts) }
+            guard let term = evidence.term else { return evidence }
+            if term.date <= now { return checkpoint(.startPassed, term: term, message: evidence.message) }
+            if evidence.state == .ready || evidence.state == .leadElapsed || evidence.state == .startPassed {
+                guard let duration = choice.leadTime.duration else { return checkpoint(.disabled) }
+                return checkpoint(term.date.addingTimeInterval(-duration) > now ? .ready : .leadElapsed,
+                    term: term, message: evidence.message)
+            }
+            return evidence
         }
     }
 

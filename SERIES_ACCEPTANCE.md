@@ -1,5 +1,37 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-KALENDER – PR 3/5: Systemregistrierung und Abgleich, 27.10.2026
+
+Implementiert sind Live-UserNotifications-Adapter, tatsächliche Settingsreads,
+getrennte Add-/Pendingbelege, stabile persönliche IDs, absolutes UTC-Einmaldatum,
+serielle nicht kooperative Mutationen, bestätigte Removegrenzen, höchstens ein
+zusammengeführter Folgeauftrag und begrenzte Reparatur. Unbekannte, fremde und
+`ff.act.`-Mitteilungen bleiben erhalten.
+
+Quellenanschlüsse unterscheiden bestätigte Reads, Seeds, ungeladene Bestände,
+Fehler, lokale Änderungen und endgültige Verluste. Persönliche Checkpoints
+überleben Gruppen-/Profilabwesenheit; neue widersprüchliche Fakten entwerten sie.
+Nach Accountwechsel werden Requests pausiert und erst mit passenden frischen
+Quellen/Mitgliedern und Zugriff erneut angewendet. Wünsche bleiben gespeichert.
+Keine Account-ID wird aus flüchtigen Tickets erfunden.
+
+Die bestehende Push-/Completion-/Poll-Recovery im erfolgreichen zentralen Refresh
+bleibt in derselben Reihenfolge. OS-Arbeit wird ausschließlich eingereiht.
+Bootstrapberechtigung, Delegate und APNs bleiben erhalten; ausdrückliche spätere
+UI-Autorisierung ist injizierbar und zusammengeführt.
+
+Neue isolierte Tests prüfen gehaltenes Add nach Aus/Verschiebung, gehaltenes
+Remove vor neuem gleichen Request, mehrere Fenster/Trigger, Read-back-Barrieren,
+Neustart/verlorene Addrückmeldung, unbekannte Requests, Budget, Zeitablauf während
+IO, Settingsfehler und Quellen-/Account-/Mitgliedsrundläufe. Tests öffnen keine
+echten Dialoge und verändern keine Systemeinstellungen.
+
+Hier wurden keine nativen Swift-/Xcode-/UI-Tests oder Builds ausgeführt.
+Ausgeführte Grammatik-, Hash-, Paket- und Installerprüfungen: `VALIDATION.md`.
+Native Abnahme: `PR_NOTES/TMC_KALENDER_PR3.md`. Tapweg und sichtbare Bedienung
+bleiben PR 4/5. CloudKit-Schema, Projekt-/Scheme-/Signing-/Deployment-/Entitlement-/
+Sprach-/Concurrencyeinstellungen bleiben erhalten. Pending garantiert keine Zustellung.
+
 ## TMC-KALENDER – PR 2/5: Wünsche und Zeitplaner, 27.10.2026
 
 PR 1 und PR 2 sind im Quellstand implementiert. Die produktive

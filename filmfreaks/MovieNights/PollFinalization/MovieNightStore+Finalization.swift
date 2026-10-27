@@ -193,6 +193,7 @@ extension MovieNightStore {
                 var values = self.eventsByGroup[plan.groupID] ?? []
                 values.removeAll { $0.id == event.id }; values.append(event)
                 self.eventsByGroup[plan.groupID] = values.sorted { $0.proposedStart < $1.proposedStart }
+                self.reminderDomainDidChange?(.localEventChanged(groupID: plan.groupID, eventID: event.id))
             }
             if let activity = receipt.snapshot.activityByGroup[plan.groupID]?.first(where: { $0.id == plan.operationID }),
                !(self.activityByGroup[plan.groupID] ?? []).contains(where: { $0.id == activity.id }) {

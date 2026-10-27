@@ -46,7 +46,7 @@ struct MovieNightReminderLifecyclePlannerTests {
         let returnedChoice = try #require(returned.choices.first)
         #expect(returnedChoice.choiceID == firstChoice.choiceID)
         #expect(returnedChoice.generation > firstChoice.generation)
-        #expect(returned.requests.first?.id != firstRequest.id)
+        #expect(returned.requests.first?.id == firstRequest.id)
         #expect(!firstRequest.payload.matches(returnedChoice))
         let receipt = MovieNightReminderDeliveryReceipt(requestID: firstRequest.id,
             payload: firstRequest.payload, confirmedAt: Support.now)
@@ -94,7 +94,8 @@ struct MovieNightReminderLifecyclePlannerTests {
         let recovered = try Support.plan(try #require(unknown.choices.first), source: Support.source(event))
         #expect(recovered.requests.count == 1)
         #expect(recovered.choices.first?.choiceID == initial.choices.first?.choiceID)
-        #expect(recovered.requests.first?.id != initial.requests.first?.id)
+        #expect(recovered.requests.first?.id == initial.requests.first?.id)
+        #expect(recovered.choices.first?.generation != initial.choices.first?.generation)
     }
 
     @Test(arguments: ["planning", "scheduling", "completion"])

@@ -48,6 +48,7 @@ extension MovieNightStore {
         if CloudKitRouting.requiresGroupContext(for: gid),
            GroupContextStore.context(forGroupId: gid, defaults: defaults)
             .map({ $0.id == gid && GroupDiscoveryValidation.isValid($0) }) != true {
+            reminderDomainDidChange?(.nightReadFailed(groupID: gid))
             return .failure(CloudKitRoutingError.groupContextNotReady(groupId: gid))
         }
         if !force, let last = lastRefreshAtByGroup[gid], Date().timeIntervalSince(last) < minRefreshInterval,
@@ -96,6 +97,10 @@ extension MovieNightStore {
                 }
             }
             var domainAccepted = true
+            // Zone deltas confirm the persisted baseline. A legacy full read
+            // preserves local-only cache entries, so only returned IDs gain
+            // fresh source authority from that read.
+            var confirmedEventIDs: Set<UUID>?
             var pollRead: MovieNightPollCloudRead = .notRequested
             if GroupContextStore.context(forGroupId: gid, defaults: defaults) != nil {
                 let changes = try await reader.fetchMovieNightChanges(forGroupId: gid)
@@ -107,6 +112,7 @@ extension MovieNightStore {
                 let snapshot = try await reader.fetchMovieNightSnapshot(forGroupId: gid)
                 guard refreshIsCurrent(key), !Task.isCancelled else { return .superseded }
                 domainAccepted = applyCloudSnapshot(snapshot, groupId: gid)
+                confirmedEventIDs = Set(snapshot.events.map(\.id))
                 pollRead = snapshot.pollRead
             }
             eventCloudReadByGroup[gid] = domainAccepted ? .succeeded : .failure(MovieNightCompletionError.conflict)
@@ -135,10 +141,15 @@ extension MovieNightStore {
             lastRefreshAtByGroup[gid] = Date()
             markCloudSyncSuccess(forGroupId: gid)
             result = .succeeded
+            reminderDomainDidChange?(.nightRead(groupID: gid, context: context,
+                activationID: activationRevision, sessionID: refreshSessionID,
+                events: eventsByGroup[gid] ?? [], responses: responsesByGroup[gid] ?? [],
+                confirmedEventIDs: confirmedEventIDs))
         } catch {
             guard refreshIsCurrent(key), !Task.isCancelled else { return .superseded }
             markCloudSyncFailure(error, forGroupId: gid)
             result = .failure(error)
+            reminderDomainDidChange?(.nightReadFailed(groupID: gid))
         }
         return result
     }

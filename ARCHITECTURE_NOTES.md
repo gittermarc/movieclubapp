@@ -1,5 +1,51 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-KALENDER – PR 3/5: Prozessbesitz und bestätigte Systemwirkung
+
+`MovieNightReminderProcessOwner` verwendet ausschließlich die vorhandenen Stores.
+Kleine Erweiterungen trennen Quellenbelege, Planung und Lebenszyklus. Die
+Storecallbacks melden tatsächliche erfolgreiche Readgrenzen, ausdrücklich lokale
+Annahmen und endgültige Verluste. Publizierte Arrays, lokale Seeds, Writer-ACKs
+und unvollständige Reads ersetzen keinen Quellenbeweis. Änderungen werden bei
+aktuell bestätigter Basis synchron in persönlichen Checkpoints festgehalten,
+bevor schnelle Profil-/Gruppen-/Quellenrundläufe die Projektion verlassen.
+
+`MovieNightReminderSourceLedger` speichert ausschließlich kleine bestätigte
+Scheduling-Signaturen. Checkpoints anderer Gruppen/Profile brauchen weiterhin
+bestätigten Zugriff und dieselbe ausdrückliche Choice samt gleicher dauerhaft
+bestätigter Signatur. Widersprüchliche Fakten, Readfehler und bestätigte Verluste
+entwerten alte Quellen. Account-Pausen werden dauerhaft gesichert; neue passende
+Domain-/Mitgliederbelege heben sie nur für den betroffenen Schlüssel auf.
+Discovery-Request-, Runtime- und Routing-UUIDs bleiben flüchtig und werden niemals
+Accountidentität. Unbekannte oder beschädigte Ablagen werden nicht überschrieben.
+Ein Checkpoint bindet zusätzlich die tatsächliche Gruppenroute aus Scope, Zone
+und Zonenbesitzer, ohne deren Laufzeitrevision als Account-ID zu verwenden.
+
+`MovieNightReminderReconciler` besitzt sämtliche eigenen Notificationmutationen.
+Ein aktiver Lauf und höchstens ein zusammengeführter Folgewunsch genügen. Kein
+Taskcancel ersetzt das Ende eines gehaltenen Adds/Removes. Alte Wirkungen laufen
+aus; danach wird der neueste dauerhafte Sollstand angewendet. Nicht bestätigte
+Entfernenoperationen sperren neue Adds, bis tatsächliche Abwesenheit gelesen
+wurde. Pro äußerem Auftrag sind höchstens zwei Abgleichdurchgänge zugelassen.
+Erfolgreiches Add, aktueller Pendingbeleg und fachlicher Wunschzustand werden
+getrennt veröffentlicht. Zeit und Fremdbudget werden nach Systemwirkungen erneut
+geprüft; Fehler bleiben lesbar.
+
+`MovieNightUNNotificationClient` arbeitet hinter der Runtimegrenze. Trigger sind
+einmalig mit vollständigem Gregorian-/UTC-Datum. Requests erhalten den engen
+Namespace und eine stabile ID je Gruppe/Event/Mitglied. Payloadgeneration und
+vollständige Terminidentität bleiben die Aktualitätsprüfung. Nur streng erkannte
+eigene Requests werden verwaltet; unbekannte Requests einschließlich fremder
+Payloadversionen bleiben unverändert und zählen zum Fremdbudget. Gezielt
+entfernte IDs werden anschließend gelesen; ein Void-Remove bestätigt nichts.
+
+Der bestehende Berechtigungsmanager bleibt der Besitzer von Bootstrap und
+Remote-Registrierung. Ausdrückliche UI-Autorisierung und Settingsreads sind
+injizierbar und zusammengeführt. Das Einreihen im vorhandenen Refreshabschluss
+verändert weder Reihenfolge noch Erfolgsvoraussetzungen und wartet kein OS-IO
+ab. Keine zusätzliche Inbox, Cloudkaskade oder Hintergrundfähigkeit entsteht.
+Native Builds/Tests bleiben ohne Swift/Xcode offen. Tapweg/UI folgen in PR 4/5.
+
 ## TMC-KALENDER – PR 2/5: bestätigter Sollwunsch vor Systemaktion
 
 Die neuen kleinen Typen unter `MovieNights/PersonalPlanning/Reminders` trennen

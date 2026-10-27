@@ -65,7 +65,11 @@ struct MovieNightReminderPayloadTests {
         } else {
             let changed = try MovieNightReminderPayload.decode(encoded)
             #expect(!changed.matches(choice))
-            #expect(changed.requestID != request.id)
+            if field == "recipient" {
+                #expect(changed.requestID != request.id)
+            } else {
+                #expect(changed.requestID == request.id)
+            }
         }
     }
 

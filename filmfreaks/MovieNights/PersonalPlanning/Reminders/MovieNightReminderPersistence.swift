@@ -34,10 +34,10 @@ final class MovieNightReminderFilePersistence: MovieNightReminderPersistence {
     private let fileManager: FileManager
     private let allowsAccess: @MainActor () -> Bool
 
-    init(rootURL: URL, fileManager: FileManager = .default,
+    init(rootURL: URL, fileName: String = "reminderPreferences-v1.json", fileManager: FileManager = .default,
          allowsAccess: @escaping @MainActor () -> Bool = { true }) {
         fileURL = rootURL.appendingPathComponent("personalPlanning", isDirectory: true)
-            .appendingPathComponent("reminderPreferences-v1.json")
+            .appendingPathComponent(fileName)
         self.fileManager = fileManager
         self.allowsAccess = allowsAccess
     }

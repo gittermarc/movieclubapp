@@ -27,6 +27,9 @@ class UserStore: ObservableObject {
 
     @Published var users: [User] = [] {
         didSet {
+            if let groupID = currentGroupId {
+                reminderDomainDidChange?(.membersChanged(groupID: groupID))
+            }
             #if DEBUG
             if isIsolatedRatingTestStore { return }
             #endif
@@ -90,6 +93,8 @@ class UserStore: ObservableObject {
     }
     @Published var groupActivationID = UUID()
     var activeRefreshContext: MovieRatingWriteContext?
+    /// One personal observer; local cache publications are not membership proofs.
+    var reminderDomainDidChange: (@MainActor (MovieNightReminderDomainEvidence) -> Void)?
     let contextProvider: (() -> MovieRatingWriteContext)?
     var refreshSessionID = UUID()
     var memberRefreshReceipt: MemberRefreshReceipt?

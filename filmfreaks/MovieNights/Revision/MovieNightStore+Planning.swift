@@ -61,7 +61,10 @@ extension MovieNightStore {
                     // Idempotent old retries must not publish their older event.
                     if let actual = receipt.snapshot.eventsByGroup[record.groupID]?.first(where: { $0.id == event.id }),
                        let index = list.firstIndex(where: { $0.id == event.id }) { list[index] = actual }
-                    source.publish { eventsByGroup[record.groupID] = list.sorted { $0.proposedStart < $1.proposedStart } }
+                    source.publish {
+                        eventsByGroup[record.groupID] = list.sorted { $0.proposedStart < $1.proposedStart }
+                        reminderDomainDidChange?(.localEventChanged(groupID: record.groupID, eventID: event.id))
+                    }
                 }
                 if let response = record.response,
                    let actual = receipt.snapshot.responsesByGroup[record.groupID]?.first(where: { $0.id == response.id }) {
@@ -69,6 +72,8 @@ extension MovieNightStore {
                     list.removeAll { $0.id == response.id }
                     list.append(actual)
                     responsesByGroup[record.groupID] = list
+                    reminderDomainDidChange?(.localEventChanged(groupID: record.groupID,
+                        eventID: response.eventId))
                 }
                 if let activity = record.activity,
                    !(activityByGroup[record.groupID] ?? []).contains(where: { $0.id == activity.id }) {

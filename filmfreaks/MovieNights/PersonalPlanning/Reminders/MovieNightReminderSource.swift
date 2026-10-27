@@ -16,6 +16,9 @@ nonisolated struct MovieNightReminderSourceFacts: Equatable, Sendable {
 
 nonisolated enum MovieNightReminderSource: Equatable, Sendable {
     case available(MovieNightReminderSourceFacts)
+    /// Only the process owner may reuse a previously confirmed personal
+    /// checkpoint after checking current access and account suspension.
+    case confirmedCheckpoint(MovieNightReminderEvidence)
     case unresolved(MovieNightReminderState)
     case removed, membershipLost, groupAccessLost
 

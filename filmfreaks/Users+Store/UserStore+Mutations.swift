@@ -46,6 +46,10 @@ extension UserStore {
     /// Löscht User an den übergebenen Indizes
     func deleteUsers(at offsets: IndexSet) {
         let deletedUsers = offsets.map { users[$0] }
+        if let groupID = currentGroupId {
+            reminderDomainDidChange?(.membersRemoved(groupID: groupID,
+                memberIDs: Set(deletedUsers.map(\.id))))
+        }
         users.remove(atOffsets: offsets)
 
         if let selected = selectedUser, !users.contains(selected) {

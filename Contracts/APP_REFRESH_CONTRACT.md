@@ -1,5 +1,17 @@
 # Start-, Abschluss- und Wiederholungsvertrag
 
+## TMC-KALENDER – PR 3/5: persönliche Erinnerungen als Nachlauf
+
+Die bestehende erfolgreiche `didComplete`-Closure behält Pushfreigabe und
+Completion-/Poll-Recovery in derselben Reihenfolge. Danach wird lediglich der
+prozessweite persönliche Reminderabgleich eingereiht. Weder dessen Settings-/
+Pendingreads noch gehaltene Add-/Removeoperationen gehören zum Pflichtrefresh
+oder werden von dessen Erfolg abgewartet. Der Besitzer verwendet dieselben
+Stores und ausschließlich tatsächliche Domainread-/lokale Mutationsbelege;
+keine weitere Discovery-/Refreshkaskade oder Viewpollingschleife entsteht.
+Accountwechsel pausiert Reminder vor der bestehenden Readinvalidierung und
+erhält persönliche Wünsche. Details: MOVIE_NIGHT_PERSONAL_PLANNING_CONTRACT.md.
+
 ## TMC-PLANUNG-PR 04/12
 
 Polls/Ballots verwenden denselben MovieNight-Domainread und dieselbe Dirty-Queue.

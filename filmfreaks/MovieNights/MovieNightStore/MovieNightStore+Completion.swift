@@ -40,6 +40,7 @@ extension MovieNightStore {
               let index = events.firstIndex(where: { $0.id == event.id }) else { throw MovieNightCompletionError.eventMissing }
         events[index] = event
         eventsByGroup[event.groupId] = events
+        reminderDomainDidChange?(.localEventChanged(groupID: event.groupId, eventID: event.id))
         guard isCurrent(), completionContextIsCurrent(request) else { throw MovieNightCompletionError.superseded }
         guard let coordinator = cloudSyncCoordinator else { return .init(event: event, delivery: .localOnly) }
         let queued = coordinator.ensureCompletionQueued(event)

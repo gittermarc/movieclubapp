@@ -45,6 +45,7 @@ extension UserStore {
         if CloudKitRouting.requiresGroupContext(for: gid),
            GroupContextStore.context(forGroupId: gid, defaults: defaults)
             .map({ $0.id == gid && GroupDiscoveryValidation.isValid($0) }) != true {
+            reminderDomainDidChange?(.memberReadFailed(groupID: gid))
             return .failure(CloudKitRoutingError.groupContextNotReady(groupId: gid))
         }
         if !force, let last = lastRefreshAt, Date().timeIntervalSince(last) < minRefreshInterval,
@@ -76,10 +77,18 @@ extension UserStore {
             lastRefreshAt = Date()
             recordCloudSyncSuccess(forGroupId: gid)
             result = .succeeded
+            // Deliberately use the actual read plus already accepted local
+            // mutations, before fallback cache seeding. Empty is still empty.
+            reminderDomainDidChange?(.memberRead(groupID: gid, context: context,
+                activationID: groupActivationID, sessionID: refreshSessionID,
+                memberIDs: Set(resolvedMembers.map(\.id)),
+                memberNames: Dictionary(resolvedMembers.map { ($0.id, $0.name) },
+                    uniquingKeysWith: { _, latest in latest })))
         } catch {
             guard memberRefreshIsCurrent(key), !Task.isCancelled else { return .superseded }
             recordCloudSyncError(error, forGroupId: gid)
             result = .failure(error)
+            reminderDomainDidChange?(.memberReadFailed(groupID: gid))
         }
         return result
     }

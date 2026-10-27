@@ -36,7 +36,8 @@ extension FilmfreaksLiveAppEnvironment {
             invalidateDiscovery: { groups.invalidateDiscoveryMetadata() }
         ))
         let completion = movieNightCompletion
-        appRefresh.didComplete = { [weak completion, weak movies, weak members, weak nights, weak groups] result in
+        let reminders = movieNightReminders
+        appRefresh.didComplete = { [weak completion, weak movies, weak members, weak nights, weak groups, weak reminders] result in
             guard result.isSuccessful else { return }
             AppPushInbox.shared.resumeDeliveryAfterRefresh()
             // Existing process owner, after matching Movie/Member/Night loads.
@@ -49,6 +50,9 @@ extension FilmfreaksLiveAppEnvironment {
                 let authority = MovieNightPlanningAuthority(movies: movies, users: members, nights: nights, groups: groups)
                 await nights.resumePollFinalizations(context: context, authority: authority)
             }
+            // Enqueue only: successful mandatory refresh never waits for OS IO.
+            // Push release and existing Completion/Poll recovery retain order.
+            reminders?.requestReconcile()
         }
         movies.contextDidActivate = { [weak self] context in
             guard let self else { return }
@@ -86,7 +90,10 @@ extension FilmfreaksLiveAppEnvironment {
         refreshObservers.append(NotificationCenter.default.addObserver(
             forName: .CKAccountChanged, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.appRefresh.accountDidChange() }
+            MainActor.assumeIsolated {
+                self?.movieNightReminders.accountDidChange()
+                self?.appRefresh.accountDidChange()
+            }
         })
         requestRefresh(.startup)
     }

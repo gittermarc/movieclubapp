@@ -16,6 +16,9 @@ final class MovieNightReminderPreferenceStore {
     }()
 
     private let persistence: any MovieNightReminderPersistence
+    /// Only explicit preference acceptance is an outer reconcile trigger.
+    /// Planner checkpoints do not recursively trigger their own OS work.
+    var preferenceDidChange: (@MainActor () -> Void)?
 
     init(persistence: any MovieNightReminderPersistence) {
         self.persistence = persistence
@@ -32,6 +35,7 @@ final class MovieNightReminderPreferenceStore {
             guard previous.command == command else { throw MovieNightReminderPersistenceError.operationConflict }
             // Read-only acknowledgement of this exact earlier durable operation.
             // It never reactivates its choice or supplies current UI rights.
+            preferenceDidChange?()
             return previous
         }
         try validate(command, admission: admission, source: source, now: now)
@@ -61,11 +65,19 @@ final class MovieNightReminderPreferenceStore {
             generation: choice.generation, acceptedAt: now)
         snapshot.operations.append(acceptance)
         try commit(snapshot)
+        preferenceDidChange?()
         return acceptance
     }
 
     func reconcile(sources: [MovieNightReminderKey: MovieNightReminderSource], now: Date,
                    nonOwnedPendingCount: Int = 0) async throws -> MovieNightReminderPlan {
+        try reconcileConfirmed(sources: sources, now: now, nonOwnedPendingCount: nonOwnedPendingCount)
+    }
+
+    /// Synchronous durable boundary for ordered terminal domain facts. A remove
+    /// followed by an insertion in the same actor turn cannot lose its end fact.
+    func reconcileConfirmed(sources: [MovieNightReminderKey: MovieNightReminderSource], now: Date,
+                            nonOwnedPendingCount: Int = 0) throws -> MovieNightReminderPlan {
         var snapshot = try read()
         let plan = try MovieNightReminderPlanner(now: now).plan(choices: snapshot.choices,
             sources: sources, nonOwnedPendingCount: nonOwnedPendingCount)
