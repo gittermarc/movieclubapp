@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "patch_id": "TMC_QUALITAET_PR3",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "installed",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "b58c3489a19fbf38957f7a20ed58507d7f51d1d5539c090b31732a9d6ab79176",
+      "after_sha256": "5c49f43a285b8b7ac4ec551af7c8f5f0251623d550f8e63526e48c1063d67c4b",
+      "mode": 420
+    },
+    {
+      "path": "Contracts/QUALITY_CONTRACT.md",
+      "before_sha256": "e6c5538bccbecf3f05830ffb200df7b9e66550d32f1c2715bb3f8bc7e4b889c7",
+      "after_sha256": "8810713836c9f2a1bddc2b68c6e797b77ffe1ab83d8b51362ae3b64b3a183a65",
+      "mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "9d3f91257b4c15a6b2fbf530c8f0e4d579c547bb8c9280ba80fa03966be2bb8a",
+      "after_sha256": "b8d59d9e85b125b77adbdc2088b1be4abb7c64d34b2a34a72f05f5aa80fb5775",
+      "mode": 420
+    },
+    {
+      "path": "PR_NOTES/TMC_QUALITAET_PR3.md",
+      "before_sha256": null,
+      "after_sha256": "2fc34e134d2adeca69316ed31284f01d17f272a06d7fcaf012c6a75e4bcb1177",
+      "mode": 420
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before_sha256": "d3aa45ca79a3f8f58501e3db8a99aecff60c16e407706091e4aaea1189124efc",
+      "after_sha256": "2345b04100b94b3c07922c2f174f56950aeb7a522324b492c47a7551be7284fc",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+Lifecycle.swift",
+      "before_sha256": "732717334d3f7a04f4a77700810611a6471ee7f8f2360780ca5f36efa6017500",
+      "after_sha256": "698fcfb7153df945050bde36aa5ea9b856d5ce9de740442315748eb8fa9638b5",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView.swift",
+      "before_sha256": "49c3eca50f041f8e1cf59669f8c05e5d3e141ee225335a45af955ec6e7ecea81",
+      "after_sha256": "ddc1c2858c52a120bcb127894ed2d9c2508eeac0dcf03374438e514045aa4699",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppStartupPresentation.swift",
+      "before_sha256": null,
+      "after_sha256": "4f51042a133e84dbab49de9db2d84744fb81ce81fe347d9b151bc6f0116f3d3a",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppStartupPresentationHost.swift",
+      "before_sha256": null,
+      "after_sha256": "9b0635db3c62661098913aa331649d32db72e9a3acf9373f546f1ee3c6ee3f12",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/FilmfreaksAppState.swift",
+      "before_sha256": "4d3ebe8e0eb266df6d4041214d9221f10d592844f0da740a91cf0145d4ae790d",
+      "after_sha256": "893af58c6c8d0d7172205c7db96705b0931f01a6b0860356f37a214ac483abf2",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/FilmfreaksLiveAppRoot.swift",
+      "before_sha256": "10b63c38052e22223ebd519eebbbc34f5d1454097c03bbc730e68062f208e964",
+      "after_sha256": "6fb4e2d85454fee247ca02d7362b03a751b061d8d4de9cf6a7a253239b739446",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/SplashView.swift",
+      "before_sha256": "7baea9c6b3ff5d2970abcd88fe4697bda4594c8584acc7314490edb3780cdf31",
+      "after_sha256": "24b8b95d4dbc5f4b2906e553cfc5f5753513528ad10f9129f2d007f0f5b2296b",
+      "mode": 384
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestConfiguration.swift",
+      "before_sha256": "5ab52602f35931a160d7c3b51f1909489784c3ecd5cf43dee80b4ad4b7379651",
+      "after_sha256": "0e56b822d2e3577340d429ad674be56cb7607c7b4b8fde26ac53ef8c97ebb002",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixtureRoot.swift",
+      "before_sha256": "c2636c9e969e9b33c118cc9db7885c7af7990bb485982e53e31b81f627910f30",
+      "after_sha256": "7756616ec9aad033f86532d24157cf4ef7e65efc76dbdfad5a63b5f65b2a51ab",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestStartupControl.swift",
+      "before_sha256": null,
+      "after_sha256": "0bf0c436d787d4630cf1f26505614ed99aae03226abd762ea8dd0e46d667e07f",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestStartupSheetStatus.swift",
+      "before_sha256": null,
+      "after_sha256": "ddbbb37bc9ab77c6726dc134e42b1651e0110d4a2c1eb9c0c4b6d88e3384aed1",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/AppShell/AppStartupPresentationTestAnimation.swift",
+      "before_sha256": null,
+      "after_sha256": "6c8dec6ef412f8635e4ef4e947f87bc293e347f298e5a64e6aefbb1214b7d80e",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/AppShell/AppStartupPresentationTests.swift",
+      "before_sha256": null,
+      "after_sha256": "41d8d01bf97eb4febacc8a7628278d6bf68ec900fd6cc6ca093bf080c202c6fc",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/AppShell/AppStartupPresentationWindowTests.swift",
+      "before_sha256": null,
+      "after_sha256": "55a651c7427c79851770043b1e685a8bca23b8500c441013aeff1d2680462b5a",
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AppStartupPresentationUITests.swift",
+      "before_sha256": null,
+      "after_sha256": "d9b8629876281c5f864f813936d9cb01752178e21b8198d9117085df29bdeb1a",
+      "mode": 420
+    }
+  ]
+}

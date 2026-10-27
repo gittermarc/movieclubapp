@@ -7,6 +7,7 @@ struct AppShellUITestFixtureRoot: View {
     @StateObject private var fixture = AppShellUITestFixture()
     @StateObject private var artwork = AppShellUITestArtwork()
     @StateObject private var avatars = AppShellUITestAvatars()
+    @StateObject private var startup = AppShellUITestStartupControl()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -34,48 +35,52 @@ struct AppShellUITestFixtureRoot: View {
     }
 
     private var shell: some View {
-        AppShellView(shellState: fixture.shellState, draftStore: fixture.draftStore,
-                     pushInbox: fixture.pushInbox, isReady: fixture.isReady,
-                     searchViewModel: fixture.searchViewModel, clubHomeModel: fixture.clubHomeModel,
-                     ratingDraftCatalog: ClubRatingDraftUITestData.isEnabled ? fixture.continuationCatalog : nil,
-                     statsViewModel: fixture.statsViewModel, statsPersonDetailsModel: fixture.statsPersonDetailsModel,
-                     pushServices: fixture.pushServices,
-                     onRefresh: fixture.refreshForTesting)
-            .frame(maxWidth: fixture.forcedWidth)
-            .frame(maxWidth: .infinity)
-            .environmentObject(fixture.movieStore)
-            .environmentObject(fixture.userStore)
-            .environmentObject(fixture.movieNightStore)
-            .environmentObject(fixture.goalsStore)
-            .environmentObject(fixture.groupStore)
-            .environmentObject(fixture.displaySettings)
-            .environment(\.clubRatingDraftUITestActions, ClubRatingDraftUITestData.isEnabled
-                ? ClubRatingDraftUITestActions(fixture: fixture) : nil)
-            .environment(\.movieNightCompletion, AppShellUITestCompletionControl.isEnabled ? fixture.movieNightCompletion : nil)
-            .environment(\.movieNightPlanningAccess, fixture.planningAccess)
-            .modifier(AppShellUITestClubPresentation(fixture: fixture))
-            .modifier(AppShellUITestMovieNightEnvironment(clock: fixture.movieNightClock))
-            .environmentObject(NetworkMonitor.shared)
-            .environment(\.cachedImageClient, artwork.client)
-            .environment(\.memberAvatarImageClient, avatars.client)
-            .environment(\.appRefreshAction, { reason, context in
-                await fixture.requestRefresh(reason, context: context)
-            })
-            .environment(\.appShellUITestRefreshRelease, fixture.refreshGate.release)
-            .defaultAppStorage(AppShellUITestConfiguration.defaults)
-            .environment(\.appShellUITestControls, AppShellUITestControlsActions(
-                openActivity: fixture.openFixtureActivity,
-                openDiscover: { fixture.shellState.request(.discover(focusSearch: false)) },
-                enqueuePush: fixture.enqueuePush,
-                toggleDraftFailure: fixture.toggleDraftFailure,
-                failsDraftWrites: fixture.failsDraftWrites,
-                makeNarrow: { fixture.forcedWidth = 540 },
-                makeWide: { fixture.forcedWidth = nil },
-                releaseDraftOperations: fixture.releaseDraftOperations,
-                releasePushRefresh: fixture.releasePushRefresh,
-                removeMovie: fixture.removeClubMovie,
-                reportMovieDetail: fixture.reportDetailInstance
-            ))
+        AppStartupPresentationHost(presentation: startup.presentation,
+                                   reduceMotionOverride: false) { isReleased, shellDidMount in
+            AppShellView(shellState: fixture.shellState, draftStore: fixture.draftStore,
+                         pushInbox: fixture.pushInbox, isReady: fixture.isReady && isReleased,
+                         searchViewModel: fixture.searchViewModel, clubHomeModel: fixture.clubHomeModel,
+                         ratingDraftCatalog: ClubRatingDraftUITestData.isEnabled ? fixture.continuationCatalog : nil,
+                         statsViewModel: fixture.statsViewModel, statsPersonDetailsModel: fixture.statsPersonDetailsModel,
+                         pushServices: fixture.pushServices,
+                         onLocalSetup: shellDidMount,
+                         onRefresh: fixture.refreshForTesting)
+                .frame(maxWidth: fixture.forcedWidth)
+                .frame(maxWidth: .infinity)
+                .environmentObject(fixture.movieStore)
+                .environmentObject(fixture.userStore)
+                .environmentObject(fixture.movieNightStore)
+                .environmentObject(fixture.goalsStore)
+                .environmentObject(fixture.groupStore)
+                .environmentObject(fixture.displaySettings)
+                .environment(\.clubRatingDraftUITestActions, ClubRatingDraftUITestData.isEnabled
+                    ? ClubRatingDraftUITestActions(fixture: fixture) : nil)
+                .environment(\.movieNightCompletion, AppShellUITestCompletionControl.isEnabled ? fixture.movieNightCompletion : nil)
+                .environment(\.movieNightPlanningAccess, fixture.planningAccess)
+                .modifier(AppShellUITestClubPresentation(fixture: fixture))
+                .modifier(AppShellUITestMovieNightEnvironment(clock: fixture.movieNightClock))
+                .environmentObject(NetworkMonitor.shared)
+                .environment(\.cachedImageClient, artwork.client)
+                .environment(\.memberAvatarImageClient, avatars.client)
+                .environment(\.appRefreshAction, { reason, context in
+                    await fixture.requestRefresh(reason, context: context)
+                })
+                .environment(\.appShellUITestRefreshRelease, fixture.refreshGate.release)
+                .defaultAppStorage(AppShellUITestConfiguration.defaults)
+                .environment(\.appShellUITestControls, AppShellUITestControlsActions(
+                    openActivity: fixture.openFixtureActivity,
+                    openDiscover: { fixture.shellState.request(.discover(focusSearch: false)) },
+                    enqueuePush: fixture.enqueuePush,
+                    toggleDraftFailure: fixture.toggleDraftFailure,
+                    failsDraftWrites: fixture.failsDraftWrites,
+                    makeNarrow: { fixture.forcedWidth = 540 },
+                    makeWide: { fixture.forcedWidth = nil },
+                    releaseDraftOperations: fixture.releaseDraftOperations,
+                    releasePushRefresh: fixture.releasePushRefresh,
+                    removeMovie: fixture.removeClubMovie,
+                    reportMovieDetail: fixture.reportDetailInstance
+                ))
+        }
     }
 
     private var fixtureControls: some View {
@@ -94,6 +99,10 @@ struct AppShellUITestFixtureRoot: View {
                 .font(.system(size: 6))
             AppShellUITestStatusView(movieStore: fixture.movieStore, userStore: fixture.userStore,
                                      shellState: fixture.shellState, pushInbox: fixture.pushInbox)
+            if AppShellUITestConfiguration.holdsStartupCompletion {
+                AppShellUITestStartupControls(presentation: startup.presentation,
+                    fixtureIsReady: fixture.isReady, release: startup.release)
+            }
             HStack(spacing: 3) {
                 Text("\(fixture.detailInstances.count)").accessibilityIdentifier("shell.fixture.detailInstanceCount")
                 Text("\(fixture.detailPeakCount)").accessibilityIdentifier("shell.fixture.detailPeakCount")

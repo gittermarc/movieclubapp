@@ -22,27 +22,19 @@ struct FilmfreaksLiveAppRoot: View {
 
     var body: some View {
         ZStack {
-            AppShellView(isReady: !state.showSplash, onRefresh: refreshFromUser)
-                .environmentObject(movieStore)
-                .environmentObject(state.goalsStore)
-                .environmentObject(movieNightStore)
-                .environmentObject(userStore)
-                .environmentObject(groupStore)
-                .environmentObject(networkMonitor)
+            AppStartupPresentationHost(presentation: state.startupPresentation) { isReleased, shellDidMount in
+                AppShellView(isReady: isReleased, onLocalSetup: shellDidMount, onRefresh: refreshFromUser)
+                    .environmentObject(movieStore)
+                    .environmentObject(state.goalsStore)
+                    .environmentObject(movieNightStore)
+                    .environmentObject(userStore)
+                    .environmentObject(groupStore)
+                    .environmentObject(networkMonitor)
+            }
 
             // Non-blocking banner/toast for things like CloudKit share acceptance.
             ToastHost()
                 .zIndex(4)
-
-            if state.showSplash {
-                SplashView {
-                    withAnimation {
-                        state.showSplash = false
-                    }
-                }
-                .transition(.opacity)
-                .zIndex(3)
-            }
         }
         .environmentObject(displaySettings)
         .environment(\.movieNightCompletion, state.movieNightCompletion)

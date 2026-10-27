@@ -31,6 +31,7 @@ struct AppShellView: View {
     @State var activePush: AppPushInbox.Request?
     let draftStore: RatingDraftStore
     let isReady: Bool
+    let onLocalSetup: AppStartupPresentation.Completion
     let onRefresh: () async -> Void
     let pushServices: AppPushNavigationServices?
     let statsViewModel: StatsViewModel?
@@ -44,6 +45,7 @@ struct AppShellView: View {
          statsViewModel: StatsViewModel? = nil,
          statsPersonDetailsModel: StatsPersonDetailsModel? = nil,
          pushServices: AppPushNavigationServices? = nil,
+         onLocalSetup: @escaping AppStartupPresentation.Completion = {},
          onRefresh: @escaping () async -> Void = {}) {
         // Resolve the existing live fallback once, at this ownership boundary.
         let resolvedDraftStore = draftStore ?? ratingDraftCatalog?.store ?? .shared
@@ -56,6 +58,7 @@ struct AppShellView: View {
         self.draftStore = resolvedDraftStore
         self.pushInbox = pushInbox ?? .shared
         self.isReady = isReady
+        self.onLocalSetup = onLocalSetup
         self.onRefresh = onRefresh
         self.pushServices = pushServices
         self.statsViewModel = statsViewModel
@@ -94,6 +97,7 @@ struct AppShellView: View {
                     .environment(\.movieRatingContinuation, ratingContinuationAction)
                     .environment(\.appContextTransition, contextTransitionAction)
                     .appShellUITestSettingsAction { navigationAction(.settings) }
+                    .appShellUITestStartupStatus(pushInbox: pushInbox)
                     .onAppear { lastPresentation = presentation }
             }
             .onAppear(perform: appear)

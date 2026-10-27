@@ -21,6 +21,7 @@ extension AppShellView {
         navigation.activate(context: movieStore.ratingWriteContext)
         ContentOnboarding.updateCompletionFlagIfNeeded(for: onboarding)
         coordinateStartup()
+        onLocalSetup()
     }
 
     func disappear() {

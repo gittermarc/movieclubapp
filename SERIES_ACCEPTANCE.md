@@ -1,5 +1,34 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-QUALITAET – PR 3/7, Quellstand vom 27.10.2026
+
+Die einmalige kurze Startüberblendung ist im Quellstand umgesetzt. Das Ende der
+lokalen Shell-Einrichtung beginnt die 0,2-Sekunden-Opacityanimation ohne Haltezeit;
+die tatsächliche Completion gibt Quickstart/Push frei. Reduce Motion entfernt
+die Präsentation unmittelbar. Presenterwechsel/-verlust kann den Prozess nicht
+blockieren; freigegebene Prozesse zeigen in weiteren Fenstern und nach erneuter
+Aktivierung keinen Splash. AppRefresh bleibt unabhängig und unverändert.
+
+Neue AppStartupPresentationTests und AppStartupPresentationWindowTests prüfen
+zwölf Fälle mit gehaltenen synchronen Abschlussgrenzen. Die neue isolierte
+AppStartupPresentationUITests prüft zwei echte Shellabläufe: früher präziser
+Push bleibt bei gehaltenem Animationsabschluss ungeclaimt; der vorhandene
+Bereit-Knopf umgeht die Grenze nicht. Nach Freigabe beansprucht Quickstart sein
+echtes Sheet; vor dessen Ende bleiben Owner und Inbox erhalten. Erst danach
+öffnet das exakte Filmziel. Umgekehrte Freigabereihenfolge, Storeidentität,
+Tabwechsel und Aktivierung ergänzen diesen Ablauf. Bestehende Tests, darunter
+QuickStart, Inbox, WindowRatingHandoffs, RatingHandoff und PushRefreshRecovery,
+sowie alle PR-1/2-Quellen bleiben bytegleich.
+
+Ohne Swift/Xcode bleiben Debug/Release, Compilerwarnungen, die neuen nativen
+Unit-/UI-Tests, die vollständige bestehende Suite und Geräteabnahme offen.
+Die Abnahme umfasst normalen Kaltstart, aktiviertes Reduce Motion, Umschaltung
+während der Präsentation, zwei Fenster einschließlich Presenter schließen,
+Hintergrund/Vordergrund und frühen Push mit/ohne ersten Quickstart. Kein
+Timinggewinn synchroner Arbeit vor Rootmontage wird behauptet. Der genaue Weg
+steht in PR_NOTES/TMC_QUALITAET_PR3.md; tatsächlich ausgeführte Prüfungen im
+Lieferpaket VALIDATION.md. Alle bisherigen Serienabnahmen gelten weiter.
+
 ## TMC-QUALITAET – PR 2/7, Quellstand vom 27.10.2026
 
 Die Timelinepräsentation ist im Quellstand um adaptive Informationsflächen,

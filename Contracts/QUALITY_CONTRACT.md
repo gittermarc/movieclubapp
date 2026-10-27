@@ -153,3 +153,80 @@ allein belegt keine endgültige Komposition. Labeltests ersetzen keine native
 VoiceOver-Abnahme. Die bestehenden Timeline- und PR-1-Tests bleiben unverändert.
 Alle Daten, Defaults und Bildquellen sind isoliert; Locale, Schrift und
 Accessibility bleiben lokale Injektionen. Keine Sprach- oder Systemänderung.
+
+## Erweiterung ab PR 3/7: kurze Startpräsentation
+
+### Besitz, Beginn und tatsächliches Ende
+
+FilmfreaksLiveAppEnvironment besitzt prozessweit genau eine kleine
+AppStartupPresentation mit visible, fading und released. Sie besitzt keine
+Domain-, Cloud-, Metadaten- oder Nutzerdatenbereitschaft. Die bestehende Shell
+bleibt dauerhaft unter der Deckfläche montiert. Erst ihr onLocalSetup am Ende
+von appear nach bind/register/activate darf die Präsentation beginnen.
+
+Der normale Prozessstart verwendet ohne Mindesthaltezeit ausschließlich eine
+einfache Opacity-Ausblendung von ungefähr 200 Millisekunden. SplashView ist
+statische Marke; keine Klappen-, Skalierungs-, Bounce- oder Haltefolge bleibt.
+Die Livegrenze verwendet SwiftUIs withAnimation mit completionCriteria removed.
+Ein bereits gesetztes Opacityziel null ist ausdrücklich keine Freigabe:
+isReady ist ausschließlich bei released wahr. Das tatsächliche Animationsende
+entfernt die Deckfläche in einer nicht animierten Transaktion mit identity-
+Transition; es bleibt kein abdeckender Entfernungsübergang unter wahrer Readiness.
+Bis dahin sind Shell-Hit-Testing und -Accessibility ebenfalls gesperrt.
+
+### Reduce Motion und Fensterlebenszeit
+
+Bei Reduce Motion wird nach lokalem Shellaufbau ohne Animation und ohne
+künstliche Wartezeit freigegeben. Ein Wechsel während des Fades beendet die
+Deckflächen ebenfalls ohne Animation und entwertet alle alten Änderungen und
+Completions. Die Systemeinstellung wird ausschließlich gelesen. Eine lokale
+Testinjektion darf sie ersetzen; es gibt keine neue Nutzereinstellung.
+
+Mehrere Fenster teilen denselben Besitzer und starten höchstens eine
+Animationsgrenze. Ein verschwundenes nichtpräsentierendes Fenster gibt die
+gehaltene Grenze nicht frei. Verschwindet der Presenter vor seinem Abschluss,
+entfernt die nicht animierte Freigabe alle übrigen Deckflächen unmittelbar.
+Ein späteres Fenster ist somit sofort nutzbar; es hängt nicht von der Completion
+eines verschwundenen Hosts ab. Tabwechsel, erneute Aktivierung, Remount oder
+weitere Fenster setzen released nie zurück. Die Freigabe ist idempotent und
+generationgeschützt. Callbackkörper erfassen ihren Besitzer schwach; keine
+unbegrenzte Task, Retain-Cycle oder nicht abbrechbare Deadline hält ihn fest.
+
+### Erhaltene Start- und Fachgrenzen
+
+AppShell, Domainstores und fensterbezogene Navigationszustände behalten ihre
+strukturelle Identität. Keine bedingte Shell, id-Neukonstruktion, zweiter
+Bootstrap oder zusätzlicher Refresh gehört zur Präsentation. Der vorhandene
+AppRefresh läuft unabhängig. CloudKit, Discovery, Castmigration und
+Personendaten verlängern die Präsentation nicht. Die Verkürzung betrifft die
+Startpräsentation und behauptet keine Beschleunigung synchroner Arbeit vor
+der Rootmontage. APP_REFRESH_CONTRACT bleibt unverändert maßgeblich.
+
+Quickstart wird erst nach Startfreigabe beansprucht; Push benötigt weiterhin
+hasAppeared, isReady, bestätigtes Quickstartende, freien Quickstartowner und die
+bestehenden Inbox-/Handoffzulassungen. Tatsächliches Sheetende und
+Bewertungscheckpoints bleiben beim bestehenden Shell-/Ratingbesitzer.
+Es gibt keinen neuen Navigationseinstieg und keine automatische Abgabe.
+Runtimeerkennung, Test-/Previewisolation, produktive Ressourcen und Projekt-,
+Scheme-, Deployment-, Signing-, Entitlement-, Sprach- und Concurrencyeinstellungen
+bleiben unverändert. PR 1–2 und ihre Tests werden vollständig erhalten.
+
+### Nachweis PR 3
+
+Eine injizierte Abschlussgrenze hält in isolierten Tests die tatsächliche
+Animationcompletion, während die Opacityänderung bereits ausgeführt ist.
+Solange sie gehalten wird, bleibt die Startfreigabe falsch. Tests prüfen
+doppelte/späte Completion, alte Änderungen, zwei Fenster, Presenter-/sonstigen
+Fensterverlust, spätere Fenster, Reduce Motion vor/nach Mount sowie
+Reaktivierungsremount und schwache Lebenszeit. Kein Sleep beweist ein Ende.
+
+Der bestehende isolierte UI-Host verwendet denselben Präsentationshost mit
+sofortiger deterministischer Grenze, nur per -shell-ui-hold-startup-completion
+gehalten. -shell-ui-hold-ready und Clubvorbereitung bleiben unabhängige
+UND-Bedingungen; reale Timer ersetzen sie nicht. Der frühe präzise Push bleibt
+vor zulässiger Freigabe gepuffert; Quickstartowner und Inbox werden im echten
+Sheet geprüft, danach dessen tatsächliches Ende und das genaue Navigationsziel.
+Keine dieser Prüfungen initialisiert eine echte Liveumgebung. Bestehende
+Quickstart-, Inbox-, Ratinghandoff- und Pushrecoverytests bleiben unverändert.
+Native Testerfolge, Warnungsfreiheit oder Zeitmessungen werden ausschließlich
+nach tatsächlicher Ausführung behauptet.

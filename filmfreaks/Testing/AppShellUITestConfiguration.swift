@@ -6,6 +6,7 @@ import Foundation
 enum AppShellUITestConfiguration {
     static var isEnabled: Bool { DataSafetyRuntime.uiFixture?.kind == .appShell }
     static var holdsReadiness: Bool { contains("-shell-ui-hold-ready") }
+    static var holdsStartupCompletion: Bool { isEnabled && contains("-shell-ui-hold-startup-completion") }
     static var startsWithQuickstart: Bool { contains("-shell-ui-quickstart") }
     static var queuesEarlyPush: Bool { contains("-shell-ui-early-push") }
     static var usesClubHomeData: Bool { contains("-club-home-ui-test") }

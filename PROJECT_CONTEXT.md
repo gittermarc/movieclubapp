@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## TMC-QUALITAET – PR 3/7: kurze Startpräsentation und tatsächliche Freigabe
+
+- FilmfreaksLiveAppEnvironment besitzt jetzt genau eine AppStartupPresentation pro Prozess. Sichtbar, ausblendend und freigegeben sind getrennt; ein Opacityziel von null ist noch keine Startfreigabe. Die bestehende dauerhaft montierte Shell meldet ausschließlich das Ende ihres lokalen bind/register/activate-Aufbaus.
+- Danach beginnt ohne Mindesthaltezeit eine einfache Opacity-Ausblendung mit 0,2 Sekunden. Erst SwiftUIs tatsächlicher Abschluss mit completionCriteria removed entfernt die Deckfläche und setzt isReady. Reduce Motion und der Verlust des präsentierenden Fensters entfernen die Deckflächen ohne Animation; alte/doppelte Callbacks sind entwertet. Weitere Fenster, Tabwechsel und Reaktivierung starten nichts neu.
+- Die Shell bleibt an derselben strukturellen Position mit denselben Domain-/Navigationsbesitzern. Quickstartowner, Inbox, tatsächliches Sheetende und Bewertungscheckpoints bleiben erhalten. AppRefresh, CloudKit, Discovery, Castmigration und Personendaten sind keine Präsentationsvoraussetzungen. Synchrone Arbeit vor Rootmontage wird dadurch nicht beschleunigt.
+- Zwölf isolierte Zustandstests halten die injizierte Animationscompletion ohne Sleep. Zwei neue Tests im vorhandenen isolierten UI-Host prüfen die UND-Verknüpfung mit hold-ready, frühen Push und echten Quickstartbesitz bis zum tatsächlichen Sheetende. Gewöhnliche Fixturestarts verwenden eine sofortige kontrollierte Grenze, keine echten Timer. Keine Liveumgebung wird für diese Tests erzeugt.
+- Verbindlich: Contracts/QUALITY_CONTRACT.md; APP_REFRESH_CONTRACT.md bleibt bytegleich und weiterhin maßgeblich. Projekt-/Scheme-/Signing-/Runtime-/Sprach-/Concurrencyeinstellungen sowie die Ergebnisse von PR 1–2 bleiben erhalten. Native Builds, Warnungsprüfung, Unit-/UI-Ausführung und Geräteabnahme sind ohne Swift/Xcode hier offen. Details: PR_NOTES/TMC_QUALITAET_PR3.md und VALIDATION.md im Lieferpaket.
+
 ## TMC-QUALITAET – PR 2/7: lesbare und bewegungsarme Timeline
 
 - Timelinekarten behalten bei normalem Platzbedarf die Posterüberlagerung. Die tatsächlich angebotene Kartenbreite und eine native Messung der vollständigen Informationsfläche entscheiden über Überlagerung, mitwachsende Fläche unter dem Poster oder breite Anordnung nebeneinander. Accessibility-Schrift bleibt vertikal; Poster sind in den erweiterten Anordnungen auf 360 beziehungsweise 280 Punkte Breite begrenzt.

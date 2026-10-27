@@ -1,5 +1,48 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-QUALITAET – PR 3/7: prozessbesessene Präsentationsgrenze
+
+AppStartupPresentation ist ein kleiner MainActor-Präsentationsbesitzer ohne
+Domainabhängigkeiten. FilmfreaksLiveAppEnvironment hält genau eine Instanz;
+Fenster leihen sie über AppStartupPresentationHost. Der Host behält seinen
+Content bedingungslos im ZStack. Weder Shell, StateObjects, Navigation noch
+Stores erhalten eine neue id oder werden zum Freigabezeitpunkt neu aufgebaut.
+SplashView ist reine statische Marke ohne State, Task oder verzögerte Callbacks.
+
+AppShellView.onLocalSetup wird am Ende von appear aufgerufen: nach lokalem
+Modellbinding, Handoffregistrierung und navigation.activate. Davor darf die
+Präsentation nicht freigeben. Ein erstes zulässiges Fenster startet genau eine
+injizierte Animationsgrenze. Die Livegrenze verwendet withAnimation mit
+easeOut(0.2) und completionCriteria removed. opacity wird sofort Zielwert null;
+phase bleibt fading und isReady false bis zur tatsächlichen Completion.
+Die Freigabe entfernt den Splash mit identity-Transition in einer Transaktion
+mit disablesAnimations. Kein weiterer animierter Entfernungsübergang deckt die
+bereits freigegebene Shell ab. Hit-Testing und Accessibility des Shellinhalts
+folgen derselben Präsentationsfreigabe.
+
+Die Zustandsmaschine hält Fenster-IDs und einen Generationstoken, keine Views.
+Animationsänderung und Completion erfassen den Besitzer schwach. Weitere
+Fenster starten keine parallelen Abläufe. Verschwindet ein anderes Fenster,
+bleibt die Completiongrenze bestehen. Verschwindet der Presenter, werden alle
+noch vorhandenen Deckflächen ohne Animation entfernt und der Prozess endgültig
+freigegeben. Damit hängt ein späteres Fenster nicht von einem verschwundenen
+Animationshost ab. Reduce Motion beim lokalen Mount oder während des Fades
+beendet denselben Zustand ohne Animation und entwertet die alten Callbacks.
+Die Livepräferenz wird ausschließlich gelesen; isolierte Hosts dürfen lokal
+reduceMotionOverride injizieren. Es gibt keinen Aktivierungsreset und keinen
+Timeout, Sleep, Task, Timer, Refreshaufruf oder neuen Readinessbegriff.
+
+Die reale Shell-Fixture verwendet denselben Host mit einer sofortigen Grenze;
+nur -shell-ui-hold-startup-completion hält dessen Abschluss explizit an.
+isReady bleibt fixture.isReady UND presentation.isReleased. -shell-ui-hold-ready
+und vorhandene lokale Datenvorbereitung bleiben unabhängig steuerbar. Die neue
+opt-in Statuszeile im tatsächlichen Quickstartsheet liest lediglich dessen
+vorhandenen Owner und die injizierte Inbox. Sheetende, Pushhandoff und sämtliche
+Bewertungscheckpoints werden weiterhin von ihren bisherigen Besitzern geliefert.
+Die Fixture erzeugt keine FilmfreaksLiveAppEnvironment. Zwölf neue Unit- und zwei
+neue UI-Tests ergänzen die unveränderten bestehenden Regressionen. Native
+Ausführung bleibt ohne Apple-Toolchain offen; kein Messgewinn wird behauptet.
+
 ## TMC-QUALITAET – PR 2/7: adaptive Timelinepräsentation
 
 TimelineCardPresentation ist die unveränderliche lesende Projektion für sichtbare

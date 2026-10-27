@@ -29,7 +29,7 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
     let appRefresh: AppRefreshCoordinator
     let movieNightCompletion: MovieNightCompletionCoordinator
     let planningMetadata: MoviePlanningEnrichmentService
-    @Published var showSplash = true
+    let startupPresentation = AppStartupPresentation.live()
 
     var refreshObservers: [NSObjectProtocol] = []
     var networkObservation: AnyCancellable?
