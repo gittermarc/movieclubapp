@@ -30,6 +30,16 @@ nonisolated struct MovieMetadataResponse: Sendable {
 nonisolated struct MovieMetadataRepositoryResult: Sendable {
     let response: MovieMetadataResponse
     let freshness: TMDbMetadataCacheFreshness
+    /// Original successful details response/cache time, never the time a
+    /// consumer reopens the cache. nil means no observation can be proved.
+    let detailsObservedAt: Date?
+
+    init(response: MovieMetadataResponse, freshness: TMDbMetadataCacheFreshness,
+         detailsObservedAt: Date? = nil) {
+        self.response = response
+        self.freshness = freshness
+        self.detailsObservedAt = detailsObservedAt
+    }
 }
 
 nonisolated struct MovieMetadataCachedValue<Value: Sendable>: Sendable {
@@ -49,6 +59,7 @@ actor TMDbMetadataRepository {
         var fetchCollectionDetails: @Sendable (Int) async throws -> TMDbCollectionDetails?
         var fetchMovieRecommendations: @Sendable (Int, Int) async throws -> TMDbSearchResponse
         var fetchMovieSimilar: @Sendable (Int, Int) async throws -> TMDbSearchResponse
+        var now: @Sendable () -> Date
 
         init(
             fetchMovieDetails: @escaping @Sendable (Int) async throws -> TMDbMovieDetails,
@@ -59,13 +70,15 @@ actor TMDbMetadataRepository {
             },
             fetchMovieSimilar: @escaping @Sendable (Int, Int) async throws -> TMDbSearchResponse = { _, _ in
                 TMDbSearchResponse(page: 1, results: [], total_pages: 1, total_results: 0)
-            }
+            },
+            now: @escaping @Sendable () -> Date = { Date() }
         ) {
             self.fetchMovieDetails = fetchMovieDetails
             self.fetchMovieWatchProviders = fetchMovieWatchProviders
             self.fetchCollectionDetails = fetchCollectionDetails
             self.fetchMovieRecommendations = fetchMovieRecommendations
             self.fetchMovieSimilar = fetchMovieSimilar
+            self.now = now
         }
 
         nonisolated static var live: Dependencies {
@@ -91,7 +104,7 @@ actor TMDbMetadataRepository {
 
     private let dependencies: Dependencies
     let cacheStore: TMDbMetadataCacheFileStore?
-    private var inFlightMetadata: [MovieMetadataRequestKey: Task<MovieMetadataResponse, Error>] = [:]
+    private var inFlightMetadata: [MovieMetadataRequestKey: Task<MovieMetadataRepositoryResult, Error>] = [:]
     private var inFlightWatchProviders: [MovieMetadataWatchProvidersKey: Task<TMDbWatchProvidersCountry?, Error>] = [:]
 
     init(
@@ -121,7 +134,7 @@ actor TMDbMetadataRepository {
 
         let normalizedProfile = profile.normalizedForCache
         let detailsKey = TMDbMetadataCacheKey.movieDetails(movieID: movieID)
-        guard let detailsRead = await cacheStore.read(TMDbMovieDetails.self, for: detailsKey, now: Date()),
+        guard let detailsRead = await cacheStore.read(TMDbMovieDetails.self, for: detailsKey, now: dependencies.now()),
               detailsRead.freshness.isUsable,
               let details = detailsRead.payload else {
             return nil
@@ -131,7 +144,8 @@ actor TMDbMetadataRepository {
         case .quickAdd:
             return MovieMetadataRepositoryResult(
                 response: MovieMetadataResponse(details: details, watchProvidersCountry: nil),
-                freshness: detailsRead.freshness
+                freshness: detailsRead.freshness,
+                detailsObservedAt: detailsRead.entry.createdAt
             )
 
         case .detailPage:
@@ -154,7 +168,8 @@ actor TMDbMetadataRepository {
                     recommendations: recommendationsRead?.value.results ?? [],
                     recommendationsSource: recommendationsRead?.value.source
                 ),
-                freshness: freshness
+                freshness: freshness,
+                detailsObservedAt: detailsRead.entry.createdAt
             )
         }
     }
@@ -170,8 +185,7 @@ actor TMDbMetadataRepository {
         let normalizedProfile = profile.normalizedForCache
         let key = MovieMetadataRequestKey(movieID: movieID, profile: normalizedProfile)
         if let task = inFlightMetadata[key] {
-            let response = try await task.value
-            return MovieMetadataRepositoryResult(response: response, freshness: .fresh)
+            return try await task.value
         }
 
         let dependencies = dependencies
@@ -187,8 +201,7 @@ actor TMDbMetadataRepository {
 
         inFlightMetadata[key] = task
         defer { inFlightMetadata[key] = nil }
-        let response = try await task.value
-        return MovieMetadataRepositoryResult(response: response, freshness: .fresh)
+        return try await task.value
     }
 
     func watchProviders(for movieID: Int, regionCode: String?) async throws -> TMDbWatchProvidersCountry? {
@@ -266,7 +279,7 @@ actor TMDbMetadataRepository {
         profile: MovieMetadataRequestProfile,
         dependencies: Dependencies,
         cacheStore: TMDbMetadataCacheFileStore?
-    ) async throws -> MovieMetadataResponse {
+    ) async throws -> MovieMetadataRepositoryResult {
         switch profile {
         case .detailPage:
             async let detailsTask = dependencies.fetchMovieDetails(movieID)
@@ -278,11 +291,12 @@ actor TMDbMetadataRepository {
             )
 
             let details = try await detailsTask
+            let observedAt = dependencies.now()
             await cacheStore?.write(
                 details,
                 for: .movieDetails(movieID: movieID),
                 policy: .movieDetails,
-                now: Date(),
+                now: observedAt,
                 isNegative: false
             )
 
@@ -302,24 +316,33 @@ actor TMDbMetadataRepository {
             let collectionDetails = await collectionTask
             let recommendationPayload = await recommendationsTask
 
-            return MovieMetadataResponse(
-                details: details,
-                watchProvidersCountry: providers,
-                collectionDetails: collectionDetails,
-                recommendations: recommendationPayload.results,
-                recommendationsSource: recommendationPayload.source
+            return MovieMetadataRepositoryResult(
+                response: MovieMetadataResponse(
+                    details: details,
+                    watchProvidersCountry: providers,
+                    collectionDetails: collectionDetails,
+                    recommendations: recommendationPayload.results,
+                    recommendationsSource: recommendationPayload.source
+                ),
+                freshness: .fresh,
+                detailsObservedAt: observedAt
             )
 
         case .quickAdd:
             let details = try await dependencies.fetchMovieDetails(movieID)
+            let observedAt = dependencies.now()
             await cacheStore?.write(
                 details,
                 for: .movieDetails(movieID: movieID),
                 policy: .movieDetails,
-                now: Date(),
+                now: observedAt,
                 isNegative: false
             )
-            return MovieMetadataResponse(details: details, watchProvidersCountry: nil)
+            return MovieMetadataRepositoryResult(
+                response: MovieMetadataResponse(details: details, watchProvidersCountry: nil),
+                freshness: .fresh,
+                detailsObservedAt: observedAt
+            )
         }
     }
 

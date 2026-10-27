@@ -501,3 +501,92 @@ DataSafety und die jüngste Warnungsbereinigung bleiben bestehen. Keine
 CloudKit-Schema-, Projekt-, Scheme-, Signing-, Deployment-, Sprach- oder
 Concurrencyänderung. Native Ergebnisse gelten ausschließlich bei tatsächlicher
 Ausführung; ohne Swift/Xcode bleiben Build, Warnungen und native Suite offen.
+
+## Erweiterung ab PR 7/7: Personenfrische und Serienabschluss
+
+### Lokale Fakten und tatsächliche Fristen
+
+PersonPopularityStore bleibt ein gruppenunabhängiger lokaler Cache unter
+FilmFreaks.personPopularity.v1. Ein endlicher nichtnegativer Wert für eine
+positive Person-ID ist eine verwendbare last-known-Information, einschließlich
+einer erfolgreich beobachteten echten Null. Der synchrone Snapshot enthält
+auch alte verwendbare Werte; er bestätigt keine vollständige Anreicherung.
+Erfolgsbeobachtung und letzter Fehlversuch werden getrennt persistiert. Ein
+Fehler erhält den letzten Wert und dessen ursprüngliches Beobachtungsdatum.
+Fehlt ein verwendbarer Wert, liefert der Snapshot keinen künstlichen Nulleintrag.
+
+Erfolg ist ab exakt 30 Tagen abgelaufen, ein Fehler erlaubt ab exakt sechs
+Stunden einen neuen Versuch. Nur aktuell angeforderte positive IDs werden bei
+fehlenden/abgelaufenen Fakten außerhalb der Fehlersperre geladen. Frische
+Erfolge benötigen keinen Request. Es gibt weder Startvollinventur noch Timer
+oder Revalidierung aller gespeicherten Personen. Defaults, Uhr und Transport
+sind lokal injizierbar; Tests greifen nicht auf den Live-Singleton zu.
+
+Alte erfolgreiche Records übernehmen ihr belegtes lastUpdated als
+Beobachtungsdatum. Alte isFailure-Records erhalten daraus ausschließlich die
+Fehlerzeit; ein positiver Altwert darf als last known ohne Erfolgsdatum bleiben.
+Die alte Fehlernull ist mehrdeutig und begründet keinen bekannten Nullwert.
+Neue erfolgreiche Nullwerte bleiben dagegen ausdrücklich unterscheidbar.
+Persistenzkey und vorhandene gültige Einträge werden weiterverwendet; keine
+CloudKit-Personendomain oder allgemeine Filmdatenmigration entsteht.
+
+### Seeds und Herkunft
+
+Die neueste belegte Beobachtung gewinnt auch bei sinkender Popularity. Ältere
+oder identisch datierte Wiederholungen ersetzen keine neueren Fakten. Ungültige
+IDs, negative oder nichtendliche Werte werden vor der Übernahme verworfen.
+Bulk-Seeds werden in einem lokalen Dictionary zusammengeführt und bei einer
+Änderung genau einmal publiziert und einmal persistiert.
+
+MovieMetadataRepositoryResult.detailsObservedAt transportiert die ursprüngliche
+erfolgreiche Detailbeobachtung. Netzantwort und vollständiger Detailcache erhalten
+denselben Zeitpunkt; Cachelesen verwendet dessen vorhandenes createdAt. Die
+Coordinator-Seedgrenze nimmt diesen Zeitpunkt ausdrücklich entgegen. Die
+PR-6-Nachläufe einschließlich Goals leiten ihr bereits erfasstes observedAt an
+denselben Store weiter. Wiederholtes Anwenden eines alten Caches verlängert
+keine Erfolgsfrist. Ohne belegte Herkunft darf ein Seed ausschließlich einen
+fehlenden last-known-Wert ergänzen und erzeugt keine Erfolgszeit. Eine solche
+Ergänzung verdrängt keine echte erfolgreiche Beobachtung eines laufenden Fetchs.
+
+### Geteilte Arbeit und Veröffentlichungsrechte
+
+Eine FIFO aus Person-IDs und abwartbare Consumer führen laufende gleiche IDs
+zusammen. Über alle Aufrufer sind höchstens sechs Persontransporte tatsächlich
+aktiv. Es gibt keine Task je Person vor einem Semaphore. Das Personenbudget ist
+eigenständig; die optionalen Filmnachläufe und das Planungssystem behalten ihre
+jeweiligen vorhandenen Dreiergrenzen. Verbraucherabbruch beendet ausschließlich
+das eigene Warten und entzieht anderen keine gemeinsame Arbeit. Unbegonnene
+Arbeit ohne Verbraucher wird verworfen; begonnene Arbeit darf den Cache füllen.
+
+Flightkennung und Version je Person schützen die Übernahme: Ein während des
+Fetchs angenommener neuer datierter Seed entzieht dem älteren Erfolg und Fehler
+die Schreibrechte. Ein alter Fehler darf den Seed weder ersetzen noch als
+fehlgeschlagen markieren. Die Cacheannahme erteilt keinem Statistikconsumer
+neue Oberflächenrechte. StatsPopularityClient wartet gemeinsame Arbeit ab und
+meldet nur frische erfolgreiche Fakten ohne offenen Fehler als vollständig.
+Last-known-Sortierung und unvollständige Anreicherung bleiben verschieden.
+
+StatsViewModel+Pipeline publiziert unverändert den lokalen Snapshot vor jedem
+Personrequest. StatsActorsModel behält sichtbare Umordnungen über PendingOrder
+zurück. Die Auswahl umfasst alle Personen am Häufigkeitsrang des 50. Platzes;
+kein harter ID-Cut. Häufigkeit, Popularity, Namen und ID-Tiebreaker sowie alle
+Gruppen-/Profil-/Jahres-/Generationsprüfungen bleiben erhalten, einschließlich
+Rundläufen. Die vorhandenen Inkremental-, Interaktions- und Kontexttests werden
+nicht abgeschwächt.
+
+### Abnahme der sieben Qualitäts-PRs
+
+Der Quellumfang PR 1–7 ist umgesetzt. Die gezielte Quellprüfung erfasst adaptive
+Bewertungen/Timeline, Reduce Motion, tatsächliche Startfreigabe samt gepuffertem
+Push/Quickstart, Cachemessung/Löschen, Bildcache-Epochschutz, Pflichtrefresh bei
+gehaltener optionaler Filmantwort und lokale Statistik vor Personanreicherung.
+Neue Tests prüfen Fristgrenzen, Fehler, Legacydaten, Herkunft, neuere Seeds,
+Sharing, Verbraucherabbruch, Sechserlimit und gebündelte Publikation/Persistenz.
+StatsActorEnrichmentRankingTests und die vorhandenen Serienregressionen bleiben
+erhalten. Native Builds, Warnungsprüfung, vollständige Unit-/UI-Suite,
+VoiceOver-/Geräte-/Mehrfensterabnahme und Performance sind ohne Ausführung
+nicht bestätigt. Der konkrete offene Weg steht in SERIES_ACCEPTANCE.md und
+PR_NOTES/TMC_QUALITAET_PR7.md; tatsächlich ausgeführte Checks in VALIDATION.md
+des Lieferpakets. Keine Projekt-, Scheme-, Signing-, Deployment-, CloudKit-,
+Sprach- oder Concurrencyänderungen, Warnungsunterdrückungen oder pauschalen
+unchecked-Sendable-Ausnahmen gehören zu diesem Abschluss.

@@ -75,6 +75,6 @@ struct MovieWatchedDateMetadataLifecycleTests {
             },
             fetchMovieWatchProviders: { _, _ in nil }
         ))
-        return MovieDetailLoadCoordinator(dependencies: .init(repository: repository, ingestPopularityFromCredits: { _ in }))
+        return MovieDetailLoadCoordinator(dependencies: .init(repository: repository, ingestPopularityFromCredits: { _, _ in }))
     }
 }

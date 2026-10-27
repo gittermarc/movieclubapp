@@ -1,5 +1,80 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-QUALITAET – PR 7/7 und durchgehende Serienabnahme, 27.10.2026
+
+PR 1–7 ist im Quellstand umgesetzt. Eine gezielte Quellprüfung hat die
+Verbindungen der sieben Qualitätsbereiche nachvollzogen. Native Builds,
+Compilerwarnungen, Swift-Tests, UI-/Geräteabnahme und Performance wurden hier
+ohne Swift/Xcode nicht ausgeführt und gelten ausdrücklich noch nicht als
+bestätigt. Die vorhandenen Assertions und Serienregressionen bleiben erhalten.
+
+PersonPopularityFreshnessTests, PersonPopularityLegacyTests,
+PersonPopularitySeedPersistenceTests, PersonPopularityRequestSharingTests und
+PersonPopularityRequestProvenanceTests
+prüfen lokale Storekonstruktion, exakte 30-Tage-/6-Stunden-Grenzen, frischen Hit,
+abgelaufenen Erfolg, Fehler mit/ohne letzten Wert, echte Null, sinkende Werte,
+ungültige Eingaben und Altformat. Gehaltene Transporte prüfen zwei Wartende,
+Abbruch eines Consumers, verworfene unbegonnene Arbeit und das gemeinsame
+Sechserlimit über parallele Aufrufe. Neuere datierte Seeds müssen älteren
+Erfolg und Fehler abweisen; unbekannt datierte Ergänzungen dürfen echte
+Beobachtungen nicht verdrängen. Ein während des Requests angenommener streng
+älterer Cachebeleg darf dessen neue Antwort nicht blockieren; zeitgleich
+angenommene neue Seeds behalten ihren Versionsschutz. Combine-Publikation und
+Persistenz werden für
+Bulkübernahmen je einmal gezählt; wiederholte alte Seeds verändern nichts.
+
+MovieMetadataPopularityProvenanceTests prüfen die vollständige Strecke vom
+Detailcache beziehungsweise Netzresultat über den Coordinator bis zur lokalen
+Personenannahme. Wiederholtes Cacheöffnen muss ursprüngliche Herkunft behalten;
+alte Credits dürfen neuere Werte nicht ersetzen oder ihre Frische verlängern.
+Neue erfolgreiche Credits dürfen sinkende Werte mit neuem Datum übernehmen.
+OptionalTailPopularityProvenanceTests prüfen Cast- und Goalsnachlauf sowie
+Belegwiederverwendung mit ursprünglichem Zeitpunkt. GoalsView besitzt weiterhin
+keinen eigenen Seed-/Transportweg. StatsPopularityFreshnessTests prüfen den
+echten Storeadapter, last known bei unvollständiger Anreicherung und einen alten
+Gruppenconsumer bei gemeinsamem Cacheerfolg samt kontrollierter PendingOrder.
+
+Die gezielte native Serienabnahme bleibt in dieser Reihenfolge offen:
+
+1. Unverändertes Scheme filmfreaks in Debug und Release bauen und Diagnosen
+   prüfen. Neue Tests und anschließend die vollständige bestehende Unit-/UI-
+   Suite ausführen. Insbesondere StatsActorEnrichmentRankingTests sowie alle
+   StatsIncremental-, StatsActorInteraction-, StatsContext- und bisherigen
+   PendingOrderprüfungen erhalten. Keine Test-/Schemeanpassung oder Abschwächung.
+2. MovieRatingAdaptiveLayoutTests/MovieRatingAccessibilityTests und die
+   TimelineCardLayout-/TimelinePosterMotion-/TimelineCardAccessibilityTests
+   ausführen. Auf kleinem iPhone und schmalem iPad Split View mit größter
+   Accessibility-Schrift lange Titel/Kriterien/Orte prüfen. VoiceOver muss den
+   vollständigen vorhandenen Inhalt lesen; Reduce Motion verwendet statische
+   Timelineposter. Die bisherigen Timelinekontext-/Navigationstests mitnehmen.
+3. AppStartupPresentationTests, AppStartupPresentationWindowTests und
+   AppStartupPresentationUITests ausführen. Frühen präzisen Push vor tatsächlicher
+   Startfreigabe und erstem Quickstart halten. Navigation erfolgt erst nach
+   Freigabe und tatsächlichem Sheetende. Reduce Motion, Presenter schließen,
+   weitere Fenster und Hintergrund/Vordergrund dürfen keinen Start neu halten.
+4. SettingsCacheSizeWorker-/Measurement-/Service-/ViewModel-/ClearFilesystem-
+   Tests und ImageDiskAdmission-/Maintenance-/Failure-/Epoch-/SerializedMaintenance-
+   Tests ausführen. Zwei Settingsfenster bei gehaltener alter Messung bereinigen,
+   neu messen und alte Antwort zuletzt freigeben. Poster/Avatare vor und nach
+   Clear laden; alte Downloads dürfen keine neuen Disk-/Flightrechte erhalten.
+5. OptionalTailAppRefreshTests mit tatsächlich gehaltenen Credits ausführen:
+   bestätigter Pflichtread samt gemeinsamem Wartenden muss erfolgreich enden.
+   OptionalMovieMetadataService-/ReceiptRestart-/GoalsMetadataEnrichment-Tests
+   sowie vorhandene Refresh-/Completion-/Pollregressionen mitnehmen.
+6. Bei gehaltenen Personrequests lokale Statistik sofort anzeigen. Sichtbare
+   spätere Reihenfolge erst über PendingOrder übernehmen. Gruppen-/Profil-/
+   Jahreswechsel und A → B → A während geteilter Arbeit durchführen: alte
+   Consumer bleiben ungültig, auch wenn der lokale Cache inzwischen erfolgreich
+   gefüllt wird. Große Häufigkeitsgleichstände am 50. Rang vollständig erhalten.
+
+Auf dem Gerät zusätzlich langsame/offline TMDb-Antworten und erneute Nutzung
+nach den Fristgrenzen prüfen. Keinen Start-/Timerrefresh des gesamten
+Personenbestands erwarten. Projekt-/Scheme-/Signing-/Deployment-/CloudKit-/
+Sprach-/Concurrencykonfiguration bleiben unverändert. Die Serienumsetzung
+erfordert keine neue CloudKit-Personendomain. Umfang und Committext:
+PR_NOTES/TMC_QUALITAET_PR7.md; tatsächlich ausgeführte Quell-/Installer-/Paketchecks:
+VALIDATION.md im Lieferpaket.
+
 ## TMC-QUALITAET – PR 6/7, Quellstand vom 27.10.2026
 
 Einen Creditsrequest kontrolliert halten. Der echte erfolgreiche Movie-/

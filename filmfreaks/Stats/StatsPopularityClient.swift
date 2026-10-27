@@ -11,11 +11,21 @@ nonisolated struct StatsPopularityClient: Sendable {
     static let live = StatsPopularityClient(snapshot: {
         PersonPopularityStore.shared.popularitySnapshot()
     }, preload: { ids in
-        let store = PersonPopularityStore.shared
-        await store.preloadPopularity(for: ids)
-        let incomplete = ids.filter { $0 > 0 }.contains { id in
-            store.records[id] == nil || store.records[id]?.isFailure == true
-        }
-        return incomplete ? .incomplete : .available
+        try await using(PersonPopularityStore.shared).preload(ids)
     })
+
+    /// The same adapter is constructible with a local store. Last-known sorting
+    /// values do not imply that this consumer's enrichment is complete.
+    @MainActor
+    static func using(_ store: PersonPopularityStore) -> StatsPopularityClient {
+        StatsPopularityClient(snapshot: {
+            store.popularitySnapshot()
+        }, preload: { ids in
+            try Task.checkCancellation()
+            await store.preloadPopularity(for: ids)
+            try Task.checkCancellation()
+            return ids.filter { $0 > 0 }.allSatisfy { store.isFreshSuccess(for: $0) }
+                ? .available : .incomplete
+        })
+    }
 }

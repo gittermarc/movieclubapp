@@ -101,7 +101,7 @@ final class MovieWatchedDateTestFixture: ObservableObject {
             repository: TMDbMetadataRepository(dependencies: .init(
                 fetchMovieDetails: { id in TMDbMovieDetails(id: id, title: "Lokal", vote_average: 0) },
                 fetchMovieWatchProviders: { _, _ in nil }
-            )), ingestPopularityFromCredits: { _ in }
+            )), ingestPopularityFromCredits: { _, _ in }
         ))
         nativeHost?.close()
         let root = AnyView(WatchedDateLifecycleHost(fixture: self, movieID: id,

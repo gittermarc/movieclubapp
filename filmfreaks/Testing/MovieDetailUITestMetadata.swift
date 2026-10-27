@@ -63,7 +63,7 @@ nonisolated enum MovieDetailUITestMetadata {
                 )
             }
         ))
-        return MovieMetadataLoadCoordinator(dependencies: .init(repository: repository, ingestPopularityFromCredits: { _ in }))
+        return MovieMetadataLoadCoordinator(dependencies: .init(repository: repository, ingestPopularityFromCredits: { _, _ in }))
     }
 }
 

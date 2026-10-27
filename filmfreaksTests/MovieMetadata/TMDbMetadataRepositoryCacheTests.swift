@@ -120,7 +120,7 @@ struct TMDbMetadataRepositoryCacheTests {
             cacheStore: store
         )
         let coordinator = MovieMetadataLoadCoordinator(
-            dependencies: .init(repository: repository, ingestPopularityFromCredits: { _ in })
+            dependencies: .init(repository: repository, ingestPopularityFromCredits: { _, _ in })
         )
 
         let patch = await coordinator.loadDetails(

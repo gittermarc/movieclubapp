@@ -1,5 +1,55 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-QUALITAET – PR 7/7: lokale Personenfakten mit geteilter Arbeit
+
+PersonPopularityStore bleibt MainActor-besessener lokaler Cache. Sein
+PopularityRecord trägt optionalen lastKnownPopularity, observedAt und
+lastFailureAt. Der manuelle rückwärtskompatible Codec liest das bisherige
+Format unter FilmFreaks.personPopularity.v1; nur erfolgreiche Altbeobachtungen
+begründen observedAt. Fehler behalten eine eigene sechs Stunden lange Sperre.
+Erfolgsfrische endet bei 30 Tagen. Der synchrone Snapshot liefert verwendbare
+last-known-Werte für lokale Sortierung; isFreshSuccess beurteilt getrennt die
+tatsächliche Vollständigkeit. Eine echte erfolgreiche Null bleibt gespeichert.
+
+Die per Init injizierten Defaults, Uhr und Transport ermöglichen vollständig
+lokale Konstruktion. Neue Seeds werden vor einer gebündelten Dictionaryzuweisung
+validiert und anhand ihres belegten Datums übernommen, auch wenn Werte sinken.
+Unbekannt datierte Seeds ergänzen ausschließlich fehlende last-known-Werte.
+Ein veränderter Bulk führt genau eine Publikation und Persistenz aus. Es gibt
+keine Inventur-/Start-/Timerrevalidierung aller Personen.
+
+PersonPopularityRequests verwaltet eine FIFO aus Datenjobs, je ID einen Flight
+mit Token und zugehörige Consumer-Continuations. Höchstens sechs tatsächliche
+Transporttasks sind aktiv. Consumerabbruch entfernt nur die eigene Wartemenge;
+unbegonnene Jobs ohne Verbraucher starten nicht. Ein begonnener Flight darf
+seinen lokalen Cacheabschluss liefern. Eine bei Start erfasste Personversion
+verhindert, dass Erfolg/Fehler nach einem inzwischen angenommenen neueren
+datierten Seed noch schreiben. Die erfasste Startzeit unterscheidet dabei einen
+streng älteren Cachebeleg von einer neu beobachteten Antwort: Ein alter
+Cachebeleg darf einen tatsächlich später begonnenen Request nicht blockieren.
+Zeitgleich angenommene neue Seeds bleiben durch ihre Version geschützt.
+Das Personenbudget ist von Film-/Planungsjobs getrennt.
+
+MovieMetadataRepositoryResult enthält detailsObservedAt. Der vollständige
+Detailcache übernimmt sein ursprüngliches createdAt, ein neuer Transport erfasst
+die injizierte Uhr unmittelbar nach der Detailantwort und schreibt genau dieses
+Datum. Geteilte Repositoryarbeit liefert denselben vollständigen Resultwert.
+Die Coordinator-Abhängigkeit ingestPopularityFromCredits erhält Credits und
+optionales Datum. Der bestehende PR-6-Seed-Sink reicht dessen observedAt jetzt
+weiter; GoalsView verwendet bereits ausschließlich diesen Nachlauf. Allgemeine
+Repositoryprofile, Filmfelder, CloudKit und Refreshbesitzer bleiben erhalten.
+
+StatsPopularityClient.using konstruiert denselben Adapter mit einem lokalen
+Store. preload wartet tatsächlich auf geteilte Arbeit, prüft Consumerabbruch
+und meldet nur frische erfolgreiche Personfakten als vollständig. Der Liveadapter
+öffnet den Singleton erst bei tatsächlicher Nutzung. StatsViewModel-Pipeline,
+lokale Erstpublikation, PendingOrder, Häufigkeitsgleichstände und UI-Rechte
+verbleiben unverändert bei den bestehenden Statistikbesitzern.
+
+Die Qualitätsserie ist im Quellstand umgesetzt; native Abnahme bleibt offen.
+Quelle, Tests und Paketprüfungen belegen keine gemessene Laufzeitverbesserung.
+Durchgehende Abnahme: SERIES_ACCEPTANCE.md; Details: PR_NOTES/TMC_QUALITAET_PR7.md.
+
 ## TMC-QUALITAET – PR 6/7: optionale Nachläufe ohne Refreshbesitz
 
 MovieStore besitzt OptionalCastMetadataEnrichmentOwner und

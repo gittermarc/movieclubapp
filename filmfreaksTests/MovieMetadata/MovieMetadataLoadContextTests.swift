@@ -20,7 +20,7 @@ struct MovieMetadataLoadContextTests {
                 await gate.wait()
                 return MovieMetadataTestFixtures.makeDetails(id: id)
             },
-            ingest: { _ in ingestedCredits += 1 }
+            ingest: { _, _ in ingestedCredits += 1 }
         )
         let task = Task {
             await coordinator.loadDetails(
@@ -85,7 +85,7 @@ struct MovieMetadataLoadContextTests {
             }
         ))
         let coordinator = MovieMetadataLoadCoordinator(dependencies: .init(
-            repository: repository, ingestPopularityFromCredits: { _ in }
+            repository: repository, ingestPopularityFromCredits: { _, _ in }
         ))
         _ = await coordinator.loadDetails(movieID: 42, effectiveRegionCode: "DE")
         let task = Task { await coordinator.reloadWatchProvidersIfNeeded(for: 42, effectiveRegionCode: "US") }
@@ -109,7 +109,7 @@ struct MovieMetadataLoadContextTests {
 
     private func makeCoordinator(
         details: @escaping @Sendable (Int) async throws -> TMDbMovieDetails,
-        ingest: @escaping @MainActor (TMDbCredits) -> Void = { _ in }
+        ingest: @escaping @MainActor (TMDbCredits, Date?) -> Void = { _, _ in }
     ) -> MovieMetadataLoadCoordinator {
         let repository = TMDbMetadataRepository(dependencies: .init(
             fetchMovieDetails: details,

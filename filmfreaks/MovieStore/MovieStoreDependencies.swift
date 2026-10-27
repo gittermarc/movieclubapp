@@ -63,11 +63,9 @@ struct MovieStoreDependencies {
         self.optionalMetadataIsAllowed = optionalMetadataIsAllowed ?? {
             optionalMetadataService != nil || DataSafetyRuntime.allowsLiveServices
         }
-        self.optionalMetadataSeedSink = optionalMetadataSeedSink ?? { seeds, _ in
-            // PR 7 owns person freshness. The observation time is retained by the
-            // service and passed through this seam without changing that policy.
+        self.optionalMetadataSeedSink = optionalMetadataSeedSink ?? { seeds, observedAt in
             guard DataSafetyRuntime.allowsLiveServices else { return }
-            PersonPopularityStore.shared.ingestPopularity(seeds: seeds)
+            PersonPopularityStore.shared.ingestPopularity(seeds: seeds, observedAt: observedAt)
         }
     }
 }

@@ -25,7 +25,7 @@ struct MovieMetadataLoadCoordinatorRecommendationsTests {
             )
         )
         let coordinator = MovieMetadataLoadCoordinator(
-            dependencies: .init(repository: repository, ingestPopularityFromCredits: { _ in })
+            dependencies: .init(repository: repository, ingestPopularityFromCredits: { _, _ in })
         )
 
         _ = await coordinator.loadDetails(
@@ -65,7 +65,7 @@ struct MovieMetadataLoadCoordinatorRecommendationsTests {
             )
         )
         let coordinator = MovieMetadataLoadCoordinator(
-            dependencies: .init(repository: repository, ingestPopularityFromCredits: { _ in })
+            dependencies: .init(repository: repository, ingestPopularityFromCredits: { _, _ in })
         )
 
         _ = await coordinator.loadDetails(
@@ -94,7 +94,7 @@ struct MovieMetadataLoadCoordinatorRecommendationsTests {
             )
         )
         let coordinator = MovieMetadataLoadCoordinator(
-            dependencies: .init(repository: repository, ingestPopularityFromCredits: { _ in })
+            dependencies: .init(repository: repository, ingestPopularityFromCredits: { _, _ in })
         )
 
         _ = await coordinator.loadDetails(

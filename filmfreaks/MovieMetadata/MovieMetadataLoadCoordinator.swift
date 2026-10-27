@@ -10,15 +10,16 @@ import Foundation
 final class MovieMetadataLoadCoordinator: ObservableObject {
     struct Dependencies {
         var repository: TMDbMetadataRepository
-        var ingestPopularityFromCredits: @MainActor (TMDbCredits) -> Void
+        var ingestPopularityFromCredits: @MainActor (TMDbCredits, Date?) -> Void
 
         static var live: Dependencies {
             Dependencies(
                 repository: TMDbMetadataRepository(cacheStore: TMDbMetadataCacheFileStore()),
-                ingestPopularityFromCredits: { credits in
+                ingestPopularityFromCredits: { credits, observedAt in
                     PersonPopularityStore.shared.ingestPopularity(
                         fromCredits: credits.cast,
-                        crew: credits.crew
+                        crew: credits.crew,
+                        observedAt: observedAt
                     )
                 }
             )
@@ -226,7 +227,7 @@ final class MovieMetadataLoadCoordinator: ObservableObject {
         effectiveRegionCode: String
     ) {
         if let credits = result.response.details.credits {
-            dependencies.ingestPopularityFromCredits(credits)
+            dependencies.ingestPopularityFromCredits(credits, result.detailsObservedAt)
         }
 
         applyFullLoadSuccess(
