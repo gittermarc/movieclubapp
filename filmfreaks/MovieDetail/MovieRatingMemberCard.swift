@@ -8,6 +8,10 @@
 internal import SwiftUI
 
 struct MovieRatingMemberCard: View {
+    @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @MovieDetailAccessibility private var accessibility
+
     let rating: Rating
     let member: User?
     let groupId: String?
@@ -16,7 +20,7 @@ struct MovieRatingMemberCard: View {
     let reviewTransitionNamespace: Namespace.ID
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
             reviewerHeader
 
             if let comment = MovieRatingReviewPresentation.comment(for: rating) {
@@ -36,59 +40,62 @@ struct MovieRatingMemberCard: View {
                 tintColor: tintColor
             )
         }
-        .padding(14)
+        .padding(displaySettings.metrics.cardPadding + 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .fontDesign(displaySettings.preferredFontDesign)
+        .background(MovieRatingCardStyle.surface(.thinMaterial, accessibility: accessibility), in: cardShape)
         .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(isCurrentUser ? tintColor.opacity(0.34) : Color.primary.opacity(0.08), lineWidth: 1)
+            cardShape.stroke(
+                MovieRatingCardStyle.border(tint: tintColor, accessibility: accessibility, emphasized: isCurrentUser),
+                lineWidth: 1
+            )
         }
     }
 
+    private var cardShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
+    }
+
+    @ViewBuilder
     private var reviewerHeader: some View {
-        HStack(alignment: .center, spacing: 10) {
-            MemberAvatarView(
-                member: member,
-                fallbackName: rating.reviewerName,
-                groupId: groupId,
-                size: 40,
-                tintColor: tintColor
-            )
-
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(rating.reviewerName)
-                        .font(.subheadline.weight(.bold))
-
-                    if isCurrentUser {
-                        Text("Du")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(tintColor)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(tintColor.opacity(0.12), in: Capsule())
-                    }
+        if dynamicTypeSize.isAccessibilitySize {
+            stackedReviewerHeader
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: displaySettings.metrics.rowHStackSpacing) {
+                    reviewerIdentity
+                    Spacer(minLength: displaySettings.metrics.cardInnerSpacing)
+                    scoreChip
                 }
+                .fixedSize(horizontal: true, vertical: false)
 
-                if let updatedAt = rating.updatedAt {
-                    HStack(spacing: 4) {
-                        Image(systemName: "clock")
-                        Text("Aktualisiert")
-                        Text(updatedAt, format: .dateTime.day().month(.abbreviated).year())
-                    }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                }
+                stackedReviewerHeader
             }
-
-            Spacer(minLength: 8)
-
-            Text(MovieRatingPresentation.scoreText(rating.averageScoreNormalizedTo10))
-                .font(.caption.weight(.bold))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 6)
-                .background(tintColor.opacity(0.12), in: Capsule())
         }
+    }
+
+    private var stackedReviewerHeader: some View {
+        VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
+            reviewerIdentity
+            scoreChip
+        }
+    }
+
+    private var reviewerIdentity: some View {
+        MovieRatingReviewerIdentityView(
+            rating: rating, member: member, groupId: groupId,
+            isCurrentUser: isCurrentUser, tintColor: tintColor, avatarSize: 40
+        )
+    }
+
+    private var scoreChip: some View {
+        Text(MovieRatingPresentation.scoreText(rating.averageScoreNormalizedTo10))
+            .font(.caption.weight(.bold))
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
+            .padding(.vertical, displaySettings.metrics.chipVerticalPadding)
+            .background(tintColor.opacity(0.12), in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
+            .accessibilityLabel("Kriterienmittel, \(rating.averageScoreNormalizedTo10 == nil ? "Kein Zahlenwert vergeben" : MovieRatingPresentation.scoreText(rating.averageScoreNormalizedTo10))")
     }
 
     @ViewBuilder
@@ -96,40 +103,47 @@ struct MovieRatingMemberCard: View {
         if let fazitScore = rating.fazitScore {
             let color = MovieRatingFazitScale.color(for: fazitScore)
 
-            HStack(spacing: 10) {
+            HStack(alignment: .top, spacing: displaySettings.metrics.cardInnerSpacing) {
                 Image(systemName: "sparkles")
                     .font(.headline.weight(.bold))
                     .foregroundStyle(color)
                     .frame(width: 34, height: 34)
                     .background(color.opacity(0.14), in: Circle())
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Fazit")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Text("\(fazitScore) / 10")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(color)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 0)
             }
-            .padding(12)
+            .padding(displaySettings.metrics.cardPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(color.opacity(0.11), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(color.opacity(accessibility.increasedContrast ? 0.18 : 0.11), in: cardShape)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Fazit, \(fazitScore) von 10")
         } else {
-            HStack(spacing: 8) {
+            HStack(alignment: .top, spacing: displaySettings.metrics.cardInnerSpacing) {
                 Image(systemName: "sparkles")
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
 
                 Text("Fazit nicht vergeben")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(12)
+            .padding(displaySettings.metrics.cardPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Color.secondary.opacity(accessibility.increasedContrast ? 0.16 : 0.08), in: cardShape)
         }
     }
 

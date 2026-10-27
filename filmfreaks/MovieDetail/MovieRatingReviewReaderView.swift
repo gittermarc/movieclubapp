@@ -8,6 +8,8 @@
 internal import SwiftUI
 
 struct MovieRatingReviewReaderView: View {
+    @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @MovieDetailAccessibility private var accessibility
     let movie: Movie
     let rating: Rating
@@ -30,7 +32,7 @@ struct MovieRatingReviewReaderView: View {
             .ignoresSafeArea()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing + 4) {
                     filmContext
                     authorContext
                     reviewText
@@ -38,7 +40,8 @@ struct MovieRatingReviewReaderView: View {
                 }
                 .frame(maxWidth: 720)
                 .frame(maxWidth: .infinity)
-                .padding()
+                .padding(displaySettings.metrics.cardPadding + 4)
+                .fontDesign(displaySettings.preferredFontDesign)
             }
         }
         .navigationTitle("Rezension")
@@ -46,104 +49,110 @@ struct MovieRatingReviewReaderView: View {
     }
 
     private var filmContext: some View {
-        HStack(alignment: .top, spacing: 14) {
-            MovieRatingPosterThumbnailView(
-                movie: movie,
-                width: 78,
-                height: 116,
-                cornerRadius: 14
-            )
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text(movie.title)
-                    .font(.title3.weight(.bold))
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(movie.year)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                stackedFilmContext
+            } else {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        ratingChip
-                        fazitChip
+                    HStack(alignment: .top, spacing: displaySettings.metrics.rowHStackSpacing) {
+                        poster
+                        filmInformation
                     }
+                    .fixedSize(horizontal: true, vertical: false)
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        ratingChip
-                        fazitChip
-                    }
+                    stackedFilmContext
                 }
             }
-
-            Spacer(minLength: 0)
         }
-        .padding(16)
+        .padding(displaySettings.metrics.cardPadding + 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(reviewSurface(.thinMaterial), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(MovieRatingCardStyle.surface(.thinMaterial, accessibility: accessibility), in: cardShape)
         .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(tintColor.opacity(0.16), lineWidth: 1)
+            cardShape.stroke(MovieRatingCardStyle.border(tint: tintColor, accessibility: accessibility), lineWidth: 1)
+        }
+    }
+
+    private var stackedFilmContext: some View {
+        VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
+            poster
+            filmInformation
+        }
+    }
+
+    private var poster: some View {
+        MovieRatingPosterThumbnailView(
+            movie: movie, width: 78, height: 116,
+            cornerRadius: displaySettings.posterCornerRadius
+        )
+    }
+
+    private var filmInformation: some View {
+        VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
+            Text(movie.title)
+                .font(.title3.weight(.bold))
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(movie.year)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            metricChips
+        }
+    }
+
+    @ViewBuilder
+    private var metricChips: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            stackedMetricChips
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: displaySettings.metrics.cardInnerSpacing) {
+                    ratingChip
+                    fazitChip
+                }
+                .fixedSize(horizontal: true, vertical: false)
+
+                stackedMetricChips
+            }
+        }
+    }
+
+    private var stackedMetricChips: some View {
+        VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
+            ratingChip
+            fazitChip
         }
     }
 
     private var authorContext: some View {
-        HStack(alignment: .center, spacing: 12) {
-            MemberAvatarView(
-                member: member,
-                fallbackName: rating.reviewerName,
-                groupId: groupId,
-                size: 48,
-                tintColor: tintColor
-            )
-
-            VStack(alignment: .leading, spacing: 4) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(rating.reviewerName)
-                        .font(.headline.weight(.bold))
-
-                    if isCurrentUser {
-                        Text("Du")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(tintColor)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(tintColor.opacity(0.12), in: Capsule())
-                    }
-                }
-
-                if let updatedAt = rating.updatedAt {
-                    Text("Aktualisiert \(updatedAt.formatted(date: .abbreviated, time: .omitted))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("Mitgliedsrezension")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 4)
+        MovieRatingReviewerIdentityView(
+            rating: rating, member: member, groupId: groupId,
+            isCurrentUser: isCurrentUser, tintColor: tintColor,
+            avatarSize: 48, showsReviewFallback: true
+        )
     }
 
     private var reviewText: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 9) {
+        VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
+            HStack(alignment: .top, spacing: displaySettings.metrics.cardInnerSpacing) {
                 Image(systemName: "quote.opening")
                     .font(.headline.weight(.bold))
                     .foregroundStyle(tintColor)
                     .frame(width: 34, height: 34)
                     .background(tintColor.opacity(0.14), in: Circle())
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Rezension")
                         .font(.headline.weight(.bold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
 
                     Text("Persönlicher Eindruck von \(rating.reviewerName)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
@@ -155,12 +164,11 @@ struct MovieRatingReviewReaderView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(18)
+        .padding(displaySettings.metrics.cardPadding + 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(reviewSurface(.regularMaterial), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(MovieRatingCardStyle.surface(.regularMaterial, accessibility: accessibility), in: cardShape)
         .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(tintColor.opacity(0.20), lineWidth: 1)
+            cardShape.stroke(MovieRatingCardStyle.border(tint: tintColor, accessibility: accessibility), lineWidth: 1)
         }
     }
 
@@ -169,12 +177,11 @@ struct MovieRatingReviewReaderView: View {
             rating: rating,
             tintColor: tintColor
         )
-        .padding(16)
+        .padding(displaySettings.metrics.cardPadding + 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(reviewSurface(.thinMaterial), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(MovieRatingCardStyle.surface(.thinMaterial, accessibility: accessibility), in: cardShape)
         .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+            cardShape.stroke(MovieRatingCardStyle.border(tint: tintColor, accessibility: accessibility), lineWidth: 1)
         }
     }
 
@@ -184,10 +191,11 @@ struct MovieRatingReviewReaderView: View {
             value: MovieRatingPresentation.scoreText(rating.averageScoreNormalizedTo10),
             color: tintColor
         )
+        .accessibilityLabel("Kriterienmittel, \(rating.averageScoreNormalizedTo10 == nil ? "Kein Zahlenwert vergeben" : MovieRatingPresentation.scoreText(rating.averageScoreNormalizedTo10))")
     }
 
-    private func reviewSurface(_ material: Material) -> AnyShapeStyle {
-        accessibility.reduceTransparency ? AnyShapeStyle(Color(.secondarySystemBackground)) : AnyShapeStyle(material)
+    private var cardShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
     }
 
     private var fazitChip: some View {
@@ -196,20 +204,21 @@ struct MovieRatingReviewReaderView: View {
             value: MovieRatingFazitScale.scoreText(rating.fazitScore),
             color: MovieRatingFazitScale.color(for: rating.fazitScore)
         )
+        .accessibilityLabel("Fazit, \(MovieRatingFazitScale.scoreText(rating.fazitScore))")
     }
 
     private func metricChip(title: String, value: String, color: Color) -> some View {
-        HStack(spacing: 5) {
-            Text(title)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing / 2) {
+            Text(title).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
-            Text(value)
-                .fontWeight(.bold)
-                .foregroundStyle(color)
+            Text(value).fontWeight(.bold).foregroundStyle(color)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .font(.caption)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(color.opacity(0.11), in: Capsule())
+        .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
+        .padding(.vertical, displaySettings.metrics.chipVerticalPadding)
+        .background(color.opacity(accessibility.increasedContrast ? 0.18 : 0.11), in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
+        .accessibilityElement(children: .ignore)
     }
 }

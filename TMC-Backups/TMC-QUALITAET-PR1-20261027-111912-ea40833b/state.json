@@ -1,0 +1,99 @@
+{
+  "patch_id": "TMC-QUALITAET-PR1",
+  "project_root": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "installed",
+  "root_checks": {
+    "filmfreaks.xcodeproj/project.pbxproj": "40ec34c78d94e2163c1cdb4db6b9a3e37687763a88641b918ac19840ca33e401",
+    "filmfreaks/Movie.swift": "af7fdd73f3d99179e9c576f866b220c2f3143bb654d21b570c1c68eb3023935e"
+  },
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "6b0d681b4014e06a8aaccbfb98977f599ef679a25adeaf542e123dfb58f574ca",
+      "after_sha256": "cbd3aacc99e2002e5b465ade62e53d18f2a772076c4acafd4a444ec8cf42da96"
+    },
+    {
+      "path": "Contracts/QUALITY_CONTRACT.md",
+      "before_sha256": null,
+      "after_sha256": "85e0205f022a433c620c5e8ddd8acf91514bac343ce6a25f4275938fe168ac5b"
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "b586d187240c08df6ff957d0a20f4f3ebd975b47af06695be87ed3a54a8123e0",
+      "after_sha256": "80cd83ef52fe05d8c67602b8d45867108acea243766e6e71421be2f8bcad50f5"
+    },
+    {
+      "path": "PR_NOTES/TMC_QUALITAET_PR1.md",
+      "before_sha256": null,
+      "after_sha256": "77c5fe37c5c3600fa4f250dc03ce321b0e841e06ccd738c6da58e19633b8f92e"
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before_sha256": "c872b595e4772376bd5011a88177012794b6931a3a0db8c378017d7b0f0aeed3",
+      "after_sha256": "5d7f349ee8e0b41812f30058ffd1bc39aa467058f92a6e82fb3e608876bfe5ac"
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieDetailRatingsListSection.swift",
+      "before_sha256": "38065ce71b0b541129cecf8ef22a85ce2289427bd35e9a6593d50abd4dfe59cb",
+      "after_sha256": "2a0ee7f8d13e0749b760f9264e72147bb01c09c3f50abab0f197fec766e48e70"
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieRatingAdaptiveGrid.swift",
+      "before_sha256": null,
+      "after_sha256": "9d75a0380a9a47ab5e2c319172b427ee258625c29092c1e84b17084ced30aa8d"
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieRatingCardStyle.swift",
+      "before_sha256": null,
+      "after_sha256": "45f3d44577001486c974602ac3a113c5fb2cad306830e9a4ac3923d55329c7f8"
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieRatingCriteriaProfileView.swift",
+      "before_sha256": "8669c555497f76a67061ed14e1fc4d1558c1b1a2f237ee9f731a0a284f1cba53",
+      "after_sha256": "cc6e92777a980c2ef24a607d9d3e2b1e61f2c0a44d7c1d2a7b5bee18700ab9ce"
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieRatingMemberCard.swift",
+      "before_sha256": "494ec108835b60f5fd62b34ae4f5f828c371edc7ac77328f1c6d36b8631c4188",
+      "after_sha256": "f045e6fd41c51fa49f3ddc837951ef0c3eb885f1f5756d5c72ab4e6d0b5d60e6"
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieRatingReviewExcerptView.swift",
+      "before_sha256": "5069a22e42674f09c37fa1f748090bbff02eced24fd9c9542a777eea0de6e1e5",
+      "after_sha256": "023df8832c5559c45d88a09722bc71fea3e9143fc3a2243d935645473cb059f4"
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieRatingReviewReaderView.swift",
+      "before_sha256": "16675c3d99c507ef9d57e400d8d349fc35242e262fa96156441f721655e37cf7",
+      "after_sha256": "c39533236e00fef1db2b2818df46a33a26b9486a34ac6740b653f99c624b42bf"
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieRatingReviewerIdentityView.swift",
+      "before_sha256": null,
+      "after_sha256": "a799236774be6dd4ceefe5b8ef015464ba2c934d75854e6a2dd0ee547784ce7d"
+    },
+    {
+      "path": "filmfreaks/MovieDetail/MovieRatingsGroupSummaryCard.swift",
+      "before_sha256": "3e9094d00cd38c8381bf2fef9f27af0ed2c549b30d1349171a552283be50a367",
+      "after_sha256": "5f4a40bb48c86e61c0c18f490497b24d893d3019e191f5a54b6782a19845bdf6"
+    },
+    {
+      "path": "filmfreaksTests/MovieDetail/RatingQuality/MovieRatingAccessibilityTests.swift",
+      "before_sha256": null,
+      "after_sha256": "b993afc76bcd4855ef8307bd7d6e04f5887b4258150f1a1a01355bec2fc0dcef"
+    },
+    {
+      "path": "filmfreaksTests/MovieDetail/RatingQuality/MovieRatingAdaptiveLayoutTests.swift",
+      "before_sha256": null,
+      "after_sha256": "f295f8db933995d1f28c3965d50080ca10760450e16e53a5f8083f5e769a4b17"
+    },
+    {
+      "path": "filmfreaksTests/MovieDetail/RatingQuality/RatingQualityLayoutSupport.swift",
+      "before_sha256": null,
+      "after_sha256": "2ccf0634649e2e6ed5057f1e89e98e5a753763121619410699d0e90d4e07b933"
+    }
+  ],
+  "created_directories": [
+    "filmfreaksTests/MovieDetail/RatingQuality"
+  ]
+}

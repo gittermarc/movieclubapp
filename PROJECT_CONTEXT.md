@@ -1,5 +1,12 @@
 # PROJECT_CONTEXT.md
 
+## TMC-QUALITAET – PR 1/7: adaptive Bewertungsübersichten
+
+- Gruppenkennzahlen und beide Kriterienprofile verwenden dasselbe kleine Layout anhand der tatsächlich angebotenen Breite und skalierter Mindestspaltenbreite. Accessibility-Schrift erzwingt eine Spalte; Kriteriennamen und Zahlen wachsen ohne Abschneiden oder Verkleinern mit.
+- Mitgliederkopf, Du-Kennzeichnung, Wert und Reader-Metadaten können sich stapeln. DisplaySettings steuert Abstände, Rundungen und Schriftentwurf; die vorhandene Reader-Oberfläche für reduzierte Transparenz ist jetzt gemeinsam genutzt, erhöhter Kontrast verstärkt Umrisse. Kriterien-VoiceOver enthält Name, echten Wert und bei Gruppenwerten Beitragszahl.
+- Berechnung, Sortierung, reine Textbeiträge, bestehende Rezensionswege, Ratinghosts/Entwürfe/Checkpoints und die integrierten Serien bleiben erhalten. Ausschließlich Präsentation, neue isolierte Hosting-/Labeltests und Dokumentation ändern sich. Projektkonfiguration und alle vorhandenen Tests bleiben bytegleich.
+- Verbindlich: Contracts/QUALITY_CONTRACT.md. Abnahme: PR_NOTES/TMC_QUALITAET_PR1.md. Ohne Swift/Xcode hier keine nativen Builds oder Testläufe; tatsächliche Quell-/Paket-/Installerchecks stehen im Lieferpaket VALIDATION.md.
+
 ## TMC-WARNUNGEN-83 – PR 2/2: Callback- und Capturegrenzen
 
 - Der Refresh-Abschluss erfasst seine fünf Domainbesitzer jetzt außen und im bestehenden inneren MainActor-Task ausdrücklich schwach. Erfolgsguard, Pushfreigabe vor der Recovery, ursprünglicher Kontext, abgewartete Completion-Recovery und anschließende kontextgeprüfte Poll-Recovery bleiben unverändert. Kein zusätzlicher Besitzer-Guard schränkt die Pushfreigabe ein.

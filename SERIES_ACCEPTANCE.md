@@ -1,5 +1,22 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-QUALITAET – PR 1/7, Quellstand vom 27.10.2026
+
+Adaptive Gruppenkennzahlen und Kriterienprofile, vollständige Mitgliederköpfe
+und derselbe Rezensionenreader sind im Quellstand umgesetzt. DisplaySettings,
+reduzierte Transparenz und erhöhter Kontrast sind gemeinsam angeschlossen.
+Die verbindlichen Regeln stehen in Contracts/QUALITY_CONTRACT.md; die konkrete
+Geräteabnahme in PR_NOTES/TMC_QUALITAET_PR1.md.
+
+Neue MovieRatingAdaptiveLayoutTests und MovieRatingAccessibilityTests ergänzen
+die unveränderten GroupSummary-/ReviewPresentation-/ScorePresentation- und
+MemberSelection-Tests. Alle bestehenden Tests und Projektdateien bleiben
+bytegleich. Ohne Swift/Xcode hier keine nativen Builds oder Testläufe:
+Debug/Release, die neuen Hostingtests, die vollständige bestehende Suite,
+kleines iPhone, iPad/Split View, größte Schrift und VoiceOver bleiben lokal
+abzunehmen. Ausgeführte Quell-/Paket-/Installationsprüfungen: VALIDATION.md im ZIP.
+Die folgende Abnahme der integrierten Vorgängerserien gilt weiterhin.
+
 ## PR 12/12 – Streamingfilter, Quellabschluss am 26.10.2026
 
 Der produktive gemeinsame Filterdialog enthält Region, Anbieter und Angebotsarten

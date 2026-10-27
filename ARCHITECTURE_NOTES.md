@@ -1,5 +1,29 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-QUALITAET – PR 1/7: gemeinsames lesendes Bewertungslayout
+
+MovieRatingAdaptiveGrid verwendet ein kleines eager SwiftUI-Layout für höchstens
+zwei gleich breite Spalten. Die angebotene Containerbreite, skalierte
+Mindestspaltenbreite und Dynamic Type bestimmen die Anordnung; Accessibility
+erzwingt eine Spalte. Jede Zeile übernimmt die größte natürliche Kinderhöhe.
+Es gibt keine Geometry-State-Rückkopplung, neue Tasks, Scrollhosts oder Domainbesitzer.
+ForEach-Kriterien behalten ihre Identität und Reihenfolge beim Größenwechsel.
+
+MovieRatingReviewerIdentityView teilt den vollständigen Mitgliedskopf zwischen
+Karte und Reader. Bestehende Hosts und Rezensionsrouten bleiben bestehen.
+MovieRatingCardStyle übernimmt die vorhandene Material-/Opak-Regel des Readers
+und verstärkt bei erhöhtem Kontrast die Ränder. Layoutmetriken, Rundungen und
+Schriftentwurf kommen aus DisplaySettings. MovieRatingAccessibility liefert die
+von den Kriterien- und Kennzahlviews verwendeten vollständigen VoiceOver-Labels.
+Dekorative Segmente und doppelte Avatarbeschriftungen werden nicht vorgelesen.
+
+Berechnung und MovieRatingGroupSummary, Stores, Entwürfe, Checkpoints, Save-/Sync-
+und Mehrfenstergrenzen bleiben unverändert. Die Warnungsbereinigung bleibt
+bytegleich erhalten. Neue lokal injizierte Hosting-/Labeltests unter RatingQuality
+ergänzen unveränderte bestehende Tests. Vertragsdetails: Contracts/QUALITY_CONTRACT.md;
+Abnahme und tatsächliche Prüfgrenze: PR_NOTES/TMC_QUALITAET_PR1.md und VALIDATION.md
+im Lieferpaket. Native Typ-/Build-/Test-/VoiceOverprüfung bleibt ohne Xcode offen.
+
 ## TMC-WARNUNGEN-83 – PR 2/2: ausdrückliche Callbackzuständigkeit
 
 Die bestehende Refresh-Abschlussclosure besitzt ihre fünf Domainreferenzen

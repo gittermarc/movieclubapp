@@ -39,7 +39,7 @@ struct MovieDetailRatingsListSection: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
         } else {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
                 MovieRatingsGroupSummaryCard(
                     summary: summary,
                     tintColor: displaySettings.tintColor
