@@ -1,5 +1,49 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-QUALITAET – PR 5/7: Actor-besessener, flüchtiger Diskindex
+
+ImageCacheStore hält ImageCacheDiskInventory als ausschließlich Actor-besessenen
+Wert. ImageCacheDiskAccess ist eine kleine synchrone Sendable-Dateigrenze;
+Uhr und Dateizugriffe sind injizierbar. Ein zulässiger Write beziehungsweise
+Diskhit versucht genau eine Initialinventur je Epoch. Ein Inventurfehler sperrt
+weitere Diskwrites in dieser Epoch, statt einen unvollständigen Gesamtbestand
+als null zu behandeln oder ständig neu zu scannen. Keine Indexdatei entsteht.
+
+Der Index zählt reguläre, nicht versteckte Dateien direkt im vorhandenen
+Bildcacheverzeichnis. Writes ersetzen bekannte Größen erst nach Erfolg;
+Diskhits übernehmen ihre tatsächliche Bytezahl und setzen Recency auf das
+Maximum aus bisherigem Datum und injizierter Uhr. Datumswrites sind best effort.
+Bei Druck sortiert ausschließlich dieser bekannte Bestand nach Datum und
+lexikografischem Dateinamen. Jeder Kandidat wird einmal versucht. Nur bestätigte
+Löschung oder gezielt frisch bestätigte Abwesenheit entlastet den Index; bei
+anderen Fehlern bleibt die Schuld bestehen. Einzelne Read-/Deletefehler erlauben
+eine Pfadprüfung ohne gecachte URL-Ressourcenwerte, keine Vollinventur. Neue
+fremde Dateien ohne Cachezugriff werden erst in der nächsten Epoch erfasst.
+
+250 MiB bleiben Standard, kleinere Budgets sind unverändert möglich. Nullbudget
+und größere Einzelbilder überspringen Write und Trim; vorhandene andere Bilder
+bleiben dabei erhalten. Raw-RAM und PreparedImageMemoryCache behalten ihren
+bisherigen Besitz und ihre Budgets. Diskfehler lassen erfolgreiche Quelldaten
+für RAM, Preparer und Verbraucher verwendbar. Die Settingsmessung aus PR 4
+verwendet weiterhin unabhängige echte Dateibytes, keine Indexschätzung.
+
+Alle Inventuren und Mutationen laufen ohne await innerhalb desselben Actors.
+Die vorhandene Epoch-/DataFlight-ID-Prüfung steht vor Write und Wartung; bis
+zur tatsächlichen Mutation wird nicht suspendiert. removeAll entwertet beide
+Flightarten, beide RAM-Ebenen und den Index und entfernt den Diskbestand best
+effort in einem ununterbrochenen Actorabschnitt. Kein alter asynchroner Scan
+kann diese Grenze überleben. Ein vor Clear gehaltenes Netzresultat verliert
+bereits vor der nächsten möglichen Wartung seine Rechte. Bei fehlgeschlagenem
+physischem Clear wird der Rest in der nächsten Epoch erneut inventarisiert.
+
+PreparedImageKey, Hashnamen, Cachepfad, Requestsharing, Verbraucherabbruch,
+Downsampling und +PreparedImages bleiben unverändert. Die isolierte Livequelle
+bleibt auch bei injiziertem Verzeichnis vor RAM und Disk gesperrt. Neue Tests
+verwenden temporäre Dateien, kontrollierte Quellen/Preparer und gezählte
+Dateizugriffe. Zählerassertionen prüfen Arbeit statt Laufzeit; native Ausführung
+ist hier ohne Swift/Xcode offen. Keine Provider-, Domain-, Sync-, Runtime- oder
+Projektkonfigurationsänderung. Details: PR_NOTES/TMC_QUALITAET_PR5.md.
+
 ## TMC-QUALITAET – PR 4/7: IO-Grenze und Veröffentlichungsrechte der Cacheanzeige
 
 Die Cacheanzeige behält ihre bestehende Definition: reguläre, nicht versteckte

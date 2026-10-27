@@ -1,5 +1,34 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-QUALITAET – PR 5/7, Quellstand vom 27.10.2026
+
+Die Bildcachewartung verwendet einen flüchtigen Bestand im bestehenden Actor.
+Viele erfolgreiche Downloads unter Budget müssen nach der ersten zulässigen
+Inventur ohne weitere Vollinventuren auskommen. Kaltbestand muss einmal zählen;
+Budgetdruck muss tatsächlich alte Dateien entfernen. Datumsgleichstände sind
+über lexikografische Dateinamen deterministisch. Ersetzungen, Diskhits,
+Fehlwrites, Fehldeletes und externe Entfernung werden einzeln geprüft. Nullbudget
+und übergroße Einzelbilder dürfen andere Cachebilder nicht verdrängen und
+müssen Daten regulär liefern. Ein Diskfehler darf keinen Netz-/RAMerfolg brechen.
+
+Neue ImageDisk-Tests und die unveränderten PreparedImageCacheTests,
+PosterImageAdmissionTests, PosterImageRequestCompatibilityTests,
+ClubHomeImageLayoutTransitionTests und MemberAvatarImageCacheTests ausführen.
+Kontrollierte alte Ergebnisse über removeAll hinweg dürfen weder neue
+gleichnamige Dateien mutieren noch neue Flights entfernen. Inventur und
+Dateimutation sind vollständig synchron im Actor; es gibt keinen später
+zurückkehrenden externen Wartungsscan. Fehlgeschlagenes physisches Clear wird
+best effort behandelt und in der nächsten Epoch neu inventarisiert.
+
+Native Debug-/Release-Builds, Warnungen, neue Tests und vollständige Unit-/UI-
+Suite bleiben ohne Swift/Xcode hier offen. Auf dem Gerät Poster/Avatar laden,
+Pixelgrößen wechseln, Settingsbereinigung und erneutes Laden prüfen. Die
+PR4-Anzeige misst weiter tatsächliche Dateien unabhängig vom Index. Keine
+gemessene native Beschleunigung wird behauptet; Arbeit ist über Inventur- und
+Pfadprüfungszähler reproduzierbar prüfbar. Projekt-/Build-/Sprach-/Concurrency-
+konfiguration und Fachbereiche bleiben erhalten. Details und Committext:
+PR_NOTES/TMC_QUALITAET_PR5.md; tatsächliche Paketchecks: VALIDATION.md.
+
 ## TMC-QUALITAET – PR 4/7, Quellstand vom 27.10.2026
 
 Die Bild-/Metadatencacheanzeige verwendet eine echte serielle IO-Grenze

@@ -307,3 +307,74 @@ CloudKit, Sichtungsdaten, Domain-Stores, Rating, Navigation und Refresh werden
 nicht geändert. Die Bildcachewartung bleibt PR 5 vorbehalten. Native Builds,
 Warnungsfreiheit, Testläufe und Geräteabnahme gelten ausschließlich nach
 tatsächlicher Ausführung als bestätigt.
+
+## Erweiterung ab PR 5/7: inkrementelle Bildcachewartung
+
+### Bestand, IO und Budget
+
+ImageCacheStore bleibt einziger Besitzer der vorhandenen Bildpipeline und eines
+kleinen flüchtigen Diskbestands. Ein zulässiger Write oder Diskhit darf einmal
+je Instanz/Epoch eine vollständige bedarfsgesteuerte Inventur versuchen.
+Gewöhnliche erfolgreiche Downloads unter Budget aktualisieren danach nur
+ihren bekannten Eintrag. Keine erneute Vollinventur, persistierte Indexdatei,
+Migration oder Originalkopie je Pixelvariante ist zulässig.
+
+Der Bestand enthält Pfad, logische Bytes und Recency regulärer, nicht versteckter
+Dateien direkt im Bildcache; Symlinks und Unterordner werden nicht ausgedünnt.
+Erfolgreiche atomare Writes ersetzen die bekannte Größe exakt. Diskhits
+übernehmen gelesene Bytes und max(bisheriges Datum, Uhr). Datumswrites sind
+best effort. Budgetdruck nach zulässigem Write oder Diskhit sortiert bekannte
+Metadaten aufsteigend nach Datum, dann lexikografisch nach Dateiname. Das Lesen
+aller Dateiattribute ist dafür nicht erforderlich. Raw-RAM, Prepared-RAM und
+deren Zuständigkeiten bleiben erhalten; 250 MiB bleiben das Standarddiskbudget.
+
+Bei Nullbudget oder einem Einzelbild oberhalb des Budgets wird die Diskzulassung
+einschließlich Inventur und Trim für diesen Download übersprungen. Vorhandene
+andere Bilder bleiben erhalten. Netz-/RAMdaten werden regulär geliefert.
+Diskfehler allein machen keinen erfolgreichen Load unbrauchbar. Scheitert die
+Initialinventur, bleiben Diskwrites bis zur nächsten Epoch gesperrt; es gibt
+keine wiederholte Inventur eines unlesbaren Bestands.
+
+### Fehler und begrenzte Rekonsiliation
+
+Fehlwrites entlasten den Bestand nicht. Erst bestätigte Deletes entlasten ihn.
+Bei einem Readfehler eines bekannten Pfads oder einem Fehldelete ist höchstens
+eine gezielte frische Attributprüfung dieses Pfads je Anlass zulässig; gecachte
+URL-Ressourcenwerte werden verworfen. Bestätigte Abwesenheit entfernt den Eintrag,
+tatsächliche Größen korrigieren ihn, unbekannte Fehler behalten seine Bytes.
+Jeder Löschkandidat wird höchstens einmal je Wartungsanlass versucht. Es gibt
+keine Fehler-/Wartungsschleife und keine periodischen Rescans. Nicht beobachtete
+fremde Neuzugänge nach der Inventur werden in der nächsten Epoch aufgenommen.
+
+### Epoch und erhaltene Pipeline
+
+Inventur, Bestandsänderung und Dateimutationen laufen synchron ohne Suspension
+im bestehenden Actor. Zwischen gültiger Epoch-/Flight-ID-Prüfung und tatsächlichem
+Write/Trim gibt es kein await. Es gibt keinen ausgelagerten Scan mit späteren
+Mutationsrechten. removeAll entwertet wie bisher Raw-/Bitmapflights und beide
+RAM-Ebenen, entfernt den Diskbestand best effort und setzt den Index vor einer
+neuen Epoch-Inventur zurück. Ein altes Ergebnis darf keine neue gleichnamige
+Datei verändern und keine neue gleichnamige Flight entfernen. Ein fehlgeschlagenes
+physisches Clear begründet keinen bestätigten leeren Dateibestand.
+
+Hashkeys, Pfade, PreparedImageKey-Varianten, UUID-/Epochprüfungen, Requestsharing,
+Downsampling und PreparedImageMemoryCache bleiben erhalten. Verbraucherabbruch
+stoppt keinen noch benötigten geteilten Load. ImageDataSource.checkAccess bleibt
+vor RAM-/Diskzugriff; ein injizierter Cachepfad erlaubt keine Livequelle.
+Settings misst weiterhin unabhängig tatsächliche Dateibytes aus PR 4. Keine
+Provider-, Movie-, Rating-, Pollsync-, Runtime- oder Projektkonfigurationsänderung.
+
+### Nachweis PR 5
+
+Deterministische Tests mit temporären Dateien, kontrollierten Quellen/Preparern,
+Dateifehlern, Uhr und Arbeitszählern prüfen viele Unterbudgetdownloads mit einer
+Inventur, einmaligen Kaltbestand, tatsächliche Löschung alter Dateien, Ersetzung,
+Diskhitrecency, Zeitgleichstände, Fehlwrites/-deletes, externe Entfernung,
+Nullbudget, übergroße Bilder und gehaltene alte Ergebnisse über removeAll hinweg.
+Alte Wartungszulassung darf weder neue gleichnamige Dateien löschen noch neue
+Flights entfernen. Die Wartung selbst suspendiert nicht und kann deshalb nicht
+über Clear hinweg gehalten werden. Bestehende PreparedImageCacheTests sowie
+Admission-, RequestCompatibility-, ClubHomeLayoutTransition- und Avatartests
+bleiben unverändert. Arbeit wird anhand von Zählern geprüft, native Laufzeit-
+oder Performancegewinne nur nach tatsächlicher Messung behauptet. Native Builds,
+Warnungen und grüne Tests gelten nur nach tatsächlicher Ausführung als bestätigt.

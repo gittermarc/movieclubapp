@@ -1,5 +1,14 @@
 # PROJECT_CONTEXT.md
 
+## TMC-QUALITAET – PR 5/7: inkrementeller Diskbestand im Bildcache
+
+- ImageCacheStore besitzt einen flüchtigen Dateibestand aus Pfad, Bytes und Recency. Erst ein zulässiger Write oder Diskhit versucht einmal je Epoch eine vollständige Inventur. Weitere erfolgreiche Downloads unter Budget aktualisieren nur ihren Eintrag; unter Budget wird weder neu inventarisiert noch nach Dateiattributen aller Bilder gefragt.
+- Budgetdruck sortiert bekannte Metadaten nach letztem Diskzugriff/Dateidatum und bei Gleichstand lexikografischem Dateinamen. Erfolgreiche Ersetzungen rechnen exakt; Fehlwrites rechnen nichts frei. Fehldeletes beziehungsweise fehlgeschlagene Reads bekannter Pfade erlauben nur eine gezielte frische Pfadprüfung. Unbekannte Fehler behalten die Bytes; keine Wartungs- oder Rescanschleife entsteht.
+- Das Diskbudget bleibt standardmäßig 250 MiB. Nullbudget und einzelne größere Downloads überspringen die Diskzulassung und Ausdünnung, liefern RAM-/Netzdaten aber regulär. Eine fehlgeschlagene Initialinventur sperrt Diskwrites bis zur nächsten Epoch; ein Diskfehler entwertet keinen erfolgreichen Load.
+- Inventur und Dateimutationen bleiben synchron im vorhandenen Actor, ohne Suspension zwischen gültiger Epoch/Flight-ID und tatsächlicher Mutation. removeAll bleibt Grenze für beide Flightarten, Raw-/Prepared-RAM und Disk; der Index wird zurückgesetzt. Ein altes Ergebnis kann weder neue gleichnamige Dateien warten noch neue Flights entfernen. Keine persistierte Indexdatei, Migration oder Originalkopie je Pixelgröße.
+- Neue deterministische Disktests prüfen Inventurzähler, echte Dateien, Kaltbestand, Druck, Recency, Ersetzung, Fehler, externe Entfernung und Clear mit gehaltenen alten Ergebnissen. Die bestehenden fünf Bildregressionssuiten und +PreparedImages bleiben bytegleich. Die Runtime-Livesperre greift weiterhin vor jedem Cachepfad. Settings misst unabhängig weiter tatsächliche Dateibytes.
+- PR 1–4, Provider-/Movie-/Rating-/Pollsync und sämtliche Projekt-/Scheme-/Signing-/Deployment-/Entitlement-/Sprach-/Concurrencyeinstellungen bleiben erhalten. Native Tests/Builds sind ohne Swift/Xcode hier offen; keine native Performanceverbesserung wird als gemessen ausgegeben. Vertrag: Contracts/QUALITY_CONTRACT.md; Abnahme: PR_NOTES/TMC_QUALITAET_PR5.md; tatsächliche Checks: VALIDATION.md im Lieferpaket.
+
 ## TMC-QUALITAET – PR 4/7: asynchrone, lebenszyklusgebundene Cachemessung
 
 - Die Settings messen weiterhin ausschließlich reguläre, nicht versteckte Dateibytes unter ImageCacheStore und TMDbMetadata. Die Beschriftung Bild-/Metadatencache grenzt dies von RAM und sämtlichen Appdaten ab. Der Rechner legt für eine Messung keine Verzeichnisse an; fehlende Verzeichnisse sind ein vollständig gemessener Nullbestand, tatsächliche Lese-/Enumerationsfehler bleiben als teilweise beziehungsweise fehlgeschlagen sichtbar.

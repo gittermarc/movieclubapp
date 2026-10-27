@@ -1,0 +1,145 @@
+{
+  "patch_id": "TMC-QUALITAET-PR5",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before": "a4ec196878196a249b13f2ba2ecfb88a0400df4374cfbb50a3057b01da57d4fa",
+      "after": "bccddc8980e2c2bf35147f28a2fc1d9fd05a79033a68a48f122062ee917da77f"
+    },
+    {
+      "path": "Contracts/QUALITY_CONTRACT.md",
+      "before": "3f107c00952443bae2cff260beb474c5069e70eb3e0b4003ed514c4a8a8472d3",
+      "after": "0eacd53cc24c0d92731943093e80e2b3edbb8d4797c695e5bf4121c45084a029"
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before": "d8cc01864771f61ae4bca074c3195dffe40aba778a60c591bdc631975b1604fa",
+      "after": "53f92f9b0c0675075814dc2ecc05ce541cd7f8fb9645c37c802055637964c34b"
+    },
+    {
+      "path": "PR_NOTES/TMC_QUALITAET_PR5.md",
+      "before": null,
+      "after": "1fd31ef77129b50627f3d0fc1e81841a2b60d1cbe90f4f9b6a3ff965513c9a6b"
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before": "f2fbb1a8f04117cfccbeb9f2048b01976a3407c1db2a185fe117dd6d495051bf",
+      "after": "7aab03bb97374db77891a743ee328f6578f5e0fcaca94245e71618d7fd4ff3d0"
+    },
+    {
+      "path": "filmfreaks/Images/ImageCacheDiskAccess.swift",
+      "before": null,
+      "after": "972a57490acde9fef29731d0eff147ca2844575360990aa964ae4b581d88eee1"
+    },
+    {
+      "path": "filmfreaks/Images/ImageCacheDiskInventory.swift",
+      "before": null,
+      "after": "caed996323ea760d067539bcf005e229f0fd7a9e8c8561db825caa73497a2785"
+    },
+    {
+      "path": "filmfreaks/Images/ImageCacheStore.swift",
+      "before": "c5d22ab69faca0b55738e2d6f9237f4217403c84c57e2e31813da58edc5eddd2",
+      "after": "148b9ba0586176341e6dde9958d97aeb3c885e37f1528ff510ffb5f7331f133b"
+    },
+    {
+      "path": "filmfreaksTests/Images/ImageDiskAdmissionTests.swift",
+      "before": null,
+      "after": "01a00083333db187e3d637b794a25f6af2c7968dc6758d933e27de5fd344f0aa"
+    },
+    {
+      "path": "filmfreaksTests/Images/ImageDiskEpochTests.swift",
+      "before": null,
+      "after": "63da3cf16e445824cfa34f766be846b30ea17fc9a841496c53c0c1a0c3a9085a"
+    },
+    {
+      "path": "filmfreaksTests/Images/ImageDiskFailureTests.swift",
+      "before": null,
+      "after": "2133597b065546bea182edde984317778204d3e5349a9ce15cd39350766f5c6e"
+    },
+    {
+      "path": "filmfreaksTests/Images/ImageDiskMaintenanceTests.swift",
+      "before": null,
+      "after": "73c845ce889b8a1b71ca9d595ce98c615e4d136231d084671bd70483471fff7a"
+    },
+    {
+      "path": "filmfreaksTests/Images/ImageDiskSerializedMaintenanceTests.swift",
+      "before": null,
+      "after": "da284fff7677a8dc87fd180f6c06cf1ba2f0258a97f1dcce2fc80e96a2be5794"
+    },
+    {
+      "path": "filmfreaksTests/Images/ImageDiskTestSupport.swift",
+      "before": null,
+      "after": "c232d7eb08672521451577250e77cb493daf39013472d4fcdb6523e7bc80bd08"
+    }
+  ],
+  "guards": [
+    {
+      "path": "Contracts/RUNTIME_ISOLATION_CONTRACT.md",
+      "sha256": "3d3610d50c5f134db686608e6c23713a5ad043fd56dc8ec847600fa94809fca6"
+    },
+    {
+      "path": "filmfreaks.xcodeproj/project.pbxproj",
+      "sha256": "40ec34c78d94e2163c1cdb4db6b9a3e37687763a88641b918ac19840ca33e401"
+    },
+    {
+      "path": "filmfreaks.xcodeproj/project.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings",
+      "sha256": "97704a8960b4facceef54397a08fb5d0a456247c3627359215aa2a27df22656c"
+    },
+    {
+      "path": "filmfreaks.xcodeproj/project.xcworkspace/xcuserdata/marcfechner.xcuserdatad/WorkspaceSettings.xcsettings",
+      "sha256": "8d2947fbed04d8b374dd18fd6239a5b06a454209f53f98009f929ed195202c3d"
+    },
+    {
+      "path": "filmfreaks.xcodeproj/xcshareddata/xcschemes/filmfreaks.xcscheme",
+      "sha256": "3874c1854788d2ed0472a3b8d6b6862a4290270629dfc90c4d33333afdd3a27f"
+    },
+    {
+      "path": "filmfreaks/Debug.xcconfig",
+      "sha256": "c07cc5af859b6a3599786f5c8b7efbbbbe3d57e80e86c576b33a7d881b507cdb"
+    },
+    {
+      "path": "filmfreaks/Images/ImageCacheStore+PreparedImages.swift",
+      "sha256": "3481a9ccb1172ee8ee7d5bea6a365b11b49c1ff287b2867a746b77d8b058a908"
+    },
+    {
+      "path": "filmfreaks/Images/ImageDataSource.swift",
+      "sha256": "de242fc4f01660c1e55c95a61daf794c23040fc5a6577a1df85ca02c731c05a9"
+    },
+    {
+      "path": "filmfreaks/Images/PreparedImageMemoryCache.swift",
+      "sha256": "c33d282be885e633154b5ddb11373f1a9c1e0fe3187cfe017836d548caa0c6e2"
+    },
+    {
+      "path": "filmfreaks/Release.xcconfig",
+      "sha256": "59abb5bac87d3f5094f2424a15e5598dfe62ba082ed28062eafefb2dd3b1138e"
+    },
+    {
+      "path": "filmfreaks/Secrets.xcconfig",
+      "sha256": "a360ba946fd5fe6b9106691030ad46fb617f824ab0af89a9866c4a3e369ff9d9"
+    },
+    {
+      "path": "filmfreaks/filmfreaks.entitlements",
+      "sha256": "c51bf6062336eb8b9748b23fe1f470e2dd282eba1ad4c46b26dd65afebb6ac1a"
+    },
+    {
+      "path": "filmfreaksTests/Images/ClubHomeImageLayoutTransitionTests.swift",
+      "sha256": "a51cbe4a18fae3459c3dee06114956e66769da40a17f58b8a071393e043aa5df"
+    },
+    {
+      "path": "filmfreaksTests/Images/MemberAvatarImageCacheTests.swift",
+      "sha256": "a89616916748146d92dd9bd439d34d5eb7e47a7474c62cb0725291ccb2a4c679"
+    },
+    {
+      "path": "filmfreaksTests/Images/PosterImageAdmissionTests.swift",
+      "sha256": "247dc7fb136a47bcfd60a18f5d47a1d1020494050edb24551ce7c91a00b187e1"
+    },
+    {
+      "path": "filmfreaksTests/Images/PosterImageRequestCompatibilityTests.swift",
+      "sha256": "cacc3abc2e9a0076c2c4ba5c4416015792ed61163fd0c1e778846a060f97a8d9"
+    },
+    {
+      "path": "filmfreaksTests/Images/PreparedImageCacheTests.swift",
+      "sha256": "7bf2d3cac0f8934f2309a6c6dcf61a9e2592caaf7f5fed2a0e62ee2526557442"
+    }
+  ]
+}
