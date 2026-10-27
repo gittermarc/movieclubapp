@@ -47,7 +47,7 @@ extension MovieNightDetailSheet {
         if pollID == nil && (actionsDisabled || !authority.isCurrent) { return }
         let presentation = MovieNightFilmPollPresentation(movies: movieStore, users: userStore,
             nights: movieNightStore, authority: authority, eventID: eventId, pollID: pollID)
-        let open = {
+        let open: @MainActor @Sendable () -> Void = {
             guard presentation.isCurrent, filmPollPresentation == nil,
                   movieNightStore.events(for: groupId).contains(where: { $0.id == eventId }) else { return }
             filmPollPresentation = presentation

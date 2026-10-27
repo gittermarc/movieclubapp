@@ -36,7 +36,7 @@ extension FilmfreaksLiveAppEnvironment {
             invalidateDiscovery: { groups.invalidateDiscoveryMetadata() }
         ))
         let completion = movieNightCompletion
-        appRefresh.didComplete = { result in
+        appRefresh.didComplete = { [weak completion, weak movies, weak members, weak nights, weak groups] result in
             guard result.isSuccessful else { return }
             AppPushInbox.shared.resumeDeliveryAfterRefresh()
             // Existing process owner, after matching Movie/Member/Night loads.

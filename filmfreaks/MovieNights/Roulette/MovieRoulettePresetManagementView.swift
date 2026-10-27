@@ -152,7 +152,7 @@ struct MovieRoulettePresetManagementView: View {
         filmPollMessage = nil
         let presentation = MovieNightFilmPollPresentation(movies: movies, users: users, nights: nights,
             authority: authority, presetID: presetID)
-        let open = {
+        let open: @MainActor @Sendable () -> Void = {
             guard presentation.isCurrent, authority.isCurrent, filmPollPresentation == nil,
                   nights.roulettePreset(for: groupID, presetId: presetID) != nil else { return }
             filmPollPresentation = presentation

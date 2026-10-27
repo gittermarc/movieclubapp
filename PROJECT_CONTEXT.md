@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## TMC-WARNUNGEN-83 – PR 2/2: Callback- und Capturegrenzen
+
+- Der Refresh-Abschluss erfasst seine fünf Domainbesitzer jetzt außen und im bestehenden inneren MainActor-Task ausdrücklich schwach. Erfolgsguard, Pushfreigabe vor der Recovery, ursprünglicher Kontext, abgewartete Completion-Recovery und anschließende kontextgeprüfte Poll-Recovery bleiben unverändert. Kein zusätzlicher Besitzer-Guard schränkt die Pushfreigabe ein.
+- Sieben lokale Handoff-Öffnungsaktionen sind ausdrücklich `@MainActor @Sendable () -> Void`. Ihre Körper und live beim Ausführen gelesenen Zulassungsprüfungen bleiben erhalten. Der Poll-Editor umschließt seine bestehende onClose-Aktion lokal mit einer MainActor-Closure; seine öffentliche Callbackkette ändert sich nicht.
+- Der Metadatenfortschritt verwendet einen lokalen asynchronen MainActor-/Sendable-Callback mit eigenem schwachem Capture statt einer verschachtelten MainActor.run-Closure. Generation, Consumer, Cancellation, Teilergebnis-/receive-Reihenfolge und ursprüngliche Veröffentlichungsrechte bleiben bestehen. Der bewusst ungenutzte Journalrückgabewert ist lokal als `_ = try` gekennzeichnet.
+- Alle 13 PR-1-Extensions samt Codecs und Actor-Regression bleiben unverändert. Der geprüfte Bildpfad ist bereits durchgehend MainActor-/Sendable-annotiert und bleibt ohne nachgewiesenen Fehler unverändert. Seine ursprüngliche Compilerdiagnose ist mangels nativer Toolchain offen.
+- Drei neue isolierte `AppRefreshCompletionDeliveryTests` prüfen tatsächliche Callbackzustellung nach allen Pflichtreads, erfolglose Abschlüsse und verworfene alte Aktivierungen. Bestehende Assertions, Testplan/Parallelisierung, Projektkonfiguration und Fachverträge bleiben unverändert. Die Serie ist im Quellstand umgesetzt; null Compilerwarnungen und eine grüne native Suite sind hier ohne Swift/Xcode nicht bestätigt. Umfang, Prüfungen und Abnahme: `PR_NOTES/TMC_WARNUNGEN_83_PR2.md`.
+
 ## TMC-WARNUNGEN-83 – PR 1/2: Domain-Isolation und Codable-Grenzen
 
 - Genau 13 reine Extensions in zwölf MovieNights-Dateien sind jetzt ausdrücklich `nonisolated`, passend zu ihren bereits so deklarierten Domain-Werttypen. Das umfasst Termin-/Antwort-/Scheduling- und Aktivitätsprüfungen, die Poll-Baselineprüfung, Filmübernahme sowie die manuellen Codecs der sieben betroffenen Codable-Typen. Erreichbare Helper und verschachtelte Codec-Typen sind berücksichtigt; zusätzliche Helperänderungen waren nicht erforderlich.

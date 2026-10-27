@@ -186,7 +186,7 @@ struct MovieNightCalendarContentView: View {
                 .environmentObject(userStore)
                 .environmentObject(displaySettings)
                 .environment(\.movieNightFilmPollLinkAction, MovieNightFilmPollLinkAction { route in
-                    let open = {
+                    let open: @MainActor @Sendable () -> Void = {
                         guard route.isCurrent, route.context == selection.context,
                               selectedEvent?.id == selection.id else { return }
                         pendingFilmPollLink = route

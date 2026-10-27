@@ -223,7 +223,7 @@ struct MovieNightPollListView: View {
     private func openCreate() {
         guard canCreate else { return }
         let authority = makeAuthority()
-        let open = {
+        let open: @MainActor @Sendable () -> Void = {
             guard authority.isCurrent, canCreate, presentation == nil else { return }
             presentation = Presentation(pollID: nil, isFilm: false, context: authority.context, authority: authority)
         }
@@ -235,7 +235,7 @@ struct MovieNightPollListView: View {
         let authority = makeAuthority()
         let context = movies.ratingWriteContext
         let identity = MovieNightPresentationIdentity(movies: movies, users: users, nights: nights)
-        let open = {
+        let open: @MainActor @Sendable () -> Void = {
             guard identity.isCurrent, movies.ratingWriteContext == context, poll.groupId == context.groupId,
                   presentation == nil,
                   nights.pollsByGroup[poll.groupId]?.contains(where: { $0.id == poll.id }) == true else { return }
@@ -260,7 +260,7 @@ struct MovieNightPollListView: View {
     private func openCreateFilm() {
         guard canCreate else { return }
         let authority = makeAuthority()
-        let open = {
+        let open: @MainActor @Sendable () -> Void = {
             guard authority.isCurrent, canCreate, presentation == nil else { return }
             presentation = Presentation(pollID: nil, isFilm: true,
                 context: authority.context, authority: authority)

@@ -148,7 +148,7 @@ internal extension MovieStore {
             // Later edits/deletions must supersede it rather than be overwritten
             // by its payload on restart. Do not create queues for unrelated edits.
             let recovering = Set(try movieDirtyJournal.entriesStrict(groupId: currentGroupId).map(\.movieId))
-            try movieDirtyJournal.recordChanges(
+            _ = try movieDirtyJournal.recordChanges(
                 saves: changedMovies.filter { recovering.contains($0.id) }.map { ($0, isBacklog) },
                 deleteIDs: Array(removedIDs.intersection(recovering)), groupId: currentGroupId)
         }

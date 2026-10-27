@@ -88,7 +88,7 @@ private struct MovieNightPollEditorProtection: ViewModifier {
             close: { [weak handoff] in
                 guard let handoff else { return false }
                 return await decision.prepareForHandoff(handoff, sessionID: id)
-            }, dismiss: onClose)
+            }, dismiss: { @MainActor in onClose() })
     }
 
     private func keepEditing() {

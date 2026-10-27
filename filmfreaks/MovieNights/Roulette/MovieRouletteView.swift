@@ -210,7 +210,7 @@ struct MovieRouletteView: View {
             )
             .environmentObject(displaySettings)
             .environment(\.movieNightFilmPollLinkAction, MovieNightFilmPollLinkAction { route in
-                let open = {
+                let open: @MainActor @Sendable () -> Void = {
                     guard route.isCurrent, route.context == presentation.context,
                           viewModel.activationRevision == presentation.activation,
                           presetManagerContext?.id == presentation.id else { return }

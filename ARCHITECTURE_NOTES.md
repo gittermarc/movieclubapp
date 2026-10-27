@@ -1,5 +1,36 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-WARNUNGEN-83 – PR 2/2: ausdrückliche Callbackzuständigkeit
+
+Die bestehende Refresh-Abschlussclosure besitzt ihre fünf Domainreferenzen
+außen ebenso schwach wie der innere MainActor-Task. Ihr Körper bleibt exakt
+erhalten: Erfolg prüfen, Push freigeben, ursprünglichen Kontext erfassen,
+Completion-Recovery abwarten, Besitzer und Kontext prüfen, Poll-Recovery
+abwarten. Die dauerhaften Environment-/Storebesitzer ändern sich nicht.
+
+Sieben lokale Handoff-Aktionen tragen den erwarteten MainActor-/Sendable-Typ;
+Zulassungen bleiben live gelesene Bedingungen im ursprünglichen Aktionskörper.
+Die Poll-Editor-Schließaktion erhält nur eine lokale isolierte Wrapper-Closure,
+keine fachfremde Signaturänderung. Bewertungscheckpoint, Verwerfentscheidung,
+Registrierung und tatsächliches Sheetende bleiben maßgeblich.
+
+Der lokale Fortschrittscallback ist ausdrücklich asynchron, MainActor-isoliert
+und Sendable, mit eigenem schwachem self-Capture. Sein Aufrufer wartet ihn
+weiterhin ab; es gibt keinen zusätzlichen Task oder neue Veröffentlichungsrechte.
+Token-/Cancellationprüfung und completed-/Merge-/receive-Reihenfolge bleiben
+erhalten. Der Recoveryjournalaufruf verwirft nur seinen Rückgabewert ausdrücklich;
+Fehlerweitergabe und Queueverhalten ändern sich nicht.
+
+Alle PR-1-Domainänderungen und deren Tests bleiben bytegleich. Bildgültigkeits-
+Callbacks sind bereits durchgehend `@MainActor @Sendable`; ohne reproduzierte
+Compilerdiagnose wird der Bildpfad nicht umgebaut. Drei neue Tests verwenden
+den vorhandenen isolierten Refreshkoordinatorzugang für die tatsächliche
+Abschlusszustellung; die Liveumgebung wird für Tests nicht geöffnet. Bestehende
+Recovery-/Handoff-/Metadaten-/Bild-/Journalregressionen bleiben erhalten.
+Projektkonfiguration und Fachverträge ändern sich nicht. Native Builds, Tests,
+abschließender Diagnosevergleich und Bilddiagnose bleiben ohne Swift/Xcode offen.
+Details: `PR_NOTES/TMC_WARNUNGEN_83_PR2.md`.
+
 ## TMC-WARNUNGEN-83 – PR 1/2: explizite Isolation reiner Extensions
 
 Die 13 betroffenen Extensions der bereits `nonisolated` deklarierten

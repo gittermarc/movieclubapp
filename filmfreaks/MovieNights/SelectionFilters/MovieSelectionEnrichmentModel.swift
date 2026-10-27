@@ -111,15 +111,14 @@ final class MovieSelectionEnrichmentModel: ObservableObject {
                 self?.finishCancelledBeforeStart()
                 return
             }
+            let progress: @MainActor @Sendable (MoviePlanningBatchProgress) async -> Void = { [weak self] progress in
+                guard let self, self.generation == token, !Task.isCancelled else { return }
+                self.completed = progress.completed
+                self.results.merge(progress.results) { _, new in new }
+                receive(progress.results)
+            }
             let result = await service.runBatch(movieIDs: ids, needs: needs, consumerID: consumer,
-                attempt: retry ? 1 : 0, progress: { [weak self] progress in
-                    await MainActor.run {
-                        guard let self, self.generation == token, !Task.isCancelled else { return }
-                        self.completed = progress.completed
-                        self.results.merge(progress.results) { _, new in new }
-                        receive(progress.results)
-                    }
-                })
+                attempt: retry ? 1 : 0, progress: progress)
             guard let self, self.generation == token, !Task.isCancelled else { return }
             self.results.merge(result.results) { _, new in new }
             receive(result.results)
