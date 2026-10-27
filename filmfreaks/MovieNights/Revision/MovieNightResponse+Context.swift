@@ -1,6 +1,6 @@
 import Foundation
 
-extension MovieNightResponse {
+nonisolated extension MovieNightResponse {
     /// A known stale binding can be explicitly answered again. Opaque future or
     /// damaged data cannot be silently replaced by a supported-version answer.
     func answerContextIssue(groupID: String) -> String? {

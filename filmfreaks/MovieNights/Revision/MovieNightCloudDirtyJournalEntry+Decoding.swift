@@ -1,6 +1,6 @@
 import Foundation
 
-extension MovieNightCloudDirtyJournalEntry {
+nonisolated extension MovieNightCloudDirtyJournalEntry {
     private enum CodingKeys: String, CodingKey {
         case groupId, recordType, recordId, operation, token, updatedAt
         case event, response, responseEventId, responseUserId, activity, preset

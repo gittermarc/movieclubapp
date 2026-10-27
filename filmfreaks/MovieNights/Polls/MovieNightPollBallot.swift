@@ -79,7 +79,7 @@ nonisolated struct MovieNightPollBallot: Codable, Equatable, Sendable {
     }
 }
 
-extension MovieNightPollBallot {
+nonisolated extension MovieNightPollBallot {
     private static let knownKeys: Set<String> = ["schemaVersion", "groupId", "pollID", "memberID", "revision", "updatedAt", "payload"]
 
     init(from decoder: Decoder) throws {

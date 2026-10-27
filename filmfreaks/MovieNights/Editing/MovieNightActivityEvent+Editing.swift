@@ -1,6 +1,6 @@
 import Foundation
 
-extension MovieNightActivityEvent {
+nonisolated extension MovieNightActivityEvent {
     var schedulingDetails: MovieNightSchedulingActivity? {
         guard kind == .statusChanged, let editPayload else { return nil }
         do {

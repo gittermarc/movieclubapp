@@ -50,7 +50,7 @@ nonisolated struct MovieNightFilmPollApplication: Codable, Equatable, Sendable {
     }
 }
 
-extension MovieNightFilmPollApplication {
+nonisolated extension MovieNightFilmPollApplication {
     private enum CodingKeys: String, CodingKey { case schemaVersion, authorizationID, eventBaseline, authorizedAt, actorID }
 
     init(from decoder: Decoder) throws {

@@ -113,7 +113,7 @@ nonisolated struct MovieNightPollCommand: Codable, Equatable, Sendable {
 
 }
 
-extension MovieNightPoll {
+nonisolated extension MovieNightPoll {
     /// Informational edits do not invalidate an already displayed ballot.
     /// Cancellation, identity or immutable-content differences always do.
     func acceptsBallotBaseline(_ baseline: MovieNightPoll) throws -> Bool {

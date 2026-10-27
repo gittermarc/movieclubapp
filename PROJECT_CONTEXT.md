@@ -1,5 +1,12 @@
 # PROJECT_CONTEXT.md
 
+## TMC-WARNUNGEN-83 – PR 1/2: Domain-Isolation und Codable-Grenzen
+
+- Genau 13 reine Extensions in zwölf MovieNights-Dateien sind jetzt ausdrücklich `nonisolated`, passend zu ihren bereits so deklarierten Domain-Werttypen. Das umfasst Termin-/Antwort-/Scheduling- und Aktivitätsprüfungen, die Poll-Baselineprüfung, Filmübernahme sowie die manuellen Codecs der sieben betroffenen Codable-Typen. Erreichbare Helper und verschachtelte Codec-Typen sind berücksichtigt; zusätzliche Helperänderungen waren nicht erforderlich.
+- Methoden-, Validator-, Encoder- und Decoderkörper bleiben unverändert. Datenformate, Versionen, unbekannte Felder, Schreibsperren, Claim-/Commit-/Receipt-/ACK-Grenzen, Actor-/Storebesitz und sämtliche Projekt-/Build-/Sprach-/Concurrencyeinstellungen bleiben erhalten. Callback-, Capture- und Rückgabewertwarnungen bleiben PR 2 vorbehalten.
+- `MovieNightDomainIsolationTests` ergänzt acht vollständige Wert-Roundtrips für die sieben Typen einschließlich Datum- und Filmplan. Ein eigener Test-Actor führt die synchrone generische Codable-Grenze mit lokalen Codecs und reine Fachprüfungen aus; keine MainActor-Verlagerung, produktiven Ressourcen oder Änderungen bestehender Tests.
+- Hier fehlen Swift/Xcode. Quellintegrität und Syntax wurden geprüft; die erwartete Beseitigung der 67 zugeordneten Diagnosen und etwa 16 verbleibende Meldungen sind ohne nativen Build nicht bestätigt. Integration, ausgeführte Prüfungen und native Abnahme: `PR_NOTES/TMC_WARNUNGEN_83_PR1.md`.
+
 ## TMC-PLANUNG-PR 12/12 – Streamingfilter und Serienabschluss
 
 - Die gemeinsame lokale Filmauswahl ergänzt einen bewusst aktivierten Streamingfilter mit ausdrücklich gewählter Region, Anbieter-ODER und Angebotsarten-ODER. Dieses Ergebnis gilt per UND mit Genre und inklusiver maximaler Laufzeit. Abo, kostenlos und mit Werbung sind die Standardarten; Leihen und Kaufen brauchen eine ausdrückliche Auswahl. Eine aktivierte leere oder ungültige Auswahl ist ein sichtbarer Validierungszustand.

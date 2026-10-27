@@ -1,6 +1,6 @@
 import Foundation
 
-extension MovieNightActivityEvent {
+nonisolated extension MovieNightActivityEvent {
     private enum CodingKeys: String, CodingKey {
         case id, groupId, kind, createdAt, eventId, eventStart, actorUserId, actorName
         case decision, newStatus, note, editPayload

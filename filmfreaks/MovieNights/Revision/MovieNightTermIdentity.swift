@@ -90,7 +90,7 @@ nonisolated struct MovieNightPlanningState: Codable, Hashable, Sendable {
     }
 }
 
-extension MovieNightEvent {
+nonisolated extension MovieNightEvent {
     func planningState() throws -> MovieNightPlanningState? {
         guard let planningPayload else { return nil }
         let value = try MovieNightPlanningState.value(planningPayload)

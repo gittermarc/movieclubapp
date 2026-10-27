@@ -136,7 +136,7 @@ nonisolated struct MovieNightPoll: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-extension MovieNightPoll {
+nonisolated extension MovieNightPoll {
     private static let knownKeys: Set<String> = ["schemaVersion", "id", "groupId", "creatorID", "title", "note",
         "createdAt", "updatedAt", "resultEventID", "revision", "payload", "statusPayload"]
 

@@ -40,7 +40,7 @@ nonisolated enum MovieNightSchedulingAction: Codable, Hashable, Sendable {
     case release(automaticStatus: MovieNightEvent.Status)
 }
 
-extension MovieNightEvent {
+nonisolated extension MovieNightEvent {
     func schedulingState() throws -> MovieNightSchedulingState? {
         guard let schedulingPayload else { return nil }
         let state = try schedulingPayload.decode(MovieNightSchedulingState.self,

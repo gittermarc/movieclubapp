@@ -1,5 +1,28 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-WARNUNGEN-83 – PR 1/2: explizite Isolation reiner Extensions
+
+Die 13 betroffenen Extensions der bereits `nonisolated` deklarierten
+MovieNights-Werttypen tragen dieselbe explizite Deklaration. Damit gehören
+Termin-/Antwort-/Schedulingprüfungen, Aktivitätsprojektionen, Poll-Baseline-
+und Filmübernahmelogik sowie die sieben manuellen Codable-Grenzen zur reinen
+Domain. Codec-`CodingKeys`, `knownKeys` und erreichbare Helper sind berücksichtigt;
+die bestehenden Helper sind bereits ausdrücklich nicht actorisoliert.
+
+Ausschließlich die Extension-Deklarationen ändern sich in Produktionscode.
+Alle Körper, gespeicherten Werte und Formate bleiben erhalten. Persistence-
+Actors und MainActor-Stores/-Services behalten ihre Zuständigkeiten. Es gibt
+keine neuen Tasks, Hops, Isolation-Ausnahmen oder geänderten Buildsettings.
+Fachverträge und sämtliche Kontext-/Aktivierungs-/Routinggrenzen gelten weiter.
+
+Die Regression in `filmfreaksTests/MovieNights/DomainIsolation` ruft eine
+synchrone generische Codable-Grenze und repräsentative reine Fachprüfungen
+innerhalb eines eigenen Actors auf; lokale Codecs, vollständige Wertgleichheit
+und `assertIsolated()` sichern den beabsichtigten Aufrufkontext. Bestehende
+Tests bleiben unverändert. Ohne Swift/Xcode sind native Typprüfung, Builds,
+Tests und der konkrete Diagnosevergleich weiterhin offen. Details und
+Abnahme: `PR_NOTES/TMC_WARNUNGEN_83_PR1.md`.
+
 ## TMC-PLANUNG-PR 12/12 – gemeinsame Streamingentscheidung
 
 Die vorhandene flüchtige MovieSelectionFilterSession bleibt Besitzer der lokalen

@@ -88,7 +88,7 @@ nonisolated enum MovieNightPollFinalizationDecoding {
     }
 }
 
-extension MovieNightPollFinalizationPlan {
+nonisolated extension MovieNightPollFinalizationPlan {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, operationID, baseline, selectedOptionID, actorID, actorName
         case requestedAt, memberIDs, ballots, evaluation, resultEvent, filmDecision
@@ -129,7 +129,7 @@ extension MovieNightPollFinalizationPlan {
     }
 }
 
-extension MovieNightPollFinalizationRecord {
+nonisolated extension MovieNightPollFinalizationRecord {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, plan, activationID, profileActivationID, phase, poll, cloudPending, targetRemoved, isRetired, pendingFilmApplication
     }

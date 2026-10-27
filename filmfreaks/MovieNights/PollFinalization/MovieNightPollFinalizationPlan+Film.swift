@@ -1,6 +1,6 @@
 import Foundation
 
-extension MovieNightPollFinalizationPlan {
+nonisolated extension MovieNightPollFinalizationPlan {
     init(baseline: MovieNightPoll, selectedOptionID: UUID, actorID: UUID, actorName: String,
          memberIDs: Set<UUID>, ballots: [MovieNightPollBallot], candidates: MovieNightFilmPollCandidates,
          event: MovieNightEvent, method: MovieNightFilmPollSelectionMethod,
