@@ -82,3 +82,49 @@ Nur wegen vorübergehender Auflösung/Refresh pausierte Pushaufträge werden nac
 ## Prüfung und Gerätebefund
 
 Automatisierte Tests injizieren lokale Discovery-/Domainleser, isolierte Persistenz und manuell freigebbare Gates. `DataSafetyRuntime` bleibt unverändert. Build, vollständige Swift-/UI-Testläufe und derselbe installierte Build über Xcode sowie danach vom Homescreen sind lokal zu prüfen. Dieser PR behauptet weder eine konkrete Signing-/Containerursache noch einen hier nicht reproduzierten Gerätefehler als behoben.
+
+## Ergänzung TMC-QUALITAET – PR 6/7: optionale Filmnacharbeit
+
+Der erfolgreiche Moviepflichtread endet nach tatsächlichem erfolgreichem Movie-
+und Ratingsread, dauerhafter Übernahme des zusammengehörigen Baselinestands und
+vorhandenem Baselinecommit unter den ursprünglichen gültigen Rechten. Ein
+fehlgeschlagener/übersprungener Pflichtread bleibt erfolglos. Readreceipts,
+passende Joins und die Behandlung früher fehlgeschlagener Reads werden durch
+optionale Metadaten nicht abgeschwächt.
+
+Nach einem solchen Erfolg wird Castarbeit lediglich beim besessenen endlichen
+Nachlauf eingeplant. Sie wird nicht abgewartet und besitzt weder
+CloudRefreshCompletion noch AppRefreshResult oder isRefreshingFromCloud.
+Gehaltene, fehlgeschlagene oder leere Credits-/Goalsdetailsantworten dürfen
+Pflichtrefresh, dessen Wartende, Splash und die bestehende Completion-/
+Poll-Recovery nicht aufhalten. FilmfreaksLiveAppEnvironment+Refresh behält seine
+zentrale Reihenfolge und die vorhandenen Erfolgsvoraussetzungen der Recovery.
+
+Init und erfolgreiche spätere Reads verwenden denselben Castnachlaufbesitzer.
+Die vorhandene Goalsnacharbeit nutzt denselben optionalen Transportdienst.
+Endliche Snapshots, höchstens ein zusammengeführter wartender Snapshot,
+Endpoint-/TMDb-Sharing und insgesamt höchstens drei tatsächliche optionale
+Credits-/Detailsaufrufe begrenzen diese Arbeit. Es gibt keine zweite
+Filmsammlung, neue Transport-/Cloudqueue, Pflichtdomain, eigene Metadatenwrite-
+Trigger oder Refreshkaskade. Die 20er-Grenze bewusster Planungsaktionen bleibt
+bei ihrem eigenen Dienst und gilt nicht für die vollständige Castmigration.
+
+Nachläufe behalten vollständigen ursprünglichen MovieRatingWriteContext samt
+activationID, Runtime-ID, Routingrevision, Reparaturgeneration sowie passende
+Quellen-/Listen-/Castrevisionen. Wechsel und Rundläufe entwerten alte Rechte;
+ein später alter Abschluss darf keinen Nachfolgelauf löschen. Patches ändern
+ausschließlich erlaubte Metadaten auf den aktuellen vollständigen Modellen und
+benutzen die unveränderten didSet-/Dirty-Journal-/Persistenzgrenzen.
+
+Quellgebundene Belege sperren erneute Netzversuche nach Fehlern
+mindestens 15 Minuten und verwenden erfolgreiche Antworten einschließlich
+leerer Credits 24 Stunden wieder. Nur ein späterer äußerer Trigger prüft diese
+Grenzen; keine Timer oder Retrykette. Neue Quellenidentität entwertet alte
+Belege. Fehler, erfolgreich leere Credits und Details ohne sämtliche Goalsfelder
+samt Zeitgrenzen sowie stabile
+Quellenidentitäten werden lokal über Neustarts erhalten; vollständige positive
+Payloads bleiben ausschließlich im RAM. Diese Belege sind keine Cloudqueue.
+Leere Credits löschen keine Legacyinformationen. Popularityseeds
+kommen ohne weitere Personrequests; ihr tatsächlicher Beobachtungszeitpunkt
+bleibt erhalten. Die bestehende Personenfrische wird erst in PR 7 geändert.
+Details und Testanforderungen: QUALITY_CONTRACT.md, Erweiterung PR 6/7.

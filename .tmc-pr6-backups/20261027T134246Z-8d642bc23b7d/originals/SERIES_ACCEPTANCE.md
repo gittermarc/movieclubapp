@@ -1,0 +1,832 @@
+# TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
+
+## TMC-QUALITAET – PR 5/7, Quellstand vom 27.10.2026
+
+Die Bildcachewartung verwendet einen flüchtigen Bestand im bestehenden Actor.
+Viele erfolgreiche Downloads unter Budget müssen nach der ersten zulässigen
+Inventur ohne weitere Vollinventuren auskommen. Kaltbestand muss einmal zählen;
+Budgetdruck muss tatsächlich alte Dateien entfernen. Datumsgleichstände sind
+über lexikografische Dateinamen deterministisch. Ersetzungen, Diskhits,
+Fehlwrites, Fehldeletes und externe Entfernung werden einzeln geprüft. Nullbudget
+und übergroße Einzelbilder dürfen andere Cachebilder nicht verdrängen und
+müssen Daten regulär liefern. Ein Diskfehler darf keinen Netz-/RAMerfolg brechen.
+
+Neue ImageDisk-Tests und die unveränderten PreparedImageCacheTests,
+PosterImageAdmissionTests, PosterImageRequestCompatibilityTests,
+ClubHomeImageLayoutTransitionTests und MemberAvatarImageCacheTests ausführen.
+Kontrollierte alte Ergebnisse über removeAll hinweg dürfen weder neue
+gleichnamige Dateien mutieren noch neue Flights entfernen. Inventur und
+Dateimutation sind vollständig synchron im Actor; es gibt keinen später
+zurückkehrenden externen Wartungsscan. Fehlgeschlagenes physisches Clear wird
+best effort behandelt und in der nächsten Epoch neu inventarisiert.
+
+Native Debug-/Release-Builds, Warnungen, neue Tests und vollständige Unit-/UI-
+Suite bleiben ohne Swift/Xcode hier offen. Auf dem Gerät Poster/Avatar laden,
+Pixelgrößen wechseln, Settingsbereinigung und erneutes Laden prüfen. Die
+PR4-Anzeige misst weiter tatsächliche Dateien unabhängig vom Index. Keine
+gemessene native Beschleunigung wird behauptet; Arbeit ist über Inventur- und
+Pfadprüfungszähler reproduzierbar prüfbar. Projekt-/Build-/Sprach-/Concurrency-
+konfiguration und Fachbereiche bleiben erhalten. Details und Committext:
+PR_NOTES/TMC_QUALITAET_PR5.md; tatsächliche Paketchecks: VALIDATION.md.
+
+## TMC-QUALITAET – PR 4/7, Quellstand vom 27.10.2026
+
+Die Bild-/Metadatencacheanzeige verwendet eine echte serielle IO-Grenze
+außerhalb des MainActor. Vollständige, teilweise und fehlgeschlagene Messungen
+sind getrennt; fehlende Verzeichnisse sind null Bytes ohne Verzeichnisanlage.
+Gemessen werden ausschließlich reguläre, nicht versteckte Dateibytes in
+ImageCacheStore und TMDbMetadata. Die bestehenden Rechnerprüfungen mit
+12 + 8 = 20 Bytes und fehlenden Verzeichnissen bleiben erhalten.
+
+Ein prozessweiter Service teilt laufende Reads und sperrt mehrere Löschtaps
+auch über zwei Fenster. Jede Ansicht besitzt eigene Lebenszeit- und
+Requestrechte. Verschwinden, erneutes Öffnen und eine angenommene Bereinigung
+entwerten alte Abschlüsse einschließlich ihrer Loaderänderungen. Erst nach dem
+bestehenden best-effort-Löschablauf wird neu gemessen; legitime neue Downloads
+können bereits wieder einen positiven Wert ergeben. Die neutrale Rückmeldung
+Bereinigung ausgeführt behauptet weder eine atomare Löschung noch einen
+dauerhaft leeren Cache. Ein Messfehler bleibt ausdrücklich sichtbar.
+
+Für die native Abnahme Settings bei laufender Messung verlassen und erneut
+öffnen, zwei Settingsfenster öffnen, aus einem Fenster bereinigen und weitere
+Löschtaps versuchen. Beide Anzeigen müssen anschließend ausschließlich den
+neuen tatsächlichen Bestand zeigen. Kontrollierte Regressionen halten einen
+alten Read, führen Bereinigung und neuen Read aus und beenden den alten Read
+zuletzt; weder neuer Wert noch neuer Loader dürfen zurückgesetzt werden.
+Teilfehler, vollständiges Scheitern und fehlende Verzeichnisse getrennt prüfen.
+Suche und Resize dürfen keine zusätzlichen Inventuren starten. Avataroriginale,
+Domain-/Draft-/Journalbytes und die Ergebnisse von PR 1–3 bleiben erhalten.
+
+Keine CloudKit-, Sichtungs-, Domain-, Rating-, Navigations-, Refresh-, Runtime-
+oder Projekt-/Build-/Sprach-/Concurrencyänderung. Bildcachewartung bleibt PR 5.
+Native Debug-/Release-Builds, Warnungsprüfung, gezielte neue und vollständige
+bestehende Unit-/UI-Tests sowie Geräte-/Mehrfensterabnahme sind ohne Apple-
+Toolchain hier offen. Der genaue Weg steht in PR_NOTES/TMC_QUALITAET_PR4.md;
+tatsächlich ausgeführte Checks stehen in VALIDATION.md des Lieferpakets.
+
+## TMC-QUALITAET – PR 3/7, Quellstand vom 27.10.2026
+
+Die einmalige kurze Startüberblendung ist im Quellstand umgesetzt. Das Ende der
+lokalen Shell-Einrichtung beginnt die 0,2-Sekunden-Opacityanimation ohne Haltezeit;
+die tatsächliche Completion gibt Quickstart/Push frei. Reduce Motion entfernt
+die Präsentation unmittelbar. Presenterwechsel/-verlust kann den Prozess nicht
+blockieren; freigegebene Prozesse zeigen in weiteren Fenstern und nach erneuter
+Aktivierung keinen Splash. AppRefresh bleibt unabhängig und unverändert.
+
+Neue AppStartupPresentationTests und AppStartupPresentationWindowTests prüfen
+zwölf Fälle mit gehaltenen synchronen Abschlussgrenzen. Die neue isolierte
+AppStartupPresentationUITests prüft zwei echte Shellabläufe: früher präziser
+Push bleibt bei gehaltenem Animationsabschluss ungeclaimt; der vorhandene
+Bereit-Knopf umgeht die Grenze nicht. Nach Freigabe beansprucht Quickstart sein
+echtes Sheet; vor dessen Ende bleiben Owner und Inbox erhalten. Erst danach
+öffnet das exakte Filmziel. Umgekehrte Freigabereihenfolge, Storeidentität,
+Tabwechsel und Aktivierung ergänzen diesen Ablauf. Bestehende Tests, darunter
+QuickStart, Inbox, WindowRatingHandoffs, RatingHandoff und PushRefreshRecovery,
+sowie alle PR-1/2-Quellen bleiben bytegleich.
+
+Ohne Swift/Xcode bleiben Debug/Release, Compilerwarnungen, die neuen nativen
+Unit-/UI-Tests, die vollständige bestehende Suite und Geräteabnahme offen.
+Die Abnahme umfasst normalen Kaltstart, aktiviertes Reduce Motion, Umschaltung
+während der Präsentation, zwei Fenster einschließlich Presenter schließen,
+Hintergrund/Vordergrund und frühen Push mit/ohne ersten Quickstart. Kein
+Timinggewinn synchroner Arbeit vor Rootmontage wird behauptet. Der genaue Weg
+steht in PR_NOTES/TMC_QUALITAET_PR3.md; tatsächlich ausgeführte Prüfungen im
+Lieferpaket VALIDATION.md. Alle bisherigen Serienabnahmen gelten weiter.
+
+## TMC-QUALITAET – PR 2/7, Quellstand vom 27.10.2026
+
+Die Timelinepräsentation ist im Quellstand um adaptive Informationsflächen,
+begrenzte Postergrößen, einen statischen Reduce-Motion-Pfad und ein vollständiges
+gemeinsames VoiceOver-Label ergänzt. Die vorhandene Filmnavigation einschließlich
+Gruppe und activationID, Filter, Monatsordnung und Bewertungsberechnung bleiben
+erhalten. PR 1 und die folgenden Abnahmen der Vorgängerserien gelten unverändert.
+
+Neue isolierte Tests unter filmfreaksTests/Timeline/Quality ergänzen die
+unveränderten TimelineSnapshotBuilderTests, TimelineViewModelTests und
+TimelineContextTests einschließlich A → B → A und Navigationsidentität. Locale,
+Schrift, Accessibility und Bildquellen werden lokal injiziert. Es gibt keine
+Änderung an Gerätesprache, AppleLanguages, AppleLocale oder Systemeinstellungen.
+
+Lokal offen bleiben ohne Swift/Xcode: Debug/Release, native Typprüfung und
+Warnungen, die neuen Hosting-/Projektions-/Bewegungsprüfungen, die vollständige
+bestehende Unit-/UI-Suite und die Geräteabnahme. Dabei kleines iPhone, breites
+iPad, schmales Split View, größte Accessibility-Schrift, lange Titel/Orte,
+fehlendes Poster, statische Bewegung, alle Bewertungssichtbarkeiten und VoiceOver
+als einzelner Navigationslink prüfen. Undatierte Filme bleiben nach dem
+unveränderten Snapshotvertrag außerhalb der Timeline; Datum unbekannt wird nur
+an einer isolierten Karte geprüft. Der konkrete Weg steht in
+PR_NOTES/TMC_QUALITAET_PR2.md. Tatsächlich ausgeführte Quell-, Installer-,
+Rollback- und Paketprüfungen stehen getrennt in VALIDATION.md des ZIPs.
+
+## TMC-QUALITAET – PR 1/7, Quellstand vom 27.10.2026
+
+Adaptive Gruppenkennzahlen und Kriterienprofile, vollständige Mitgliederköpfe
+und derselbe Rezensionenreader sind im Quellstand umgesetzt. DisplaySettings,
+reduzierte Transparenz und erhöhter Kontrast sind gemeinsam angeschlossen.
+Die verbindlichen Regeln stehen in Contracts/QUALITY_CONTRACT.md; die konkrete
+Geräteabnahme in PR_NOTES/TMC_QUALITAET_PR1.md.
+
+Neue MovieRatingAdaptiveLayoutTests und MovieRatingAccessibilityTests ergänzen
+die unveränderten GroupSummary-/ReviewPresentation-/ScorePresentation- und
+MemberSelection-Tests. Alle bestehenden Tests und Projektdateien bleiben
+bytegleich. Ohne Swift/Xcode hier keine nativen Builds oder Testläufe:
+Debug/Release, die neuen Hostingtests, die vollständige bestehende Suite,
+kleines iPhone, iPad/Split View, größte Schrift und VoiceOver bleiben lokal
+abzunehmen. Ausgeführte Quell-/Paket-/Installationsprüfungen: VALIDATION.md im ZIP.
+Die folgende Abnahme der integrierten Vorgängerserien gilt weiterhin.
+
+## PR 12/12 – Streamingfilter, Quellabschluss am 26.10.2026
+
+Der produktive gemeinsame Filterdialog enthält Region, Anbieter und Angebotsarten
+sowie die ausdrückliche Übernahme persönlicher Geräteanbieter. Anbieter und Arten
+gelten jeweils ODER, Streaming/Genre/Laufzeit gemeinsam UND. Standardarten sind
+Abo, kostenlos und mit Werbung; Leihen und Kaufen sind ausdrücklich zuschaltbar.
+Leere aktivierte Auswahl ist ein Validierungsfall. Frische erfolgreiche Angebote
+der exakten Region begründen Treffer; ein frischer erfolgreich leerer Bestand
+begründet Nichttreffer. Stale/Legacy-negative/Fehler/fehlende TMDb-ID bleiben
+ungeprüft. Land und Datenstand werden erklärt. Katalogdaten ersetzen keine
+Filmangebote. Kein Gruppenabo und keine Verfügbarkeit für alle wird behauptet.
+
+Der Anschluss verwendet den vorhandenen Cache und die begrenzte PR-11-Prüfung:
+höchstens zwanzig unterschiedliche Filme je ausdrücklichem Start und höchstens
+drei gleichzeitig laufende Planungsnetzrequests. Quellen-, Kontext-, Filter- und
+Regionsgenerationen begrenzen späte Antworten. Roulette hält den konkreten Pool
+fest und prüft explizite Ergebnisaktionen erneut. Kein automatischer Ersatzpool;
+die veröffentlichte PR-09-Siegermenge bleibt von späteren lokalen Filtern getrennt.
+
+Die zwölfteilige Umsetzung ist im gelieferten Quellstand abgeschlossen. Das ist
+kein behaupteter nativer Abnahmeerfolg. Tatsächlich ausgeführte Prüfungen stehen
+im Lieferpaket VALIDATION.md. Ohne Apple-Toolchain bleiben Debug/Release, Build
+for Testing, gezielte und vollständige native Swift-/UI-Suite offen. Zusätzlich
+offen: kleines iPhone, iPad/Split View, Accessibilityschrift, VoiceOver,
+Hell/Dunkel, Reduce Motion und zwei aktualisierte Geräte mit privater/geteilter
+Testgruppe. Die bisherigen Assertions und nativen Regressionen bleiben bestehen.
+
+Verbindliche durchgehende Geräteabnahme:
+
+1. Bestehenden Abend bearbeiten und verschieben. Eine bisherige Antwort wird
+   Erneut antworten; neu antworten und trotz einer Absage bewusst festlegen.
+   Teilnehmerzahlen müssen die tatsächlichen Antworten behalten.
+2. Gemeinsame Terminoptionen beantworten und genau einen Termin festlegen.
+   Genau ein Ergebnisabend entsteht; dessen Teilnahmeantworten beginnen offen.
+   Offline/Neustart und verlorenen ACK ohne doppelten Abend prüfen.
+3. Eine Presetkopie für eine Filmabstimmung verwenden, Favoriten und Gleichstand
+   herstellen, ausdrücklich einen zulässigen Film wählen/auslosen und ihn
+   demselben Abend zuordnen. Spätere persönliche Providerfilter eines anderen
+   Mitglieds verändern weder veröffentlichte Optionen noch Siegerpool.
+4. Genre, Laufzeit, Region, Anbieter und Arten kombinieren. Vorhandenen Cache
+   ohne Netzabruf nutzen, ungeprüfte Filme getrennt sehen und ausdrücklich
+   begrenzt prüfen. Landtrennung DE/AT, Abo gegenüber Leihen/Kaufen, frische
+   positive/leere Ergebnisse, stale/Legacy-negative/Fehler/fehlende TMDb-ID,
+   leere aktivierte Wahl und persönlich kopierte Anbieter ohne Settingsänderung
+   prüfen. Nach Regions-/Kontextrundlauf keine alten Antworten übernehmen.
+5. Mit dem tatsächlichen Filterpool drehen. Filter, Region oder Quelle ändern
+   bzw. Frischegrenze überschreiten und die alte Ergebnisübernahme versuchen:
+   erneute Prüfung ist erforderlich; null Treffer startet keinen Ersatzspin.
+6. Begonnenen Abend ausdrücklich abschließen. Der Backlogtransfer behält die
+   Movie-ID, Ratings und Metadaten. Vor der Bestätigung bleiben Sichtungsnil,
+   Bewertung und Entwurf unverändert. Danach Film bewerten und den vorhandenen
+   Speichern-&-weiter-Handoff mit Checkpoint und tatsächlichem Sheetende prüfen.
+
+PR 12 verlangt keine neue CloudKit-Schemaaktion. Vor nativer Mehrgeräteabnahme
+die vorhandenen PR-01–11-/Abschlussfelder und die zwei groupId-Queryable-Indizes
+in Development prüfen; nur dort noch fehlende bereits dokumentierte Struktur
+manuell ergänzen und nach Prüfung gezielt nach Production bereitstellen.
+Production/TestFlight mit bestehenden Testgruppen gesondert prüfen. Keine
+Schema-Bereitstellung, Rechteänderung, Appdatenlöschung oder Migration wurde hier
+ausgeführt. Konkrete Feldtypen, Routing und Grenzen älterer Clients stehen in
+PR_NOTES/TMC_PLANUNG_PR12.md und den drei Planungs-/Poll-/Filterverträgen.
+
+## PR 11 – Testnachtrag 01, 26.10.2026
+
+Nutzerbefund: App kompiliert und läuft; eine bestehende Assertion zu älteren
+Cachewerten schlägt fehl. Der Anzeigetext enthält wieder keine aktuelle
+Netzprüfung sowie den PR-11-Hinweis zur ausdrücklichen Nachprüfung.
+Der bestehende Test und alle seine Fach-/Zeitstempelassertions bleiben exakt
+erhalten. Ausschließlich ein produktiver Erklärungstext und Abschlussdokumente
+ändern sich. Native Wiederholung bleibt hier ohne Swift/Xcode offen;
+ausgeführte Paketprüfungen stehen im Nachtragspaket VALIDATION.md.
+
+## PR 11/12 – fehlende Metadaten kontrolliert nachladen, 26.10.2026
+
+Der explizite Planungsbatch ergänzt den lokalen PR-10-Filter. Pro Start werden
+höchstens zwanzig unterschiedliche zulässige Film-IDs bearbeitet; weitere
+Prüfungen brauchen eine bewusste Aktion. Kein Start durch Darstellung, Suche,
+Filterwechsel oder Scrollen. Drei tatsächliche Planungsnetzrequests pro Prozess,
+geteilte Endpunkte für mehrere Verbraucher und Abbruchrechte sind eigenständig
+begrenzt. Schmale Facts verwenden keine Credits, Empfehlungen oder Collections.
+
+Frische vollständige Details und schmale Fakten werden aus dem bestehenden
+Cache wiederverwendet. Veraltete Daten werden bewusst revalidiert. Erfolgreich
+leere Providerantworten sind von Fehlern und alten negativen Einträgen ohne
+Herkunft getrennt. Teilerfolge bleiben verwendbar; Fehler sind keine erfolgreichen
+leeren Ersatzantworten. Eine begrenzte ausdrückliche Wiederholung respektiert
+retryAfter. Quellen-/Kontextwechsel entwerten alte Arbeit; Roulettepool und
+Gewinner verwenden weiter die bestehenden Revisionsgrenzen.
+
+Keine Änderung an Domain-Snapshots/-Journals, Movie.runtime, Appdaten, CloudKit-
+Schema/-rechten, Projektdatei, Scheme, Sprachen, Signing oder Concurrency.
+PR 12 bleibt der getrennte Anschluss für die sichtbare Streamingauswahl.
+Die neuen isolierten Fach-/Cache-/Transport-/Sitzungstests und vorhandene
+Detail-/QuickAdd-/Discoveryregressionen sind Teil der nativen Abnahme.
+Hier fehlen Swift, Xcode und Simulator; daher werden keine nativen Builds,
+Testläufe oder Performancegewinne behauptet. Die tatsächlich ausgeführten
+Syntax-, Integritäts-, Installer- und Rollbackprüfungen stehen in VALIDATION.md
+im Lieferpaket. Manueller Ablauf: PR_NOTES/TMC_PLANUNG_PR11.md.
+
+## PR 10/12 – lokale Genre- und Laufzeitfilter, 26.10.2026
+
+Gemeinsamer Filterunterbau und erste produktive Oberfläche für klassisches
+Roulette, Backlog-/Presetpicker neuer Filmabstimmungen, gespeicherte Auswahlen
+sowie Vorschlag/Bearbeiten. Exakte Genrezuordnung, ODER/UND, inklusive
+Laufzeitgrenze und dreistufige Wahrheit sind im neuen Filtervertrag festgelegt.
+Ungeprüfte bleiben separat und nur ausdrücklich einbezogen; gewählte verborgene
+UUIDs werden erhalten und erklärt. Tatsächlich geänderte Roulettepools entwerten
+alte Spins/Gewinner. Null Treffer erzeugt keinen ungefilterten Ersatzpool.
+
+Eine neue Filmabstimmung übernimmt auch aus Presets ausschließlich ausdrücklich
+gewählte Filme. Init/Quellenwechsel starten mit leerem gewähltem UUID-Satz;
+die bisherige automatische Presetvorwahl und ihre eine betroffene Erwartung
+werden entsprechend ersetzt. Quellen-/Kandidatenprüfungen bleiben streng.
+
+Nur vorhandene Moviewerte und cache-only bekannte Detailkeys; keine neue TMDb-
+Anfrage, Filmmigration oder Streamingfilter. Veröffentlichte Polloptionen,
+Stimmen, Presets, Sichtungen, Bewertungen und Entwürfe bleiben durch Filtern
+identisch. Abschluss-/Gesehen-Picker, bestehende Stores/Refresh-/Handoffbesitzer,
+CloudKit-Schema/-rechte und Projektkonfiguration bleiben erhalten.
+
+Gezielte isolierte Filter-/Cache-/Sitzungs-/Roulettetests ergänzen unveränderte
+Regressionen. Tatsächlich ausgeführte statische und Installer-/Rollbackchecks
+stehen im Paket VALIDATION.md. Swift/Xcode/Simulator fehlen: Debug/Release,
+Build for Testing, native Suite sowie Geräte-/Accessibilityabnahme bleiben offen.
+Es wird kein gemessener Performancegewinn behauptet. Kurzer manueller Weg:
+PR_NOTES/TMC_PLANUNG_PR10.md. Keine neuen Development-/Production-Schritte.
+
+## TMC-PLANUNG-PR 09 – Testnachtrag 01 vom 26.10.2026
+
+- Der native Nutzerlauf bestätigt erfolgreiche Appkompilierung und laufende App, meldet aber drei getrennte Fehlergruppen. Ein exakt bereits gespeicherter früherer Wiederzulassungsauftrag darf nach einer neueren Zulassung ausschließlich den aktuell gelesenen vollständigen Pollstand bestätigen. Der Cloudadapter behandelt diese lesende Wiederholung jetzt idempotent; weder eine alte Baseline noch ein veränderter Auftrag erhält neue Schreibrechte.
+- Die Filmübernahmeoberfläche beobachtet aktuelle Mitglieds-IDs unmittelbar. Eine tatsächliche Mitgliedschaftsänderung beendet unbestätigte Spins synchron, entwertet ihre Inputgeneration und verlangt erneute Prüfung. A → B → A erneuert keine Rechte. Reine Reihenfolge-/Namensänderungen erzeugen keine neue Entscheidungsgrundlage; festgehaltene Ergebnisse bleiben unverändert.
+- Der Test für unbekannte Abschlussdaten scheiterte bereits beim Aufbau: Der gewöhnliche Testadapter verwendete den produktiven Writer, der Schema 999 zu Recht ablehnt. Ein ausdrücklich benannter Testeinstieg injiziert jetzt bereits vorhandene rohe Cloudfelder. Die eigentliche Übernahmesperre, fehlende Writes und der exakte Erhalt des unbekannten Felds werden weiterhin streng geprüft. Produktive Abschlussprüfung und Quarantäne bleiben unverändert.
+- Zwei produktive Dateien und drei Testdateien geändert; gezielte Regressionen ergänzen die bisherigen Assertions. Keine Deaktivierung, abgeschwächten Erwartungen oder erhöhten Timeouts. Datenformate, CloudKit-Schema/-rechte, Projekt-/Buildkonfiguration und Appdaten bleiben unverändert. Ausgeführte Syntax-/Paket-/Installer-/Rollbackchecks stehen in VALIDATION.md des Nachtragspakets. Swift/Xcode/Simulator fehlen; native Testwiederholung bleibt offen.
+
+
+
+## PR 09/12 – Film übernehmen und Gleichstände auslosen, 26.10.2026
+
+Meilenstein C ist im Quellstand vollständig ergänzt: Kandidaten gemeinsam
+abstimmen, eindeutige Führung bestätigen, Gleichstand ausdrücklich auswählen
+oder mit dem vorhandenen Roulette auslosen und denselben Film dem bestehenden
+Zielabend zuordnen. Ohne gültige Stimme entsteht kein angeblicher Sieger;
+ein ausdrücklicher Losentscheid darf alle aktuell zulässigen Optionen verwenden.
+Ohne zulässige Kandidaten bleibt die Übernahme gesperrt. Spinende schreibt nichts.
+
+Die bestehende PR-06-Zustandsmaschine und der PR-01-Eventpatch tragen stabile
+Film-/Methoden-/Auswertungs-/Zielbaselines über Neustart und verlorene ACKs.
+Getrennte Poll-/Eventrecords bleiben getrennte Commits. Ein beanspruchtes Ergebnis
+mit Zielkonflikt bleibt als Noch nicht dem Filmabend zugeordnet erhalten.
+Frische ausdrückliche Wiederzulassung gilt ausschließlich demselben Ziel und
+Film. Erhaltene Eventoperationsnachweise verhindern ein Zurücksetzen späterer
+manueller Filmänderungen, auch nach weiterem Planungsauftrag.
+Ein angenommener Cloudclaim verändert den lokalen Zielabend noch nicht.
+Tatsächlicher Cloudread des angewandten Operationsnachweises, bestätigter
+Snapshot und bestehendes haltbares Aktivitätsjournal grenzen Eventcommit und
+finalen ACK ab. Eine erneute ausdrückliche Zulassung wird vorher als
+pendingFilmApplication im bestehenden Receipt bestätigt und exakt wiederaufgenommen.
+
+Teilnahmeantworten, gültige ausdrückliche Festlegung, Notiz, Sichtungsnil,
+Movie-/Rating-/Draft-/Presetbestände sowie klassisches Roulette bleiben geschützt.
+Neue isolierte FilmFinalization-Tests ergänzen die bestehenden FilmPoll-, Poll-,
+Finalization-, Planning-/Completion- und Persistenzregressionen. Keine Tests
+werden deaktiviert oder Timeouts zur Fehlerbehebung erhöht.
+
+Hier ausgeführt werden die im Lieferpaket VALIDATION.md konkret aufgeführten
+Quell-/Manifest-/Konfigurations- und Installer-/Rollbackchecks. Swift, Xcode,
+Simulator und native Swift-Typprüfung sind nicht verfügbar: Debug-/Releasebuild,
+Build for Testing, native Suite und Geräte-/Accessibilityabnahme bleiben offen.
+Ein kurzer Weg steht in PR_NOTES/TMC_PLANUNG_PR09.md. PR 09 benötigt keine neuen
+CloudKit-Felder, Typen, Indizes oder Rechte und ändert keine Projektkonfiguration.
+
+## PR 08/12 – Filme gemeinsam abstimmen, 26.10.2026
+
+Im Quellstand vollständig ergänzt: Filmoberfläche im gemeinsamen Planungshub,
+Einstiege aus Zielabend und Roulette-Auswahl, aktueller eigener Zielabend,
+Backlog-/Presetkandidaten mit Gründen für alte Referenzen, Suche, zwei bis zwanzig
+UUID-getrennte Optionen, ausdrückliche Vorschau und stabile Veröffentlichung.
+Kein stiller Termin und keine Änderung gespeicherter Auswahlen.
+
+Mehrfachfavoriten, Keine Favoriten, vollständige Rücknahme, geantwortete/offene
+Mitglieder, Gleichstand und eigene gespeicherte Auswahl verwenden PR 07.
+Historie und ungültige Kandidaten bleiben lesbar. Eigene Gerätekonflikte erhalten
+Eingaben und verlangen ausdrückliche Prüfung; Titel/Notiz/Abbruch sind getrennte
+Erstelleraktionen. Zielabschluss/-cancel/-entfernen, unbekannte Daten und
+fehlgeschlagene Abschlussreads sperren neue Stimmen. Keine Gewinneraktion in
+PR 08; PR 09 bleibt ein eigener Anschluss.
+
+Neue isolierte Tests unter MovieNights/FilmPollUI prüfen echte Snapshot-/Read-back-
+Receipts, stabile Retry-Identität, Pending/ACK/Restart, Kandidatengrenzen, historische
+Quellen, parallele Mitglieder/eigenes CAS, Ziel-/Profil-/Gruppenrennen sowie
+Originalkontext nach tatsächlichem Hostende und Ratingcheckpoint. Der bisherige
+date-only-Test prüft ausdrücklich .dates und zusätzlich die gemeinsame Liste.
+Alle übrigen früheren Tests bleiben unverändert; keine Timeouts/Assertions
+abgeschwächt. Bestehende Rouletteanimation und Preseteditor bleiben erhalten.
+
+Ausgeführt: Syntaxparserprüfung der geänderten Swiftquellen und Tests,
+Quell-/Konfigurations-/Manifestkontrollen und Installer-/Rollbackprüfungen im
+Lieferpaket VALIDATION.md. Nicht ausgeführt: Swift-Typprüfung, Debug-/Releasebuild,
+native Unit-/UI-Suite und Geräte-/Accessibilityabnahme, weil Swift, Xcode und
+Simulator fehlen. Der kurze manuelle Weg und konkrete bestehende CloudKit-
+Voraussetzungen stehen in PR_NOTES/TMC_PLANUNG_PR08.md. PR 08 hat kein Schema,
+keine Rechte, Projektdatei, Signing-, Deployment- oder Concurrencyeinstellung geändert.
+
+## PR-07-Testnachtrag 01 – Presetfixture, 26.10.2026
+
+Der gemeldete native Fehler betrifft die erwartete leere gespeicherte
+Presetmenge in publishedPresetSnapshotSurvivesRenameDeletionAndEventInformationChanges.
+Nach Veröffentlichung hatte der Test das Preset nur im Arbeitsspeicher geändert
+und gelöscht. Ein bestätigter späterer Write liest zu Recht den weiterhin
+gespeicherten Originalbestand. Die Fixture verwendet jetzt die vorhandenen
+produktiven Preset-Speicher-/Lösch-APIs, wartet deren Persistenz ab und verlangt
+den tatsächlichen strikten Datei-/Neustartstand. Alle bisherigen Assertions zur
+unveränderten veröffentlichten Quelle und zu den Originaloptionen bleiben erhalten.
+
+Nur eine Testdatei und PROJECT_CONTEXT.md, ARCHITECTURE_NOTES.md sowie dieses
+Dokument ändern sich. Produktionsquellen, übrige Tests und Konfiguration bleiben
+bytegleich zum ausgelieferten PR 07. Keine abgeschwächten Assertions, erhöhten
+Timeouts, deaktivierten Tests oder neuen CloudKit-Schritte.
+
+Hier ausgeführte Quell-/Paket-/Installer-/Rollbackchecks stehen in VALIDATION.md
+des Nachtragspakets. Swift/Xcode/Simulator fehlen. Auf dem Mac zuerst den genannten
+Test wiederholen, danach MovieNightFilmPollTargetTests und die übrigen FilmPolls-,
+Poll-, PollFinalization-, Planning-/Completion-/Persistence-Regressionen sowie
+die bisherige Suite ausführen. Keine Appdaten löschen oder neu importieren.
+
+## PR 07/12 – Filmabstimmungen als zweite Pollvariante
+
+Im Quellstand implementiert: bestehender Zielabend derselben Gruppe,
+vorschlagendes aktuelles Mitglied als Ersteller, zwei bis zwanzig stabile
+Movie-UUID-Kandidaten aus aktuellem zulässigem Backlog bzw. kopierter Presetquelle,
+getrennte Film-Ballots, ausdrücklich leerer Favoritensatz und replaygeschützte
+Rücknahme. Reine Auswertung zeigt aktuelle Mitgliedschaft, historische Stimmen,
+eigene Favoriten, Gleichstände und aktuell nicht wählbare Kandidaten.
+
+Dieselben bestätigten Datei-/Receipt-/Journal-/Cloud-/ACK-/Recoverygrenzen tragen
+beide Typen. Event-Cancel/Completion und ursprüngliche Aktivierungs-/Account-/
+Routinggrenzen werden berücksichtigt. Keine neue Oberfläche oder Filmübernahme,
+keine Änderung an Movie-/Rating-/Draft-/Presetdaten, fünf Tabs und dauerhafte
+Domainbesitzer bleiben erhalten. Alte Termin-/Ergebnis-/Revisions-/Abschlusstests
+bleiben erhalten; neue isolierte Filmtests ergänzen die Abnahme.
+
+Tatsächlich ausgeführte Quellen-, Paket- und Installer-/Rollbackprüfungen stehen
+in VALIDATION.md des Lieferpakets. Swift, Xcode, xcrun und Simulator fehlen;
+Debug/Release, Build for Testing, native Film-/Poll-/PollFinalization-/Planning-/
+Completiontests und vollständige bisherige Unit-/UI-Suite bleiben auf dem Mac offen.
+
+Kurzer lokaler Weg: Paket installieren, App und Testtarget bauen, neue Filmtests
+und die genannten Regressionen ausführen. Kalender/Roulette/Terminabstimmung samt
+Terminübernahme unverändert prüfen. PR 07 hat keinen sichtbaren Filmeinstieg;
+Filmfälle werden in isolierten Testfixtures oder einem expliziten lokalen
+Testhost geprüft: Mehrfachfavoriten, Keine Favoriten, Rücknahme/Neustart,
+zwei Mitglieder und zwei eigene Geräte, Presetänderung/-löschung, entfernte/
+fremde/gesehene Kandidaten, Mitgliedswechsel und Cancel/Completion während
+angehaltener Operation. Movie-/Rating-/Draft-/Presetdateien müssen unverändert
+bleiben. Accessibility der späteren Filmoberfläche folgt mit PR 08.
+
+Keine zusätzlichen CloudKit-Felder, Recordtypen, Queryindizes oder Rechte.
+Vorhandene PR-04-Typen und groupId-Queryable-Indizes in der tatsächlich verwendeten
+Development-/Production-Umgebung kontrollieren; gleiche Gruppenroute/Parents.
+Alle aktiv planenden Geräte aktualisieren. Snapshot 5 und opaque kind=film-Payloads
+brauchen keine Lesemigration; Quellrollback ist keine Appdatenrückmigration.
+Details und klare PR-08/09-Anschlüsse: MOVIE_NIGHT_POLL_CONTRACT.md.
+
+## PR-06-Testnachtrag 01 – Kompatibilitätstest, 26.10.2026
+
+Appbuild und Appfunktion sind laut Nutzer erfolgreich. Die drei Fehler im alten
+Poll-Snapshot-Kompatibilitätstest stammen aus dessen überholter Erwartung, dass
+Version 5 unbekannt sei. Zukunftsfixture jetzt Version 6, beide konkreten
+unsupportedVersion-Erwartungen und bytegleicher Erhalt bleiben erhalten; der
+Erhalt wird zusätzlich direkt nach dem Read geprüft. Version-1–3-Fixtures lassen
+das neue Recoveryfeld tatsächlich weg und verlangen eine leere Lesedarstellung
+ohne Dateischreibzugriff. Produktionsquellen und übrige Tests bleiben unverändert.
+
+Hier ausgeführte Quell-/Paket-/Installer-/Rollbackprüfungen: VALIDATION.md im
+Nachtragspaket. Swift/Xcode/Simulator fehlen. Auf dem Mac den gemeldeten Test
+actualVersionOneThroughThreeDecodeWithoutPollMigrationWrites erneut ausführen,
+danach Poll-/PollFinalization-/Persistence-Tests und die bisherige Suite prüfen.
+Keine CloudKit-Aktion oder Appdatenbereinigung erforderlich.
+
+## PR 06/12 – Ergebnisübernahme und Meilenstein B
+
+Implementiert: ausdrückliche Terminwahl, aktueller Erstellerzugang, stabiler
+durabler Übernahmeplan, bedingter Cloudclaim, idempotenter einzelner Ergebnisabend,
+festgehaltene Auswertung und geschützter Ergebnislink. Alle Responses beginnen
+offen; die explizite Festlegung bleibt unabhängig von Absagen erhalten.
+
+Neue isolierte Tests unter MovieNights/PollFinalization sowie Poll-/Shelltests
+prüfen Plan, lokale Datei-/Read-backgrenzen und jede Phase, konkurrierende Claims,
+verlorene ACKs, fehlende/fremde/geänderte/abgeschlossene Ziele, late Ballots,
+Journalrestart/alte Tokens, unbekannte Versionen und Kontext-/Ratinghandoffs.
+Vorhandene Regressionen bleiben erhalten; nur drei ausdrücklich geschriebene
+Snapshotversionserwartungen werden von 4 auf 5 aktualisiert.
+
+Hier ausgeführt werden Quell-/Paket-/Konfigurationsprüfungen und echte
+Installer-/Rollbackversuche auf Wegwerfkopien (VALIDATION.md im ZIP). Swift,
+Xcode, xcrun und Simulator fehlen; Debug/Release, Build for Testing, native
+Unit-/UI-Suite und Geräte-/Accessibilityabnahme sind noch offen.
+
+Kurzer manueller Weg: aktualisierte Testgeräte, Umfrage mit Gleichstand und
+offenen Antworten; nicht führenden Termin ausdrücklich übernehmen; ein Abend,
+reservierte ID, offene Antworten und feste Planung trotz Absage prüfen. Zwei
+Geräte wählen unterschiedlich, Doppeltap/Offline/Neustart/ACKverlust und späte
+Stimmen prüfen. Fremde, gelöschte, bearbeitete und abgeschlossene Ziel-ID darf
+nicht überschrieben/wiederangelegt werden. Profil-/Gruppenumlauf und offenen
+Ratingeditor beim Ergebnislink prüfen. iPhone/Split View, größte Schrift,
+VoiceOver/Hell/Dunkel/Reduce Motion prüfen. Vollständige Fallliste und konservative
+Pausengrenze nach Zustellungsmarke: MOVIE_NIGHT_POLL_CONTRACT.md.
+
+Keine zusätzlichen CloudKit-Typen/Felder/Indizes oder Berechtigungsänderungen.
+Bestehende PR-04-Pollstruktur und PR-01–03-Eventfelder in verwendeter Development-
+und Production-Umgebung kontrollieren. Snapshot 5 verlangt aktuelle Geräte;
+Quellrollback beinhaltet keine Rückmigration gespeicherter Appdaten.
+
+## PR-05-Nachtrag 02 – Schemafehler und Testmakro, 26.10.2026
+
+Der neue Quellstand korrigiert die allSatisfy-Keypath-Auswertung vor dem
+Testing-Makro im Vergleichstest und bündelt doppelte Cloudfehler lesbar.
+Neue isolierte Tests prüfen konkrete Schemaerkennung ohne pauschales Umdeuten
+von Unknown Item, sichere Oberflächentexte, unabhängige Datenprobleme,
+weiterhin dauerhafte Pendingantworten und den beobachteten Home-Lesestatus.
+Ein einzelner erfolgreicher Write darf den fehlgeschlagenen Read nicht räumen.
+Die vorhandenen echten Persistenz-/Backfill-/Tokenregressionen bleiben erhalten.
+
+Lokale Abnahme: Build for Testing, Poll- und ClubHome-Tests sowie gesamte
+bisherige Suite. In der für den Gerätebuild verwendeten CloudKit-Umgebung beide
+PR-04-Typen und groupId-Queryable-Indizes prüfen/einrichten; anschließend Erneut
+laden. Danach eigene Teilantwort auf zwei Geräten prüfen, App neu starten und
+Home ohne Fehlbanner kontrollieren. Bei absichtlich fehlendem Schema bleibt
+ein konkreter Hinweis sichtbar; lokal angenommene Daten bleiben erhalten.
+Swift/Xcode/Simulator und ein Live-CloudKit-Zugriff stehen hier nicht bereit;
+native Builds, Geräteabnahme und Schemaeinrichtung sind noch offen.
+
+## PR 05/12 – Termine beantworten und vergleichen, 25.10.2026
+
+Im Quellstand umgesetzt: dritter Bereich Abstimmungen im bestehenden Planungshub,
+explizite Club-/Shellroute, Erstellung, eigene Teilantworten/Rücknahme, Vergleich,
+Informationsbearbeitung und ausdrücklicher Abbruch durch den Ersteller. PR 06
+und die Ergebnisübernahme bleiben offen. Es gibt dafür keine Ersatz-/Platzhalter-
+aktion. Die fünf Tabs und bestehenden Domain-/Refresh-/Ratingbesitzer bleiben.
+
+Neue isolierte Tests prüfen Formulargrenzen und Sommerzeit, mehrere Optionen,
+Teilantworten/No-op/Rücknahme, aktuelle/entfernte Mitglieder, Gleichstände,
+Ersteller-/eigene Rechte, echte lokale Annahme/Read-back/Retry/Neustart,
+Pending-/Fehlerdarstellung, konkurrierende eigene Baselines, Doppeltaps,
+Aktivierungsrundläufe, Abbruch/opaque Daten und Schließschutz einschließlich
+zweier Fenster. Bestehende Tests bleiben erhalten; nur die ausdrücklich
+ersetzte Zweibereichserwartung wird auf Kalender/Roulette/Abstimmungen erweitert.
+
+Hier ausgeführt: statische Quellen-/Integritäts-/Konfigurationskontrollen und
+ausführbare Installer-/Rollbackprüfungen einschließlich Originalbyte-Rundlauf
+auf einer Wegwerfkopie. Einzelheiten und konkrete Ergebnisse: VALIDATION.md im
+Lieferpaket. Swift, Xcode und Simulator fehlen; kein nativer Build, Swift-Testlauf
+oder gemessener Layout-/Performanceerfolg wird behauptet.
+
+Manueller kurzer Abnahmeweg:
+
+1. Debug und Release mit bestehendem Scheme bauen; neue Poll-/Shelltests sowie
+   bisherige Unit-/UI-Suite ausführen. Eine Testgruppe und eigenes Profil wählen.
+2. Club → Abstimmungen öffnen. Zwei bis zwölf ausdrückliche zukünftige Termine
+   anlegen; Duplikat, Vergangenheit, ungültige Zone, Sommerzeitlücke und doppelte
+   Winterzeit prüfen. Eingaben verwerfen/weiter bearbeiten beim Bereichs-, Tab-
+   und Profilwechsel testen. Kein Filmabend erscheint im Kalender/Home.
+3. Auf zwei Geräten mit verschiedenen aktuellen Mitgliedern unabhängig einzelne
+   Optionen beantworten und ausdrücklich speichern. Offen lassen/zurücknehmen;
+   neu öffnen und neu starten. Zahlen, aktuelle Namen und Gleichstand vergleichen.
+4. Dasselbe Mitglied auf zwei Geräten bearbeiten: fremder Stand darf Eingaben
+   nicht ersetzen/vereinigen. Aktuellen Stand prüfen und erneut speichern. Offline-
+   Annahme, Serverfehler, Pendinganzeige, Neustart und anschließenden ACK prüfen.
+5. Als Ersteller Titel/Notiz bearbeiten, feste Optionen prüfen und Abbruch zuerst
+   verwerfen, dann bestätigen. Als anderes Mitglied keine fremden Antworten oder
+   Erstellertexte ändern können. Neue/entfernte Mitglieder und unbekannte Payloads
+   prüfen; gespeicherte Nachbarn und Abschlussdaten bleiben erhalten.
+6. Kleines iPhone, iPad/Split View, größte Schrift, VoiceOver, Hell/Dunkel,
+   Reduce Motion und RTL prüfen. Auf schmaler Breite vollständige Karten statt
+   einer horizontalen Pflichttabelle. Kalender-, Roulette-, Abschluss- und
+   Bewertungsrouten sowie alle fünf Tabs anschließend kurz prüfen.
+
+PR 05 führt keine CloudKit-Schemaänderung aus. Die PR-04-Typen MovieNightPoll und
+MovieNightPollBallot mit je groupId Queryable sowie deren Felder müssen manuell
+in Development und nach Abnahme in Production vorliegen. Konkrete Schritte und
+Altclientgrenzen: Contracts/MOVIE_NIGHT_POLL_CONTRACT.md.
+
+## PR 04 – Testnachtrag 03 vom 25.10.2026
+
+App- und Testbuild funktionieren laut Nutzer. Vier Laufzeitassertions erwarteten
+noch alte Snapshotversionen oder zwingend einen leeren Pollgruppenbucket. Die
+zwei betroffenen Testdateien verlangen jetzt explizit geschriebene Version 4
+bei weiterhin echten Legacy-Eingaben und unveränderter Nutzdatenparität. Der
+Korruptionsfallback wird zusätzlich vom fehlschlagenden strikten Read und
+bytegleichem Dateierhalt abgegrenzt. Der Poll-Löschtest verlangt Leere nach
+bestätigtem Neustartread plus exaktem Tombstone und gruppen-/operationsgebundenem
+sourceRemoved-Beleg; alte Create-/Ballot-Konflikte bleiben geprüft.
+
+Keine Produktionsdatei, Speicherversion, Fachregel, CloudKit-Einstellung oder
+Projektkonfiguration wird in diesem Nachtrag geändert. Keine Testdeaktivierung,
+Toleranz oder Timeouterhöhung. Ausgeführte Quell-/Paket-/Installer-/Rollbackchecks
+stehen im Fixpaket. Ohne Swift/Xcode bleiben die native Wiederholung der vier
+betroffenen Testmethoden und der gesamte Testlauf auf dem Mac offen.
+
+## PR 04 – Testbuild-Nachtrag 02 vom 25.10.2026
+
+Der native Testbuild meldete nach dem ersten Makrofix eine doppelte lokale
+content-Deklaration im Journal-Rücknahmetest. Die erste Deklaration und ihr
+Optionszugriff verwenden jetzt den eindeutigen Namen pollContent. Alle
+Testmethoden, Assertions, Fehlererwartungen, Timeouts und die vorherigen
+try-Korrekturen bleiben erhalten. Nur dieses Testfile und Dokumentation ändern
+sich gegenüber dem erneut beigefügten Projekt. Appquellen, übrige Tests und
+Projekt-/Sprach-/Concurrencyeinstellungen bleiben bytegleich.
+
+Ausgeführt sind statische Quell-/Deklarationskontrollen und Paket-/Installer-/
+Rollbackprüfungen gegen diese aktuelle Basis. Details im Fixpaket. Ohne
+Swift/Xcode bleiben nativer Testbuild sowie gezielte und gesamte Suite offen.
+
+## PR 04 – Testbuild-Nachtrag vom 25.10.2026
+
+Der Appbuild funktioniert laut Nutzer. Der Testbuild meldet einen fehlenden try
+in der generierten require-Expansion des Backfilltests. Alle 15 gleichartigen
+werfenden Aufrufe in neun neuen Polltestdateien werden jetzt ausdrücklich vor
+dem Makro ausgewertet. Die 74 Testmethoden, sämtliche Assertions, Fehlererwartungen
+und Timeouts bleiben erhalten. Vorherige Tests außerhalb dieser neun Dateien,
+Appquellen, Datenformate, CloudKit und Projekt-/Sprach-/Concurrencyeinstellungen
+bleiben bytegleich; kein zusätzlicher Schema- oder Rechtewechsel.
+
+Ausgeführt: lexikalische Quellkontrolle, Makrostellenprüfung, Datei-/Assertion-
+Zählvergleich und Installer-/Rollbackprüfungen gegen die integrierte PR-04-Basis.
+Details im Nachtragspaket. Swift/Xcode fehlen; nativer Testbuild, gezielte Polltests
+und gesamter Testlauf sind weiterhin auf dem Mac zu bestätigen.
+
+## PR 04/12 – Terminabstimmungen speichern und synchronisieren, 25.10.2026
+
+PR 04 ist im Quellstand implementiert; es ergänzt keine Oberfläche und keinen
+Ergebnisabend. PR 5 und spätere PRs bleiben offen. Der vorherige Meilenstein A
+und die Vorgängerserie bleiben erhalten. Maßgeblich ist der neue Pollvertrag.
+
+| Abnahmegegenstand | Implementierter Nachweis / neue isolierte Tests |
+|---|---|
+| Fachregeln und Versionen | Date-Poll-/Ballotumschläge, UTC-Minuten/Zeitzone, Bounds, immutable Optionen, Status/opaque Daten, Regel-/Codec-/Auswertungstests |
+| Eigene Antworten und Rennen | Ganze Antwortmengen, Baselines, revisionierte leere Rücknahme; parallele Mitglieder, Multi-Device-CAS, alte Uploads/ACKs, Gruppen-/UUID-Kollisionen |
+| Lokale Annahme | Snapshot 4, Read/Write/Read-back, Receipt-/Journal-/ACK-Fehler, Offline/Neustart, alte Snapshots, Rücknahme/Cancel/Tombstones |
+| Cloudtransport | Zwei neue Typen, Root-Parent/bestehende Route, CAS, Präfixretry, ungültige Optionen/Versionen, Quarantäne lesbarer Nachbarn |
+| Upgrade/Domainread | Backfill trotz fortgeschrittenem Token, Marker/Token erst nach Commit; fehlende Capability/Teilread, Legacy-Full, Cancel/Delete, Account-/A → B → A-Grenzen |
+| Bestehende Daten | Bekannte/opaque completionPayloads, Recoverymarker, unbekannte Sichtung, Filme, Ratings und Drafts unabhängig; alte Testdateien unverändert |
+
+Hier tatsächlich ausgeführt: lexikalische Quellkontrolle, Schutzprüfung aller
+Projekt-/Scheme-/Entitlementdateien, Originaltestvergleich und Paket-/Manifestcheck;
+15 Installer-/Rollbackfälle sowie vollständiger Bytevergleich einer Installation
+und ihres Rollbacks auf dem hochgeladenen Ausgangsprojekt. Details: VALIDATION.md
+im Paket. Swift, Xcode und Simulator fehlen; keine native Grammatik-/Typprüfung,
+kein Build und kein Swift-Testlauf wird behauptet.
+
+Lokal offen: Debug/Release mit unverändertem Scheme bauen, MovieNights/Polls und
+gesamte bisherige Unit-/UI-Suite ausführen. Zwei Mitglieder, zwei Geräte desselben
+Profils, Rücknahme, Offline/Neustart, Abbruch/Uploadrennen und Upgradebackfill mit
+altem movieNights-Token in isolierten Development-Testgruppen prüfen. Die zwei
+CloudKit-Typen und groupId-Queryable-Indizes manuell erst in Development, nach
+Abnahme in Production bereitstellen. Feldliste und manueller Weg stehen in
+Contracts/MOVIE_NIGHT_POLL_CONTRACT.md. Kein Schema und keine Rechte wurden hier
+geändert. Neue Bedienungs-/Accessibilityabnahme folgt mit PR 5.
+
+## PR 03/12 – Bewusst festlegen, 24.10.2026
+
+Meilenstein A ist im gelieferten Quellstand vollständig implementiert. Native
+Abnahme bleibt getrennt offen. TMC-CLUB-ALLTAG bleibt integriert; PR 04–12 dieser
+Planungsserie werden nicht vorweggenommen.
+
+Kurzer manueller Abnahmeweg mit isolierter Testgruppe:
+
+1. Vier gültige Zusagen, eine Absage und nach Bedarf offene Mitglieder anlegen.
+   Als Vorschlagender Termin festlegen öffnen. Zahlen und Hinweis prüfen,
+   zuerst abbrechen, danach festlegen. Niemand erhält eine neue Antwort.
+2. Home, Kalender und Detail zeigen Festgelegt. Eigene Antwort danach auf Nein
+   ändern: Zahlen ändern sich, Festgelegt bleibt. Mitglied hinzufügen/entfernen;
+   Status bleibt ausdrücklich festgelegt.
+3. Aufheben bei Absage/offener Antwort ergibt Vorschlag. Bei ausschließlich
+   gültigen Zusagen bleibt automatisch Geplant. Dialogerklärung prüfen.
+4. Erneut festlegen; Film/Notiz bearbeiten erhält den Fakt. Verschieben und
+   zurückverschieben: Vorschlag, erneut antworten, kein Wiederbeleben. Absagen
+   und Wiederöffnen stellt die Festlegung ebenfalls nicht wieder her.
+5. Offline nach bereits bestätigter Zulassung festlegen, App neustarten und
+   Sync ausstehend/Retry prüfen. Zwei Geräte mit konkurrierendem Lösen/Festlegen
+   und parallelem Abschluss: Konflikt statt Überschreiben, alter ACK entfernt
+   keinen neuen Auftrag. Abschluss bleibt endgültig und separat.
+6. Beide Detailhosts, schmale iPhones, iPad/Split View, Accessibility-Schrift,
+   VoiceOver, Hell/Dunkel und Reduce Motion prüfen. Fokusfenster, fünf Tabs und
+   anschließender Abschluss-/Rating-Handoff bleiben erhalten.
+
+In Development und gezielt Production ausschließlich das neue optionale Stringfeld
+MovieNightEvent.schedulingPayload ohne Index/Recordtyp/Rechtewechsel ergänzen.
+Vorgängerfelder müssen bestehen. Alle aktiv planenden Geräte aktualisieren;
+Einzelschritte und Altclientgrenzen stehen im Planungsvertrag. Kein Schema wurde
+automatisch verändert.
+
+Neue Scheduling-Fach-/Persistenz-/Journal-/Cloudfake-/Kontext-/Abschluss-/Form-/
+Projektions-/Layouttests ergänzen den Bestand. Ausgeführte Quell-, Grammatik-,
+Integritäts- und Installerchecks stehen in VALIDATION.md im Paket. Hier fehlen
+Swift/Xcode/Simulator. Debug/Release, gezielte neue und vorhandene Planning-/Editing-/
+Completion-/Home-/Kalenderregressionen, danach gesamte native Unit-/UI-Suite und
+Geräteabnahme bleiben offen. Kein grüner nativer Lauf oder Messgewinn wird behauptet.
+
+## PR-02-Testnachtrag 02 – 24.10.2026
+
+Der Nutzer bestätigt Appbuild/Betrieb und nun ausgeführte Testassertions. Die
+gemeldeten Fehler betreffen eine falsche Journalfeldannahme und eine implizite
+Date.now-Testzeit. Der Nachtrag liest den vollständigen verschachtelten
+Planungsbeleg mit strikter Identität und erhält die bisherige vollständige
+Antwortgleichheit mit deterministischer Fixture. Zusätzliche isolierte Tests
+prüfen alte ACKs/Neustart/Retry und schwierig darstellbare Sekundenbruchteile
+gegen deren erstmals bestätigten Diskstand. Keine App-/Format-/Schemaänderung,
+kein deaktivierter Test und keine erhöhten Timeouts.
+
+Native Nachprüfung: MovieNightEditActivityTests, MovieNightEditActivityJournalTests,
+MovieNightPlanningPersistenceTests und MovieNightPlanningResponsePrecisionTests;
+danach bestehende Editing-/Planning-/Completiontests und Gesamtsuite. Swift/Xcode
+fehlen hier; tatsächlich ausgeführte Checks stehen im Nachtragspaket. Kein neuer
+CloudKit-Schritt und kein hier behaupteter nativer Testerfolg.
+
+## PR-02-Testbuild-Nachtrag – 24.10.2026
+
+Laut Nutzer kompiliert und läuft die App. Der Testbuild meldet einen SIL-
+Function-type-mismatch an der Aktivitätsfilterung. Im Nachtrag sind genau drei
+PR-02-Testdateien auf konkrete nichtwerfende Aktivitäts-/Journalsuchen umgestellt;
+ein kleiner Testhelfer kommt hinzu. Die bisherigen fachlichen Erwartungen und
+31 PR-02-Testmethoden bleiben erhalten; keine bisherigen Tests werden deaktiviert,
+keine Timeouts erhöht. Appquellen/CloudKit/Projektkonfiguration bleiben bytegleich.
+
+Lokal zu prüfen: zuerst Testbuild, danach MovieNightEditActivityTests,
+MovieNightEditFormTests und MovieNightEditFailureTests; anschließend die übrigen
+Editing-/Planning-/Completiontests und die bestehende Gesamtsuite. Hier sind nur
+die im Nachtragspaket protokollierten statischen/Paket-/Installerchecks möglich;
+Swift/Xcode/Simulator fehlen. Kein neuer CloudKit-Schritt.
+
+## Abschluss TMC-PLANUNG-PR 02/12
+
+Stand: 23.10.2026. Im Quellstand umgesetzt: vollständiger flüchtiger Editor im
+bestehenden eingebetteten und Sheet-Detailhost, gezielte Patches über PR 01,
+lokale Backlogsuche, explizites Entfernen, Änderungsumfang, geschützte Originalrechte,
+Konfliktprüfung, gleicher Command bei IO-Retry und lesbare Änderungsaktivitäten.
+Keine Festlegung oder Umfragen aus PR 03–12.
+
+| Abnahme | Neue gezielte Tests unter MovieNights/Editing |
+|---|---|
+| Vollständiges Vorbefüllen, optionale Felder/no-op | DraftTests, FormTests |
+| Verschieben mit erneuter Antwort, Informationsedit ohne Verlust | FormTests, PresentationTests; bestehende PR-01-Projektionstests bleiben erhalten |
+| Alter Film weg/gesehen, unzulässiger neuer Ersatz, Legacygruppe | MovieSourceTests |
+| Fremdes Fenster, letzter Commit, Event entfernen/wieder einsetzen | ConflictTests |
+| Laufender/angenommener Abschluss, beschädigtes Journal, Quarantäne | ConflictTests, ContextTests |
+| Write-/Read-back-Fehler, stabile ID, Doppeltap, pending Sync/Neustart | FailureTests, ActivityTests |
+| Voller Originalkontext, Profil/Mitglied/Account/Routing | ContextTests |
+| Nil-Daten, Dateibytes, echte Entwürfe und vorhandene Outboxes | DataSafetyTests |
+| Schmale Breiten, Split View, große Schrift, natürliche Höhen | LayoutTests; UI-Tests in MovieNightEditUITests |
+| Beide echten Hosts mit Verwerfen und erhaltenem Abschluss/Rating-Handoff | MovieNightEditUITests; frühere Completion-/Rating-UI-Tests bleiben bytegleich |
+
+Hier fehlen Swift, Xcode und Simulator. Es wurde kein nativer Build, Testlauf,
+VoiceOverlauf oder Performancegewinn behauptet. Die ausgeführten Quellintegritäts-,
+Datei-/Paket- und Installerprüfungen stehen in VALIDATION.md des Lieferpakets.
+Bestehende Testdateien, Timeouts und alle Projekt-/Scheme-/Signing-/Deployment-/
+Entitlement-/Sprach-/Concurrencyeinstellungen bleiben bytegleich.
+
+Manueller kurzer Abnahmeweg:
+
+1. Als tatsächliches vorschlagendes Mitglied einen Abend aus Home öffnen,
+   Filmabend bearbeiten wählen: vollständige Angaben, Speichern zunächst aus.
+   Notiz ändern/Film entfernen, Abbrechen → Weiter bearbeiten → Eingaben verwerfen.
+2. Erneut bearbeiten, nur Film/Notiz sichern: bestehende Antworten bleiben. Dann
+   Datum/Uhrzeit verschieben: alter/neuer Start, alle erneut offen, auch eigener
+   Altwert in Details/Home/Kalender ausdrücklich Erneut antworten. Keine Zusage
+   für den Bearbeitenden und kein Sichtungsdatum/Filmtransfer.
+3. Über Kalender als Sheet denselben Ablauf prüfen. Begonnenen Abend korrigieren;
+   anschließend ausdrücklich abschließen und Film bewerten: genau ein vorhandener
+   Ratinghost nach tatsächlichem Sheetende. Abgesagt/abgeschlossen/Quarantäne sperrt.
+4. Zwei Fenster/Geräte: anderer Edit oder Abschluss während Eingabe. Eingaben
+   bleiben; aktueller Storestand muss ausdrücklich geprüft werden. Schreibfehler
+   behalten dieselbe ID für Speicherung prüfen, pending Sync bleibt getrennt.
+5. Profil-/Gruppenrundlauf, entfernten/verschobenen Ersatzfilm, Neustart und
+   ausstehenden Versand prüfen. Keine automatische Gruppe/Profilauswahl.
+6. Unverändertes Scheme Debug/Release bauen, neue Editing- und bestehende Planning- /
+   Completion-/Rating-Tests, danach komplette Unit-/UI-Suite ausführen. Schmales
+   iPhone, iPad/Split View, Accessibility XXXL, VoiceOver, Hell/Dunkel und Reduce
+   Motion nativ prüfen; diese Schritte sind hier offen.
+
+CloudKit: zusätzlich zu den vorhandenen Voraussetzungen genau ein optionaler
+String MovieNightActivity.editPayload, kein Index. Zuerst Development ergänzen und
+mit isolierten privaten/geteilten Gruppen prüfen, danach gezielt Production und
+passenden Build prüfen. Die Einzelschritte und Grenzen älterer Clients stehen im
+Planungsvertrag. Keine Schema-/Rechteänderung wurde ausgeführt.
+
+## Abschluss TMC-PLANUNG-PR 01/12
+
+Stand: 23.10.2026. Der aktuelle Quellstand enthält die neue Revisions-/Antwortbasis,
+bestätigte typisierte Storewrites, Wiederaufnahme auf vorhandener Persistenz/Queue
+und die lesenden Anschlüsse von Home, Kalender und Details. Kein Bearbeitungsdialog,
+keine manuelle Festlegung und keine Abstimmungsmodelle aus späteren PRs.
+
+- Fachliche Abnahme: Legacy ohne Write, neue explizite Bindungen, Zu-/Absagen nach
+  Verschieben/Rückverschieben offen, Film/Notiz ohne Entwertung, No-op ohne Write,
+  alte Changed-Keys-Antworten, gleiche wirksame Zahlen und automatische Einstimmigkeit.
+- Persistenz-/Syncabnahme: strikter Write/Read-back, originale Annahmebelege,
+  ältere Snapshots, IO-/Journalfehler, Neustart/Reparatur, geordnete schnelle Patches,
+  Präfixretry, alte Event-/Antwort-ACKs und bedingte Cloudbaselinekonflikte.
+- Rechtegrenzen: ursprüngliche volle Aktivierung und Mitgliedschaft, A → B → A,
+  Profil-/Account-/Routingwechsel, Quellenrundlauf, keine mutierende Rückfallrolle,
+  gleichzeitig laufender/angenommener Abschluss und unlesbare Abschlussabsicht.
+- Datenerhalt: bestehende Abschlussstrings und fremde Cloudfelder, nil-Sichtungsdaten,
+  vollständige Movie-/Rating-/Draftdateien und ihre bisherigen Queues bleiben erhalten.
+
+Für diese Grenzen sind neue isolierte native Tests unter MovieNights/Planning
+ergänzt. Bestehende Tests bleiben bytegleich. Hier ausgeführt: Swift-Grammatikvergleich
+mit dem Originalstand, Quell-/Konfigurationsintegrität und Paket-/Installerprüfungen
+wie im gelieferten VALIDATION.md ausgewiesen. Swift, Xcode und Simulator fehlen;
+es wird kein nativer Build oder Testlauf behauptet.
+
+Nachtrag zur lokalen Rückmeldung: App- und Testbuild sind laut Nutzer jetzt erfolgreich;
+der Testlauf meldete in `confirmedChangesSurviveOldSnapshotsOmissionsRestartAndIdempotentRetry`
+eine verlorene Legacy-Antwort. Der Snapshotschutz ist um die fehlende Antwortgeschichte
+des geschützten Events ergänzt; die bestehende Assertion und ihre Testdatei bleiben
+unverändert. Fünf zusätzliche isolierte Testmethoden mit acht Fällen prüfen beide
+Entscheidungen, fehlende/leere Gruppen, ACKs, Neustart/Retry, gebundene/opaque Antworten,
+vollständigen Abschluss, Gruppen-/Eventgrenzen, aktuelle Snapshots und Write-/Read-back-
+Fehler. Statische und Paketprüfungen stehen im Nachtragspaket; dessen nativer Testlauf
+bleibt hier mangels Xcode/Swift offen. Kein zusätzlicher CloudKit-Schritt.
+
+Lokal offen: Debug/Release mit unverändertem Scheme, gezielte MovieNights/Planning-
+Tests und komplette bisherige Unit-/UI-Suite; tatsächliche Antwortwege über Home,
+Kalender und Details, Neustart/pending Sync, zwei Geräte/Fenster und Cloudkonkurrenz;
+schmales iPhone, iPad/Split View, Accessibility XXXL, VoiceOver, Hell/Dunkel und
+Reduce Motion. Die zwei optionalen CloudKit-Stringfelder sind manuell zuerst in
+Development, danach geprüft in Production bereitzustellen. Details und Grenzen
+älterer Clients: MOVIE_NIGHT_PLANNING_CONTRACT.md. Keine Schemaaktion wurde ausgeführt.
+
+## Integrierte Vorgängerserie TMC-CLUB-ALLTAG – PR 1 bis PR 8
+
+Stand: 23.10.2026. Alle acht PRs sind im gelieferten Quellstand integriert.
+Hier fehlen Swift, Xcode und Simulator. Es wird kein bestandener nativer Build,
+Testlauf, VoiceOverlauf oder Performancegewinn behauptet.
+
+## Serienprüfung
+
+| Nutzerergebnis | Geprüfter Quellpfad / vorhandene Regression | Tatsächliche Prüfung hier / lokal offen |
+|---|---|---|
+| Unbekanntes Sichtungsdatum bleibt beim Öffnen unbekannt | MovieDetailPersonalInfoEditor, MovieDetailView+Lifecycle, WATCHED_DATE_CONTRACT, MovieWatchedDate-Tests | Quellgrenze erhalten; bestehende Tests bytegleich. Native Lifecycle-/UI-Abnahme offen. |
+| Abend bleibt nach seinem Beginn sichtbar | ClubHomeMovieNightFocus, zentrale Home-Zeitprojektion, MovieNight-Lifecycle-Tests | Fokusfenster und reine Zeitprojektion erhalten. Native Mitternacht-/DST-/Kalenderabnahme offen. |
+| Abschluss ist nach Unterbrechung fortsetzbar | CompletionWorkflow mit accepted/movieCommitted/finished, Journal/Recovery-/Presentationtests | Vorhandener Ablauf und seine echten Persistenzgrenzen erhalten. Neustart an jeder Grenze nativ offen. |
+| Film erscheint genau einmal in Gesehen | MovieStore+CompletionTransfer, stabiler Movie-Savetoken und Workflow-Idempotenztests | Transferquelle unverändert; keine neue Moviewarteschlange oder Kopie. Native Integration offen. |
+| Entwurf ist aus Home fortsetzbar | RatingDraftCatalogModel, ClubRatingDraftActionResolver und vorhandener Ratinghost | Derselbe Katalog-/Draftbesitzer; Metadaten-/Admissionprüfungen erhalten. Native Home-/Neustartabnahme offen. |
+| Mehrere Bewertungen können bewusst nacheinander abgegeben werden | MovieRatingContinuationModel, gemeinsamer Submissionpfad, Receipt und tatsächliche Sheet-onDismiss-Grenze | Neue Grammatik-/Quellprüfung und Paket-/Installerprüfung ausgeführt; neue Unit-/Integration-/UI-Tests geschrieben, native Ausführung offen. |
+
+Die tatsächlich ausgeführten Prüfungen mit Ergebnissen stehen im Lieferpaket in
+VALIDATION.md. Die originalen Unit-/UI-Testdateien, alle Projekt-/Scheme-/Signing-
+und Concurrencyeinstellungen sowie die Domain-/Syncmodule der früheren PRs bleiben
+bytegleich, soweit VALIDATION.md keine ausdrücklich genannte Präsentationsgrenze
+als PR-8-Änderung ausweist. Kalender-/Roulette-, Discovery-, Statistik-, Push- und
+Datenisolationsregressionen werden weiterhin vollständig ausgeführt, nicht ersetzt.
+
+## Endgültige Nutzerabläufe
+
+1. Unbekanntes Datum wird nur durch eine ausdrückliche Datumsauswahl geändert.
+   Ein erreichter Filmabendbeginn bestätigt keine Durchführung.
+2. Abend abschließen öffnet das vorhandene Formular. Erst bewusstes Bestätigen
+   übernimmt einen Backlogfilm unter derselben UUID; bereits gesehene Filme behalten
+   ihre Angaben. Ein angenommener unterbrochener Ablauf wird mit Fortsetzen wiederholt.
+3. Film bewerten nach Abschluss öffnet den vorhandenen Ratinghost. Bewertung
+   fortsetzen auf Home lädt den ursprünglichen lokalen Entwurf samt Konfliktwahl.
+4. Alle fehlenden Bewertungen bleibt der Filterzugang nach Gesehen. Der zusätzliche
+   Button Fehlende nacheinander bewerten beginnt einen endlichen Durchlauf der
+   jetzt fehlenden eigenen Bewertungen in derselben Reihenfolge wie Home.
+5. Bewertung speichern gibt nur die sichtbare Bewertung ab und lässt den Editor
+   offen. Speichern & weiter kann auch im Editor einen Durchlauf beginnen. Es
+   wechselt erst nach lokalem Erfolg, sauberem ursprünglichem Draftabschluss,
+   letztem Checkpoint und tatsächlichem Schließen zum nächsten noch passenden Film.
+6. Neuere Eingaben, lokale Fehler, Cleanupfehler oder Konflikte verhindern das
+   Weitergehen. Profil-/Gruppenwechsel oder neuere globale Navigation beenden
+   die alten Weiterrechte. Beim letzten Film bestätigt Speichern & abschließen
+   den Abschluss über denselben Closepfad. Erfolg und Fehler schließen nicht per Timer.
+
+## Verbleibende native Abnahme
+
+- Mit unverändertem Scheme filmfreaks Debug und Release bauen. Die neuen
+  RatingContinuation-Tests gezielt ausführen, danach die gesamte vorhandene
+  Unit-/UI-Suite einschließlich Runtime-/Datenisolations- und Kalenderregressionen.
+- Den obigen Serienablauf auf isolierten Testdaten durchspielen: unbekanntes
+  Datum, Beginn/Mitternacht, Unterbrechung und Neustart des Abschlusses, genau eine
+  Gesehen-UUID, Homeentwurf und drei ausdrückliche Abgaben inklusive Textbeitrag.
+- Lokal offline/pending Sync, Schreib-/Cleanup-/Checkpointfehler, neue Eingabe
+  während Save und identisch erneuerten Wert, Doppeltap, entferntes/anderweitig
+  bewertetes Folgeziel, Profil-/Gruppenrundlauf und Push während Save prüfen.
+  Zwei iPadfenster öffnen; globale Navigation muss beide realen Sheetenden abwarten.
+- Tastatur, schmale Hochformatbreite, Accessibility XXXL, VoiceOver-Aktionsreihenfolge,
+  vollständigen Gruppenreader sowie Reduce Motion/Transparency auf Gerät prüfen.
+  Den identischen installierten Build über Xcode und anschließend vom Homescreen starten.
+- PR 8 ergänzt keine CloudKit-Felder. Für den bereits vorhandenen Filmabendabschluss
+  muss MovieNightEvent.completionPayload als optionaler String zuerst in Development
+  geprüft und anschließend gezielt nach Production deployt sein. Die verbindlichen
+  Einzelschritte stehen in MOVIE_NIGHT_COMPLETION_CONTRACT.md. Keine Umgebung wurde
+  hier automatisch geändert. Native Prüfungen verwenden ausschließlich isolierte
+  Ressourcen und lokale kontrollierte Transporte; Produktivdaten bleiben unberührt.

@@ -1,5 +1,52 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-QUALITAET – PR 6/7, Quellstand vom 27.10.2026
+
+Einen Creditsrequest kontrolliert halten. Der echte erfolgreiche Movie-/
+Ratingsread mit bestätigter Baseline muss trotzdem inklusive passender
+refreshFromCloudResult-/CloudRefreshCompletion-Wartender enden; sämtliche
+Refreshflags müssen beendet sein. Ein fehlgeschlagener Pflichtread darf dadurch
+keinen Erfolg erhalten. AppRefresh und die zentrale Completion-/Poll-Recovery
+behalten ihre bisherigen erfolgreichen Pflichtreadvoraussetzungen und Reihenfolge.
+
+Viele Cast- und Goalsziele sowie parallele Fenster/Trigger müssen zusammen
+höchstens drei tatsächliche Credits-/Detailsaufrufe erreichen und gleiche
+Endpoint-/TMDb-Arbeit teilen. Die vollständige Legacy-Castmenge darf mehr als
+zwanzig Filme umfassen. Jeder Snapshot endet; eigene Metadatenwrites erzeugen
+keine Nachläufe. Zusätzliche äußere Trigger dürfen passende Arbeit teilen oder
+einen zusammengeführten Folgeauftrag ergänzen.
+
+Kontext-, Account-/Runtime-, Routing- und Reparaturrundläufe während gehaltener
+Antworten prüfen. Alte Abschlüsse dürfen weder neue Modelle beschreiben noch
+neuere Besitzerzustände entfernen. Löschen/Wiedereinsetzen, Backlog/Gesehen-
+Wechsel, TMDb-Wechsel und neuere Castwerte müssen alte Patches abweisen.
+Während des Fetchs Ratings, Sichtungsdatum/-ort, Herkunft und weitere Felder
+ändern und anschließend vollständige Modelle vergleichen. Goals darf nur die
+ursprünglich angeforderten und weiterhin unveränderten Zielfelder ergänzen.
+Journalfehler müssen dieselbe Abweisung wie andere lokale Mutationen behalten.
+
+Fehler vor 15 Minuten und erfolgreiche leere Credits vor 24 Stunden dürfen keinen
+weiteren Transport starten; an der Grenze braucht es weiterhin einen neuen
+äußeren Trigger. Leere Credits erhalten Legacyinformationen. Quellenwechsel
+entwerten alte Belege; deren Wiederverwendung erhält den tatsächlichen
+Beobachtungszeitpunkt. Dieselben 15-Minuten-/24-Stunden-Grenzen nach einem
+echten Store-/Serviceneustart mit wiederhergestellter Quellenidentität prüfen;
+Ebenso die 24-Stunden-Grenze vollständig für Goals leerer Details prüfen.
+Vollständige positive Payloads dürfen dabei nicht persistiert sein.
+Keine zusätzlichen Personrequests oder Änderungen an der
+bisherigen Personenfrische gehören zu PR 6.
+
+Neue lokale OptionalMovieMetadata-/Cast-/Goalsprüfungen sowie die vorhandenen
+CoordinatedRefresh-, CloudRefreshCompletion-, Ratingrefresh-, Presence-,
+CacheRecovery-, Completion-, Poll- und Goalsregressionen ausführen. Danach
+Debug-/Release-Build, Warnungsprüfung und vollständige Unit-/UI-Suite mit dem
+unveränderten Scheme filmfreaks. Auf dem Gerät Listen, Zielanzeige und Refresh
+bei langsamer/offliner TMDb-Verbindung prüfen. Swift/Xcode fehlen hier; native
+Ausführung und Geräteabnahme bleiben offen. Keine CloudKit-Schema-, Projekt-,
+Scheme-, Signing-, Deployment-, Sprach- oder Concurrencyänderungen sind nötig.
+Abnahmeweg und Committext: PR_NOTES/TMC_QUALITAET_PR6.md. Tatsächlich ausgeführte
+Quell-/Paket-/Installerprüfungen: VALIDATION.md im Lieferpaket.
+
 ## TMC-QUALITAET – PR 5/7, Quellstand vom 27.10.2026
 
 Die Bildcachewartung verwendet einen flüchtigen Bestand im bestehenden Actor.

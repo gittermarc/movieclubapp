@@ -26,9 +26,6 @@ struct GoalsView: View {
     @State var tmdbGenres: [TMDbGenre] = []
     @State var isLoadingGenres = false
 
-    // Matching-Metadaten-Enrichment (optional, nur wenn Goals es brauchen)
-    @State var enrichmentContext: MovieRatingWriteContext?
-
     // MARK: - Body
 
     var body: some View {
@@ -205,7 +202,6 @@ struct GoalsView: View {
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             goalBeingEdited = nil
             selectedGoalForDetail = nil
-            enrichmentContext = nil
         }
     }
 }

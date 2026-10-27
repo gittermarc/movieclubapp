@@ -12,6 +12,10 @@ internal extension MovieStore {
     // MARK: - Published didSet handlers
 
     func handleCurrentGroupIdDidSet() {
+        invalidateOptionalMovieMetadata()
+        // Logical groups keep separate source tokens even when legacy models
+        // share identical UUIDs and an absent movie.groupId.
+        optionalMetadataSources.selectGroup(currentGroupId)
         cancelMovieCacheRecovery()
         ratingGroupActivationID = UUID()
         lastRefreshAt = nil

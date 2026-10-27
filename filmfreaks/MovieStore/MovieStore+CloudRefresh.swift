@@ -17,6 +17,10 @@ internal extension MovieStore {
             currentCloudRefreshPass = nil
             lastCloudRefreshPass = pass
             cloudRefreshCompletion.finish()
+            if pass.result == .succeeded, movieRefreshPassIsCurrent(pass) {
+                // Required receipts/flags finish before any optional job exists.
+                scheduleOptionalCastEnrichment()
+            }
             // An activation that occurred while this request was running needs its own request.
             if ratingGroupActivationID != activationID, automaticallyStartCloudSync,
                automaticallyLoadInitialCloudData, requestAppRefresh == nil, !isRepairingMovieCache {
@@ -123,7 +127,6 @@ internal extension MovieStore {
             isApplyingCloudUpdate = false
             discardRatingsForRemovedMovies(groupId: requestedGroupId, knownMovieIDs: Set(protected.map(\.id)))
             markCloudSyncSuccess(forGroupId: requestedGroupId)
-            if automaticallyStartCloudSync { await migrateCastDataIfNeeded() }
             guard movieRefreshPassIsCurrent(pass) else { return .superseded }
             return .succeeded
         } catch {

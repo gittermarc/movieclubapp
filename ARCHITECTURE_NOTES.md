@@ -1,5 +1,81 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-QUALITAET – PR 6/7: optionale Nachläufe ohne Refreshbesitz
+
+MovieStore besitzt OptionalCastMetadataEnrichmentOwner und
+OptionalGoalsMetadataEnrichmentOwner. Beide erfassen endliche Wert-Snapshots,
+teilen passende laufende Arbeit und führen zusätzliche Ziele in höchstens einem
+wartenden Snapshot zusammen. Selbst erzeugte Moviepublikationen lösen keinen
+weiteren Lauf aus. Castinit und erfolgreiche Movie-/Ratingsreads verwenden
+denselben Besitzer; ein Gruppen-/Runtime-/Reparaturwechsel entwertet ihn sofort.
+Der Vergleich der Lauf-ID verhindert, dass ein später alter Abschluss einen
+neueren Besitzerzustand entfernt. Ein nicht abbrechbarer Transport darf auslaufen.
+
+OptionalMovieMetadataService ist der gemeinsam verwendete MainActor-Besitzer
+einer FIFO-Datenjobqueue für genau diese optionalen Credits-/Detailsendpunkte.
+Es gibt höchstens drei Worker-Tasks und damit drei tatsächliche Netzaufrufe
+insgesamt; keine Task je Film und kein Semaphore. Endpoint und TMDb-ID sind der
+geteilte Flight-Schlüssel. Request.sourceID hält dagegen die Quellenidentität
+eines Verbrauchers und seine Beobachtungsbelege getrennt. Das Planungssystem
+und sein 20er-Batchlimit bleiben eigenständig. Der optionale Dienst besitzt keine
+zweite Filmsammlung, Domainqueue oder Verantwortung für Cloudrefreshreceipts.
+
+OptionalMovieMetadataContext hält den ursprünglichen vollständigen
+MovieRatingWriteContext, cloudRefreshRuntimeID, GroupContextStore-Routingrevision
+und die optionale Reparatur-/Invalidierungsgeneration. Zulassung, unbeschädigter
+Cache und ausbleibende Reparatur werden erneut geprüft. Der lokale
+OptionalMovieMetadataSourceState wird an den vorhandenen ListendidSets auch bei
+Cache-/Cloudübernahmen fortgeschrieben: Entfernen/Wiedereinsetzen, Listenlage,
+TMDb- und Gruppenzuordnung ändern Quellenrechte; eine eigene Castrevision ändert
+sich zusätzlich bei Caständerungen. Ratings, Datum/Ort und fachfremde Metadaten
+entziehen einer sonst überlebenden Quelle keine Rechte.
+
+Gruppen-/film-/listenbezogene Quellen-UUIDs mit TMDb-/Gruppenzuordnung werden
+lokal in den vorhandenen Defaults erhalten und beim erneuten Laden derselben
+überlebenden Quelle wiederverwendet. Eine neue Aktivierung allein ist keine neue
+Quellenidentität; ihre Veröffentlichungsrechte bleiben durch den vollständigen
+Kontext getrennt. Entfernen/Wiedereinsetzen, Listen- und Quellenwechsel erzeugen
+neue UUIDs. Castrevisionen bleiben flüchtig und sind reine Veröffentlichungsrechte.
+
+Nach dem Await werden die vollständigen aktuellen Modelle frisch aufgelöst.
+Cast prüft zusätzlich seine ursprüngliche Castbaseline/-revision und schreibt
+nur nichtleere Castwerte. GoalsMetadataEnrichment wendet weiterhin ausschließlich
+angeforderte Genre-/Keyword-/Regisseurfelder an und lässt zwischenzeitlich
+veränderte Zielfelder gewinnen. Pro Liste beziehungsweise Goalsbatch erfolgt
+höchstens eine veränderte Zuweisung. Die vorhandenen didSet-, Dirty-Journal- und
+Persistenzgrenzen bleiben wirksam; isApplyingCloudUpdate wird für optionale
+Patches nicht gesetzt. Ein Journalfehler bleibt ein Fehler.
+
+Beobachtungsbelege sind lokale Metadaten: Fehler sperren dieselbe
+Quelle 15 Minuten, alle erfolgreichen Antworten 24 Stunden, einschließlich
+erfolgreich leerer Credits oder unvollständiger Details. Erst ein späterer
+äußerer Trigger kann neu anfragen. Neue sourceID umgeht alte Belege; derselbe
+noch laufende Endpunkt kann weiterhin geteilt werden. Kein Timer und keine
+selbst ausgelöste Retrykette entstehen. observedAt bezeichnet die tatsächliche
+Transportrückkehr und bleibt bei Belegwiederverwendung erhalten. Der Seed-Sink
+bekommt diesen Zeitpunkt ohne zusätzliche Personrequests; der Liveadapter nutzt
+noch die bisherige PersonPopularityStore-Politik. PR 7 ändert deren Frische.
+
+OptionalMovieMetadataReceiptStorage persistiert ausschließlich negative Belege:
+Endpoint, TMDb-ID, stabile sourceID, Fehler, erfolgreich leere Credits oder
+erfolgreiche Details ohne alle fünf Goalsfelder, observedAt und retryAfter.
+So gelten 15 Minuten beziehungsweise
+24 Stunden auch über Neustarts. Erfolgreich leere Credits werden ohne Cast-/
+Crew-/Personpayload rekonstruiert; vorhandene Legacynamen bleiben geschützt.
+Vollständig für Goals leere Details werden als minimale erfolgreiche Antwort
+ohne Genre-/Genre-ID-/Keyword-/Keyword-ID-/Regisseurpatch und ohne Seeds geladen.
+Erfolgreiche vollständige Antworten bleiben ausschließlich im RAM. Ablauf wird
+nur an äußeren Triggern geprüft. Der Livedienst öffnet seine Defaults erst nach
+Runtimezulassung; injizierte Tests müssen ihre lokale ReceiptStorage ausdrücklich
+übergeben. Der wirkungslose Dienst und gewöhnliche Servicetests öffnen nichts.
+
+Dependencies erlauben isolierte Transporte, Automatikfreigabe, aktuelle Zulassung
+und Seedübergabe. Ohne Injektion bleiben isolierte Starts am wirkungslosen Dienst;
+Livezugriff wird zusätzlich durch DataSafetyRuntime begrenzt. Pflichtrefresh,
+Baseline-/Readreceipts, zentrale Recoveryreihenfolge und sämtliche Rating-/
+Completionverträge behalten ihre vorhandenen Besitzer. Native Builds und Tests
+bleiben ohne Swift/Xcode hier offen. Details: PR_NOTES/TMC_QUALITAET_PR6.md.
+
 ## TMC-QUALITAET – PR 5/7: Actor-besessener, flüchtiger Diskindex
 
 ImageCacheStore hält ImageCacheDiskInventory als ausschließlich Actor-besessenen

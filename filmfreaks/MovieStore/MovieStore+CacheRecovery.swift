@@ -13,6 +13,7 @@ internal extension MovieStore {
         }
         let id = UUID()
         let context = ratingWriteContext
+        invalidateOptionalMovieMetadata()
         cacheRecoveryRequestID = id
         cacheRecoveryContext = context
         cacheRecoverySession = nil

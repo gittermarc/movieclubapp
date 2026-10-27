@@ -12,6 +12,7 @@ internal extension MovieStore {
     // MARK: - Published didSet handlers
 
     func handleMoviesDidSet(oldValue: [Movie]) {
+        optionalMetadataSources.record(oldList: oldValue, newList: movies, isBacklog: false)
         if isApplyingCloudUpdate { return }
 
         // Cheaper than JSON encoding (and avoids doing work twice).
@@ -66,6 +67,7 @@ internal extension MovieStore {
     }
 
     func handleBacklogMoviesDidSet(oldValue: [Movie]) {
+        optionalMetadataSources.record(oldList: oldValue, newList: backlogMovies, isBacklog: true)
         if isApplyingCloudUpdate { return }
 
         if oldValue == backlogMovies { return }

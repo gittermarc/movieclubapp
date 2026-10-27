@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "root": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "state": "installed",
+  "entries": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "bccddc8980e2c2bf35147f28a2fc1d9fd05a79033a68a48f122062ee917da77f",
+      "after_sha256": "28828dfd07057446a6af4501f0e20f91fceb65e18fa9acf37fcaf55edf002c7a"
+    },
+    {
+      "path": "Contracts/APP_REFRESH_CONTRACT.md",
+      "before_sha256": "be317601fe2817f048e10f37eb598dd4e1fea29f149dd6f64ed499cabde0e281",
+      "after_sha256": "840e27498468f29c53a050610a7781cbe0d15eb0dd6a4c89214c3d498007a1e8"
+    },
+    {
+      "path": "Contracts/QUALITY_CONTRACT.md",
+      "before_sha256": "0eacd53cc24c0d92731943093e80e2b3edbb8d4797c695e5bf4121c45084a029",
+      "after_sha256": "40aafae6ee0d8db60d9bc3ef8dd1444ea0d1d534167091def83dce69f38d7a41"
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "53f92f9b0c0675075814dc2ecc05ce541cd7f8fb9645c37c802055637964c34b",
+      "after_sha256": "8b6085bf49f2f2cbe952ca52158350a8edbbcaf1cdd22388a033c412100c6d81"
+    },
+    {
+      "path": "PR_NOTES/TMC_QUALITAET_PR6.md",
+      "before_sha256": null,
+      "after_sha256": "e558a62106941f8db0ae2d8cddee380da6c418ec0856474e29d8345b0ce70bf5"
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before_sha256": "7aab03bb97374db77891a743ee328f6578f5e0fcaca94245e71618d7fd4ff3d0",
+      "after_sha256": "f114f04490ff3297de0fd7707ea4cdc4f6e3717876b7fb179f0cbde3376c062c"
+    },
+    {
+      "path": "filmfreaks/Goals/GoalsMetadataEnrichment.swift",
+      "before_sha256": "b7245a8620eabf670cf30463382b2e49bfbe3ea21ae6575aa823d9b53e165632",
+      "after_sha256": "33ccd000d782892f2901087ed478c89fca90e0d1deaa8cf52d05ef7dbe454d7c"
+    },
+    {
+      "path": "filmfreaks/Goals/GoalsView+Enrichment.swift",
+      "before_sha256": "abe8740ff408cd1e0eb3407fd83e57a596c88e59c3a5fcc7939b27cdfd3032f2",
+      "after_sha256": "6ddd404c25e9734cfd5e74d83df03e0d4be159bedaafc9d86f6109e05ee3dd52"
+    },
+    {
+      "path": "filmfreaks/Goals/GoalsView.swift",
+      "before_sha256": "4df1fdff02a3267f1c516ee445f1561c6579453f747972d6c04f896a2055375e",
+      "after_sha256": "15de5d96b9f118623d2853065faf381c71db68caa8dc32262d6c2d2b0a75ccfd"
+    },
+    {
+      "path": "filmfreaks/MovieMetadata/OptionalCastMetadataEnrichmentOwner.swift",
+      "before_sha256": null,
+      "after_sha256": "dd1b73a73a3cce78e0f58451a170a25fba3df03d0aa5cb7e6d532be7ff764a09"
+    },
+    {
+      "path": "filmfreaks/MovieMetadata/OptionalCastMetadataTarget.swift",
+      "before_sha256": null,
+      "after_sha256": "26bcffc2c2dda1eed7c6b8ae9a742e6689997fbeb6480f0760127a442e32da41"
+    },
+    {
+      "path": "filmfreaks/MovieMetadata/OptionalMovieMetadataReceiptStorage.swift",
+      "before_sha256": null,
+      "after_sha256": "4d4a779a94601cc62762ae7ce2964bbc1ffa5ff443b6c5e8505a7ca23964256f"
+    },
+    {
+      "path": "filmfreaks/MovieMetadata/OptionalMovieMetadataService.swift",
+      "before_sha256": null,
+      "after_sha256": "ce889ce9023b493100621e949c962828f7bff748beb517b08c5958d227748bc4"
+    },
+    {
+      "path": "filmfreaks/MovieMetadata/OptionalMovieMetadataSourceState.swift",
+      "before_sha256": null,
+      "after_sha256": "0b21004a825a7b23f8f48dbada43b5dd1a84a865685f6adfaeda5f4b5a7d5d69"
+    },
+    {
+      "path": "filmfreaks/MovieMetadata/OptionalMovieMetadataTypes.swift",
+      "before_sha256": null,
+      "after_sha256": "6cdc128de2f6d245aa4b48d0ef45de4fcde8a1e7a8a1cf616cd89c7ed69d306d"
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+CacheRecovery.swift",
+      "before_sha256": "d6926e39e6cbc05fbcf1a467c23b2bbf9c31b685090e8370f903464c11ef9811",
+      "after_sha256": "451e243a560463d5404bdefec359476aaba00ec9a349a837a7712deab9ed8d3e"
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+CloudRefresh.swift",
+      "before_sha256": "f43cab6e1592b15e6c261eb564b5e5a26695aff53f09cfdca7dbd4196018934f",
+      "after_sha256": "f0917bc5f5c2e3e74129a3b2c1c3e4811c05101defbf0851eeb08db12448c932"
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+CoordinatedRefresh.swift",
+      "before_sha256": "45df9c15caa0f9ff66ae137b91123653bbd0546a4738b14dc5e090981d740ac9",
+      "after_sha256": "2ea5bb30b0e66b5e5307d75be08dcd6ae0fadb6388ed9fa9489b1fb9104e69d7"
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+GoalsEnrichment.swift",
+      "before_sha256": null,
+      "after_sha256": "42220d92031bcd93e0a883da8eca987fb5e4e1d167a94b08260bd492d89ed9fe"
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+Mutations.swift",
+      "before_sha256": "cebc0aae8bcb0ff0f3a606cab60922a3da313b78de7e0af72ac2107313845083",
+      "after_sha256": "463e6eae5fb48a3589f8c5629766e58a17b0a27b0f0bb9e6afef2a2f8df022b7"
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+OptionalMetadata.swift",
+      "before_sha256": null,
+      "after_sha256": "af577d7afb7313577aa52347941803b3c750750aa0f0bfe5295992de6d95de03"
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+Persistence.swift",
+      "before_sha256": "73e9d0bb6add55d165f11f8549fc5453f52cc43e555d4ebfd6b3b53d43f4e3c1",
+      "after_sha256": "7a971b6c8a55599793909130eb726a76cc607b7f64b063ccaadb0251ccd44fa3"
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+Selections.swift",
+      "before_sha256": "9b99ef716755e4ddb6332a4c7f87e01cbc7a00825623a8ac82f805fb6a9b7168",
+      "after_sha256": "5e72a3ecc20e329ffee689c82208412a36a2e5b4416de7fa34e5ae461d4bc276"
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore.swift",
+      "before_sha256": "102cad7b9046459900c4cbf0c1ed7de92525c44873a85cecef3612c130415c6c",
+      "after_sha256": "ab1dffdd33eaef03e4048ee4a49398d2ab134b2430e28d7b97e031640ef01b2b"
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStoreDependencies.swift",
+      "before_sha256": "42cf5dec90f8bcce86e0e15729541203eb33bbea95307a599f655dada8779b2c",
+      "after_sha256": "aeb7231bf50ed64ee454a6bc7319dbe3e48b02980b409f7d32a959c052dc47e9"
+    },
+    {
+      "path": "filmfreaksTests/Goals/OptionalGoalsMetadataEnrichmentTests.swift",
+      "before_sha256": null,
+      "after_sha256": "5027b1dc3abca6f73eca5e4111ed86c758c83359e1476e98770a5e183e885bda"
+    },
+    {
+      "path": "filmfreaksTests/MovieMetadata/OptionalMovieMetadataReceiptRestartTests.swift",
+      "before_sha256": null,
+      "after_sha256": "bf99e1aed1971ad03e91a14def694e2ba50c55106c4af4bedec5ce8d9858a0be"
+    },
+    {
+      "path": "filmfreaksTests/MovieMetadata/OptionalMovieMetadataServiceTests.swift",
+      "before_sha256": null,
+      "after_sha256": "def3574e6627a8b22edadf943eb327f7d4df5326830462c111ce9637f28f860e"
+    },
+    {
+      "path": "filmfreaksTests/MovieMetadata/OptionalTailAppRefreshTests.swift",
+      "before_sha256": null,
+      "after_sha256": "88617bb1e596098bad9d62cb510025ef973fb07491eecae782bfaa5d7a3ee1c4"
+    },
+    {
+      "path": "filmfreaksTests/MovieMetadata/OptionalTailCombinedPoolTests.swift",
+      "before_sha256": null,
+      "after_sha256": "bf46a21b5ada321cca6b714f9a70b194fae5206176f2fec7acc58cc744240864"
+    },
+    {
+      "path": "filmfreaksTests/MovieMetadata/OptionalTailCooldownRestartTests.swift",
+      "before_sha256": null,
+      "after_sha256": "4f09e93250567648af74757949e7b1edc225c682efadb7112e37c93e69c92203"
+    },
+    {
+      "path": "filmfreaksTests/MovieMetadata/OptionalTailRefreshTests.swift",
+      "before_sha256": null,
+      "after_sha256": "a2bea77fd98505ebc21aebd715df8b0615348603307eb7cb3f49cffadf5afb47"
+    },
+    {
+      "path": "filmfreaksTests/MovieMetadata/OptionalTailRetryAndJournalTests.swift",
+      "before_sha256": null,
+      "after_sha256": "000be362db0309dc6f8bba0517bec38ea1a671ba6db591d2ddbf623f1983b37a"
+    },
+    {
+      "path": "filmfreaksTests/MovieMetadata/OptionalTailSafetyTests.swift",
+      "before_sha256": null,
+      "after_sha256": "2127e5f3a5049706c181e1b74c165af5bd613030266fa730ac68f12b566022ff"
+    },
+    {
+      "path": "filmfreaksTests/MovieMetadata/OptionalTailSourceRestartTests.swift",
+      "before_sha256": null,
+      "after_sha256": "57d73bdc2cbd7dd205b77ef228728f432eca1267bdcf2ad8339a375c187c38b5"
+    },
+    {
+      "path": "filmfreaksTests/MovieMetadata/OptionalTailTestSupport.swift",
+      "before_sha256": null,
+      "after_sha256": "01eaf4cc2bf5538c555fdb924527cb131bc9ba41dfea4b97f3c759e672025328"
+    }
+  ],
+  "installed_paths": [
+    "ARCHITECTURE_NOTES.md",
+    "Contracts/APP_REFRESH_CONTRACT.md",
+    "Contracts/QUALITY_CONTRACT.md",
+    "PROJECT_CONTEXT.md",
+    "PR_NOTES/TMC_QUALITAET_PR6.md",
+    "SERIES_ACCEPTANCE.md",
+    "filmfreaks/Goals/GoalsMetadataEnrichment.swift",
+    "filmfreaks/Goals/GoalsView+Enrichment.swift",
+    "filmfreaks/Goals/GoalsView.swift",
+    "filmfreaks/MovieMetadata/OptionalCastMetadataEnrichmentOwner.swift",
+    "filmfreaks/MovieMetadata/OptionalCastMetadataTarget.swift",
+    "filmfreaks/MovieMetadata/OptionalMovieMetadataReceiptStorage.swift",
+    "filmfreaks/MovieMetadata/OptionalMovieMetadataService.swift",
+    "filmfreaks/MovieMetadata/OptionalMovieMetadataSourceState.swift",
+    "filmfreaks/MovieMetadata/OptionalMovieMetadataTypes.swift",
+    "filmfreaks/MovieStore/MovieStore+CacheRecovery.swift",
+    "filmfreaks/MovieStore/MovieStore+CloudRefresh.swift",
+    "filmfreaks/MovieStore/MovieStore+CoordinatedRefresh.swift",
+    "filmfreaks/MovieStore/MovieStore+GoalsEnrichment.swift",
+    "filmfreaks/MovieStore/MovieStore+Mutations.swift",
+    "filmfreaks/MovieStore/MovieStore+OptionalMetadata.swift",
+    "filmfreaks/MovieStore/MovieStore+Persistence.swift",
+    "filmfreaks/MovieStore/MovieStore+Selections.swift",
+    "filmfreaks/MovieStore/MovieStore.swift",
+    "filmfreaks/MovieStore/MovieStoreDependencies.swift",
+    "filmfreaksTests/Goals/OptionalGoalsMetadataEnrichmentTests.swift",
+    "filmfreaksTests/MovieMetadata/OptionalMovieMetadataReceiptRestartTests.swift",
+    "filmfreaksTests/MovieMetadata/OptionalMovieMetadataServiceTests.swift",
+    "filmfreaksTests/MovieMetadata/OptionalTailAppRefreshTests.swift",
+    "filmfreaksTests/MovieMetadata/OptionalTailCombinedPoolTests.swift",
+    "filmfreaksTests/MovieMetadata/OptionalTailCooldownRestartTests.swift",
+    "filmfreaksTests/MovieMetadata/OptionalTailRefreshTests.swift",
+    "filmfreaksTests/MovieMetadata/OptionalTailRetryAndJournalTests.swift",
+    "filmfreaksTests/MovieMetadata/OptionalTailSafetyTests.swift",
+    "filmfreaksTests/MovieMetadata/OptionalTailSourceRestartTests.swift",
+    "filmfreaksTests/MovieMetadata/OptionalTailTestSupport.swift"
+  ],
+  "created_directories": []
+}

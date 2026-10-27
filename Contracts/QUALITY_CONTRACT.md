@@ -378,3 +378,126 @@ Admission-, RequestCompatibility-, ClubHomeLayoutTransition- und Avatartests
 bleiben unverändert. Arbeit wird anhand von Zählern geprüft, native Laufzeit-
 oder Performancegewinne nur nach tatsächlicher Messung behauptet. Native Builds,
 Warnungen und grüne Tests gelten nur nach tatsächlicher Ausführung als bestätigt.
+
+## Erweiterung ab PR 6/7: begrenzte optionale Filmmetadaten
+
+### Pflichtread und Besitzer
+
+Ein Moviepflichtrefresh benötigt weiterhin tatsächliche erfolgreiche Movie- und
+Ratingsreads einschließlich dauerhafter Baselineübernahme und vorhandenem
+Baselinecommit unter gültigen Originalrechten. Optionale Credits-/Detailsarbeit
+ersetzt keinen fehlgeschlagenen Pflichtread und ist keine Voraussetzung für
+refreshFromCloudResult, CloudRefreshCompletion, AppRefreshResult,
+isRefreshingFromCloud, Splash oder die vorhandene Completion-/Poll-Recovery.
+Die zentrale Environmentreihenfolge bleibt erhalten; ein erfolgreicher Read
+plant den Castnachlauf nur ein und wartet ihn nicht ab.
+
+MovieStore besitzt kleine Cast- und Goalsnachlaufbesitzer. Init und spätere
+erfolgreiche Reads verwenden denselben Castbesitzer. Jeder Auftrag verarbeitet
+einen endlichen Snapshot; passende gleichartige Trigger teilen Arbeit oder
+ergänzen höchstens einen zusammengeführten wartenden Snapshot. Eigene
+Metadatenwrites sind keine Trigger. Der alte gruppenübergreifende
+isMigratingCast-Blocker entfällt. Es entsteht weder eine zweite Filmsammlung
+noch eine neue Transport-/Cloudqueue, Pflichtdomain oder Refreshkaskade.
+
+### Gemeinsame Transportgrenze
+
+OptionalMovieMetadataService teilt die hier betroffenen Credits- und
+Goalsdetailsrequests. Eine FIFO mit Datenjobs startet höchstens drei Worker und
+damit insgesamt höchstens drei tatsächlich laufende Netzaufrufe. Eine Task je
+Film vor einem Semaphore erfüllt diese Grenze nicht. Gleiche Endpoint-/TMDb-
+Schlüssel teilen passende laufende Arbeit über Verbraucher hinweg. Das Beenden
+eines Verbrauchers beendet keine noch von anderen benötigte Anfrage; unbegonnene
+Arbeit ohne gültigen Verbraucher wird verworfen. Die eigenständige explizite
+Planungsanreicherung und ihre 20er-Grenze begrenzen die vollständige Legacy-
+Castmigration nicht.
+
+### Originalrechte und Quellenrevisionen
+
+Vor dem ersten Await werden vollständiger MovieRatingWriteContext samt
+activationID, Runtime-ID, Routingrevision und optionale Reparaturgeneration
+festgehalten. Nach jedem Await und unmittelbar vor Anwendung müssen diese
+Originalrechte, aktuelle Servicezulassung und lesbarer Cache weiter gültig sein.
+Gruppen-/Account-/Routingwechsel, Reparatur und Runtime-Sperre entwerten alte
+Rechte, auch nach Rückkehr zu denselben sichtbaren Werten. Nicht abbrechbare
+Antworten dürfen auslaufen, aber weder veröffentlichen noch Zustände einer
+neueren Sitzung löschen. Lauf-IDs schützen den Besitzerabschluss.
+
+Castübernahme verlangt erneut dieselbe Movie-UUID in der ursprünglichen Liste,
+gleiche TMDb-/Gruppenzuordnung, ursprüngliche Castbaseline und unveränderte
+relevante Quellen-/Castrevision. Quellenrevisionen werden auch bei Cloud- und
+Cacheübernahmen an den vorhandenen didSets verfolgt. Entfernen/Wiedereinsetzen,
+Listenwechsel und zwischenzeitliche Quellenrundläufe erteilen alten Patches
+keine neuen Rechte. Neuere Castdaten gewinnen, auch wenn ein späterer Wert
+wieder der alten Baseline ähnelt.
+
+### Patches und bestehende Schreibgrenzen
+
+Patches werden auf aktuelle vollständige Modelle angewendet. Cast ändert nur
+Cast. Erfolgreich leere Credits löschen keine vorhandenen Legacynamen.
+GoalsMetadataEnrichment bleibt die Anwendungsgrenze: ausschließlich angeforderte
+Genre-/Keyword-/Regisseurfelder dürfen ergänzt werden, sofern ihr aktueller
+Wert noch zur jeweiligen ursprünglichen Baseline passt. Ratings,
+Sichtungsdatum/-ort, Herkunft und alle übrigen inzwischen geänderten Werte
+bleiben erhalten. Zielberechnungen und deren Informationsbedarf bleiben gleich.
+
+Ergebnisse werden je Liste beziehungsweise Goalsbatch gebündelt zugewiesen.
+Die bestehenden didSet-, Dirty-Journal- und Persistenzgrenzen bleiben wirksam,
+einschließlich Abweisung bei Journalfehlern. Optionale Metadaten dürfen diese
+Grenzen weder mit isApplyingCloudUpdate noch mit einem vergleichbaren Flag
+umgehen. Pflichtrefresh-Readreceipts werden nicht abgeschwächt.
+
+### Belege, Wiederholung und Personenanschluss
+
+Quellgebundene Beobachtungsbelege sind lokale Metadaten und keine
+Domain-/Cloudqueue. Ein Fehler erlaubt einen erneuten automatischen
+Transportversuch frühestens nach 15 Minuten. Erfolgreiche Antworten,
+einschließlich leerer Credits und unvollständiger Details, werden für dieselbe
+Quelle 24 Stunden wiederverwendet. Erst ein neuer äußerer endlicher Trigger
+prüft den Ablauf; keine Timer, periodische Aufgaben oder automatische Retrykette.
+Eine neue Quellenidentität entwertet den alten Beleg. Ein Journalfehler wird
+dadurch nicht zum behaupteten Schreib- oder Clouderfolg.
+
+Fehler, erfolgreich leere Credits und Details ohne sämtliche Goalsfelder müssen
+ihre Untergrenze über Neustarts
+behalten. Lokal persistiert werden ausschließlich Endpoint, TMDb-ID, stabile
+Quellen-UUID, Ergebnisart, observedAt und retryAfter; keine vollständigen
+Film-/Credits-/Details-/Personpayloads. Gruppen-/film-/listenbezogene Quellen-
+UUIDs samt TMDb-/Gruppenzuordnung bleiben für dieselbe überlebende Quelle
+ebenfalls lokal erhalten. Eine Aktivierung allein erneuert Veröffentlichungs-
+rechte, aber nicht diese Cooldownidentität. Echte Quellen-/Listenwechsel und
+Entfernen/Wiedereinsetzen erzeugen neue Tokens. Vollständige erfolgreiche
+Antworten werden ausschließlich im RAM wiederverwendet. Rekonstruierte leere
+Credits enthalten keine erfundenen Crew- oder Personseeds. Vollständig für Goals
+leere Details werden nur als minimale erfolgreiche Antwort ohne Genre-,
+Genre-ID-, Keyword-, Keyword-ID- und Regisseurpatch sowie ohne Seeds geladen.
+Teilweise gefüllte erfolgreiche Details bleiben mit ihrem vollständigen Payload
+ausschließlich im RAM. Injizierte Dienste
+öffnen nur ausdrücklich übergebene isolierte ReceiptStorage; der Livedienst
+prüft Runtimezulassung vor dem Defaults-Zugriff.
+
+Credits-/Detailsseeds erfordern weiterhin keine zusätzlichen Personrequests.
+observedAt enthält die tatsächliche Transportrückkehr und bleibt bei geteilter
+Arbeit und Belegwiederverwendung erhalten. Die injizierbare Seedübergabe bekommt
+diesen Originalzeitpunkt. PersonPopularityStore und seine bisherige TTL-/
+Frischepolitik werden in PR 6 nicht geändert; deren Änderung gehört PR 7.
+
+### Nachweis PR 6
+
+Tests verwenden ausschließlich lokale Ressourcen, injizierte Transporte,
+Zulassungen, Uhren und kontrollierte Gates. Mit gehaltenen Credits muss der
+echte erfolgreiche Pflichtrefresh einschließlich passender Wartender enden.
+Viele gemischte Ziele und parallele Trigger müssen das gemeinsame Dreierlimit
+und Endpointsharing nachweisen. Originalkontext-/Runtime-/Routingrundläufe,
+Reparatur, alter Abschluss nach neuer Sitzung, Listen-/Quellenwechsel,
+Entfernen/Wiedereinsetzen, neuere Castdaten und vollständiger Erhalt
+zwischenzeitlicher Benutzerdaten sind eigenständige Regressionen. Journalfehler,
+leere Antworten und die exakten Retrygrenzen einschließlich Neustart sind zu
+prüfen; vollständige positive Payloads dürfen dabei nicht persistiert werden.
+
+CoordinatedRefresh-, CloudRefreshCompletion-, Ratingrefresh-, Presence-,
+CacheRecovery-, Goals-, Completion- und Pollverträge bleiben erhalten. PR 1–5,
+DataSafety und die jüngste Warnungsbereinigung bleiben bestehen. Keine
+CloudKit-Schema-, Projekt-, Scheme-, Signing-, Deployment-, Sprach- oder
+Concurrencyänderung. Native Ergebnisse gelten ausschließlich bei tatsächlicher
+Ausführung; ohne Swift/Xcode bleiben Build, Warnungen und native Suite offen.

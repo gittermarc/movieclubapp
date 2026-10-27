@@ -82,6 +82,14 @@ class MovieStore: ObservableObject {
     let networkIsAvailable: () -> Bool
     let automaticallyStartCloudSync: Bool
     let automaticallyLoadInitialCloudData: Bool
+    let optionalMetadataService: OptionalMovieMetadataService
+    let automaticallyEnrichMovieMetadata: Bool
+    let optionalMetadataIsAllowed: @MainActor () -> Bool
+    let optionalMetadataSeedSink: @MainActor ([PersonPopularityStore.Seed], Date) -> Void
+    var optionalMetadataGenerationID = UUID()
+    var optionalMetadataSources: OptionalMovieMetadataSourceState
+    let castMetadataEnrichment = OptionalCastMetadataEnrichmentOwner()
+    let goalsMetadataEnrichment = OptionalGoalsMetadataEnrichmentOwner()
     let cloudLoader: (any MovieStoreCloudLoading)?
     let cacheRecoveryLoader: (any MovieCacheRecoveryLoading)?
     var cacheRecoverySession: MovieCacheRecoverySession?
@@ -145,19 +153,25 @@ class MovieStore: ObservableObject {
     var lastGroupContextRetryAtByGroup: [String: Date] = [:]
     let minGroupContextRetryInterval: TimeInterval = 2
 
-    // ✅ Migration Guard
-    var isMigratingCast = false
-
     init(useCloud: Bool = true, dependencies: MovieStoreDependencies? = nil) {
         let dependencies = dependencies ?? MovieStoreDependencies()
         self.persistence = dependencies.persistence
         self.defaults = dependencies.defaults
+        self.optionalMetadataSources = OptionalMovieMetadataSourceState(
+            defaults: dependencies.defaults,
+            groupId: dependencies.defaults.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+        )
         self.ratingJournal = dependencies.ratingJournal
         self.movieDirtyJournal = dependencies.movieJournal ?? MovieCloudDirtyJournal(rootURL: dependencies.persistence.rootURL)
         self.ratingTiming = dependencies.ratingTiming
         self.networkIsAvailable = dependencies.networkIsAvailable
         self.automaticallyStartCloudSync = dependencies.automaticallyStartCloudSync && DataSafetyRuntime.allowsLiveServices
         self.automaticallyLoadInitialCloudData = dependencies.automaticallyLoadInitialCloudData
+        self.optionalMetadataService = dependencies.optionalMetadataService
+            ?? (DataSafetyRuntime.allowsLiveServices ? .shared : .disabled)
+        self.automaticallyEnrichMovieMetadata = dependencies.automaticallyEnrichMovieMetadata
+        self.optionalMetadataIsAllowed = dependencies.optionalMetadataIsAllowed
+        self.optionalMetadataSeedSink = dependencies.optionalMetadataSeedSink
 
         // 1) Initialize all stored properties WITHOUT capturing `self`
         let mayCreateLiveServices = useCloud && DataSafetyRuntime.allowsLiveServices
@@ -200,8 +214,8 @@ class MovieStore: ObservableObject {
         configureCloudSyncIfNeeded(useCloud: useCloud && automaticallyStartCloudSync)
 
         // Always listen for reconnects; flush is a no-op if Cloud sync isn't enabled.
+        scheduleOptionalCastEnrichment()
         if automaticallyStartCloudSync {
-            Task { await self.migrateCastDataIfNeeded() }
             setupNetworkReconnectHandling()
 
             // When routing becomes available for a sharing group, retry flush + refresh.

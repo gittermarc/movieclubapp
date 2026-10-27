@@ -17,6 +17,10 @@ struct MovieStoreDependencies {
     /// Only automatic reads are delegated to the app coordinator. Writers,
     /// restored outboxes and reconnect flushes keep their existing ownership.
     let automaticallyLoadInitialCloudData: Bool
+    let optionalMetadataService: OptionalMovieMetadataService?
+    let automaticallyEnrichMovieMetadata: Bool
+    let optionalMetadataIsAllowed: @MainActor () -> Bool
+    let optionalMetadataSeedSink: @MainActor ([PersonPopularityStore.Seed], Date) -> Void
     private let isolatedResources: DataSafetyResources?
 
     init(
@@ -30,7 +34,11 @@ struct MovieStoreDependencies {
         recoveryLoader: (any MovieCacheRecoveryLoading)? = nil,
         networkIsAvailable: (() -> Bool)? = nil,
         automaticallyStartCloudSync: Bool = true,
-        automaticallyLoadInitialCloudData: Bool = true
+        automaticallyLoadInitialCloudData: Bool = true,
+        optionalMetadataService: OptionalMovieMetadataService? = nil,
+        automaticallyEnrichMovieMetadata: Bool = true,
+        optionalMetadataIsAllowed: (@MainActor () -> Bool)? = nil,
+        optionalMetadataSeedSink: (@MainActor ([PersonPopularityStore.Seed], Date) -> Void)? = nil
     ) {
         let needsFallback = persistence == nil || defaults == nil
         let resources = DataSafetyRuntime.requiresIsolation && needsFallback ? DataSafetyResources(component: "movies") : nil
@@ -49,6 +57,18 @@ struct MovieStoreDependencies {
         }
         self.automaticallyStartCloudSync = automaticallyStartCloudSync && DataSafetyRuntime.allowsLiveServices
         self.automaticallyLoadInitialCloudData = automaticallyLoadInitialCloudData
+        self.optionalMetadataService = optionalMetadataService
+        self.automaticallyEnrichMovieMetadata = automaticallyEnrichMovieMetadata
+            && (optionalMetadataService != nil || DataSafetyRuntime.allowsLiveServices)
+        self.optionalMetadataIsAllowed = optionalMetadataIsAllowed ?? {
+            optionalMetadataService != nil || DataSafetyRuntime.allowsLiveServices
+        }
+        self.optionalMetadataSeedSink = optionalMetadataSeedSink ?? { seeds, _ in
+            // PR 7 owns person freshness. The observation time is retained by the
+            // service and passed through this seam without changing that policy.
+            guard DataSafetyRuntime.allowsLiveServices else { return }
+            PersonPopularityStore.shared.ingestPopularity(seeds: seeds)
+        }
     }
 }
 

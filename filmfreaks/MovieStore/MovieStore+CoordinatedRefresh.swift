@@ -22,6 +22,7 @@ internal extension MovieStore {
     /// Account/session changes invalidate reads without invalidating a durable
     /// editor context, removing routing metadata or changing the selected group.
     func invalidateCloudRefreshRuntime() {
+        invalidateOptionalMovieMetadata()
         cloudRefreshRuntimeID = UUID()
         lastRefreshAt = nil
     }
