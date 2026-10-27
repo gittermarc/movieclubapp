@@ -16,6 +16,8 @@ struct MovieNightDetailSheet: View {
     let eventId: UUID
     let isEmbedded: Bool
     let onRatingRequest: ((MovieNightRatingRoute) -> Void)?
+    let onPersonalCalendarOwnershipChange: ((Bool) -> Void)?
+    let onPersonalCalendarHandoff: ((UUID, AppRatingHandoffCoordinator) -> Void)?
 
     @EnvironmentObject var movieStore: MovieStore
 
@@ -32,9 +34,12 @@ struct MovieNightDetailSheet: View {
     @Environment(\.timeZone) var timeZone
     @Environment(\.locale) var dateLocale
     @Environment(\.appRatingHandoff) var ratingHandoff
+    @Environment(\.movieNightCalendarServices) var calendarServices
+
+    @StateObject var personalCalendar = MovieNightCalendarPresentationModel()
 
     @State var showDeleteConfirm: Bool = false
-    @State private var openingContext: MovieRatingWriteContext?
+    @State var openingContext: MovieRatingWriteContext?
     @State var completionForm: MovieNightCompletionFormModel?
     @State var completionFeedback: String?
     @State var pendingCompletion: MovieNightCompletionIntent?
@@ -51,12 +56,16 @@ struct MovieNightDetailSheet: View {
         eventId: UUID,
         isEmbedded: Bool = false,
         context: MovieRatingWriteContext? = nil,
-        onRatingRequest: ((MovieNightRatingRoute) -> Void)? = nil
+        onRatingRequest: ((MovieNightRatingRoute) -> Void)? = nil,
+        onPersonalCalendarOwnershipChange: ((Bool) -> Void)? = nil,
+        onPersonalCalendarHandoff: ((UUID, AppRatingHandoffCoordinator) -> Void)? = nil
     ) {
         self.groupId = groupId
         self.eventId = eventId
         self.isEmbedded = isEmbedded
         self.onRatingRequest = onRatingRequest
+        self.onPersonalCalendarOwnershipChange = onPersonalCalendarOwnershipChange
+        self.onPersonalCalendarHandoff = onPersonalCalendarHandoff
         self._openingContext = State(initialValue: context)
     }
 
@@ -84,7 +93,7 @@ struct MovieNightDetailSheet: View {
 
     var actionsDisabled: Bool {
         !isOpeningContextCurrent
-            || planningIdentity?.isCurrent != true || planningIsSaving
+            || planningIdentity?.isCurrent != true || planningIsSaving || personalCalendar.isBusy
             || event?.planningIssue != nil
             || (pendingCompletion.map { $0.stage != .finished } ?? false)
             || (userStore.currentGroupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -107,6 +116,7 @@ struct MovieNightDetailSheet: View {
                 planningIdentity = MovieNightPresentationIdentity(movies: movieStore, users: userStore, nights: movieNightStore)
             }
             readCompletionPresentation()
+            observePersonalCalendarHistory()
         }
         .onChange(of: event) { _, _ in readCompletionPresentation() }
         .onReceive(completionCoordinator?.$outcomes.eraseToAnyPublisher()
@@ -118,7 +128,21 @@ struct MovieNightDetailSheet: View {
         }
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             showDeleteConfirm = false
-            if !isEmbedded && editForm == nil && schedulingForm == nil && filmPollPresentation == nil { dismiss() }
+            personalCalendar.invalidate()
+            observePersonalCalendarHistory()
+            if !isEmbedded && editForm == nil && schedulingForm == nil && filmPollPresentation == nil && !personalCalendar.isBusy { dismiss() }
+        }
+        .onChange(of: userStore.selectedUser?.id) { _, _ in observePersonalCalendarHistory() }
+        .onChange(of: userStore.users.map(\.id)) { _, _ in observePersonalCalendarHistory() }
+        .sheet(item: Binding(get: { personalCalendar.presentation },
+                            set: { if $0 == nil { personalCalendar.requestDismissal() } }),
+               onDismiss: { [token = personalCalendar.dismissalToken] in
+                   if let token { personalCalendarDidDismiss(token: token) }
+               }) { presentation in
+            MovieNightCalendarEditorView(session: presentation.session,
+                onMount: { personalCalendar.editorDidMount(token: presentation.id) })
+                .interactiveDismissDisabled()
+                .onAppear { personalCalendar.editorDidAppear(token: presentation.id) }
         }
     }
 
@@ -165,6 +189,7 @@ struct MovieNightDetailSheet: View {
                                 contextNotReadyCard
                             }
                             headerCard(event: event)
+                            personalCalendarCard(event: event)
                             editingEntry(event: event)
                             filmPollEntry(event: event)
                             completionCard(event: event)

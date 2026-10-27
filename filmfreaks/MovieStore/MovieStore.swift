@@ -102,7 +102,7 @@ class MovieStore: ObservableObject {
     var cacheLoadErrors: [String: String] = [:]
     var ratingOperationErrors: [String: String] = [:]
     var ratingDeliveryContexts: [UUID: MovieRatingWriteContext] = [:]
-    var ratingGroupActivationID = UUID()
+    @Published var ratingGroupActivationID = UUID()
     var ratingMergeState = MovieRatingRefreshState()
     var moviePresenceMergeState = MoviePresenceRefreshState()
 

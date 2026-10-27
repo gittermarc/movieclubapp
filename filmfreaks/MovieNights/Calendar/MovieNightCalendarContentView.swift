@@ -32,6 +32,8 @@ struct MovieNightCalendarContentView: View {
 
     @State private var proposal: ProposalPresentation?
     @State private var selectedEvent: SelectedEvent? = nil
+    @State private var personalCalendarOwnsDetail = false
+    @State private var pendingPersonalCalendarHandoff: (token: UUID, coordinator: AppRatingHandoffCoordinator)?
     @State private var pendingRating: MovieNightRatingRoute?
     @State private var pendingFilmPollLink: MovieNightFilmPollLinkRoute?
 
@@ -133,7 +135,7 @@ struct MovieNightCalendarContentView: View {
         }
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             proposal = nil
-            selectedEvent = nil
+            if !personalCalendarOwnsDetail { selectedEvent = nil }
             pendingRating = nil
             pendingFilmPollLink = nil
             updateSnapshot()
@@ -174,12 +176,20 @@ struct MovieNightCalendarContentView: View {
           }
         }
         .sheet(item: $selectedEvent, onDismiss: detailDidDismiss) { selection in
-          if movieStore.ratingWriteContext == selection.context {
+          if movieStore.ratingWriteContext == selection.context || personalCalendarOwnsDetail {
             MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id, context: selection.context,
                 onRatingRequest: { route in
                     guard route.isCurrent, route.request.writeContext == selection.context,
                           selectedEvent?.id == selection.id else { return }
                     pendingRating = route
+                    selectedEvent = nil
+                }, onPersonalCalendarOwnershipChange: { ownsPresentation in
+                    personalCalendarOwnsDetail = ownsPresentation
+                    if !ownsPresentation, movieStore.ratingWriteContext != selection.context {
+                        selectedEvent = nil
+                    }
+                }, onPersonalCalendarHandoff: { token, coordinator in
+                    pendingPersonalCalendarHandoff = (token, coordinator)
                     selectedEvent = nil
                 })
                 .environmentObject(movieNightStore)
@@ -200,10 +210,16 @@ struct MovieNightCalendarContentView: View {
     }
 
     private func detailDidDismiss() {
+        let calendarHandoff = pendingPersonalCalendarHandoff
+        pendingPersonalCalendarHandoff = nil
         let filmRoute = pendingFilmPollLink
         pendingFilmPollLink = nil
         let route = pendingRating
         pendingRating = nil
+        if let calendarHandoff {
+            calendarHandoff.coordinator.didDismiss(id: calendarHandoff.token)
+            return
+        }
         if let filmRoute { filmPollLinkAction(filmRoute); return }
         guard let route else { return }
         movieNightRatingAction(route)

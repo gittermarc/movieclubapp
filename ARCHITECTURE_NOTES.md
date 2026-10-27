@@ -1,5 +1,58 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-KALENDER – PR 1/5: persönliche lesende Übergabe an EventKitUI
+
+MovieNightCalendarEligibility projiziert die fachliche Zulassung auf bestehenden
+Event-/Antwort-/Mitgliedsdaten. MovieNightCalendarReadAccess unterscheidet
+bestätigte Rechteverluste von vorübergehenden Cloudfehlern. Keine dieser Grenzen
+verleiht Gruppenwrites oder verwendet die vorhandenen Planning-Schreibpermits.
+MovieNightCalendarReadLease bindet den vollständigen ursprünglichen Kontext,
+ausgewählte Mitglieds-UUID, Aktivierungen und vollständigen Event-/Terminstand.
+Combine-Quellenbeobachtung und Storeaktivierungsanschlüsse entwerten monoton;
+Entfernen/Wiedereinsetzen und A → B → A beleben alte Rechte nicht wieder.
+
+MovieNightCalendarSource ist der lesende Quellstand, MovieNightCalendarDraft
+die reine Vorbefüllung. MovieNightCalendarEditorFactory/Session bilden die
+injizierbare UIKitgrenze. Die Livefactory prüft DataSafetyRuntime vor EventKit;
+die Session besitzt EventStore, Controller und Delegate. Sie fordert keine
+Kalenderrechte an, liest keine vorhandenen Kalendereinträge und speichert nicht
+direkt. Unter dem unveränderten iOS-26-Deployment übernimmt EventKitUI den
+bewussten externen Save im nativen Editor. Ende nach zwei Stunden ist ein
+veränderbarer Vorschlag; es gibt keinen aus Completiondaten abgeleiteten Ort.
+
+MovieNightCalendarPresentationModel besitzt einen Versuch bis zum echten
+sheet.onDismiss. Tokenrelay und SaveReceipt gehören immer zum ursprünglichen
+Editor. Der bestehende AppRatingHandoffCoordinator ordnet die Präsentation
+hinter echten Ratingcheckpoints ein. Der Kalender reserviert vor Sheetpublikation
+mit isPresented false; für bestehende register-Aufrufer bleibt true der Standard.
+Der Representable meldet Montage ohne publizierte Viewmutation, onAppear prüft
+erneut. cancelUnpresented löst ausschließlich eine nie montierte Reservierung,
+ohne ein Sheetende zu behaupten. Montierte Editoren brauchen echtes onDismiss.
+Beide Detailhosts verwenden denselben
+persönlichen Ablauf; inneres Editorende und äußeres Kalender-Detailsheetende
+bleiben getrennte Grenzen. Bei wartender globaler Navigation gibt finishHandoff
+den Coordinator erst nach dem tatsächlichen äußeren detailDidDismiss frei.
+onDisappear bestätigt keinen Abschluss. Ein spät
+gemeldeter tatsächlicher Save darf nur den ursprünglichen persönlichen Beleg
+schreiben, keine neue Präsentation schließen oder im neuen Profil Erfolg melden.
+
+MovieNightCalendarHistoryStore hält prozessweit den letzten bestätigten Beleg
+je Gruppe/Mitglieds-UUID/Event-ID einschließlich Source und Zeitpunkt. Eine
+eigene injizierbare atomare JSON-Dateipersistenz mit Read-back unter
+personalPlanning/calendarHistory-v1.json bleibt vollständig außerhalb der
+Night-Snapshots und Cloudqueues. Runtimefreigabe geht der Livepfadauflösung und
+jedem Dateizugriff voraus; ein fehlender Read erzeugt keine Verzeichnisse.
+Korruption/Versionsfehler sind kein leerer
+Bestand; lokale Fehler nach externem Save werden getrennt gemeldet. Der Beleg
+garantiert weder spätere Eintragsexistenz noch duplikatfreie Wiederholung.
+PR 2 darf Eligibility und persönliche Lesebindung für eigene App-Erinnerungen
+wiederverwenden, ergänzt dafür aber eigene Registrierungen und Lebenszyklen.
+
+Verbindlich: Contracts/MOVIE_NIGHT_PERSONAL_PLANNING_CONTRACT.md. Native Builds,
+Warnungs-/Testläufe und tatsächliche Geräte-/Accessibilityabnahme sind hier
+ohne Swift/Xcode offen. Bestehende Domainbesitzer, fünf Tabs, Navigation,
+Entwürfe, Syncqueues und Konfiguration bleiben erhalten.
+
 ## TMC-QUALITAET – PR 7/7: lokale Personenfakten mit geteilter Arbeit
 
 PersonPopularityStore bleibt MainActor-besessener lokaler Cache. Sein

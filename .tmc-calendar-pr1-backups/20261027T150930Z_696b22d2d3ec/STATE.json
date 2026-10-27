@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "manifest_sha256": "5ef95d00b3404c30f0888c7ae17b71ff1b9935e7f0875434db4a4a776c777922",
+  "status": "installed",
+  "modes": {
+    "ARCHITECTURE_NOTES.md": 420,
+    "PROJECT_CONTEXT.md": 420,
+    "SERIES_ACCEPTANCE.md": 420,
+    "filmfreaks/AppShell/AppRatingHandoffCoordinator.swift": 420,
+    "filmfreaks/MovieNights/Calendar/MovieNightCalendarContentView.swift": 420,
+    "filmfreaks/MovieNights/MovieNightStore/MovieNightStore.swift": 420,
+    "filmfreaks/MovieNights/Sheets/MovieNightDetailSheet/MovieNightDetailSheet.swift": 420,
+    "filmfreaks/MovieStore/MovieStore.swift": 420,
+    "filmfreaks/Users+Store/UserStore.swift": 420
+  }
+}

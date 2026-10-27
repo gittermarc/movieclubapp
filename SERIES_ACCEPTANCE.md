@@ -1,5 +1,38 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-KALENDER – PR 1/5: persönliche Kalenderkopie, 27.10.2026
+
+PR 1 ist im Quellstand implementiert; App-Erinnerungen aus PR 2–5 bleiben offen.
+Die persönliche Übernahme ergänzt beide bestehenden Detailhosts und bleibt
+unabhängig von Vorschlagenden- und CloudKit-Schreibrechten. Gruppenplanung,
+Abschluss, Ratinghandoff, Navigation und die integrierten Vorgängerserien bleiben
+erhalten. Vertrag: Contracts/MOVIE_NIGHT_PERSONAL_PLANNING_CONTRACT.md.
+
+Neue isolierte Tests unter MovieNights/PersonalPlanning prüfen die gemeinsame
+Eligibility samt beiden geplanten Varianten und Sperrgründen, korrekte reine
+Vorbefüllung, eigene Lesebindung, Quellen-/Kontextrundläufe, Editorresultate,
+Doppeltaps, ursprüngliche Tokens und lokale Historie einschließlich Neustart
+und Speicherfehlern. Kontrollierte Adapter öffnen keinen echten Kalender;
+Fixtures verwenden keine produktiven Defaults, Liveumgebung oder Clouddienste.
+Bestehende Tests und Assertions bleiben erhalten.
+
+Native Debug-/Release-Builds, Warnungsprüfung, Unit-/UI-Suite und Geräteabnahme
+sind hier ohne Swift/Xcode nicht ausgeführt. Insbesondere müssen beide echten
+Detailhosts, Calendar-Editor-Save/Cancel, anschließender Completion-/Ratinghandoff
+und die tatsächlichen inneren/äußeren Sheetenden auf dem Mac geprüft werden.
+Die frühe unmontierte Handoff-Reservierung darf nur vor tatsächlicher Montage
+ohne Dismisscallback gelöst werden; montierter Editor und äußeres Detailsheet
+müssen ihre echten onDismiss-Grenzen erreichen, bevor globale Navigation beginnt.
+Schmale Breiten, Split View, große Schrift, VoiceOver und Darstellungshilfen
+gehören zur nativen Abnahme. Ein externer Systemsave während Quellenentwertung
+ist kein atomar vermeidbarer Gruppen-/Kalenderwrite.
+
+Der manuelle Abnahmeweg und Committext stehen in PR_NOTES/TMC_KALENDER_PR1.md;
+hier tatsächlich ausgeführte Quell-/Paket-/Installerprüfungen in VALIDATION.md
+des Lieferpakets. Keine CloudKit-/Projektdatei-/Scheme-/Deployment-/Signing-/
+Entitlement-/Sprach-/Concurrencyänderung ist erforderlich. Installerrollback
+verändert weder Appdaten noch persönliche Kalendereinträge.
+
 ## TMC-QUALITAET – PR 7/7 und durchgehende Serienabnahme, 27.10.2026
 
 PR 1–7 ist im Quellstand umgesetzt. Eine gezielte Quellprüfung hat die

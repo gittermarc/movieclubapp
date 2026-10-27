@@ -88,7 +88,7 @@ class UserStore: ObservableObject {
     var currentGroupId: String? {
         didSet { if oldValue != currentGroupId { groupActivationID = UUID() } }
     }
-    var groupActivationID = UUID()
+    @Published var groupActivationID = UUID()
     var activeRefreshContext: MovieRatingWriteContext?
     let contextProvider: (() -> MovieRatingWriteContext)?
     var refreshSessionID = UUID()

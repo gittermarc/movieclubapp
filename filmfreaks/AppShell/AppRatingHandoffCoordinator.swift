@@ -10,6 +10,7 @@ final class AppRatingHandoffCoordinator: ObservableObject {
         let id: UUID
         let close: @MainActor () async -> Bool
         let dismiss: @MainActor () -> Void
+        var hasPresented: Bool
     }
 
     @Published private(set) var isTransitioning = false
@@ -28,13 +29,28 @@ final class AppRatingHandoffCoordinator: ObservableObject {
     func register(
         id: UUID,
         close: @escaping @MainActor () async -> Bool,
-        dismiss: @escaping @MainActor () -> Void
+        dismiss: @escaping @MainActor () -> Void,
+        isPresented: Bool = true
     ) -> Bool {
         guard registration == nil || registration?.id == id else { return false }
         if registration == nil { disappearedWhileClosing = false }
-        registration = Registration(id: id, close: close, dismiss: dismiss)
+        registration = Registration(id: id, close: close, dismiss: dismiss, hasPresented: isPresented)
         activeSessionID = id
         return true
+    }
+
+    /// A reserved modal blocks competing navigation before SwiftUI mounts it.
+    /// Existing rating registrations continue to start as presented.
+    func presentationDidMount(id: UUID) {
+        guard registration?.id == id else { return }
+        registration?.hasPresented = true
+    }
+
+    /// Releasing a reservation for a modal that never mounted is distinct from
+    /// reporting a real sheet end. Mounted presentations require didDismiss.
+    func cancelUnpresented(id: UUID) {
+        guard registration?.id == id, registration?.hasPresented == false else { return }
+        finishRegistration(id: id)
     }
 
     /// At most one held navigation intent. A newer explicit action replaces it.
@@ -81,6 +97,10 @@ final class AppRatingHandoffCoordinator: ObservableObject {
     }
 
     func didDismiss(id: UUID) {
+        finishRegistration(id: id)
+    }
+
+    private func finishRegistration(id: UUID) {
         guard registration?.id == id else { return }
         if checkpointFailed && pendingOperation != nil {
             // A failed checkpoint never becomes successful merely because a
