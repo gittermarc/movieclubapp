@@ -1,5 +1,40 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-QUALITAET – PR 4/7, Quellstand vom 27.10.2026
+
+Die Bild-/Metadatencacheanzeige verwendet eine echte serielle IO-Grenze
+außerhalb des MainActor. Vollständige, teilweise und fehlgeschlagene Messungen
+sind getrennt; fehlende Verzeichnisse sind null Bytes ohne Verzeichnisanlage.
+Gemessen werden ausschließlich reguläre, nicht versteckte Dateibytes in
+ImageCacheStore und TMDbMetadata. Die bestehenden Rechnerprüfungen mit
+12 + 8 = 20 Bytes und fehlenden Verzeichnissen bleiben erhalten.
+
+Ein prozessweiter Service teilt laufende Reads und sperrt mehrere Löschtaps
+auch über zwei Fenster. Jede Ansicht besitzt eigene Lebenszeit- und
+Requestrechte. Verschwinden, erneutes Öffnen und eine angenommene Bereinigung
+entwerten alte Abschlüsse einschließlich ihrer Loaderänderungen. Erst nach dem
+bestehenden best-effort-Löschablauf wird neu gemessen; legitime neue Downloads
+können bereits wieder einen positiven Wert ergeben. Die neutrale Rückmeldung
+Bereinigung ausgeführt behauptet weder eine atomare Löschung noch einen
+dauerhaft leeren Cache. Ein Messfehler bleibt ausdrücklich sichtbar.
+
+Für die native Abnahme Settings bei laufender Messung verlassen und erneut
+öffnen, zwei Settingsfenster öffnen, aus einem Fenster bereinigen und weitere
+Löschtaps versuchen. Beide Anzeigen müssen anschließend ausschließlich den
+neuen tatsächlichen Bestand zeigen. Kontrollierte Regressionen halten einen
+alten Read, führen Bereinigung und neuen Read aus und beenden den alten Read
+zuletzt; weder neuer Wert noch neuer Loader dürfen zurückgesetzt werden.
+Teilfehler, vollständiges Scheitern und fehlende Verzeichnisse getrennt prüfen.
+Suche und Resize dürfen keine zusätzlichen Inventuren starten. Avataroriginale,
+Domain-/Draft-/Journalbytes und die Ergebnisse von PR 1–3 bleiben erhalten.
+
+Keine CloudKit-, Sichtungs-, Domain-, Rating-, Navigations-, Refresh-, Runtime-
+oder Projekt-/Build-/Sprach-/Concurrencyänderung. Bildcachewartung bleibt PR 5.
+Native Debug-/Release-Builds, Warnungsprüfung, gezielte neue und vollständige
+bestehende Unit-/UI-Tests sowie Geräte-/Mehrfensterabnahme sind ohne Apple-
+Toolchain hier offen. Der genaue Weg steht in PR_NOTES/TMC_QUALITAET_PR4.md;
+tatsächlich ausgeführte Checks stehen in VALIDATION.md des Lieferpakets.
+
 ## TMC-QUALITAET – PR 3/7, Quellstand vom 27.10.2026
 
 Die einmalige kurze Startüberblendung ist im Quellstand umgesetzt. Das Ende der

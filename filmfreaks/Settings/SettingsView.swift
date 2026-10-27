@@ -6,7 +6,6 @@
 //
 
 internal import SwiftUI
-internal import UIKit
 
 struct SettingsView: View {
 
@@ -16,13 +15,11 @@ struct SettingsView: View {
     private var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
     @State private var showClearCacheConfirm = false
-    @State private var isClearingCache = false
-
-    @State private var isLoadingCacheSize = false
-    @State private var cacheSizeText: String = "—"
+    @StateObject private var cacheState = SettingsCacheViewModel.forCurrentRuntime()
 
     @State private var showToast = false
     @State private var toastMessage: String = ""
+    @State private var toastRequest = UUID()
     @State private var searchText = ""
 
     private var visibleSections: Set<SettingsSearchSection> {
@@ -76,9 +73,11 @@ struct SettingsView: View {
                 }
                 if visibleSections.contains(.cache) {
                     SettingsCacheSectionView(
-                        isLoadingCacheSize: isLoadingCacheSize,
-                        cacheSizeText: cacheSizeText,
-                        isClearingCache: isClearingCache,
+                        isLoadingCacheSize: cacheState.isLoading,
+                        cacheSizeText: cacheState.sizeText,
+                        measurementNote: cacheState.measurementNote,
+                        isClearingCache: cacheState.isClearing,
+                        onRetryMeasurement: { cacheState.refresh() },
                         onClearCache: { showClearCacheConfirm = true }
                     )
                 }
@@ -112,61 +111,32 @@ struct SettingsView: View {
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
                     prompt: "Einstellungen durchsuchen")
         .animation(.spring(response: 0.35, dampingFraction: 0.9), value: showToast)
-        .task { await refreshCacheSize() }
+        .onAppear { cacheState.appear() }
+        .onDisappear {
+            cacheState.disappear()
+            showClearCacheConfirm = false
+            toastRequest = UUID()
+            showToast = false
+        }
+        .onChange(of: cacheState.clearCompletion) { _, completion in
+            guard completion != nil else { return }
+            showToastNow("Bereinigung ausgeführt. Cachegröße wird neu ermittelt.")
+        }
         .alert("Cache löschen?", isPresented: $showClearCacheConfirm) {
             Button("Abbrechen", role: .cancel) {}
-            Button("Löschen", role: .destructive) { clearCache() }
+            Button("Löschen", role: .destructive) { cacheState.clear() }
         } message: {
-            Text("Löscht lokal gespeicherte Bilder und TMDb-Metadaten. Das kann nicht rückgängig gemacht werden.")
+            Text("Bereinigt lokal gespeicherte Bilder und TMDb-Metadaten. Diese können bei Bedarf erneut geladen werden. Filme, Bewertungen, Entwürfe und Avataroriginale bleiben erhalten.")
         }
         .preferredColorScheme(displaySettings.preferredColorScheme)
         .tint(displaySettings.tintColor)
         .appShellUITestRefreshControls()
     }
 
-    private func clearCache() {
-        isClearingCache = true
-
-        Task {
-            await ImageCacheStore.shared.removeAll()
-            await MemberAvatarImageCache.shared.removeAll()
-            await TMDbMetadataCacheFileStore().removeAll()
-            URLCache.shared.removeAllCachedResponses()
-
-            await refreshCacheSize()
-
-            await MainActor.run {
-                isClearingCache = false
-
-                let gen = UINotificationFeedbackGenerator()
-                gen.prepare()
-                gen.notificationOccurred(.success)
-
-                showToastNow("Cache gelöscht ✅")
-            }
-        }
-    }
-
-    private func refreshCacheSize() async {
-        await MainActor.run {
-            isLoadingCacheSize = true
-        }
-
-        let bytes = SettingsCacheSizeCalculator().totalLocalCacheBytes()
-
-        let formatter = ByteCountFormatter()
-        formatter.allowedUnits = [.useKB, .useMB, .useGB]
-        formatter.countStyle = .file
-        let text = formatter.string(fromByteCount: Int64(bytes))
-
-        await MainActor.run {
-            cacheSizeText = text
-            isLoadingCacheSize = false
-        }
-    }
-
     @MainActor
     private func showToastNow(_ message: String) {
+        let request = UUID()
+        toastRequest = request
         toastMessage = message
         withAnimation {
             showToast = true
@@ -174,6 +144,7 @@ struct SettingsView: View {
 
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 2_200_000_000)
+            guard toastRequest == request else { return }
             withAnimation {
                 showToast = false
             }

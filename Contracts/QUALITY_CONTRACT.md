@@ -230,3 +230,80 @@ Keine dieser Prüfungen initialisiert eine echte Liveumgebung. Bestehende
 Quickstart-, Inbox-, Ratinghandoff- und Pushrecoverytests bleiben unverändert.
 Native Testerfolge, Warnungsfreiheit oder Zeitmessungen werden ausschließlich
 nach tatsächlicher Ausführung behauptet.
+
+## Erweiterung ab PR 4/7: Bild-/Metadatencache messen
+
+### Umfang und tatsächliche IO-Grenze
+
+Die angezeigte Größe enthält ausschließlich logische Dateibytes regulärer,
+nicht versteckter Dateien rekursiv unter ImageCacheStore und TMDbMetadata.
+Sie beschreibt weder RAM noch die gesamte Appbelegung. Filme, Bewertungen,
+Entwürfe, Journale, Avataroriginale und sonstige Benutzerdaten sind keine
+Messziele. Fehlende Cacheverzeichnisse bedeuten null Bytes; die Messung legt
+weder ihren Root noch ein Cacheverzeichnis an und repariert oder löscht nichts.
+
+Enumeration und Dateiattributabfragen müssen tatsächlich außerhalb des
+MainActor auf einer kleinen injizierbaren seriellen IO-Grenze laufen.
+nonisolated oder ein gewöhnliches Task aus einer View ist hierfür allein
+kein Nachweis. UI-Zustand und Formatierung verbleiben beim MainActor.
+Sucheingaben, Resize und Bodyauswertung starten keine Inventuren. Es gibt kein
+Polling. Laufende passende Messarbeit wird geteilt beziehungsweise serialisiert;
+überholte Verbraucher werden beendet oder verlieren sicher ihre Ergebnisrechte.
+
+### Vollständigkeit, Requests und Lebenszeit
+
+Ein typisiertes Ergebnis unterscheidet vollständig, teilweise und
+fehlgeschlagen. Tatsächliche Enumerations- und Attributfehler dürfen nicht als
+erfolgreich gemessener leerer Cache erscheinen. Teilweise gelesene Bytes sind
+ausdrücklich unvollständig; ohne verwendbare Messung bleibt die Größe unbekannt.
+Die Oberfläche erklärt beide Fehlerfälle verständlich, auch nach Bereinigung.
+
+Jeder Verbraucher besitzt eine eigene Lebenszeit und Requestkennung. Wert und
+Loader dürfen nur gemeinsam innerhalb weiterhin gültiger Veröffentlichungsrechte
+geändert werden. Ein alter Abschluss darf weder einen neuen Wert ersetzen noch
+den Loader einer neueren Messung beenden. Verschwinden entwertet alle alten
+Rechte; erneutes Öffnen erzeugt neue Rechte statt einer Wiederzulassung alter
+Callbacks. Das Beenden eines Fensters beendet keine gemeinsam benötigte Arbeit
+eines anderen Fensters.
+
+### Bereinigung und mehrere Settingsfenster
+
+Eine prozessweit geteilte Grenze sperrt doppelte Löschtaps und entwertet vor
+der ersten Suspension alle zuvor begonnenen Messungen. Das gilt für sämtliche
+Settingsfenster. Während des vorhandenen Löschablaufs entsteht kein neuer
+veröffentlichbarer Größenread. Erst sein Abschluss gibt eine neue Messung frei.
+Der Ablauf bleibt bei seinem bestehenden Besitzer bis zum Abschluss, auch wenn
+die auslösende Ansicht inzwischen verschwindet. Ihre alten UI-Rückmeldungen
+erhalten dadurch keine neuen Lebenszeitrechte.
+
+Die bestehende Reihenfolge ImageCacheStore, MemberAvatarImageCache,
+TMDbMetadataCacheFileStore und URLCache bleibt erhalten. MemberAvatarImageCache
+entfernt ausschließlich vorbereitete RAM-Varianten; Avataroriginale bleiben
+bytegleich. Es gibt keine nebenläufige Neuentwicklung sämtlicher Lösch-APIs.
+Ihre Void-/best-effort-Ergebnisse begründen weder atomaren Erfolg noch einen
+dauerhaft leeren Bestand. Die Abschlussmeldung bleibt neutral. Nach Bereinigung
+wird niemals pauschal null gesetzt: die folgende tatsächliche Messung darf
+legitim bereits wieder erzeugte Dateien enthalten. Ein Fehler dieser Messung
+bleibt erkennbar und wird nicht vom Abschluss des Löschablaufs verdeckt.
+
+### Nachweis PR 4 und erhaltene Grenzen
+
+Bestehende SettingsCacheSizeCalculatorTests bleiben erhalten, einschließlich
+12 + 8 = 20 Bytes und fehlender Verzeichnisse. Neue isolierte Prüfungen verwenden
+ausschließlich temporäre Roots und injizierte Leser/Bereinigungen. Sie prüfen
+die tatsächliche Off-Main-Dateiarbeit, Teilfehler, vollständiges Scheitern,
+Lebenszeitwechsel und folgenden kontrollierten Ablauf: alter Read gehalten,
+Bereinigung, neuer Read, alter Read endet zuletzt. Nur der neue Wert und sein
+Loaderzustand dürfen wirksam sein. Zwei Settingsfenster, doppelte Löschtaps und
+nach Bereinigung neu entstandene Cachedateien werden ausdrücklich geprüft.
+Avataroriginale sowie Domain-/Draft-/Journaldateien bleiben exakt erhalten.
+
+Die Settingsfactory prüft Isolation vor dem Zugriff auf Live-Singletons.
+Isolierte Hosts erhalten ressourcenfreie injizierte Grenzen. Keine produktiven
+Defaults, Live-Singletons, Netzaufrufe oder Änderungen von Sprache und System-
+einstellungen gehören zu diesen Tests. PR 1–3, sämtliche Fachverträge und
+Projekt-/Build-/Signing-/Sprach-/Concurrencyeinstellungen bleiben erhalten.
+CloudKit, Sichtungsdaten, Domain-Stores, Rating, Navigation und Refresh werden
+nicht geändert. Die Bildcachewartung bleibt PR 5 vorbehalten. Native Builds,
+Warnungsfreiheit, Testläufe und Geräteabnahme gelten ausschließlich nach
+tatsächlicher Ausführung als bestätigt.

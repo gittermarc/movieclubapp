@@ -1,5 +1,60 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-QUALITAET – PR 4/7: IO-Grenze und Veröffentlichungsrechte der Cacheanzeige
+
+Die Cacheanzeige behält ihre bestehende Definition: reguläre, nicht versteckte
+Dateien rekursiv unter genau ImageCacheStore und TMDbMetadata, mit logischen
+Dateigrößen statt RAM- oder gesamter Appbelegung. Die Messung erstellt keine
+Verzeichnisse. Fehlende Verzeichnisse liefern null Bytes; echte Enumerations-
+und Attributfehler bleiben in einem kleinen vollständigen, teilweisen oder
+fehlgeschlagenen Ergebnis erkennbar. Bereits lesbare Bytes sind bei Teilfehlern
+ein ausdrücklich unvollständiger Wert, kein bestätigter Gesamtbestand.
+
+Der injizierbare Messworker überbrückt auf eine eigene serielle Utility-Queue.
+Enumeration und Dateiattribute laufen dort tatsächlich außerhalb des MainActor;
+ein nonisolated-Rechner oder ein gewöhnliches Task allein ersetzt diese Grenze
+nicht. MainActor besitzt nur die kleine Koordination, Zustandsveröffentlichung
+und ByteCountFormatter-Ausgabe. Bestehende synchrone Rechnerzugänge bleiben für
+ihre isolierten Tests erhalten; Settings verwendet ausschließlich den Worker.
+
+SettingsCacheService besitzt prozessweit eine Bereinigungsgeneration, die
+Löschsperre und den gemeinsam nutzbaren laufenden Messauftrag.
+SettingsCacheViewModel besitzt je Ansicht die aktive Lebenszeit und eine
+Requestkennung. Er beobachtet den Service nur während der Sichtbarkeit mit
+schwacher Rückreferenz. Jede Ergebnisübernahme prüft Lebenszeit, Request und
+Generation, bevor sie Wert oder Loader verändert. Disappear entwertet diese
+Rechte und beendet nur den lokalen Verbraucher. Ein weiteres Fenster darf
+denselben laufenden Read weiterhin verwenden. Ein erneutes Öffnen erhält neue
+Rechte; alte Abschlüsse erhalten sie auch dann nicht zurück.
+
+Eine angenommene Bereinigung sperrt weitere Taps synchron vor der ersten
+Suspension und entwertet alle älteren Messungen. Der Service besitzt ihren
+Abschluss unabhängig vom auslösenden View. Die vorhandene Reihenfolge bleibt:
+ImageCacheStore, MemberAvatarImageCache mit ausschließlich RAM-Varianten,
+TMDbMetadataCacheFileStore und URLCache. Nach dem Ablauf gibt eine neue
+Generation den anschließenden Read frei. Mehrere Fenster verwenden diese
+gemeinsame Grenze; kein während der Bereinigung gelesener Altbestand erhält
+später neue Veröffentlichungsrechte. Die neue Messung darf bereits wieder
+angelegte legitime Cachedateien zeigen. Es gibt keinen künstlichen Nullwert.
+
+Die bestehenden Void-/best-effort-Lösch-APIs werden nicht umdefiniert.
+Bereinigung ausgeführt benennt ihren Abschluss neutral; eine fehlgeschlagene
+oder unvollständige Nachmessung bleibt sichtbar. Avataroriginale und sämtliche
+Domain-, Bewertungs-, Entwurfs- und Journaldateien werden weder inventarisiert
+noch neu gelöscht. Keine Änderung der Cachewartung aus PR 5, der Runtimepolicy,
+von CloudKit, Datenformaten, Navigation, Refresh oder Projekt-/Buildkonfiguration.
+Die Settingsfactory entscheidet vor Live-Singletonzugriffen über Isolation;
+isolierte Hosts verwenden einen konstant fehlgeschlagenen Leser und eine
+ressourcenfreie Bereinigung statt produktiver Ressourcen.
+
+Kontrollierte Leser und Abschlussgrenzen prüfen Teilfehler, Off-Main-Dateiarbeit,
+Lebenszeitwechsel, mehrere Fenster, Doppeltaps und veraltete Reads nach einer
+Bereinigung. Temporäre Dateien prüfen erhaltene Original-/Domain-/Draft-/
+Journalbytes und nachträglich neu entstandenen Cachebestand. Bestehende Tests
+bleiben erhalten. Native Builds, Warnungs- und Testprüfung bleiben ohne
+Swift/Xcode offen; der Lieferumfang trennt diese von tatsächlich ausgeführten
+Quell-/Paket-/Installerchecks. Details: PR_NOTES/TMC_QUALITAET_PR4.md.
+
 ## TMC-QUALITAET – PR 3/7: prozessbesessene Präsentationsgrenze
 
 AppStartupPresentation ist ein kleiner MainActor-Präsentationsbesitzer ohne

@@ -1,0 +1,123 @@
+{
+  "format_version": 1,
+  "patch_id": "TMC-QUALITAET-PR4",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "state": "installed",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "5c49f43a285b8b7ac4ec551af7c8f5f0251623d550f8e63526e48c1063d67c4b",
+      "after_sha256": "a4ec196878196a249b13f2ba2ecfb88a0400df4374cfbb50a3057b01da57d4fa",
+      "before_mode": 420
+    },
+    {
+      "path": "Contracts/QUALITY_CONTRACT.md",
+      "before_sha256": "8810713836c9f2a1bddc2b68c6e797b77ffe1ab83d8b51362ae3b64b3a183a65",
+      "after_sha256": "3f107c00952443bae2cff260beb474c5069e70eb3e0b4003ed514c4a8a8472d3",
+      "before_mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "b8d59d9e85b125b77adbdc2088b1be4abb7c64d34b2a34a72f05f5aa80fb5775",
+      "after_sha256": "d8cc01864771f61ae4bca074c3195dffe40aba778a60c591bdc631975b1604fa",
+      "before_mode": 420
+    },
+    {
+      "path": "PR_NOTES/TMC_QUALITAET_PR4.md",
+      "before_sha256": null,
+      "after_sha256": "cb7a326fc27a455d29232219cf11ed88c73e3516bebe10aa374683b607fa4c69",
+      "before_mode": null
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before_sha256": "2345b04100b94b3c07922c2f174f56950aeb7a522324b492c47a7551be7284fc",
+      "after_sha256": "f2fbb1a8f04117cfccbeb9f2048b01976a3407c1db2a185fe117dd6d495051bf",
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsCacheLiveDependencies.swift",
+      "before_sha256": null,
+      "after_sha256": "adcd85bb3844d8a92ed101431f3a4376b3810c3ee809332096eadabda87fb710",
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsCacheMeasurement.swift",
+      "before_sha256": null,
+      "after_sha256": "f50ffb859f1eec90b057a327850181c80f26655f92c839044df0ee0ffb84a4e1",
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsCacheService.swift",
+      "before_sha256": null,
+      "after_sha256": "e99ea08922e2710e92280011d9f0f84d7cd4ac7dced9c3159bbf84b33285534a",
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsCacheSizeCalculator.swift",
+      "before_sha256": "a02ead4c76c73522512a540211f824d1e8b949b85009854442d251f564504b61",
+      "after_sha256": "a1b140c29a55224765f20c16803c486da79da14acf655f21b1be96e4933e3c44",
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsCacheSizeWorker.swift",
+      "before_sha256": null,
+      "after_sha256": "fb22704714a75be2dd2f880434222b5774e9487a9626b3737de6d85ac5bb8643",
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsCacheViewModel.swift",
+      "before_sha256": null,
+      "after_sha256": "e0ff6715dd203e834c72ee9bea20de15468f065be0d1b604af4fe2151b55c010",
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsSections.swift",
+      "before_sha256": "dbb9e363e67961cb962ac2f1bfe3f2f6f5a740c8506ec564445c43aac19b5049",
+      "after_sha256": "9cb09454fcdb1459dcc037171482ec90876d7419f4c60fa2e8a64caba120348a",
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Settings/SettingsView.swift",
+      "before_sha256": "f932b4ed2ada28776a9cc5ab500bd35f8f2764f6ca821bc83fde35972100309a",
+      "after_sha256": "250b9c449ce9595836e628d25c39415aceba85ef8f56ef6052fd3320a1eaa8da",
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Settings/SettingsCacheClearFilesystemTests.swift",
+      "before_sha256": null,
+      "after_sha256": "63a7d1a4cb668582677cd9d47385fb95f4ff29f69fb5b6001cd02bfa498b6238",
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Settings/SettingsCacheLifecycleTestSupport.swift",
+      "before_sha256": null,
+      "after_sha256": "465ad14fe58b24825f66f9a88d289458c6a3ba5248284b5775330a77a3d7488e",
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Settings/SettingsCacheMeasurementTests.swift",
+      "before_sha256": null,
+      "after_sha256": "edbbfcf9a4b0706c552048649633dd79927ddedc5c9f083f711b26ff48aef8fd",
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Settings/SettingsCacheServiceTests.swift",
+      "before_sha256": null,
+      "after_sha256": "c3a6d9b0f9edfd834d1afbdf3e35bf47927ab8c71b05a84aace7d124619a48a2",
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Settings/SettingsCacheSizeWorkerTests.swift",
+      "before_sha256": null,
+      "after_sha256": "09a85ca3ea87a7072dbe364a95daa1317dac6d906c1c2e01afeb1f504cae92b7",
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Settings/SettingsCacheViewModelTests.swift",
+      "before_sha256": null,
+      "after_sha256": "5a75b33948b282624a3d64c23cd9dcaae1a06295b9c01f5b65210456ee5bf6f8",
+      "before_mode": null
+    }
+  ],
+  "created_directories": []
+}

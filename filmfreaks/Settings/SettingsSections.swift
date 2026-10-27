@@ -117,23 +117,30 @@ struct SettingsStreamingSectionView: View {
 struct SettingsCacheSectionView: View {
     let isLoadingCacheSize: Bool
     let cacheSizeText: String
+    let measurementNote: String?
     let isClearingCache: Bool
+    let onRetryMeasurement: () -> Void
     let onClearCache: () -> Void
 
     var body: some View {
         Section("Cache") {
-            HStack {
-                Text("Cache-Größe")
-                Spacer()
-
-                if isLoadingCacheSize {
-                    ProgressView()
-                } else {
-                    Text(cacheSizeText)
-                        .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Bild-/Metadatencache")
+                HStack {
+                    Text(cacheSizeText).foregroundStyle(.secondary)
+                    if isLoadingCacheSize { ProgressView() }
                 }
             }
-            .accessibilityLabel("Cache-Größe \(cacheSizeText)")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Bild- und Metadatencache: \(cacheSizeText)")
+
+            if let measurementNote {
+                Text(measurementNote)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("Größe erneut ermitteln", action: onRetryMeasurement)
+                    .disabled(isLoadingCacheSize || isClearingCache)
+            }
 
             Button(role: .destructive, action: onClearCache) {
                 HStack {
@@ -148,7 +155,7 @@ struct SettingsCacheSectionView: View {
             }
             .disabled(isClearingCache)
 
-            Text("Löscht lokal gespeicherte Filmcover und TMDb-Metadaten. Beim nächsten Öffnen werden Bilder und Filmdaten bei Bedarf neu geladen.")
+            Text("Die Größe umfasst nur Dateien im Bild- und TMDb-Metadatencache, keinen Arbeitsspeicher oder andere Appdaten. Die Bereinigung verwendet die vorhandenen Cachewege; neue Downloads können bereits wieder Speicher belegen. Filme, Bewertungen, Entwürfe und Avataroriginale bleiben erhalten.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
