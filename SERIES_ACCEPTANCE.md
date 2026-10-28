@@ -1,5 +1,33 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-KALENDER – PR 4/5: geprüfter persönlicher Tap, 27.10.2026
+
+Implementiert: strikt persönlicher Ursprung, echte Öffnungsaktion, Warm-/Cold-
+Deduplizierung, lokale Readiness, ursprüngliche Lease über Fensterclaims,
+persistierte exakte Wahl-/Addbelegprüfung, geprüfter Gruppenwechsel, exakte
+Profil-UUID/Mitgliedschaft, aktuelle Zielauflösung, manuelle Wiederaufnahme
+und persönliche Vordergrundprüfung. Die fünf Tabs, Stores, Ratingcheckpoint-/
+Closegrenzen und normalen Benachrichtigungswege bleiben erhalten. Die sichtbare
+Reminderwahl bleibt PR 5.
+
+Neue isolierte Tests prüfen doppelte Zustellung, falsche/zukünftige Payloads
+ohne Activityfallback, gleiche Namen bei verschiedenen UUIDs, gespeicherte
+Zielgruppenauswahl, Profil-/Gruppen-/Quellenrundläufe, entfernte Mitglieder,
+Choice-/Generationswechsel, Storeload, fremde sichtbare Gruppe, Belegneustart
+und Dateifehler. Koordinatortests verwenden typisierte Reminder, gehaltenen
+Refresh, zwei Fenster, einen inzwischen neuen Ratingeditor, fehlgeschlagenen
+Checkpoint und dessen ausdrücklich freigegebenen tatsächlichen Dismiss.
+Weitere Tests verwenden echte Startup-/Quickstartmodelle mit gehaltenem Ende.
+Die vorhandenen Push-/Refresh-/Startup-/Quickstart-/Handoffsuiten bleiben erhalten.
+Ein Lifecycle-Assertionzweig präzisiert die Trennung unbekannter Reads von neuen
+Schedulingfakten; keine Testfälle werden entfernt.
+
+Tatsächliche Ausführung: statische Swift-Grammatik, Quellintegrität und
+Installations-/Rollbackprüfungen siehe VALIDATION.md im Lieferpaket. Swift/Xcode
+sind hier nicht vorhanden. Debug/Release, sämtliche nativen Unit-/UI-Tests und
+Geräteprüfung von Warm-/Cold-Taps/Foreground bleiben lokal offen. Statische
+Ergebnisse sind kein nativer grüner Testlauf.
+
 ## TMC-KALENDER – PR 3/5: Systemregistrierung und Abgleich, 27.10.2026
 
 Implementiert sind Live-UserNotifications-Adapter, tatsächliche Settingsreads,

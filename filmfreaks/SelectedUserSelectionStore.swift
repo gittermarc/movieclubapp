@@ -21,6 +21,17 @@ enum SelectedUserSelectionStore {
     }
 
     private static let storageKey = GroupScopedStorage.UserDefaultsKey.selectedUserByGroup
+    private static var revisions: [ObjectIdentifier: [String: UUID]] = [:]
+
+    /// Process-local authority epoch. Returning to an earlier UUID never restores
+    /// the rights of an opening attempt captured before that selection change.
+    static func selectionRevision(groupId: String?, defaults: UserDefaults) -> UUID {
+        let owner = ObjectIdentifier(defaults), group = groupKey(for: groupId)
+        if let revision = revisions[owner]?[group] { return revision }
+        let revision = UUID()
+        revisions[owner, default: [:]][group] = revision
+        return revision
+    }
 
     // MARK: - Public API
 
@@ -33,6 +44,9 @@ enum SelectedUserSelectionStore {
             userIdLowercased: userId?.uuidString.lowercased(),
             userName: trimmedName.isEmpty ? nil : trimmedName
         )
+        let replacement: Entry? = entry.userIdLowercased == nil && entry.userName == nil ? nil : entry
+        guard map[gk] != replacement else { return }
+        let identityChanged = map[gk]?.userIdLowercased != replacement?.userIdLowercased
 
         // keep storage compact
         if entry.userIdLowercased == nil && entry.userName == nil {
@@ -42,6 +56,7 @@ enum SelectedUserSelectionStore {
         }
 
         saveMap(map, defaults: defaults)
+        if identityChanged { revisions[ObjectIdentifier(defaults), default: [:]][gk] = UUID() }
     }
 
     static func selectedUserId(groupId: String?, defaults: UserDefaults = DataSafetyRuntime.defaults) -> UUID? {

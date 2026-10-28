@@ -1,5 +1,15 @@
 # PROJECT_CONTEXT.md
 
+## TMC-KALENDER – PR 4/5: persönliche Erinnerung sicher öffnen
+
+- App-/Scenedelegate liefern tatsächliche Request- und Aktionskennung an denselben Router. Nur echte Öffnungen werden gepuffert. Typisierter persönlicher Ursprung, strikte Schemagründe und Zustellidentität verhindern Activityfallback und doppelte Navigation. Eine Inbox mit exklusivem Fensterclaim bleibt erhalten.
+- Ein dauerhafter Addbelegstore ergänzt den vorhandenen seriellen Reconciler. Wahl, Request-ID, Empfänger, Choice, Schedulegeneration und vollständiger Termin müssen zusammenpassen. Ohne dauerhaften Beleg entsteht keine Öffnungsvollmacht; ein Pendingread erfindet keinen Addcallback.
+- Lokaler Storeload, echte Splashfreigabe, Quickstart, fensterübergreifende Ratingcheckpoints und tatsächliche Sheetenden bleiben eigene Grenzen. Eine flüchtige Versuchslease wird beim Claim gebunden und bleibt bei Fensterwechsel/Retry erhalten. Nur die eigene geprüfte Aktivierung darf sie übernehmen. Nach Awaits wird die aktuelle Quelle geprüft.
+- Vor Gruppenwechsel braucht die gespeicherte Zielgruppenprofilauswahl exakt die Empfänger-UUID. Nach Memberrefresh müssen tatsächliche Auswahl und bestätigte Mitgliedschaft passen. Kein Namens-/users.first-/globaler Identitätsnachweis und keine Profilwahl aus der Payload. Ein Hinweis führt zur manuellen Auswahl; nur Erneut öffnen erzeugt neue Rechte. Identitätsfehler blockieren keine folgenden Inboxaufträge.
+- Reiner unveränderter Zeitfortschritt und unbekannte Reads zerstören keine Schedulingidentität mehr; vergangene Zeiten erzeugen weiterhin keine Nachholrequests. Begonnene unveränderte geplante Abende dürfen lesend öffnen. Echte Fakten-/Nachrichten-/Terminwechsel und Endmarker entwerten alte Zustellungen monoton.
+- Eigene Vordergrundhinweise brauchen persönliche Belege und konsistente gespeicherte Gruppen-/Profillabels. Eine andere sichtbare Gruppe allein entwertet keinen Wunsch. Die Liveumgebung installiert die Prüfung; Delegates konstruieren keine produktiven Abhängigkeiten. Reminderbedienung bleibt PR 5.
+- Vertrag: Contracts/MOVIE_NIGHT_PERSONAL_PLANNING_CONTRACT.md. Abnahme/Commit: PR_NOTES/TMC_KALENDER_PR4.md. Neue isolierte Tests ergänzen erhaltene Serien; ohne Swift/Xcode bleiben native Ausführung und Geräteabnahme offen. Keine Projekt-/Scheme-/Signing-/Deployment-/CloudKit-/Sprach-/Concurrencyänderung.
+
 ## TMC-KALENDER – PR 3/5: tatsächlicher Systemabgleich
 
 - `FilmfreaksLiveAppEnvironment.movieNightReminders` besitzt einen injizierbaren Prozessdienst auf denselben Movie-/User-/Night-/Gruppenstores. Ein serieller Reconciler wartet jede nicht kooperativ abbrechbare OS-Wirkung ab, bündelt Nachfolger und repariert pro äußerem Auslöser höchstens zweimal. Keine neue Domaininstanz, Inbox, Cloudabfrage oder Hintergrundschleife.

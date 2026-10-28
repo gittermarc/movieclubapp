@@ -1,6 +1,17 @@
 import Foundation
 import Combine
 
+/// Personal reminder authority is checked separately from transient group reads.
+/// The caller owns the original profile/source epochs and may rebase them only
+/// for this request's deliberate group activation.
+nonisolated enum AppPushNavigationStage: Equatable, Sendable {
+    case beforeResolution
+    case beforeActivation
+    case afterActivation
+    case refreshFailed
+    case afterRefresh
+}
+
 nonisolated enum AppPushNavigationError: LocalizedError, Sendable {
     case unknownGroup
     case noPermission
@@ -54,14 +65,19 @@ final class AppPushNavigationCoordinator: ObservableObject {
                currentContext: @escaping () -> MovieRatingWriteContext,
                protect: @escaping @MainActor (@escaping @MainActor () -> Void) -> Void = { @MainActor operation in operation() },
                activate: @escaping (GroupContext) -> MovieRatingWriteContext,
-               complete: @escaping (MovieRatingWriteContext?, String?) -> Void) {
+               complete: @escaping (MovieRatingWriteContext?, String?) -> Void,
+               admission: @escaping @MainActor (AppPushNavigationStage) -> String? = { @MainActor _ in nil }) {
         cancel()
         let token = generation
         task = Task { @MainActor [weak self] in
+            guard self?.generation == token, !Task.isCancelled,
+                  currentContext() == initialContext else { return }
+            guard Self.admit(.beforeResolution, admission: admission, complete: complete) else { return }
             do {
                 let group = try await services.resolveGroup(request.groupID)
                 guard self?.generation == token, !Task.isCancelled,
                       currentContext() == initialContext else { return }
+                guard Self.admit(.beforeActivation, admission: admission, complete: complete) else { return }
                 guard services.isGroupResolutionCurrent() else {
                     Self.finishFailure(AppPushNavigationError.temporarilyUnavailable,
                                        services: services, complete: complete)
@@ -73,6 +89,7 @@ final class AppPushNavigationCoordinator: ObservableObject {
                 }
                 protect { [weak self] in
                     guard let self, self.generation == token, currentContext() == initialContext else { return }
+                    guard Self.admit(.beforeActivation, admission: admission, complete: complete) else { return }
                     guard services.isGroupResolutionCurrent() else {
                         Self.finishFailure(AppPushNavigationError.temporarilyUnavailable,
                                            services: services, complete: complete)
@@ -80,12 +97,14 @@ final class AppPushNavigationCoordinator: ObservableObject {
                     }
                     let activation = activate(group)
                     services.didActivateGroup()
+                    guard Self.admit(.afterActivation, admission: admission, complete: complete) else { return }
                     self.refresh(activation: activation, token: token, services: services,
-                                 currentContext: currentContext, protect: protect, complete: complete)
+                                 currentContext: currentContext, protect: protect, admission: admission, complete: complete)
                 }
             } catch {
                 guard self?.generation == token, !Task.isCancelled,
                       currentContext() == initialContext else { return }
+                guard Self.admit(.beforeActivation, admission: admission, complete: complete) else { return }
                 Self.finishFailure(error, services: services, complete: complete)
             }
         }
@@ -95,9 +114,11 @@ final class AppPushNavigationCoordinator: ObservableObject {
                          services: AppPushNavigationServices,
                          currentContext: @escaping () -> MovieRatingWriteContext,
                          protect: @escaping @MainActor (@escaping @MainActor () -> Void) -> Void,
+                         admission: @escaping @MainActor (AppPushNavigationStage) -> String?,
                          complete: @escaping (MovieRatingWriteContext?, String?) -> Void) {
         task = Task { @MainActor [weak self] in
             guard self?.generation == token, !Task.isCancelled, currentContext() == activation else { return }
+            guard Self.admit(.afterActivation, admission: admission, complete: complete) else { return }
             guard services.isGroupResolutionCurrent() else {
                 Self.finishFailure(AppPushNavigationError.temporarilyUnavailable,
                                    services: services, complete: complete)
@@ -108,10 +129,12 @@ final class AppPushNavigationCoordinator: ObservableObject {
             } catch {
                 guard self?.generation == token, !Task.isCancelled,
                       currentContext() == activation else { return }
+                guard Self.admit(.refreshFailed, admission: admission, complete: complete) else { return }
                 Self.finishFailure(error, services: services, complete: complete)
                 return
             }
             guard self?.generation == token, !Task.isCancelled, currentContext() == activation else { return }
+            guard Self.admit(.afterRefresh, admission: admission, complete: complete) else { return }
             guard services.isGroupResolutionCurrent() else {
                 Self.finishFailure(AppPushNavigationError.temporarilyUnavailable,
                                    services: services, complete: complete)
@@ -119,6 +142,7 @@ final class AppPushNavigationCoordinator: ObservableObject {
             }
             protect { [weak self] in
                 guard self?.generation == token, currentContext() == activation else { return }
+                guard Self.admit(.afterRefresh, admission: admission, complete: complete) else { return }
                 guard services.isGroupResolutionCurrent() else {
                     Self.finishFailure(AppPushNavigationError.temporarilyUnavailable,
                                        services: services, complete: complete)
@@ -127,6 +151,16 @@ final class AppPushNavigationCoordinator: ObservableObject {
                 complete(activation, nil)
             }
         }
+    }
+
+    /// A personal identity/source rejection is terminal for this explicit open
+    /// attempt. It must never enter the global refresh-recovery pause path.
+    private static func admit(_ stage: AppPushNavigationStage,
+                              admission: @MainActor (AppPushNavigationStage) -> String?,
+                              complete: (MovieRatingWriteContext?, String?) -> Void) -> Bool {
+        guard let message = admission(stage) else { return true }
+        complete(nil, message)
+        return false
     }
 
     private static func finishFailure(_ error: Error, services: AppPushNavigationServices,

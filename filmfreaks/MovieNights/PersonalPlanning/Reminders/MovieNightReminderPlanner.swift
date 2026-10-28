@@ -29,13 +29,25 @@ nonisolated struct MovieNightReminderPlanner: Sendable {
         }
         var updated: [MovieNightReminderChoice] = []
         var candidates: [MovieNightReminderRequest] = []
+        var transientStates: [MovieNightReminderKey: MovieNightReminderState] = [:]
         for var choice in choices.sorted(by: { $0.key.sortKey < $1.key.sortKey }) {
             try choice.validate()
+            if choice.endReason == nil, choice.evidence != nil,
+               case .unresolved(let state) = sources[choice.key] ?? .unresolved(.notLoaded),
+               state == .notLoaded || state == .partial || state == .temporary {
+                // Waiting for an existing read is no new scheduling fact. Keep
+                // the durable identity, but publish no OS request while unknown.
+                transientStates[choice.key] = state
+                updated.append(choice)
+                continue
+            }
             if choice.endReason == nil {
                 let evidence = evaluate(choice, source: sources[choice.key] ?? .unresolved(.notLoaded))
                 if choice.evidence != evidence {
-                    guard choice.generation < UInt64.max else { throw MovieNightReminderValueError.generationExhausted }
-                    choice.generation += 1
+                    if !isOnlyClockProgress(from: choice.evidence, to: evidence) {
+                        guard choice.generation < UInt64.max else { throw MovieNightReminderValueError.generationExhausted }
+                        choice.generation += 1
+                    }
                     choice.evidence = evidence
                 }
                 if evidence.state.isTerminal { choice.endReason = evidence.state }
@@ -62,7 +74,7 @@ nonisolated struct MovieNightReminderPlanner: Sendable {
         let requests = Array(candidates.prefix(available))
         let selected = Set(requests.map { $0.payload.key })
         let outcomes = updated.map { choice in
-            let state = choice.endReason ?? choice.evidence?.state ?? .notLoaded
+            let state = transientStates[choice.key] ?? choice.endReason ?? choice.evidence?.state ?? .notLoaded
             return MovieNightReminderOutcome(key: choice.key, choiceID: choice.choiceID,
                 generation: choice.generation, state: state,
                 deferredByCapacity: state == .ready && !selected.contains(choice.key))
@@ -81,8 +93,8 @@ nonisolated struct MovieNightReminderPlanner: Sendable {
         case .confirmedCheckpoint(let evidence):
             guard (try? evidence.validate(key: choice.key)) != nil else { return checkpoint(.missingFacts) }
             guard let term = evidence.term else { return evidence }
-            if term.date <= now { return checkpoint(.startPassed, term: term, message: evidence.message) }
             if evidence.state == .ready || evidence.state == .leadElapsed || evidence.state == .startPassed {
+                if term.date <= now { return checkpoint(.startPassed, term: term, message: evidence.message) }
                 guard let duration = choice.leadTime.duration else { return checkpoint(.disabled) }
                 return checkpoint(term.date.addingTimeInterval(-duration) > now ? .ready : .leadElapsed,
                     term: term, message: evidence.message)
@@ -108,7 +120,6 @@ nonisolated struct MovieNightReminderPlanner: Sendable {
         let message = MovieNightReminderMessage(groupName: cleaned(facts.groupName) ?? choice.key.groupID,
             memberName: cleaned(facts.memberName) ?? choice.memberName,
             movieTitle: cleaned(event.suggestedMovie?.title), note: cleaned(event.note))
-        guard term.date > now else { return checkpoint(.startPassed, term: term, message: message) }
         // Use the exact shared precedence: matching-term response outranks even
         // a newer stale-term answer. A different member never answers for us.
         let own = facts.responses.filter { $0.eventId == event.id && $0.userId == choice.key.memberID }
@@ -121,6 +132,7 @@ nonisolated struct MovieNightReminderPlanner: Sendable {
         }
         guard MovieNightEffectiveResponses.status(event: event, responses: facts.responses,
             members: facts.memberIDs) == .scheduled else { return checkpoint(.proposal, term: term, message: message) }
+        guard term.date > now else { return checkpoint(.startPassed, term: term, message: message) }
         guard let duration = choice.leadTime.duration else { return checkpoint(.disabled) }
         let fire = term.date.addingTimeInterval(-duration)
         return checkpoint(fire > now ? .ready : .leadElapsed, term: term, message: message)
@@ -129,6 +141,14 @@ nonisolated struct MovieNightReminderPlanner: Sendable {
     private func checkpoint(_ state: MovieNightReminderState, term: MovieNightTermIdentity? = nil,
                             message: MovieNightReminderMessage? = nil) -> MovieNightReminderEvidence {
         MovieNightReminderEvidence(state: state, term: term, message: message)
+    }
+
+    private func isOnlyClockProgress(from previous: MovieNightReminderEvidence?,
+                                     to next: MovieNightReminderEvidence) -> Bool {
+        guard let previous, previous.term == next.term, previous.message == next.message else { return false }
+        let ranks: [MovieNightReminderState: Int] = [.ready: 0, .leadElapsed: 1, .startPassed: 2]
+        guard let oldRank = ranks[previous.state], let newRank = ranks[next.state] else { return false }
+        return newRank >= oldRank
     }
 
     private func cleaned(_ value: String?) -> String? {

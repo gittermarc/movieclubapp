@@ -10,6 +10,7 @@
 
 import Foundation
 import CloudKit
+import UserNotifications
 
 @MainActor
 enum PushDeepLinkRouter {
@@ -21,6 +22,7 @@ enum PushDeepLinkRouter {
         let movieID: UUID?
         let eventID: UUID?
         let reviewerID: UUID?
+        var personalReminder: MovieNightReminderOpeningContext? = nil
     }
 
     static func route(userInfo: [AnyHashable: Any]) {
@@ -28,11 +30,32 @@ enum PushDeepLinkRouter {
     }
 
     static func route(userInfo: [AnyHashable: Any], inbox: AppPushInbox) {
-        guard let link = parse(userInfo: userInfo) else { return }
-        guard let request = inbox.enqueue(groupID: link.groupId, kind: link.kind,
-            movieID: link.movieID, eventID: link.eventID, reviewerID: link.reviewerID) else { return }
-        var info: [String: Any] = ["requestID": request.id, "groupId": link.groupId,
+        route(userInfo: userInfo, requestID: nil, inbox: inbox)
+    }
+
+    /// Both OS delegate paths supply the actual request identity and action.
+    /// Dismissal and unimplemented custom actions are never navigation requests.
+    static func routeResponse(requestID: String, userInfo: [AnyHashable: Any],
+                              actionIdentifier: String, inbox: AppPushInbox = .shared) {
+        guard actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+        route(userInfo: userInfo, requestID: requestID, inbox: inbox)
+    }
+
+    private static func route(userInfo: [AnyHashable: Any], requestID: String?, inbox: AppPushInbox) {
+        guard let link = parse(userInfo: userInfo, requestID: requestID) else { return }
+        let request: AppPushInbox.Request?
+        if let reminder = link.personalReminder {
+            request = inbox.enqueuePersonalReminder(reminder)
+        } else {
+            request = inbox.enqueue(groupID: link.groupId, kind: link.kind,
+                movieID: link.movieID, eventID: link.eventID, reviewerID: link.reviewerID)
+        }
+        guard let request else { return }
+        var info: [String: Any] = ["requestID": request.id,
                                   "kind": link.kind ?? "", "openActivity": link.openActivity]
+        // Personal metadata lives only in the typed inbox request. A legacy
+        // groupId notification observer must not become a parallel tap path.
+        if link.personalReminder == nil { info["groupId"] = link.groupId }
         if let id = link.movieID { info["movieId"] = id.uuidString }
         if let id = link.eventID { info["eventId"] = id.uuidString }
         if let id = link.reviewerID { info["reviewerId"] = id.uuidString }
@@ -43,7 +66,17 @@ enum PushDeepLinkRouter {
         )
     }
 
-    static func parse(userInfo: [AnyHashable: Any]) -> DeepLink? {
+    static func parse(userInfo: [AnyHashable: Any], requestID: String? = nil) -> DeepLink? {
+        // A claimed personal origin is handled before groupId. Broken, unknown
+        // and future personal data never falls through into group activity.
+        if MovieNightReminderNotificationAdmission.claimsPersonalOrigin(requestID: requestID, userInfo: userInfo) {
+            guard let requestID,
+                  let reminder = MovieNightReminderNotificationAdmission.decode(requestID: requestID, userInfo: userInfo)
+            else { return nil }
+            return DeepLink(groupId: reminder.payload.groupID, kind: "personalMovieNightReminder",
+                openActivity: false, movieID: nil, eventID: reminder.payload.eventID,
+                reviewerID: nil, personalReminder: reminder)
+        }
         // 1) Our local notifications (best path).
         if let groupId = userInfo["groupId"] as? String {
             let trimmed = groupId.trimmingCharacters(in: .whitespacesAndNewlines)

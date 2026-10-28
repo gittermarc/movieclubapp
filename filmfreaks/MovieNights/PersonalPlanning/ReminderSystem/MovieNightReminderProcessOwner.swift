@@ -8,6 +8,7 @@ final class MovieNightReminderProcessOwner: ObservableObject {
     let reconciler: MovieNightReminderReconciler
     @Published var sourceIssue: String?
     let preferences: MovieNightReminderPreferenceStore
+    let openingReceipts: MovieNightReminderReceiptStore
     let ledger: MovieNightReminderSourceLedger
     let movies: MovieStore
     let users: UserStore
@@ -30,14 +31,19 @@ final class MovieNightReminderProcessOwner: ObservableObject {
     init(movies: MovieStore, users: UserStore, nights: MovieNightStore, groups: CloudKitGroupStore,
          preferences: MovieNightReminderPreferenceStore, ledger: MovieNightReminderSourceLedger,
          client: any MovieNightNotificationClient, permissions: NotificationsPermissionManager,
+         openingReceipts: MovieNightReminderReceiptStore? = nil,
          now: @escaping @MainActor () -> Date = Date.init,
          allowsRuntime: @escaping @MainActor () -> Bool = { DataSafetyRuntime.allowsLiveServices },
          observesSystem: Bool = true) {
         self.movies = movies; self.users = users; self.nights = nights; self.groups = groups
         self.preferences = preferences; self.ledger = ledger; self.now = now
+        let receipts = openingReceipts ?? MovieNightReminderReceiptStore(
+            persistence: MovieNightReminderMemoryPersistence())
+        self.openingReceipts = receipts
         self.allowsRuntime = allowsRuntime
         discovery = groups.discovery
-        reconciler = MovieNightReminderReconciler(client: client, now: now)
+        reconciler = MovieNightReminderReconciler(client: client, now: now,
+            didAccept: { try receipts.record($0) })
         nights.reminderDomainDidChange = { [weak self] evidence in self?.receive(evidence) }
         users.reminderDomainDidChange = { [weak self] evidence in self?.receive(evidence) }
         groups.reminderAccessDidEnd = { [weak self] group in self?.endAccess(groupID: group) }

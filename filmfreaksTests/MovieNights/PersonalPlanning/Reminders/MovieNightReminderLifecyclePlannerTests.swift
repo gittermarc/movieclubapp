@@ -95,7 +95,11 @@ struct MovieNightReminderLifecyclePlannerTests {
         #expect(recovered.requests.count == 1)
         #expect(recovered.choices.first?.choiceID == initial.choices.first?.choiceID)
         #expect(recovered.requests.first?.id == initial.requests.first?.id)
-        #expect(recovered.choices.first?.generation != initial.choices.first?.generation)
+        if state == .notLoaded || state == .partial || state == .temporary {
+            #expect(recovered.choices.first?.generation == initial.choices.first?.generation)
+        } else {
+            #expect(recovered.choices.first?.generation != initial.choices.first?.generation)
+        }
     }
 
     @Test(arguments: ["planning", "scheduling", "completion"])

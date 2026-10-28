@@ -64,7 +64,11 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
             ledger: MovieNightReminderSourceLedger(persistence: MovieNightReminderFilePersistence(
                 rootURL: movies.persistence.rootURL, fileName: "reminderSources-v1.json",
                 allowsAccess: { DataSafetyRuntime.allowsLiveServices })),
-            client: MovieNightUNNotificationClient(), permissions: .shared)
+            client: MovieNightUNNotificationClient(), permissions: .shared,
+            openingReceipts: MovieNightReminderReceiptStore(persistence: MovieNightReminderFilePersistence(
+                rootURL: movies.persistence.rootURL, fileName: "reminderDeliveryReceipts-v1.json",
+                allowsAccess: { DataSafetyRuntime.allowsLiveServices })))
+        installReminderOpeningAdmission()
         installPlanningDeliveryAdmission()
         installRefreshOwnership()
     }

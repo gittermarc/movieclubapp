@@ -1,0 +1,288 @@
+{
+  "schema": 1,
+  "patch_id": "TMC-KALENDER-PR4",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "installed",
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "48857b599306f241bbd502770ab84bddf5611a56c10a8c12b84a78edf8b8c66a",
+      "after_sha256": "20ee014c97f7cd72f914165c71b151a05d0bf1b89b56900d28a4c8a6df1067a1",
+      "size_bytes": 366342,
+      "mode": 420
+    },
+    {
+      "path": "Contracts/MOVIE_NIGHT_PERSONAL_PLANNING_CONTRACT.md",
+      "before_sha256": "111967baddf413c049da97ea8a4ed77fb3fb3684b54be07a6b5d5d36f73a1ab2",
+      "after_sha256": "99ad638405991cf47d330d9f82815e589eca481a98cfbb8518ce969b7cd5a48c",
+      "size_bytes": 35556,
+      "mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "e681e5309af52cae7352ebcf0138ac1c09525270daa1cfeb43173a18a7473e80",
+      "after_sha256": "b8f06ff30aed8ea0f0dca63696b748641efcdb063f2853b4cbb3446b75c14f5e",
+      "size_bytes": 294566,
+      "mode": 420
+    },
+    {
+      "path": "PR_NOTES/TMC_KALENDER_PR4.md",
+      "before_sha256": null,
+      "after_sha256": "741e0c87c565a3f6f86860b76b41a2055815a468a9fd0e673ad0021c35701b84",
+      "size_bytes": 2379,
+      "mode": 420
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before_sha256": "e5a7d83103b09165fae3460a28c28f1795a222380cf3fe29254fbf33584676a7",
+      "after_sha256": "840334ee1b4614c9755010a66a7e8331314952a45590f41905c5ffa347dd9e76",
+      "size_bytes": 73730,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppRefresh/FilmfreaksLiveAppEnvironment+ReminderOpening.swift",
+      "before_sha256": null,
+      "after_sha256": "ee0c13b580556abce58554261339320696b01938bc3025da49daf58852d3c71e",
+      "size_bytes": 764,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppPushInbox.swift",
+      "before_sha256": "e359ed64186df28dfd6833f50dd5bda37b7477c356b646ae9bff80a4899a999d",
+      "after_sha256": "544bfb1c493b56d67f56a636b17dafe844c7e9e41e08784f69d446c038c7bd9b",
+      "size_bytes": 4964,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppPushNavigationCoordinator.swift",
+      "before_sha256": "d582e703577cd7b2e1f1614f6d72bae27f2269b29dac75c4c76b123ec04ee645",
+      "after_sha256": "b92dbd6fbeefba5c90eb45491641925ae05ced9f510ac2b32c05aaec8506e5cb",
+      "size_bytes": 9506,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppPushTargetResolver.swift",
+      "before_sha256": "92db6179f463e5d8350bac8e8bbadb30ca6ab29781d45e6ccffc6441e1668f6d",
+      "after_sha256": "c121e8880badb1f96cda44051f5af3a66b3f6cb582d296e308ca276f9ad9535a",
+      "size_bytes": 2727,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+Lifecycle.swift",
+      "before_sha256": "698fcfb7153df945050bde36aa5ea9b856d5ce9de740442315748eb8fa9638b5",
+      "after_sha256": "456a8e577d1819eb4a682d9190836c0c1f1f443314be85ec254ffdb2770cf2a9",
+      "size_bytes": 6873,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+PushTargets.swift",
+      "before_sha256": "b01ac80bbe18e7ba4d814b4157d60bd9633daa88568765e7ffb27a76f8dd92b1",
+      "after_sha256": "2b1cca880bd4e1ec1fccc543b431e7140edd6f658c8e735565e99f94bb3168c6",
+      "size_bytes": 3516,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+ReminderOpening.swift",
+      "before_sha256": null,
+      "after_sha256": "d3dc6a662bfbefcfdc13a2fc8cb60eeedc53915bb8206b6102e3bd18f40e6bec",
+      "size_bytes": 1044,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView.swift",
+      "before_sha256": "ddc1c2858c52a120bcb127894ed2d9c2508eeac0dcf03374438e514045aa4699",
+      "after_sha256": "7043afa76a45fdf11dd871c65238600200330bb7d13d3d23fbf9a0100d7d698b",
+      "size_bytes": 9489,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/CloudKitShareAppDelegate.swift",
+      "before_sha256": "ae0a34bd2b8aaae22e7315126f32e937b2933b694f1a2d4680bd102a6b6164c8",
+      "after_sha256": "84ffdb31502145f06fe52112db675ce89810047928f949e9629a250a037d3ac4",
+      "size_bytes": 3889,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/CloudKitShareSceneDelegate.swift",
+      "before_sha256": "41ff58fd689b5f312b117d8458f266e4d10aad7d326f6193aa2587323949b43c",
+      "after_sha256": "a117b7e247e08f51a9ebfe36b7ecff9e56a97172c0496ddb3b2e8a29fd507c01",
+      "size_bytes": 1502,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/FilmfreaksAppState.swift",
+      "before_sha256": "3e3dee183d5c92ac8f65c68a08c20ec63167e27a6368b0a69adacc70eaceaed9",
+      "after_sha256": "9255e9b10b8528ff8a019db79de6994bde5bcab9fa2f9e50f82be5529ffb5434",
+      "size_bytes": 3670,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/FilmfreaksLiveAppRoot.swift",
+      "before_sha256": "6fb4e2d85454fee247ca02d7362b03a751b061d8d4de9cf6a7a253239b739446",
+      "after_sha256": "72c13cf78188e9066019d0313888f5b0f055ac7661504889d0f76a14b52c0c50",
+      "size_bytes": 2623,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderOpeningAttempts.swift",
+      "before_sha256": null,
+      "after_sha256": "a82b5d5869b4a4a5fb2e3feb0273bed56678c83e432759d6f87dc10fbd1329ad",
+      "size_bytes": 960,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderOpeningContext.swift",
+      "before_sha256": null,
+      "after_sha256": "44f11d62b3b29dc3a04a36d08b384a0374b775484619f4402d2b2356d377202a",
+      "size_bytes": 1542,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderOpeningEnvironment.swift",
+      "before_sha256": null,
+      "after_sha256": "9d964bff4d6cccdf3b4e44852d6a061d94a1b96d7dfce6907b1e6d2c864a4219",
+      "size_bytes": 399,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderOpeningSession.swift",
+      "before_sha256": null,
+      "after_sha256": "fa0c2d56b2abec720635093a8eace44224110fb12340bb2a418a5c7c4c45e31f",
+      "size_bytes": 8488,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderOpeningVerifier.swift",
+      "before_sha256": null,
+      "after_sha256": "59bb083415ebaf0e851c7eea6dd2d97a2472802ec5326177710962db4d868687",
+      "size_bytes": 3552,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderProcessOwner+Opening.swift",
+      "before_sha256": null,
+      "after_sha256": "471024f74c54ae559e9cc684aabedb7c5f18f4df0162c0f34e80dc61ac67a7e7",
+      "size_bytes": 6716,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderReceiptStore.swift",
+      "before_sha256": null,
+      "after_sha256": "e15c0eb41cf231c7227990648df920ead8ecd6e9001ba5512bb29786c9bce190",
+      "size_bytes": 2407,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderRecoveryView.swift",
+      "before_sha256": null,
+      "after_sha256": "da69611cadfc166c105644a83a6f9e07790c8ae09c55671b82c60b4dbf645c9a",
+      "size_bytes": 1272,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/ReminderSystem/MovieNightReminderProcessOwner.swift",
+      "before_sha256": "e6c734b83ba361bc6c14147b3207ed6e56aa2d6d25d7b38a50dd9a42094bbf46",
+      "after_sha256": "dde5cf50e8f1faf547f15bde82bc71abfd87e3af25a0bec85c1a389c87c705a4",
+      "size_bytes": 6007,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/ReminderSystem/MovieNightReminderReconciler.swift",
+      "before_sha256": "aaa0b7bac1356bf3e96b2f8661b7661f25ae3a17d274119dbe3218cca9fa6d3e",
+      "after_sha256": "85a6c0fb7af17a68c539feaf2782eff58203f0547f9353ac85f70999f84f0f34",
+      "size_bytes": 13743,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/Reminders/MovieNightReminderPlanner.swift",
+      "before_sha256": "416cf008e4cd6d0abac74618be297fcf024a8759405c18f653a11fc2a40c5e12",
+      "after_sha256": "1c30f3ded4b13cbfc60f30de8433700425edc4ad04161879f915b4673825e2c7",
+      "size_bytes": 9402,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Notifications/MovieNightReminderNotificationAdmission.swift",
+      "before_sha256": null,
+      "after_sha256": "a6c3f9d7567e596e6d9d73f93dcff09e9f08db2ac0f4da9f1edaf524a86ae3f2",
+      "size_bytes": 2544,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/Notifications/PushDeepLinkRouter.swift",
+      "before_sha256": "b7ab983ab53f199399d49445679b8169412a9edd91e0440d5e059db083efed10",
+      "after_sha256": "149aadce3b55877303d9a6c8ce6bf7cb1a740429a3a4731d118275dc795a3ebe",
+      "size_bytes": 5445,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/SelectedUserSelectionStore.swift",
+      "before_sha256": "c26d595322967ea872c5cb9975854b2a83e12011958206233f62fb90b7835c91",
+      "after_sha256": "e6fb02f67ef5751b957b7bdf8791ac0fa0ced0667b2bde99664311dd82f4c943",
+      "size_bytes": 3532,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/AppShell/AppPersonalReminderStartupTargetTests.swift",
+      "before_sha256": null,
+      "after_sha256": "2efcbf4f48a5332039aa682f2378fb913443ea30c60c12a2e9f8131582e7aacc",
+      "size_bytes": 6240,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/AppShell/AppPushReminderAdmissionTests.swift",
+      "before_sha256": null,
+      "after_sha256": "96abc441556fb4a86290fcac0c38c69f95674048d2046e56dfa56cb4d4471d40",
+      "size_bytes": 13161,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/AppShell/MovieNightReminderIngressTests.swift",
+      "before_sha256": null,
+      "after_sha256": "621ad673d780bd273633f3c8eca352be903829ecc5e4c7bfbfacb5a8c1c1c970",
+      "size_bytes": 8388,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderOpeningGenerationTests.swift",
+      "before_sha256": null,
+      "after_sha256": "deb86e49becc6ded4de5a1e285f24ef7b40dba4556d3fc0d1a0d40d2161fe9c1",
+      "size_bytes": 5580,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderOpeningOwnerTests.swift",
+      "before_sha256": null,
+      "after_sha256": "2d733f05626d0a64ab728981fd649145551fcf479c0d68d0eaa720ca774137c1",
+      "size_bytes": 5058,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderOpeningSessionTests.swift",
+      "before_sha256": null,
+      "after_sha256": "aa6ee69dc9ab862184cb15888bccb7157badc45f7cc3233fb13bf101f7266c8d",
+      "size_bytes": 11021,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderOpeningVerifierTests.swift",
+      "before_sha256": null,
+      "after_sha256": "326d38d14ca77c50e917a8245d1ea378c162cab7e61977d2d32e9de010adb0f0",
+      "size_bytes": 5871,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderReceiptStoreTests.swift",
+      "before_sha256": null,
+      "after_sha256": "c5c34595d1a6d4d98eb4b4af617c18817524404f4a109a36780b7aa6961b6ca1",
+      "size_bytes": 5003,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/Reminders/MovieNightReminderLifecyclePlannerTests.swift",
+      "before_sha256": "123157d0d54605922ee4cbb695703c5f1693c1b93ef63344fd71c78c7e71149b",
+      "after_sha256": "aca4554324943d83d09ad3fedcdd82ea3abdbf6557eca86722400ff07ec1b247",
+      "size_bytes": 8429,
+      "mode": 420
+    }
+  ]
+}

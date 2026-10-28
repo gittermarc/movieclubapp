@@ -1,5 +1,35 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-KALENDER – PR 4/5: persönlicher Ursprung im bestehenden Pushweg
+
+`AppPushInbox.Request.personalReminder` hält tatsächliche Systemkennung und
+streng validierte Payload. Router/Delegates liefern nur echte Öffnungen; die
+gesamte Namespacefamilie bleibt auch bei fremden Versionen vom groupId-Zweig
+ausgeschlossen. Die Inbox dedupliziert die volle Zustellidentität, besitzt
+denselben exklusiven Fensterclaim und hält flüchtige Leases bei Claimrückgabe.
+Es gibt keinen zweiten Inbox-/Navigations-/Domainbesitzer.
+
+`MovieNightReminderOpeningSession` schützt persönliche und quellenbezogene
+Rechte ab Claim. Der Koordinator prüft vor/nach Auflösung, geschützter Aktivierung,
+Refresh und letzter geschützter Übernahme. refreshFailed prüft Gegenbeweise ohne
+erfolgreichen Read vorauszusetzen. Bestehende Gruppenaccess-Tickets,
+Ratingcheckpoints aller Fenster und tatsächliche Sheetenden bleiben die äußere
+Grenze. Gespeicherte Zielgruppenauswahl, tatsächliche ausgewählte UUID und
+autoritative Mitgliedschaft sind getrennte Beweise; Namen sind Anzeigemetadaten.
+
+Der vorhandene Reminderprozessbesitzer liefert die aktuelle Prüfung auf seinen
+bestehenden Stores. Ein kleiner Belegstore sichert wirklich zurückgekehrte
+OS-Adds mit Write/Read-back; der Reconciler bleibt alleiniger serieller OS-Besitzer.
+Der Delegate bekommt nur eine installierte Prüfclosure. Lokaler Snapshotread
+und Startup-/Quickstartfreigabe bleiben unabhängig; Unbekanntes wird gepuffert.
+
+Unveränderter Zeitfortschritt verändert Zustand, nicht Schedulegeneration.
+Transiente unbekannte Quellen blockieren Requests ohne bestätigte Identität zu
+ersetzen. Bestätigte andere Fakten/Rückwechsel entwerten alte Belege. Der
+Zielresolver verlangt für persönliche Requests eine zusätzliche erfolgte Prüfung
+und liefert bei Ablehnung kein Ziel statt Activityfallback. Nur ausdrückliche
+manuelle Wiederaufnahme erzeugt neue Rechte. Produktive Erinnerungswahl folgt PR 5.
+
 ## TMC-KALENDER – PR 3/5: Prozessbesitz und bestätigte Systemwirkung
 
 `MovieNightReminderProcessOwner` verwendet ausschließlich die vorhandenen Stores.

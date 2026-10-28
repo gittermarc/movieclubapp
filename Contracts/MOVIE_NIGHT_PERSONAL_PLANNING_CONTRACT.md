@@ -1,5 +1,113 @@
 # Persönliche Filmabendplanung
 
+## Umfang PR 4/5: geprüfter persönlicher Öffnungsauftrag
+
+Dieser Abschnitt ist der aktuelle Anschlussstand. Die sichtbare Einstellung
+persönlicher Erinnerungen bleibt PR 5 vorbehalten.
+
+### Ursprung und tatsächliche Aktion
+
+Die bestehende `AppPushInbox` bleibt die einzige Inbox. Ihr Request enthält
+optional `MovieNightReminderOpeningContext`: tatsächliche Systemrequest-ID und
+strikt decodiertes Payloadschema 1. Die gesamte persönliche Namespacefamilie,
+persönliche Payloadschlüssel und reservierte Reminderkinds werden vor dem
+generischen groupId-Zweig erkannt. Fremde/fehlende IDs, beschädigte,
+widersprüchliche und zukünftige Ursprünge erhalten keinen Activityfallback.
+`reviewerID` bleibt ausschließlich Ratingbezug.
+
+App- und Scenedelegate geben dieselbe tatsächliche Request- und Aktionskennung
+an den Router. Nur `UNNotificationDefaultActionIdentifier` erzeugt einen
+Öffnungsauftrag; Wegwischen und unbekannte Aktionen tun das nicht. Die Inbox
+dedupliziert Request-ID und vollständige kanonische Payload einschließlich
+Choice, Schedulegeneration und Termin auch nach Abschluss. Warm-/Coldcallbacks
+navigieren einmal; eine neue Generation ist eine andere Zustellidentität.
+Persönliche NotificationCenter-Signale enthalten keinen generischen Gruppenbefehl.
+
+### Dauerhafte Annahme und aktuelle Quelle
+
+`MovieNightReminderReceiptStore` hält je logischer Request-ID den letzten
+tatsächlich zurückgekehrten Addbeleg in der eigenen versionierten Datei
+`personalPlanning/reminderDeliveryReceipts-v1.json`. Der vorhandene serielle
+Reconciler meldet die wirkliche Addannahme synchron; atomarer Write und identischer
+Read-back bestätigen erst den persönlichen Beleg. Ein Belegwritefehler behauptet
+keinen OS-Rollback. Ein Pendingread erfindet keinen zurückgekehrten Addcallback.
+Alte Installationen ohne solchen Beleg erhalten keine nachträglich erfundene
+Öffnungsvollmacht. Unlesbare/fremde Versionen bleiben unverändert und sperren.
+
+Der lesende Verifier verlangt Originalgruppe/Event, Empfänger-UUID, aktuelle
+aktive Choice-ID, exakte Generation, vollständigen Termin und passenden
+dauerhaften Addbeleg. Namen, Titel und Kalenderbelege erteilen keine Rechte.
+Aus, terminale Choices und überholte Generationen sind endgültig überholt.
+Nach erfolgreichem bestehendem Gruppenrefresh wird ausschließlich das aktuelle
+Event aus dem bestehenden Nightstore geöffnet. Aus der Payload entsteht keine
+Eventkopie und keine Präferenz, Teilnahme, Sichtung oder Abschluss.
+
+Unveränderter Zeitfortschritt ready → leadElapsed → startPassed erhöht die
+Schedulegeneration nicht mehr. Er erzeugt weiterhin keine vergangenen oder
+nachgeholten Systemrequests. Ein begonnener unverändert wirksam geplanter Abend
+darf lesend geöffnet werden. Absage, Teilnahmeabsage, erneuter Vorschlag,
+Nachrichten-/Quellen-/Terminwechsel und Rückwechsel entwerten die alte Generation.
+Archivierte blockierte Zustände werden durch Zeitablauf nicht wieder planbar.
+notLoaded/partial/temporary unterdrücken Requests, behalten jedoch bestätigte
+Schedulingidentität: ein noch laufender Read ist kein neuer Gegenbeweis.
+
+### Bereitschaft, Profil und Lebensdauer
+
+Strukturell gültige Coldtaps werden sofort gepuffert. Vor Abschluss des lokalen
+Snapshotreads bleibt der Auftrag in der Inbox; ein tatsächlicher Lesefehler
+erhält einen erklärbaren Fehlerzustand. Splash, Quickstart, exklusiver
+Fensterclaim, fensterübergreifender Ratingcheckpoint und tatsächliches äußeres
+Sheetende bleiben unverändert. Vor Aktivierung und Zielnavigation werden auch
+inzwischen neu geöffnete Editoren anderer Fenster erneut geprüft. Fehlgeschlagene
+Checkpoints behalten ihren ausdrücklichen Retry; persönliche Prüfungen umgehen
+ihn nicht.
+
+Vor irgendeiner Aktivierung muss `SelectedUserSelectionStore` für genau die
+Zielgruppe bereits die exakte Empfänger-UUID enthalten. Bei aktiver Zielgruppe
+muss auch die tatsächliche Auswahl passen. Der geprüfte vorhandene Gruppenwechsel
+darf diese gespeicherte Auswahl normal laden; selectedUser wird niemals aus der
+Payload gesetzt. Nach dem Memberrefresh werden tatsächliche ausgewählte UUID,
+Originalgruppe und autoritativ bestätigte Mitgliedschaft erneut geprüft.
+Namensfallback, globale Best-effort-Identität und users.first sind kein Nachweis.
+
+`MovieNightReminderOpeningSession` bindet den Versuch bereits beim Claim an
+Profil-/Gruppen-/Quellenaktivierungen. Die bestehende Inbox hält ihre flüchtigen
+Leases auch über Fensterwechsel und Checkpointfehler. Nur die synchrone geprüfte
+eigene Aktivierung darf den Kontext übernehmen. UUID-/Gruppen-/Termin-/Nachrichten-
+und Quellenrundläufe reaktivieren keinen alten Versuch. Gespeicherte Profilauswahl
+hat eine prozessinterne Identitätsrevision; reine Namensupdates ändern sie nicht.
+Nach jedem Await und jeder geschützten Übergabe wird erneut geprüft.
+
+Bei falschem Profil endet nur dieser Auftrag. Eine kleine Wiederaufnahmefläche
+führt zur vorhandenen manuellen Gruppen-/Profilwahl. Nur ausdrücklich
+`Erneut öffnen` erzeugt einen neuen Request und eine neue Lease; erneute
+Delegatecallbacks tun das nicht. Persönliche Identitätsfehler setzen weder
+deliveryPaused noch waitingForRefresh und halten Folgeaufträge nicht auf.
+Vorübergehende Gruppen-/Refreshfehler behalten ihre bisherige Recovery; der
+gesonderte refreshFailed-Prüfschritt verlangt keinen erfundenen erfolgreichen Read.
+
+Nach dauerhaft bestätigter Accountpause darf ein gültiger Tap die vorhandene
+echte Gruppenprüfung und den Refresh erreichen. Erst deren neue passende Quellen
+geben die Navigation frei. Ein fehlgeschlagener Pausenwrite gibt keine Rechte.
+
+### Vordergrund und Prüfung
+
+Der Delegate benutzt nur eine injizierbare Prüfclosure, installiert von der
+vorhandenen Liveumgebung. Er konstruiert keine produktiven Abhängigkeiten.
+Eigene Hinweise sind bis zur Installation geschlossen. Persönliche Belege,
+Ledger, bekannte Quellenwidersprüche und tatsächlich dargestellter Titel/Text
+werden geprüft. Text muss die gespeicherten Gruppen-/Profilnamen und
+ursprünglichen IDs entsprechend dem bestehenden Codec nennen. Eine andere
+sichtbare Gruppe oder ein anderes sichtbares Profil allein löschen keinen
+ausdrücklichen Wunsch. Activity-/CloudKit-Vordergrundoptionen bleiben erhalten.
+
+Neue isolierte Ingress-, Koordinator-, Lease-, Quellen-, Generationen-, Startup-
+und Belegtests verwenden lokale Ressourcen und Fakes. Bestehende Push-/Refresh-/
+Ratinghandoff-/Startup-/Quickstartregressionen bleiben erhalten. Ein Lifecycle-
+Assertionzweig präzisiert die neue Trennung zwischen unbekanntem Read und
+tatsächlich geänderter Schedulingidentität. Native Ergebnisse werden nur nach
+tatsächlicher Ausführung genannt; Paket-/Grammatikchecks stehen im Lieferpaket.
+
 ## Umfang PR 3/5: tatsächlicher Adapter und produktiver Prozessabgleich
 
 Dieser Abschnitt ist der neueste Stand; nachfolgende PR-1/2-Abschnitte erklären

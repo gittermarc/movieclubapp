@@ -11,6 +11,7 @@ final class MovieNightReminderReconciler: ObservableObject {
     @Published private(set) var state = MovieNightReminderSystemState()
     private let client: any MovieNightNotificationClient
     private let now: @MainActor () -> Date
+    private let didAccept: @MainActor (MovieNightReminderDeliveryReceipt) throws -> Void
     private var revision: UInt64 = 0
     private var queued: Job?
     private var worker: Task<Void, Never>?
@@ -26,9 +27,11 @@ final class MovieNightReminderReconciler: ObservableObject {
     }
 
     init(client: any MovieNightNotificationClient,
-         now: @escaping @MainActor () -> Date = Date.init) {
+         now: @escaping @MainActor () -> Date = Date.init,
+         didAccept: @escaping @MainActor (MovieNightReminderDeliveryReceipt) throws -> Void = { _ in }) {
         self.client = client
         self.now = now
+        self.didAccept = didAccept
     }
 
     /// All windows and triggers join this queue. Only the most recent merged
@@ -167,8 +170,16 @@ final class MovieNightReminderReconciler: ObservableObject {
                     try await client.add(request)
                     // Acceptance belongs to the actual returned operation, even
                     // if a later revision is already waiting to compensate it.
-                    accepted[request.id] = MovieNightReminderDeliveryReceipt(
+                    let receipt = MovieNightReminderDeliveryReceipt(
                         requestID: request.id, payload: request.payload, confirmedAt: now())
+                    accepted[request.id] = receipt
+                    // Persist the actual returned OS acceptance even when a
+                    // newer queued revision will subsequently compensate it.
+                    // Failure does not claim that the OS add was rolled back.
+                    do { try didAccept(receipt) }
+                    catch {
+                        appendIssue("Das System hat die Erinnerung angenommen, ihr persönlicher Beleg konnte aber nicht dauerhaft bestätigt werden: \(error.localizedDescription)", to: &next)
+                    }
                 } catch {
                     appendIssue("Die Systemannahme ist nicht bestätigt: \(error.localizedDescription)", to: &next)
                 }

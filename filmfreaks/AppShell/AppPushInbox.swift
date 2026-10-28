@@ -14,6 +14,7 @@ final class AppPushInbox: ObservableObject {
         let movieID: UUID?
         let eventID: UUID?
         let reviewerID: UUID?
+        var personalReminder: MovieNightReminderOpeningContext? = nil
     }
 
     private struct Claim {
@@ -24,11 +25,14 @@ final class AppPushInbox: ObservableObject {
     @Published private(set) var revision = 0
     @Published private(set) var deliveryPaused = false
     let handoffs = AppWindowRatingHandoffs()
+    let reminderOpenings = MovieNightReminderOpeningAttempts()
     private var pending: [Request] = []
     private var activeClaim: Claim?
     private var isWaitingForRefresh = false
+    private var reminderDeliveries: Set<String> = []
 
     var pendingCount: Int { pending.count + (activeClaim == nil ? 0 : 1) }
+    var nextRequest: Request? { pending.first }
 
     @discardableResult
     func enqueue(groupID: String, kind: String? = nil, movieID: UUID? = nil,
@@ -37,6 +41,30 @@ final class AppPushInbox: ObservableObject {
         guard !trimmed.isEmpty else { return nil }
         let request = Request(id: UUID(), groupID: trimmed, kind: kind,
                               movieID: movieID, eventID: eventID, reviewerID: reviewerID)
+        pending.append(request)
+        revision &+= 1
+        return request
+    }
+
+    /// App- and scene-delegate delivery of the same opening is one process-wide
+    /// request. A different choice/generation is a different delivery.
+    @discardableResult
+    func enqueuePersonalReminder(_ context: MovieNightReminderOpeningContext) -> Request? {
+        guard reminderDeliveries.insert(context.deliveryIdentity).inserted else { return nil }
+        return appendPersonalReminder(context)
+    }
+
+    /// Only an explicit retry from the UI receives fresh navigation rights.
+    /// Delegate duplicates must continue to use enqueuePersonalReminder.
+    @discardableResult
+    func retryPersonalReminder(_ context: MovieNightReminderOpeningContext) -> Request {
+        appendPersonalReminder(context)
+    }
+
+    private func appendPersonalReminder(_ context: MovieNightReminderOpeningContext) -> Request {
+        let request = Request(id: UUID(), groupID: context.payload.groupID,
+            kind: "personalMovieNightReminder", movieID: nil, eventID: context.payload.eventID,
+            reviewerID: nil, personalReminder: context)
         pending.append(request)
         revision &+= 1
         return request
@@ -52,6 +80,7 @@ final class AppPushInbox: ObservableObject {
 
     func complete(requestID: UUID, windowID: UUID) {
         guard activeClaim?.windowID == windowID, activeClaim?.request.id == requestID else { return }
+        reminderOpenings.complete(requestID: requestID)
         activeClaim = nil
         revision &+= 1
     }

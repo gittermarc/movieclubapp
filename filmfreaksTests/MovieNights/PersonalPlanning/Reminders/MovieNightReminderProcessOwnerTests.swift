@@ -51,6 +51,11 @@ struct MovieNightReminderProcessOwnerTests {
             r.confirmSources()
             await r.waitUntilIdle()
             #expect(r.client.pendingValues.count == 1)
+            let originalSnapshot = try r.preferences.snapshot()
+            let original = try #require(r.client.pendingValues.values.first?.request)
+            let opening = try #require(MovieNightReminderOpeningContext(
+                requestID: original.id, payload: original.payload))
+            let originalAddCount = r.client.addCount
 
             r.owner.receive(.nightReadFailed(groupID: f.group))
             r.confirmMembers()
@@ -59,11 +64,31 @@ struct MovieNightReminderProcessOwnerTests {
             let blockedSnapshot = try r.preferences.snapshot()
             let blocked = try #require(blockedSnapshot.first)
             #expect(blocked.endReason == nil)
-            #expect(blocked.evidence?.state == .temporary)
+            // PR 4 retains the last confirmed scheduling identity while an
+            // unknown read blocks the current plan; it is no new source fact.
+            #expect(blockedSnapshot == originalSnapshot)
+            let plan = try #require(r.owner.reconciler.state.plan)
+            let outcome = try #require(plan.outcomes.first { $0.key == r.key })
+            #expect(outcome.state == .temporary)
+            #expect(plan.requests.isEmpty)
+            #expect(r.owner.reconciler.state.phase == .blocked)
+            #expect(r.owner.reconciler.state.confirmedPending.isEmpty)
+            #expect(r.owner.failedNightGroups.contains(f.group))
+            #expect(r.client.addCount == originalAddCount)
+            let trust = try r.ledger.read()
+            #expect(!trust.checkpoints.contains { $0.key == r.key })
+            #expect(!r.owner.permitsReminderPresentation(opening))
+            #expect(!r.owner.openingCheck(opening, requireCurrentTarget: true).permitsOpening)
 
             r.confirmNight()
             await r.waitUntilIdle()
             #expect(r.client.pendingValues.count == 1)
+            let recoveredSnapshot = try r.preferences.snapshot()
+            let recovered = try #require(r.client.pendingValues.values.first?.request)
+            #expect(recoveredSnapshot == originalSnapshot)
+            #expect(recovered == original)
+            #expect(!r.owner.failedNightGroups.contains(f.group))
+            #expect(r.owner.openingCheck(opening, requireCurrentTarget: true).permitsOpening)
         }
     }
 

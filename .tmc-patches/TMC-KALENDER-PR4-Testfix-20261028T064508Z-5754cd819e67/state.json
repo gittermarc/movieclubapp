@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "patch_id": "TMC-KALENDER-PR4-Testfix",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "status": "installed",
+  "files": [
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/Reminders/MovieNightReminderProcessOwnerTests.swift",
+      "before_sha256": "23999f09969df8294cacedce69215e7fb36808fedfd0b69c2e417215176de588",
+      "after_sha256": "49c02781a37f04a4a2c76419d2185e71ec98895d516d3a604d412facc6136b0c",
+      "size_bytes": 7782,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/Reminders/MovieNightReminderProcessOwnerLifecycleTests.swift",
+      "before_sha256": "83c8c827c8a360fd49e58b1d9ad2c987042a873807b3de35ce1a19d929db37d4",
+      "after_sha256": "7d53836a9864b8472a0b17d05e69913a15bad7eaacf37b5580fcf8dfbfbd0f4c",
+      "size_bytes": 9698,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderProcessOwner+Opening.swift",
+      "before_sha256": "471024f74c54ae559e9cc684aabedb7c5f18f4df0162c0f34e80dc61ac67a7e7",
+      "after_sha256": "3be8339a387c8deac29938617b42a5d741ca653b04ee9f8965fe9e2102de5793",
+      "size_bytes": 7194,
+      "mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/PersonalPlanning/ReminderOpening/MovieNightReminderOpeningOwnerTests.swift",
+      "before_sha256": "2d733f05626d0a64ab728981fd649145551fcf479c0d68d0eaa720ca774137c1",
+      "after_sha256": "b7fa96d6ea21fd5eb5e5ae2fdeee35b08667275df7fcca9c87dab59d7395558e",
+      "size_bytes": 8242,
+      "mode": 420
+    }
+  ]
+}

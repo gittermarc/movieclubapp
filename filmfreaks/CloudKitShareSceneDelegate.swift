@@ -24,7 +24,9 @@ final class CloudKitShareSceneDelegate: NSObject, UIWindowSceneDelegate {
 
         // Cold-start path: app launched by tapping a push notification.
         if let response = connectionOptions.notificationResponse {
-            PushDeepLinkRouter.route(userInfo: response.notification.request.content.userInfo)
+            let request = response.notification.request
+            PushDeepLinkRouter.routeResponse(requestID: request.identifier,
+                userInfo: request.content.userInfo, actionIdentifier: response.actionIdentifier)
         }
     }
 

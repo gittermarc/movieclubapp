@@ -83,7 +83,10 @@ final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate, UNUserNot
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         guard DataSafetyRuntime.allowsLiveServices else { return [] }
-        // Allow banners while app is in foreground (esp. for local notifications later).
+        let request = notification.request
+        guard MovieNightReminderNotificationAdmission.shared.shouldPresent(
+            requestID: request.identifier, userInfo: request.content.userInfo,
+            title: request.content.title, body: request.content.body) else { return [] }
         return [.banner, .sound]
     }
 
@@ -93,6 +96,8 @@ final class CloudKitShareAppDelegate: NSObject, UIApplicationDelegate, UNUserNot
     ) async {
         guard DataSafetyRuntime.allowsLiveServices else { return }
         // Deep link when the user taps on a push.
-        PushDeepLinkRouter.route(userInfo: response.notification.request.content.userInfo)
+        let request = response.notification.request
+        PushDeepLinkRouter.routeResponse(requestID: request.identifier,
+            userInfo: request.content.userInfo, actionIdentifier: response.actionIdentifier)
     }
 }

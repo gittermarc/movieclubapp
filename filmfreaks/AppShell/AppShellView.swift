@@ -6,6 +6,7 @@ internal import UIKit
 struct AppShellView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appRefreshAction) var appRefresh
+    @Environment(\.movieNightReminderOpening) var reminderOpeningOwner
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var movieNightStore: MovieNightStore
     @EnvironmentObject var userStore: UserStore
@@ -29,6 +30,8 @@ struct AppShellView: View {
     @State var afterSheetDismissal: (() -> Void)?
     @State var afterSheetCancellation: (() -> Void)?
     @State var activePush: AppPushInbox.Request?
+    @State var reminderOpeningSession: MovieNightReminderOpeningSession?
+    @State var reminderRecovery: MovieNightReminderOpeningContext?
     let draftStore: RatingDraftStore
     let isReady: Bool
     let onLocalSetup: AppStartupPresentation.Completion
@@ -71,6 +74,14 @@ struct AppShellView: View {
 
     var body: some View {
         shellTabs
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if reminderRecovery != nil {
+                    MovieNightReminderRecoveryView(
+                        groupIsSelected: movieStore.currentGroupId == reminderRecovery?.payload.groupID,
+                        choose: chooseReminderProfile, reopen: reopenPersonalReminder,
+                        cancel: { reminderRecovery = nil })
+                }
+            }
             .environment(\.appShellContextAction, contextAction)
             .environment(\.appNavigation, navigationAction)
             .environment(\.movieNightRatingAction, MovieNightRatingAction { route in openMovieNightRating(route) })
@@ -127,6 +138,8 @@ struct AppShellView: View {
             .onChange(of: movieStore.ratingWriteContext) { _, context in contextChanged(context) }
             .onChange(of: onboarding) { _, state in ContentOnboarding.updateCompletionFlagIfNeeded(for: state) }
             .onChange(of: pushInbox.revision) { _, _ in drainPushInbox() }
+            .onChange(of: movieNightStore.isLoaded) { _, _ in drainPushInbox() }
+            .onChange(of: movieNightStore.localPersistenceError) { _, _ in drainPushInbox() }
             .onReceive(NotificationCenter.default.publisher(for: .pushDeepLinkRequested)) { _ in drainPushInbox() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { clubHomeModel.refresh() }

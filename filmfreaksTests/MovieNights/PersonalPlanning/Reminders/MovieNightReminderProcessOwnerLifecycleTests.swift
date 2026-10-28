@@ -96,9 +96,14 @@ struct MovieNightReminderProcessOwnerLifecycleTests {
             let r = try await ReminderOwnerFixture(f)
             r.confirmSources()
             await r.waitUntilIdle()
+            let originalSnapshot = try r.preferences.snapshot()
+            let original = try #require(r.client.pendingValues.values.first?.request)
+            let opening = try #require(MovieNightReminderOpeningContext(
+                requestID: original.id, payload: original.payload))
             f.activate("completion-other")
             await r.waitUntilIdle()
             #expect(r.client.pendingValues.count == 1)
+            let originalAddCount = r.client.addCount
 
             var changed = r.event
             changed.note = "Ein inzwischen neuer Quellenstand"
@@ -109,7 +114,29 @@ struct MovieNightReminderProcessOwnerLifecycleTests {
             let choiceSnapshot = try r.preferences.snapshot()
             let choice = try #require(choiceSnapshot.first)
             #expect(choice.endReason == nil)
-            #expect(choice.evidence?.state == .temporary)
+            // Keep the original confirmed choice, but revoke its archived
+            // source proof and expose the unknown state in the current plan.
+            #expect(choiceSnapshot == originalSnapshot)
+            let plan = try #require(r.owner.reconciler.state.plan)
+            let outcome = try #require(plan.outcomes.first { $0.key == r.key })
+            #expect(outcome.state == .temporary)
+            #expect(plan.requests.isEmpty)
+            #expect(r.owner.reconciler.state.phase == .blocked)
+            #expect(r.owner.reconciler.state.confirmedPending.isEmpty)
+            #expect(r.owner.failedNightGroups.contains(f.group))
+            #expect(r.client.addCount == originalAddCount)
+            let trust = try r.ledger.read()
+            #expect(!trust.checkpoints.contains { $0.key == r.key })
+            #expect(!r.owner.permitsReminderPresentation(opening))
+            #expect(!r.owner.openingCheck(opening, requireCurrentTarget: true).permitsOpening)
+
+            r.owner.requestReconcile()
+            await r.waitUntilIdle()
+            #expect(r.client.pendingValues.isEmpty)
+            #expect(r.client.addCount == originalAddCount)
+            let repeated = try #require(r.owner.reconciler.state.plan)
+            #expect(repeated.outcomes.first { $0.key == r.key }?.state == .temporary)
+            #expect(repeated.requests.isEmpty)
         }
     }
 
