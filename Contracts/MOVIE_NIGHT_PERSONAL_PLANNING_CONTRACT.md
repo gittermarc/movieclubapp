@@ -1,9 +1,129 @@
 # Persönliche Filmabendplanung
 
+## Abschluss PR 5/5: produktive Bedienung, 28.10.2026
+
+Dies ist der maßgebliche Abschlussstand. Die darunterstehenden PR-1–4-Abschnitte
+bleiben historische Anschlussbeschreibungen; ihre damaligen offenen Folge-PRs
+sind durch diesen Abschnitt ersetzt. Roadmappunkt 9 ist im vereinbarten Umfang
+im produktiven Quellstand integriert. Native Abnahme ist weiterhin ausdrücklich
+offen, solange die unten genannten Apple-SDK- und Geräteprüfungen nicht laufen.
+
+### Ausdrückliche persönliche Auswahl
+
+Beide Detailhosts bieten „Erinnerung auf diesem Gerät“ für das aktuell
+ausgewählte tatsächliche Gruppenmitglied. Vorschlagenden- und Gruppenwrite-
+Privilegien sind keine Voraussetzung. Gruppe, vollständige Profil-UUID und
+aktuelle Originalquelle bestimmen den Schlüssel. Namen sind Darstellung.
+Die vier Wahlen sind Aus, 30 Minuten, 2 Stunden und 24 Stunden vorher.
+Kalenderübernahme, Teilnahme, Festlegen und Abstimmen erzeugen kein Opt-in.
+
+MovieNightReminderEditorModel verwendet ausschließlich die bestehende
+MovieNightReminderPreferenceStore.set-Grenze mit aktueller ReminderReadLease,
+bestätigtem atomarem Write/Read-back und stabiler Operations-ID. Lokale Fehler
+erhalten die Auswahl und denselben Auftrag für den Retry. Nach unklarem
+Read-back wird keine Systemannahme erfunden. Ein bereits dauerhaft angenommener
+Wunsch bleibt an seiner Originalgruppe und Profil-UUID; spätere Rückmeldungen
+werden nicht als Erfolg eines inzwischen anderen Profils angezeigt.
+
+Der vorhandene Prozessbesitzer führt danach den bestehenden begrenzten
+Systemabgleich aus. Neue Views besitzen weder eine zweite Präferenzablage noch
+Scheduling-, Polling-, Refresh- oder Tapnavigationlogik. Die injizierbaren
+MovieNightReminderServices referenzieren die bestehenden gemeinsamen Besitzer.
+
+### Verständliche Belege und Berechtigung
+
+Die Oberfläche unterscheidet dauerhaft gespeicherten Wunsch, laufende Prüfung,
+tatsächliche Addannahme, tatsächlich bestätigten passenden offenen Systemauftrag,
+Pause/ungeklärte Quelle, verstrichenen Vorlauf, Kapazitätszurückstellung,
+fehlende/nicht lesbare Berechtigung und Fehler. Die vollständige aktuelle
+Choice-/Generation-/Terminbindung wird geprüft; eine logische Request-ID allein
+belegt keine aktuelle Erinnerung. Aus/beendet bedeutet nicht automatisch, dass
+eine noch ungeklärte Systementfernung bereits bestätigt ist. Gemeinsame
+Abgleichfehler bleiben zusätzlich sichtbar und können ausdrücklich erneut
+geprüft werden. Ein lokaler Wunsch heißt niemals „Erinnerung gesetzt“.
+
+NotificationsPermissionManager bleibt der einzige Berechtigungsbesitzer mit
+denselben tatsächlichen Settingsreads und zusammengeführten Requests. Die
+Startpolitik aus PR 3 wird bewusst ersetzt: Bootstrap installiert Delegate,
+registriert APNs und liest Einstellungen ohne Systemdialog. Nur die ausdrückliche
+Aktion „Mitteilungen erlauben“ fragt bei aktuell notDetermined an. Denied zeigt
+eine Erklärung und Systemeinstellungen statt erneuten Promptloop. Provisional
+und ephemeral werden als möglicherweise leise und ohne Laut-/Zustellgarantie
+erklärt. Beim Zurückkehren liest das Formular die tatsächlichen Einstellungen
+erneut; ein Readfehler ist weder Ablehnung noch Erlaubnis.
+
+### Übersicht, Lebenszyklus und Kalendergrenze
+
+Die vorhandene Planung erhält einen erreichbaren Überblick, keinen neuen
+Haupttab. MovieNightReminderOverviewScope bindet Gruppe und Profil-UUID;
+MovieNightPresentationIdentity entwertet A→B→A. MovieNightReminderProjectionModel
+liest die bestehenden persönlichen Wünsche und Systemprojektionen einmal je
+Oberflächenereignis. Zeilen erhalten ausschließlich Werte. Keine OS-Abfrage in
+body/onAppear je Zeile und keine zusätzliche Refreshkaskade entstehen.
+Published-Callbacks verwenden ihre emittierten Werte, damit auch der letzte
+bestätigte Systemstand ohne weiteren Trigger sichtbar wird.
+
+Geplante, pausierte und kapazitätsbedingt zurückgestellte Wünsche bleiben
+prüfbar. Bei aktueller Originalquelle führt dieselbe Formulargrenze zum
+ausdrücklichen Ausschalten; dafür ist keine Zukunftsplanbarkeit erforderlich.
+Fehlende Originalquellen werden erklärt und verleihen keine erfundenen Rechte.
+Beendete Quellen benötigen ohnehin ein neues ausdrückliches Aktivieren.
+
+Der Wunsch folgt einer Terminverschiebung, sobald der Abend wieder geplant
+oder festgelegt ist. Offene eigene Teilnahme bleibt offen. Aktuelle eigene
+Absage pausiert. Bestätigte Eventabsage, Completion, Entfernung, Mitglieds-
+oder Gruppenzugriffsverlust beenden die passende Wahl dauerhaft. Wiederöffnen
+und Wiedereinsetzen aktivieren sie nicht automatisch. Normale Gruppen-/
+Profilwechsel übertragen und löschen keine fremden persönlichen Wünsche.
+
+Die Kalenderkopie aus PR 1 behält ihren eigenständigen Editor und lokalen
+Übernahmebeleg. Reminderänderung oder Ausschalten löscht keinen externen
+Kalendereintrag. Spätere Änderungen am Filmabend aktualisieren eine bestehende
+Kalenderkopie nicht automatisch. Beide Status werden unabhängig angezeigt.
+
+Bereits beim System hinterlegte Hinweise können ohne geöffnete App erscheinen.
+Änderungen anderer Geräte können erst berücksichtigt werden, wenn diese App
+den aktuellen Stand erhalten hat. Es gibt weder Always-on-Verarbeitung noch
+eine Zustellgarantie oder eine neue Background-Capability.
+
+### Präsentationsbesitz und Qualität
+
+Kalender, Reminder und Übersicht verwenden vor neuen Präsentationen die
+bestehende appContextTransition-/Mehrfenster-/Ratinggrenze. Ohne Shell bleibt
+der bisherige injizierbare lokale Handoffpfad erhalten. Nach tatsächlichen
+Checkpoints und Sheetenden werden ursprüngliche Quelle und Identität erneut
+geprüft. Neue Editoren anderer Fenster werden durch die bestehende Registry
+mit erfasst. Unmontierte Reservierungen dürfen ausschließlich ohne erfundenes
+Sheetende freigegeben werden. Ein eigener Montagecallback publiziert keinen
+Viewzustand. Montierte Ressourcen bleiben bis zum wirklichen onDismiss
+gebunden; äußere Detailhosts geben Navigation erst nach ihrem echten Ende frei.
+
+Ungespeicherte Auswahl verlangt „verwerfen und schließen“ oder „weiter
+bearbeiten“. Lokale Fehler behalten Eingaben. Profil-/Quellenwechsel entwertet
+unangenommene Aufträge monoton. Kalendereditor, Reminderformular und bestehende
+Edit-/Completion-/FilmPollformulare präsentieren nicht konkurrierend.
+
+DisplaySettings, adaptive vertikale Texte, lesbare Breiten, semantische
+Symbole/Labels, mindestens 44-Punkt-Aktionen und systemeigene Forms berücksichtigen
+lange Namen, kleine Geräte, Split View und große Schrift. Status ist niemals
+nur Farbe. Native Hell/Dunkel-, Kontrast-, Reduce-Motion- und VoiceOverabnahme
+bleibt erforderlich.
+
+Neue isolierte Modell-/UI-Tests ergänzen alle vorhandenen Serienregressionen.
+Uhr, Locale, Quellen, Permissionclient, Speicher und Kalenderadapter bleiben
+injizierbar; echte Dialoge, produktive Ressourcen und globale Sprach-/
+Systemeinstellungsänderungen sind ausgeschlossen. Der durchgehende manuelle
+Weg und Committext stehen in PR_NOTES/TMC_KALENDER_PR5.md. Native Debug-/Release-
+Builds, Warnungen, Swift-/UI-Tests und Geräteabnahme wurden hier mangels
+Swift/Xcode nicht ausgeführt. Tatsächlich ausgeführte Paket-/Quellprüfungen
+stehen separat in VALIDATION.md der Lieferung. Bestehende Tests und
+Projekt-/Scheme-/Signing-/Deployment-/Sprach-/Concurrencyeinstellungen bleiben
+erhalten; keine CloudKit-Schemaänderung oder automatische Kalendersynchronisation.
+
 ## Umfang PR 4/5: geprüfter persönlicher Öffnungsauftrag
 
-Dieser Abschnitt ist der aktuelle Anschlussstand. Die sichtbare Einstellung
-persönlicher Erinnerungen bleibt PR 5 vorbehalten.
+Historischer Anschlussstand PR 4; die sichtbare Einstellung ist im vorstehenden
+Abschluss PR 5 integriert.
 
 ### Ursprung und tatsächliche Aktion
 
@@ -110,8 +230,8 @@ tatsächlicher Ausführung genannt; Paket-/Grammatikchecks stehen im Lieferpaket
 
 ## Umfang PR 3/5: tatsächlicher Adapter und produktiver Prozessabgleich
 
-Dieser Abschnitt ist der neueste Stand; nachfolgende PR-1/2-Abschnitte erklären
-die erhaltenen Grundlagen. Tapnavigation folgt in PR 4, Bedienung in PR 5.
+Historischer Anschlussstand PR 3; nachfolgende PR-1/2-Abschnitte erklären
+die erhaltenen Grundlagen. Tapnavigation und Bedienung sind inzwischen integriert.
 
 ### Systemwirkung, Reihenfolge und Belege
 
@@ -210,7 +330,7 @@ tatsächlicher lokaler Ausführung bestätigt; Paketvalidierung steht separat.
 
 ## Umfang PR 2/5: dauerhafte Wünsche und vollständiger reiner Planer
 
-Dieser Abschnitt ist der neueste Stand. PR 1 bleibt vollständig erhalten.
+Historischer Anschlussstand PR 2. PR 1 bleibt vollständig erhalten.
 PR 2 implementiert die funktionale lokale Wunschannahme, Quellenzustände,
 Generationstransitionen, Payloadbindung und begrenzte Sollplanung. Produktive
 Reminderoberfläche, Berechtigungen, UNUserNotificationCenter und tatsächliche

@@ -28,6 +28,8 @@ private struct GroupActivityListContent: View {
     @State private var selectedMovieNight: MovieNightSheetSelection? = nil
     @State private var selectedMovieNightContext: MovieRatingWriteContext?
     @State private var pendingRating: MovieNightRatingRoute?
+    @State private var personalPlanningOwnsDetail = false
+    @State private var pendingPersonalPlanningHandoff: (token: UUID, coordinator: AppRatingHandoffCoordinator)?
 
     private var movieNightSelection: Binding<MovieNightSheetSelection?> {
         let context = movieStore.ratingWriteContext
@@ -86,16 +88,31 @@ private struct GroupActivityListContent: View {
             markViewed()
         }
         .sheet(item: $selectedMovieNight, onDismiss: {
+            let personalHandoff = pendingPersonalPlanningHandoff
+            pendingPersonalPlanningHandoff = nil
             let route = pendingRating
             pendingRating = nil
+            if let personalHandoff {
+                personalHandoff.coordinator.didDismiss(id: personalHandoff.token)
+                return
+            }
             if let route { ratingAction(route) }
         }) { selection in
-          if let context = selectedMovieNightContext, movieStore.ratingWriteContext == context {
+          if let context = selectedMovieNightContext,
+             movieStore.ratingWriteContext == context || personalPlanningOwnsDetail {
             MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id, context: context,
                 onRatingRequest: { route in
                     guard route.isCurrent, route.request.writeContext == context,
                           selectedMovieNight?.id == selection.id else { return }
                     pendingRating = route
+                    selectedMovieNight = nil
+                }, onPersonalCalendarOwnershipChange: { ownsPresentation in
+                    personalPlanningOwnsDetail = ownsPresentation
+                    if !ownsPresentation, movieStore.ratingWriteContext != context {
+                        selectedMovieNight = nil
+                    }
+                }, onPersonalCalendarHandoff: { token, coordinator in
+                    pendingPersonalPlanningHandoff = (token, coordinator)
                     selectedMovieNight = nil
                 })
                 .environmentObject(movieNightStore)
@@ -104,8 +121,10 @@ private struct GroupActivityListContent: View {
           }
         }
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
-            selectedMovieNight = nil
-            selectedMovieNightContext = nil
+            if !personalPlanningOwnsDetail {
+                selectedMovieNight = nil
+                selectedMovieNightContext = nil
+            }
             pendingRating = nil
         }
         .onChange(of: userStore.selectedUser?.id) { _, _ in

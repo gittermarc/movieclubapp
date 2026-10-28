@@ -1,10 +1,12 @@
+import Combine
 import Foundation
 
 /// All windows share this owner. Each asynchronous operation has one synchronous
 /// MainActor transaction: fresh read, current admission, atomic write, read-back.
 /// There is no await between checking rights and confirming the local commit.
 @MainActor
-final class MovieNightReminderPreferenceStore {
+final class MovieNightReminderPreferenceStore: ObservableObject {
+    @Published private(set) var revision = UUID()
     static let shared: MovieNightReminderPreferenceStore = {
         guard DataSafetyRuntime.allowsLiveServices else {
             return MovieNightReminderPreferenceStore(persistence: MovieNightReminderMemoryPersistence())
@@ -124,5 +126,6 @@ final class MovieNightReminderPreferenceStore {
         guard try persistence.load() == data else {
             throw MovieNightReminderPersistenceError.verificationFailed
         }
+        revision = UUID()
     }
 }

@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 /// A current personal read right. Persisted opt-in is deliberately not a right
@@ -7,10 +8,14 @@ protocol MovieNightReminderAdmission: AnyObject {
     var key: MovieNightReminderKey { get }
     var source: MovieNightCalendarSource { get }
     var isCurrent: Bool { get }
+    var retirement: AnyPublisher<Bool, Never> { get }
+    func invalidate()
     func matches(_ facts: MovieNightReminderSourceFacts) -> Bool
 }
 
 extension MovieNightReminderAdmission {
+    var retirement: AnyPublisher<Bool, Never> { Just(false).eraseToAnyPublisher() }
+    func invalidate() {}
     func matches(_ facts: MovieNightReminderSourceFacts) -> Bool {
         isCurrent && facts.event == source.event && facts.event.groupId == key.groupID
             && facts.event.id == key.eventID && facts.memberIDs.contains(key.memberID)
@@ -36,6 +41,8 @@ final class MovieNightReminderCalendarAdmission: MovieNightReminderAdmission {
     }
     var source: MovieNightCalendarSource { calendar.source }
     var isCurrent: Bool { calendar.isCurrent }
+    var retirement: AnyPublisher<Bool, Never> { calendar.retirement }
+    func invalidate() { calendar.invalidate() }
 
     func matches(_ facts: MovieNightReminderSourceFacts) -> Bool {
         isCurrent && currentFacts() == facts && facts.event == source.event

@@ -7,7 +7,8 @@ import Foundation
 final class MovieNightReminderReadLease: MovieNightReminderAdmission {
     let key: MovieNightReminderKey
     let source: MovieNightCalendarSource
-    private(set) var isRetired = false
+    @Published private(set) var isRetired = false
+    var retirement: AnyPublisher<Bool, Never> { $isRetired.eraseToAnyPublisher() }
 
     private let context: MovieRatingWriteContext
     private let movies: MovieStore

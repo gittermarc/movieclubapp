@@ -34,9 +34,13 @@ struct MovieNightDetailSheet: View {
     @Environment(\.timeZone) var timeZone
     @Environment(\.locale) var dateLocale
     @Environment(\.appRatingHandoff) var ratingHandoff
+    @Environment(\.appContextTransition) var contextTransition
     @Environment(\.movieNightCalendarServices) var calendarServices
+    @Environment(\.movieNightReminderServices) var reminderServices
 
     @StateObject var personalCalendar = MovieNightCalendarPresentationModel()
+    @StateObject var personalReminder = MovieNightReminderPresentationModel()
+    @StateObject var personalReminders = MovieNightReminderProjectionModel()
 
     @State var showDeleteConfirm: Bool = false
     @State var openingContext: MovieRatingWriteContext?
@@ -93,13 +97,15 @@ struct MovieNightDetailSheet: View {
 
     var actionsDisabled: Bool {
         !isOpeningContextCurrent
-            || planningIdentity?.isCurrent != true || planningIsSaving || personalCalendar.isBusy
+            || planningIdentity?.isCurrent != true || planningIsSaving || hasPersonalPresentation
             || event?.planningIssue != nil
             || (pendingCompletion.map { $0.stage != .finished } ?? false)
             || (userStore.currentGroupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 != groupId.trimmingCharacters(in: .whitespacesAndNewlines)
             || (requiresGroupContext && !isGroupContextReady)
     }
+
+    var hasPersonalPresentation: Bool { personalCalendar.isBusy || personalReminder.isBusy }
 
     var body: some View {
         Group {
@@ -110,6 +116,7 @@ struct MovieNightDetailSheet: View {
             }
         }
         .tint(displaySettings.tintColor)
+        .fontDesign(displaySettings.preferredFontDesign)
         .onAppear {
             if openingContext == nil { openingContext = movieStore.ratingWriteContext }
             if planningIdentity == nil {
@@ -117,6 +124,7 @@ struct MovieNightDetailSheet: View {
             }
             readCompletionPresentation()
             observePersonalCalendarHistory()
+            observePersonalReminders()
         }
         .onChange(of: event) { _, _ in readCompletionPresentation() }
         .onReceive(completionCoordinator?.$outcomes.eraseToAnyPublisher()
@@ -129,11 +137,20 @@ struct MovieNightDetailSheet: View {
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             showDeleteConfirm = false
             personalCalendar.invalidate()
+            personalReminder.invalidate()
             observePersonalCalendarHistory()
-            if !isEmbedded && editForm == nil && schedulingForm == nil && filmPollPresentation == nil && !personalCalendar.isBusy { dismiss() }
+            observePersonalReminders()
+            if !isEmbedded && editForm == nil && schedulingForm == nil && filmPollPresentation == nil && !hasPersonalPresentation { dismiss() }
         }
-        .onChange(of: userStore.selectedUser?.id) { _, _ in observePersonalCalendarHistory() }
-        .onChange(of: userStore.users.map(\.id)) { _, _ in observePersonalCalendarHistory() }
+        .onChange(of: userStore.selectedUser?.id) { _, _ in
+            observePersonalCalendarHistory()
+            observePersonalReminders()
+        }
+        .onChange(of: userStore.users.map(\.id)) { _, _ in
+            observePersonalCalendarHistory()
+            observePersonalReminders()
+        }
+        .interactiveDismissDisabled(hasPersonalPresentation)
         .sheet(item: Binding(get: { personalCalendar.presentation },
                             set: { if $0 == nil { personalCalendar.requestDismissal() } }),
                onDismiss: { [token = personalCalendar.dismissalToken] in
@@ -143,6 +160,16 @@ struct MovieNightDetailSheet: View {
                 onMount: { personalCalendar.editorDidMount(token: presentation.id) })
                 .interactiveDismissDisabled()
                 .onAppear { personalCalendar.editorDidAppear(token: presentation.id) }
+        }
+        .sheet(item: Binding(get: { personalReminder.presentation },
+                            set: { if $0 == nil { personalReminder.requestDismissal() } }),
+               onDismiss: { [token = personalReminder.dismissalToken] in
+                   if let token { personalReminderDidDismiss(token: token) }
+               }) { presentation in
+            MovieNightReminderEditorView(model: presentation.session,
+                onMount: { personalReminder.editorDidMount(token: presentation.id) },
+                onAppear: { personalReminder.editorDidAppear(token: presentation.id) })
+                .interactiveDismissDisabled()
         }
     }
 
@@ -190,6 +217,7 @@ struct MovieNightDetailSheet: View {
                             }
                             headerCard(event: event)
                             personalCalendarCard(event: event)
+                            personalReminderCard(event: event)
                             editingEntry(event: event)
                             filmPollEntry(event: event)
                             completionCard(event: event)
@@ -215,7 +243,7 @@ struct MovieNightDetailSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     if !isEmbedded && completionForm == nil && editForm == nil && schedulingForm == nil && filmPollPresentation == nil {
-                        Button("Fertig") { dismiss() }
+                        Button("Fertig") { dismiss() }.disabled(hasPersonalPresentation)
                     }
                 }
 

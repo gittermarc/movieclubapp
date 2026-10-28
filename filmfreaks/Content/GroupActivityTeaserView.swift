@@ -23,6 +23,7 @@ struct GroupActivityTeaserView: View {
 
     @State private var selectedMovieNight: MovieNightSheetSelection? = nil
     @State private var pendingRating: MovieNightRatingRoute?
+    @State private var pendingPersonalPlanningHandoff: (token: UUID, coordinator: AppRatingHandoffCoordinator)?
 
     private var m: DisplaySettings.LayoutMetrics { displaySettings.metrics }
 
@@ -60,14 +61,23 @@ struct GroupActivityTeaserView: View {
                 .stroke(Color.primary.opacity(0.06), lineWidth: 1)
         )
         .sheet(item: $selectedMovieNight, onDismiss: {
+            let personalHandoff = pendingPersonalPlanningHandoff
+            pendingPersonalPlanningHandoff = nil
             let route = pendingRating
             pendingRating = nil
+            if let personalHandoff {
+                personalHandoff.coordinator.didDismiss(id: personalHandoff.token)
+                return
+            }
             if let route { ratingAction(route) }
         }) { selection in
             MovieNightDetailSheet(groupId: selection.groupId, eventId: selection.id,
                 onRatingRequest: { route in
                     guard route.isCurrent, selectedMovieNight?.id == selection.id else { return }
                     pendingRating = route
+                    selectedMovieNight = nil
+                }, onPersonalCalendarHandoff: { token, coordinator in
+                    pendingPersonalPlanningHandoff = (token, coordinator)
                     selectedMovieNight = nil
                 })
                 .environmentObject(movieNightStore)

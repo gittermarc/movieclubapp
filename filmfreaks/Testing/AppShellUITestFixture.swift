@@ -22,6 +22,8 @@ final class AppShellUITestFixture: ObservableObject {
     let movieNightClock: AppShellUITestMovieNightClock?
     let completionControl = AppShellUITestCompletionControl()
     lazy var movieNightCompletion = makeCompletionCoordinator()
+    lazy var personalReminders: AppShellUITestReminders? = AppShellUITestReminders.isEnabled
+        ? AppShellUITestReminders(fixture: self) : nil
     let shellState = AppShellState()
     let pushInbox = AppPushInbox()
     lazy var refreshCoordinator = makeRefreshCoordinator()

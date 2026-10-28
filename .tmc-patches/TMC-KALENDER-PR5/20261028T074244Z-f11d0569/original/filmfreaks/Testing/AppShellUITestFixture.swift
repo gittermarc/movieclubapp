@@ -1,0 +1,224 @@
+#if DEBUG
+import Foundation
+import Combine
+
+/// One owner for the same stores injected into the real four-tab shell.
+@MainActor
+final class AppShellUITestFixture: ObservableObject {
+    let movieStore: MovieStore
+    let userStore: UserStore
+    let movieNightStore: MovieNightStore
+    let goalsStore: GoalsStore
+    let groupStore: CloudKitGroupStore
+    let discoveryReader: AppShellUITestGroupDiscoveryReader
+    let displaySettings: DisplaySettings
+    let draftStore: RatingDraftStore
+    let searchViewModel: MovieSearchViewModel
+    let discoveryProgress: AppShellUITestDiscoveryProgress?
+    let statsProgress: AppShellUITestStatsProgress?
+    let statsViewModel: StatsViewModel?
+    let statsPersonDetailsModel: StatsPersonDetailsModel?
+    let clubHomeModel: ClubHomeModel
+    let movieNightClock: AppShellUITestMovieNightClock?
+    let completionControl = AppShellUITestCompletionControl()
+    lazy var movieNightCompletion = makeCompletionCoordinator()
+    let shellState = AppShellState()
+    let pushInbox = AppPushInbox()
+    lazy var refreshCoordinator = makeRefreshCoordinator()
+    let refreshGate = AppShellUITestRefreshGate()
+    let storeIdentity = UUID().uuidString
+    let preparationError: String?
+    let continuationResources: DataSafetyResources?
+    lazy var continuationCatalog = RatingDraftCatalogModel(store: draftStore)
+    var capturedDraftAction: ClubHomeActionRequest?
+    @Published var continuationPreparationError: String?
+    private let draftAccess = RatingDraftUITestDraftFileAccess()
+    @Published var isReady = !AppShellUITestConfiguration.holdsReadiness
+    @Published private(set) var failsDraftWrites = false
+    @Published var clubDataReady = !AppShellUITestConfiguration.usesClubHomeData
+    @Published var coordinatedRefreshCount = 0
+    @Published var completedDomainRefreshCount = 0
+    @Published var activeMovieReadCount = 0
+    @Published var peakMovieReadCount = 0
+    @Published var flushPendingCount = 0
+    @Published var retryRatingsCount = 0
+    @Published var completedPullRefreshCount = 0
+    @Published var refreshStatus = "not-started"
+    @Published var fixtureNetworkAvailable = AppShellUITestConfiguration.appRefreshScenario != "offline"
+    @Published var forcedWidth: CGFloat? = AppShellUITestConfiguration.startsNarrow ? 540 : nil
+    @Published var clubUsesLargeText = AppShellUITestConfiguration.clubStartsWithLargeText
+    @Published var detailInstances: Set<UUID> = []
+    @Published var detailPeakCount = 0
+    @Published var pushEnqueueCount = 0
+    @Published var pushRefreshCount = 0
+    var holdsPushRefresh = AppShellUITestConfiguration.holdsPushRefresh
+    var pushRefreshWaiters: [CheckedContinuation<Void, Never>] = []
+    var capturedClubAction: ClubHomeActionRequest?
+    var clubReadBaseline: AppShellUITestClubReadEvidence?
+    var planningRevisionFixturePrepared = false
+    @Published var clubReadState = "not-captured"
+
+    @Published var planningUsesLargeText = ProcessInfo.processInfo.arguments.contains("-planning-large-text")
+    @Published var planningReducesMotion = ProcessInfo.processInfo.arguments.contains("-planning-reduce-motion")
+    @Published var planningReducesTransparency = ProcessInfo.processInfo.arguments.contains("-planning-reduce-transparency")
+    @Published var planningIncreasesContrast = ProcessInfo.processInfo.arguments.contains("-planning-increase-contrast")
+
+    init() {
+        let nightClock = AppShellUITestMovieNightClock.makeIfRequested()
+        movieNightClock = nightClock
+        let defaults = AppShellUITestConfiguration.defaults
+        let root = AppShellUITestConfiguration.rootURL
+        let discoveryReader = AppShellUITestGroupDiscoveryReader.makeIfRequested()
+        self.discoveryReader = discoveryReader ?? AppShellUITestGroupDiscoveryReader(scenario: "shell-default")
+        if !defaults.bool(forKey: "AppShellUITest_PreparedDefaults") {
+            defaults.set(!AppShellUITestConfiguration.startsWithQuickstart, forKey: "Onboarding_HasSeenQuickStart")
+            if let discoveryReader {
+                defaults.set(discoveryReader.initialGroupID, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+            } else {
+                defaults.set(Self.groupA, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+            }
+            defaults.set(true, forKey: "AppShellUITest_PreparedDefaults")
+        }
+        let resources = ClubRatingDraftUITestData.isEnabled
+            ? DataSafetyResources(appShellSessionID: AppShellUITestConfiguration.sessionID) : nil
+        continuationResources = resources
+        let persistence = resources?.persistence ?? PersistenceManager(baseDir: root, userDefaults: defaults)
+        var errorMessage: String?
+        do {
+            for groupID in [Self.groupA, Self.groupB] + (discoveryReader?.cachedContexts.map(\.id) ?? []) {
+                if try persistence.loadMoviesStrict(groupId: groupID).isEmpty {
+                    try persistence.saveMoviesImmediately(Self.movies(groupID: groupID), groupId: groupID)
+                }
+                if try persistence.loadBacklogMoviesStrict(groupId: groupID).isEmpty {
+                    var movie = Movie(id: Self.backlogID, title: "Lokaler Backlogfilm", year: "2025")
+                    movie.groupId = groupID
+                    try persistence.saveBacklogMoviesImmediately(AppShellUITestPlanningData.isEnabled
+                        ? AppShellUITestPlanningData.movies(groupID: groupID) : [movie], groupId: groupID)
+                }
+                persistence.saveUsers(Self.members, groupId: groupID)
+                if let context = discoveryReader?.cachedContexts.first(where: { $0.id == groupID }) {
+                    GroupContextStore.upsert(context, defaults: defaults)
+                } else if discoveryReader == nil {
+                    GroupContextStore.upsert(GroupContext(id: groupID,
+                        name: groupID == Self.groupA ? "Shell-Gruppe A" : "Shell-Gruppe B",
+                        scope: .private, zoneName: "group.\(groupID)", ownerName: "shell-fixture-owner"), defaults: defaults)
+                }
+            }
+            persistence.flushPendingWritesForTesting()
+        } catch { errorMessage = error.localizedDescription }
+        preparationError = errorMessage
+        let movieStore = MovieStore(useCloud: false, dependencies: MovieStoreDependencies(
+            persistence: persistence, defaults: defaults, networkIsAvailable: { false },
+            automaticallyStartCloudSync: false
+        ))
+        self.movieStore = movieStore
+        userStore = UserStore(useCloud: false, persistence: persistence, defaults: defaults)
+        movieNightStore = MovieNightStore(useCloud: false,
+            persistence: MovieNightLocalPersistence(baseDirectory: root), defaults: defaults)
+        goalsStore = GoalsStore.appShellUITest(defaults: defaults, movieStore: movieStore)
+        goalsStore.activate(context: movieStore.ratingWriteContext)
+        clubHomeModel = nightClock?.makeModel() ?? AppShellUITestClubData.makeModel()
+        groupStore = CloudKitGroupStore(reader: self.discoveryReader, defaults: defaults)
+        displaySettings = DisplaySettings(defaults: defaults)
+        draftStore = RatingDraftStore(rootURL: root, fileAccess: draftAccess, debounce: 0.3)
+        if AppShellUITestConfiguration.holdsDraftCleanup { draftAccess.holdCleanup() }
+        let progress = AppShellUITestDiscoveryProgress.isEnabled ? AppShellUITestDiscoveryProgress() : nil
+        discoveryProgress = progress
+        searchViewModel = AppShellUITestSearch.makeModel(movies: movieStore.movies,
+            backlog: movieStore.backlogMovies, discovery: progress?.client)
+        let stats = AppShellUITestStatsProgress.isEnabled ? AppShellUITestStatsProgress() : nil
+        statsProgress = stats
+        let statsClient = stats?.client ?? StatsPopularityClient(snapshot: { [:] }, preload: { _ in .available })
+        statsViewModel = StatsViewModel(debounceNanos: 0, popularityClient: statsClient)
+        statsPersonDetailsModel = AppShellUITestStatsProgress.makeDetailsModel()
+        if AppShellUITestPlanningData.isEnabled {
+            for groupID in [Self.groupA, Self.groupB] {
+                movieNightStore.eventsByGroup[groupID] = AppShellUITestPlanningData.events(groupID: groupID)
+            }
+        }
+        prepareSettingsErrorData()
+        if AppShellUITestConfiguration.usesLongLayoutContext {
+            movieStore.currentGroupName = "Unsere Filmgruppe mit einem besonders langen Gruppennamen"
+        }
+        if AppShellUITestConfiguration.usesClubHomeData { isReady = false }
+        if AppShellUITestConfiguration.appRefreshScenario == "held-domain" { refreshGate.hold() }
+        if AppShellUITestConfiguration.queuesEarlyPush { enqueuePush() }
+        if ClubRatingDraftUITestData.isEnabled {
+            do { try ClubRatingDraftUITestData.seed(root: root, defaults: defaults, movies: movieStore.movies) }
+            catch { continuationPreparationError = error.localizedDescription }
+        }
+    }
+
+    func switchGroup() {
+        movieStore.joinGroup(withInviteCode: movieStore.currentGroupId == Self.groupA ? Self.groupB : Self.groupA)
+        synchronizeContext()
+    }
+
+    func synchronizeContext() {
+        userStore.currentGroupId = movieStore.currentGroupId
+        userStore.users = Self.members
+        userStore.selectedUser = Self.members[0]
+        goalsStore.activate(context: movieStore.ratingWriteContext)
+        userStore.activate(context: movieStore.ratingWriteContext)
+        movieNightStore.activate(context: movieStore.ratingWriteContext)
+    }
+
+    func switchProfile() {
+        userStore.selectedUser = Self.members.first { $0.id != userStore.selectedUser?.id }
+    }
+
+    func openRating() {
+        shellState.request(.rating(MovieRatingFlowRequest(movieId: Self.movieID,
+            writeContext: movieStore.ratingWriteContext, entry: .ownRating)))
+    }
+
+    func toggleDraftFailure() {
+        failsDraftWrites.toggle()
+        draftAccess.setFailWrites(failsDraftWrites)
+    }
+
+    func releaseDraftOperations() { draftAccess.releaseOperations() }
+
+    func restoreFixtureMovie() {
+        guard !movieStore.movies.contains(where: { $0.id == Self.movieID }),
+              let groupID = movieStore.currentGroupId,
+              let movie = Self.movies(groupID: groupID).first(where: { $0.id == Self.movieID }) else { return }
+        movieStore.movies.append(movie)
+    }
+
+    static let groupA = "shell-ui-group-a"
+    static let groupB = "shell-ui-group-b"
+    static let movieID = UUID(uuidString: "A29D3723-EF99-4F96-BD93-A221C603A400")!
+    static let ratedMovieID = UUID(uuidString: "53678330-A695-4141-A8AA-AB52404F08CA")!
+    static let backlogID = UUID(uuidString: "5AD68207-8C90-4690-BD61-14A741EC5DCB")!
+    static var members: [User] { [
+        User(id: UUID(uuidString: "322334E4-7671-4443-B50B-D159BEE8EC05")!,
+             name: AppShellUITestConfiguration.usesLongLayoutContext
+                ? "Shell-Profil mit einem besonders langen Anzeigenamen" : "Shell-Profil Eins",
+             avatarVersion: avatarVersion),
+        User(id: UUID(uuidString: "F9A2A089-FDBB-4324-8B25-C2A3747D078A")!, name: "Shell-Profil Zwei",
+             avatarVersion: avatarVersion)
+    ] }
+
+    private static var avatarVersion: String? {
+        guard let scenario = AppShellUITestConfiguration.clubAvatarScenario, scenario != "missing" else { return nil }
+        return "avatar-v1"
+    }
+
+    private static func movies(groupID: String) -> [Movie] {
+        if AppShellUITestStatsProgress.isEnabled { return AppShellUITestStatsProgress.movies(groupID: groupID) }
+        if AppShellUITestConfiguration.usesClubHomeData {
+            return AppShellUITestClubData.movies(groupID: groupID)
+        }
+        var movie = Movie(id: movieID, title: "Lokaler Shell-Testfilm", year: "2026")
+        movie.groupId = groupID
+        movie.watchedDate = Date(timeIntervalSince1970: 1_700_000_000)
+        var rated = Movie(id: ratedMovieID, title: "Bereits bewerteter Shell-Film", year: "2025")
+        rated.groupId = groupID
+        rated.watchedDate = Date(timeIntervalSince1970: 1_690_000_000)
+        rated.ratings = [Rating(reviewerId: members[0].id, reviewerName: members[0].name,
+                                scores: [.suspense: 2], comment: "Lokale Testbewertung.", fazitScore: 7)]
+        return [movie, rated]
+    }
+}
+#endif

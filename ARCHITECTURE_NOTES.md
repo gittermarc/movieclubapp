@@ -1,5 +1,58 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-KALENDER – PR 5/5: Bedienung auf bestehenden persönlichen Besitzern
+
+Die ReminderUI ergänzt die vollständige Serie um injizierbare Services,
+lesende Statusprojektion, einen Formularbesitzer und einen Presenter. Sie
+verwendet dieselben dauerhaften Wünsche und denselben seriellen Reconciler
+der Liveumgebung. Views erzeugen weder eigene Schedulingregeln noch eine
+weitere Präferenzdatei oder Navigation anhand von Notificationpayloads.
+Neue Dateien werden von den vorhandenen synchronisierten Xcodegruppen erfasst.
+
+Eine einzelne Oberfläche beobachtet Präferenzrevision, tatsächlich emittierte
+System-/Berechtigungswerte und Quellenfehler. Zeilen erhalten ausschließlich
+Werte; sie lesen weder OS-Einstellungen noch Dateien. Emittierte Published-Werte
+werden direkt übernommen, damit ein willSet-Callback nicht den alten finalen
+Systemstand projiziert. Fehlende bestätigte Reads sind kein ausgeschalteter
+Wunsch. Vollständige Choice-/Generations-/Terminbindung verhindert, dass ein
+alter Addbeleg für eine neue Wahl als Systemerfolg erscheint.
+
+Der Formularbesitzer behält Auswahl und stabile Operations-ID bei lokalem
+Fehler. Nur die bestehende bestätigte set-Grenze nimmt einen Wunsch an. Ihr
+vorhandener Callback stößt den Prozessabgleich an; Status-/Retryaktionen
+erzeugen keinen Domainrefresh und keinen zweiten Scheduler. Die Aktivierung
+benötigt aktuelle autoritative Quellen. Ausschalten benutzt weiterhin gültige
+persönliche Leserechte ohne fachliche Zukunfts-/Planbarkeitsanforderung.
+Terminale Wahlen beginnen im Formular mit Aus und brauchen eine neue bewusste
+Wahl; Wiederöffnen oder Wiedereinsetzen reaktiviert sie nicht.
+
+Der Presenter bindet einen Versuch an die monotone Reminderlease und die
+bestehenden Rating-/Fensterhandoffs. Reservierung, Montage und tatsächliches
+Sheetende sind getrennt. Kalender-, Reminder-, Edit-, Completion- und
+FilmPollpräsentationen teilen die vorhandene lokale Besitzgrenze. Äußere
+Detailhosts behalten die Weiterleitung bis zum tatsächlichen äußeren Ende.
+Ein dauerhaft angenommener Auftrag bleibt am ursprünglichen Schlüssel; spätere
+Rückmeldungen verleihen einem anderen Profil keine Erfolgsmeldung oder Rechte.
+
+Die Planungsübersicht besitzt einen unveränderlichen Gruppe/Profil-UUID-Scope
+und eine MovieNightPresentationIdentity. Sie verwendet dieselbe Projektion und
+dasselbe Formular; Namen sind ausschließlich Darstellung. Keine zusätzliche
+Cloudinventur, Pollingschleife, Datei- oder OS-Arbeit je Zeile entsteht.
+
+NotificationsPermissionManager bleibt einziger Berechtigungsbesitzer. Seine
+Startpolitik ist bewusst geändert: Delegate/APNs und ein lesender Settingslauf
+bleiben; ein automatischer Erststartdialog entfällt. Nur eine ausdrückliche
+Aktion bei tatsächlich notDetermined fragt an. Ablehnung und temporärer Fehler
+sind getrennt; Rückkehr liest neu. Vorläufige Berechtigung garantiert keinen
+lauten Hinweis. Bestehende Runtimefreigaben bleiben vor allen Livezugriffen.
+
+Roadmappunkt 9 ist damit im Quellstand vollständig angeschlossen. Native
+Typprüfung, Debug-/Release-Builds, Warnungsprüfung, Unit-/UI-Suite und reale
+Kalender-/Mitteilungs-/Accessibilityabnahme sind ohne Swift/Xcode hier offen.
+Vertrag und durchgehender Weg: MOVIE_NIGHT_PERSONAL_PLANNING_CONTRACT.md und
+PR_NOTES/TMC_KALENDER_PR5.md. Die historischen Abschnitte bleiben als Verlauf
+erhalten; ihre damaligen offenen Folge-PRs sind durch diesen Stand ersetzt.
+
 ## TMC-KALENDER – PR 4/5: persönlicher Ursprung im bestehenden Pushweg
 
 `AppPushInbox.Request.personalReminder` hält tatsächliche Systemkennung und

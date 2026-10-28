@@ -71,7 +71,10 @@ extension MovieNightReminderProcessOwner {
     }
 
     func currentSource(_ choice: MovieNightReminderChoice) -> MovieNightReminderSource? {
-        let key = choice.key
+        currentSource(key: choice.key, memberName: choice.memberName)
+    }
+
+    func currentSource(key: MovieNightReminderKey, memberName: String) -> MovieNightReminderSource? {
         guard let night = nightBasis, let member = memberBasis,
               night.groupID == key.groupID, member.groupID == key.groupID,
               night.context == movies.ratingWriteContext, member.context == movies.ratingWriteContext,
@@ -88,7 +91,7 @@ extension MovieNightReminderProcessOwner {
             responses: nights.responsesByGroup[key.groupID] ?? [], memberIDs: member.memberIDs,
             groupName: groups.discovery.entry(for: key.groupID)?.context.name ?? movies.currentGroupName ?? key.groupID,
             memberName: users.users.first(where: { $0.id == key.memberID })?.name
-                ?? member.memberNames[key.memberID] ?? choice.memberName, read: .complete)
+                ?? member.memberNames[key.memberID] ?? memberName, read: .complete)
     }
 
     func accessIsConfirmed(_ groupID: String) -> Bool {

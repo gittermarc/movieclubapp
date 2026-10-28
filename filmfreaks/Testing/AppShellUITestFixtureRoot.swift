@@ -18,6 +18,7 @@ struct AppShellUITestFixtureRoot: View {
             await fixture.prepareClubData()
             await fixture.preparePlanningRevisionTesting()
             await fixture.prepareRefreshTesting()
+            await fixture.personalReminders?.prepare()
         }
         .onReceive(fixture.refreshCoordinator.$lastResult) { fixture.updateRefreshStatus($0) }
         .onChange(of: fixture.movieStore.ratingWriteContext) { _, context in
@@ -55,8 +56,14 @@ struct AppShellUITestFixtureRoot: View {
                 .environmentObject(fixture.displaySettings)
                 .environment(\.clubRatingDraftUITestActions, ClubRatingDraftUITestData.isEnabled
                     ? ClubRatingDraftUITestActions(fixture: fixture) : nil)
-                .environment(\.movieNightCompletion, AppShellUITestCompletionControl.isEnabled ? fixture.movieNightCompletion : nil)
+                .environment(\.movieNightCompletion,
+                    AppShellUITestCompletionControl.isEnabled || AppShellUITestReminders.isEnabled
+                        ? fixture.movieNightCompletion : nil)
                 .environment(\.movieNightPlanningAccess, fixture.planningAccess)
+                .environment(\.movieNightReminderServices, fixture.personalReminders?.services)
+                .environment(\.locale, AppShellUITestReminders.isEnabled ? Locale(identifier: "de_DE") : .current)
+                .environment(\.calendar, AppShellUITestReminders.isEnabled ? AppShellUITestClubData.calendar : .current)
+                .environment(\.timeZone, AppShellUITestReminders.isEnabled ? AppShellUITestClubData.calendar.timeZone : .current)
                 .modifier(AppShellUITestClubPresentation(fixture: fixture))
                 .modifier(AppShellUITestMovieNightEnvironment(clock: fixture.movieNightClock))
                 .environmentObject(NetworkMonitor.shared)
@@ -97,6 +104,9 @@ struct AppShellUITestFixtureRoot: View {
             }
             Text(fixture.storeIdentity).accessibilityIdentifier("shell.fixture.storeIdentity")
                 .font(.system(size: 6))
+            if let reminders = fixture.personalReminders {
+                AppShellUITestReminderStatus(reminders: reminders)
+            }
             AppShellUITestStatusView(movieStore: fixture.movieStore, userStore: fixture.userStore,
                                      shellState: fixture.shellState, pushInbox: fixture.pushInbox)
             if AppShellUITestConfiguration.holdsStartupCompletion {

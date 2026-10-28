@@ -20,7 +20,7 @@ extension MovieNightDetailSheet {
                         }
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
-                    .buttonStyle(.bordered).disabled(!isOpeningContextCurrent || planningIdentity?.isCurrent != true)
+                    .buttonStyle(.bordered).disabled(!isOpeningContextCurrent || planningIdentity?.isCurrent != true || hasPersonalPresentation)
                 }
                 if polls.allSatisfy({ (try? $0.status()) != .open }),
                    event.permitsProposalActions, event.status != .cancelled,
@@ -43,12 +43,14 @@ extension MovieNightDetailSheet {
 
     func openFilmPoll(pollID: UUID?) {
         guard isOpeningContextCurrent, planningIdentity?.isCurrent == true,
+              !hasPersonalPresentation, editForm == nil, schedulingForm == nil, completionForm == nil,
               filmPollPresentation == nil, let authority = makeFilmPollAuthority() else { return }
         if pollID == nil && (actionsDisabled || !authority.isCurrent) { return }
         let presentation = MovieNightFilmPollPresentation(movies: movieStore, users: userStore,
             nights: movieNightStore, authority: authority, eventID: eventId, pollID: pollID)
         let open: @MainActor @Sendable () -> Void = {
             guard presentation.isCurrent, filmPollPresentation == nil,
+                  !hasPersonalPresentation, editForm == nil, schedulingForm == nil, completionForm == nil,
                   movieNightStore.events(for: groupId).contains(where: { $0.id == eventId }) else { return }
             filmPollPresentation = presentation
         }

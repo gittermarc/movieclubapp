@@ -1,5 +1,51 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-KALENDER – PR 5/5 und Abschluss Roadmappunkt 9, 28.10.2026
+
+PR 1–5 ist im produktiven Quellstand integriert. Die frühere Abgrenzung offener
+Folge-PRs in den historischen Abschnitten ist damit ersetzt. Persönliche
+Kalenderkopie, dauerhafte ausdrückliche Gerätewahl, tatsächlicher Systemabgleich,
+Quellen-/Lifecycleanschlüsse und sichere Tapnavigation verwenden dieselben
+bisherigen Besitzer und Speichergrenzen. Native Abnahme ist keine hier behauptete
+Erfolgsmeldung: Swift, Xcode und Simulator fehlen in dieser Umgebung.
+
+Neu sind die Bedienung in beiden Detailhosts, eine UUID-genaue Übersicht in der
+bisherigen Planung, injizierbare Status-/Formular-/Präsentationsmodelle und
+gezielte isolierte Bedienungs-/Scope-/Layout-/Mehrfenster-/UI-Tests. Sie prüfen
+Auswahl und Fehlererhalt, bestätigten Wunsch gegenüber Systembeleg, Berechtigungen,
+späte Werte, Profilrundläufe, Abbruchentscheidungen und tatsächliche Sheetenden.
+Der Kalender verwendet nun auch vor seiner Präsentation den vorhandenen
+appweiten Fensterhandoff. Ein Erststart fragt Mitteilungen nicht mehr automatisch
+an; Delegate, APNs und lesende Settingsprüfung bleiben erhalten.
+
+Auf dem Mac mit unverändertem Scheme filmfreaks sind noch auszuführen:
+
+1. Debug und Release bauen, Compilerdiagnosen/Warnungsfreiheit und sämtliche
+   neuen PersonalPlanning-/Notifications-Tests prüfen; danach die vollständige
+   bestehende Unit-/UI-Suite. Keine Testabschaltung, Timeoutverlängerung oder
+   abgeschwächte Assertion ist Bestandteil dieses Patches.
+2. Kalender-Save/Cancel/erneute Kopie in beiden Hosts, gewöhnliches aktuelles
+   Mitglied, automatische Planung und ausdrückliche Festlegung prüfen.
+3. Berechtigung erlaubt/provisional/denied/temporär unlesbar, Wunsch-/Systemstatus,
+   Retry, Rückkehr aus Einstellungen und ausdrückliches Ausschalten abnehmen.
+4. Terminrunde Freitag→Samstag→Freitag, Vorschlagpause, erneute Festlegung,
+   eigene Absage und sämtliche Endfakten einschließlich Wiedereinsetzen prüfen.
+5. Zwei Fenster mit gehaltenen alten Add-/Removeantworten, Neustart, Profil-/
+   Gruppenwechsel und mehr Wünschen als Kapazität abnehmen. Fremde/ff.act.-Requests
+   müssen unverändert bleiben; zurückgestellte Wünsche müssen sichtbar bleiben.
+6. Coldtap mit Quickstart, Tap bei offenem Rating und tatsächlichen inneren/
+   äußeren Sheetenden prüfen. Falsches Profil und überholte Generationen müssen
+   erklärbar scheitern; Speichern & weiter und Entwürfe bleiben funktionsfähig.
+7. Kleinste iPhonebreite, schmale iPad Split View, größte Schrift, lange Namen,
+   VoiceOver, Hell/Dunkel, erhöhter Kontrast und Reduce Motion prüfen.
+
+Der kurze durchgehende Weg steht in PR_NOTES/TMC_KALENDER_PR5.md und ABNAHME.md
+der Lieferung; tatsächlich ausgeführte Quell-/Grammatik-/Hash-/Installations- und
+Rollbackchecks in VALIDATION.md. Kalender/Reminder erzeugen keine Sichtung oder
+Bewertung. CloudKit-Schema, Projekt/Scheme, Signing, Deployment, Entitlements,
+Sprach-/Concurrencyeinstellungen, Runtimeisolation und Backgroundumfang bleiben
+unverändert. Ein offener Systemauftrag garantiert keine spätere Zustellung.
+
 ## TMC-KALENDER – PR 4/5: geprüfter persönlicher Tap, 27.10.2026
 
 Implementiert: strikt persönlicher Ursprung, echte Öffnungsaktion, Warm-/Cold-

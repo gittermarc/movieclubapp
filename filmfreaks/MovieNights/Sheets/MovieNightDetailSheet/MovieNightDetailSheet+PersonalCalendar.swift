@@ -51,7 +51,7 @@ extension MovieNightDetailSheet {
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.bordered)
-            .disabled(personalCalendar.isBusy || personalCalendarIssue() != nil)
+            .disabled(hasPersonalPresentation || personalCalendarIssue() != nil)
             .accessibilityIdentifier("movieNight.personalCalendar.open")
             if let issue = personalCalendarIssue() {
                 Text(issue).font(.caption).foregroundStyle(.secondary)
@@ -72,18 +72,18 @@ extension MovieNightDetailSheet {
     func openPersonalCalendar(event: MovieNightEvent) {
         guard isOpeningContextCurrent, let context = openingContext, let key = personalCalendarKey,
               completionForm == nil, editForm == nil, schedulingForm == nil, filmPollPresentation == nil,
-              !personalCalendar.isBusy else { return }
+              !hasPersonalPresentation else { return }
         do {
             let services = personalCalendarServices
             let lease = try MovieNightCalendarReadLease(expectedEvent: event, context: context,
                 memberID: key.memberID, movies: movieStore, users: userStore, nights: movieNightStore,
                 groups: groupStore, now: services.now)
             personalCalendar.request(admission: lease, history: services.history(), factory: services.editor,
-                handoff: ratingHandoff, now: services.now,
+                handoff: ratingHandoff, contextTransition: contextTransition, now: services.now,
                 ownership: { onPersonalCalendarOwnershipChange?($0) },
                 canPresent: {
                     isOpeningContextCurrent && completionForm == nil && editForm == nil
-                        && schedulingForm == nil && filmPollPresentation == nil
+                        && schedulingForm == nil && filmPollPresentation == nil && !personalReminder.isBusy
                 }, finishHandoff: onPersonalCalendarHandoff)
         } catch { personalCalendar.report(error: error) }
     }

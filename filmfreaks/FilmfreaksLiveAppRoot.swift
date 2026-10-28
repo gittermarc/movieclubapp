@@ -39,6 +39,7 @@ struct FilmfreaksLiveAppRoot: View {
         .environmentObject(displaySettings)
         .environment(\.movieNightCompletion, state.movieNightCompletion)
         .environment(\.movieNightReminderOpening, state.movieNightReminders)
+        .environment(\.movieNightReminderServices, .live(owner: state.movieNightReminders, permissions: .shared))
         .environment(\.movieSelectionMetadata, .init(service: state.planningMetadata, groups: groupStore))
         .environment(\.appRefreshAction, { reason, context in
             await state.appRefresh.request(reason: reason, context: context)

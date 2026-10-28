@@ -9,8 +9,8 @@ nonisolated enum NotificationsPermissionState: Equatable, Sendable {
     case failed(String)
 }
 
-/// The existing bootstrap and the future explicit UI action share one owner.
-/// didRequest only preserves bootstrap policy; actual settings decide access.
+/// Bootstrap reads settings without prompting. Only an explicit UI action may
+/// request authorization; actual settings always decide scheduling access.
 @MainActor
 final class NotificationsPermissionManager: ObservableObject {
     static let shared = NotificationsPermissionManager(settings: {
@@ -34,7 +34,6 @@ final class NotificationsPermissionManager: ObservableObject {
     @Published private(set) var authorizationRequestIssue: String?
     private let settingsAction: @MainActor () async throws -> MovieNightNotificationAuthorization
     private let requestAuthorizationAction: @MainActor () async throws -> Bool
-    private let didRequestKey = "ff.notifications.didRequest.v1"
     private var didBootstrapThisLaunch = false
     private var settingsFlight: (id: UUID, task: Task<MovieNightNotificationAuthorization, Error>)?
     private var currentSettingsID: UUID?
@@ -48,19 +47,24 @@ final class NotificationsPermissionManager: ObservableObject {
     }
 
     func bootstrapIfNeeded(application: UIApplication, delegate: UNUserNotificationCenterDelegate) {
-        guard DataSafetyRuntime.allowsLiveServices, !didBootstrapThisLaunch else { return }
+        guard DataSafetyRuntime.allowsLiveServices else { return }
+        bootstrapIfNeeded(installDelegate: {
+            UNUserNotificationCenter.current().delegate = delegate
+        }, registerForRemoteNotifications: {
+            application.registerForRemoteNotifications()
+        })
+    }
+
+    /// Injection seam keeps startup policy testable without UIApplication,
+    /// system dialogs, productive Defaults or a notification-center instance.
+    @discardableResult
+    func bootstrapIfNeeded(installDelegate: @MainActor () -> Void,
+                           registerForRemoteNotifications: @MainActor () -> Void) -> Task<Void, Never>? {
+        guard !didBootstrapThisLaunch else { return nil }
         didBootstrapThisLaunch = true
-        UNUserNotificationCenter.current().delegate = delegate
-        if DataSafetyRuntime.defaults.bool(forKey: didRequestKey) {
-            application.registerForRemoteNotifications()
-            return
-        }
-        DataSafetyRuntime.defaults.set(true, forKey: didRequestKey)
-        Task {
-            _ = await requestSystemAuthorization()
-            // Preserve the existing APNs boundary: registration follows the
-            // authorization callback even if the subsequent settings read fails.
-            application.registerForRemoteNotifications()
+        installDelegate()
+        registerForRemoteNotifications()
+        return Task {
             _ = await refreshSettings()
         }
     }

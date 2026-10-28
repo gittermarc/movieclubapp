@@ -68,6 +68,7 @@ final class MovieNightCalendarPresentationModel: ObservableObject {
 
     func request(admission: any MovieNightCalendarReadAdmission, history: MovieNightCalendarHistoryStore,
                  factory: MovieNightCalendarEditorFactory, handoff: AppRatingHandoffCoordinator?,
+                 contextTransition: AppContextTransitionAction? = nil,
                  now: @escaping @MainActor () -> Date,
                  ownership: @escaping @MainActor (Bool) -> Void = { _ in },
                  canPresent: @escaping @MainActor () -> Bool = { true },
@@ -118,7 +119,13 @@ final class MovieNightCalendarPresentationModel: ObservableObject {
                 self.cancelBeforePresentation(token: token)
             }
         }
-        if let handoff {
+        if let contextTransition {
+            // The shell's existing registry secures every window and rechecks
+            // hosts opened while another window finishes its checkpoint. Its
+            // final callback owns this actual presentation, without a second
+            // navigation request between that check and the local reservation.
+            contextTransition(open, onCancel: { [weak self] in self?.cancelBeforePresentation(token: token) })
+        } else if let handoff {
             handoff.request(open, onCancel: { [weak self] in self?.cancelBeforePresentation(token: token) },
                 id: token, admission: { [weak self] in
                     self?.attempt?.token == token && !owner.invalidated && admission.isCurrent && canPresent()
