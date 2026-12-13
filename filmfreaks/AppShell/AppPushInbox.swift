@@ -70,6 +70,15 @@ final class AppPushInbox: ObservableObject {
         return request
     }
 
+    /// Unknown local data keeps a personal delivery buffered even in an
+    /// otherwise ready window. A completed read failure can be explained.
+    func claimForShell(windowID: UUID, isReady: Bool, nights: MovieNightStore) -> Request? {
+        if nextRequest?.personalReminder != nil, !nights.isLoaded, nights.localPersistenceError == nil {
+            return nil
+        }
+        return claim(windowID: windowID, isReady: isReady)
+    }
+
     /// Exactly one ready window may own the next push, including during draft handoff.
     func claim(windowID: UUID, isReady: Bool) -> Request? {
         guard isReady, !deliveryPaused, activeClaim == nil, !pending.isEmpty else { return nil }

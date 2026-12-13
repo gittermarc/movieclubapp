@@ -1,5 +1,23 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-ABSCHLUSS – PR 2/5 · Reminder bis zum Filmabend · 13.12.2026
+
+Alle folgenden Fälle sind implementiert. Die nativen Läufe stehen noch aus.
+
+| Prüfziel | Neue Abnahme | Bestehende Vertiefung |
+|---|---|---|
+| Aktuelle Quelle, Add, Beleg, Tap vor lokalem Laden und im laufenden Prozess | `ReminderJourneyOpeningTests` | `MovieNightReminderIngressTests`, `MovieNightReminderOpeningOwnerTests`, `MovieNightReminderReconcilerRaceTests` |
+| Falsches Profil, entzogene Mitgliedschaft, neue Terminrevision, Abschluss und Gruppenrundlauf | `ReminderJourneyOpeningTests`, `ReminderJourneyInvalidationTests` | `MovieNightReminderOpeningSessionTests`, `AppPushReminderAdmissionTests` |
+| Doppeltap, letzte Eingabe, zwei Modellfenster, neue Dateileser, Fehler und Retry | `ReminderRatingHandoffTests` | `HandoffIntegrationRatingDraftTests`, `AppWindowRatingHandoffsTests` |
+| Profil A→B→A während des Writes und nachfolgender regulärer Filmauftrag | `ReminderRatingIdentityTests` | `AppPushInboxTests`, `AppRatingHandoffCoordinatorTests` |
+| Kalender speichern oder abbrechen, inneres und äußeres Sheetende | `ReminderCalendarHandoffTests` | `MovieNightCalendarPresentationTests`, `MovieNightCalendarOuterHandoffTests` |
+| Echte Shell, Warmtap, Retry und Kaltstart mit Splash und Quickstart | `AcceptanceReminderUITests` | `MovieNightPersonalReminderUITests`, `AppStartupPresentationTests`, `AppPersonalReminderStartupTargetTests` |
+
+Die bisherige PR-1-Abnahme bleibt Teil der Regression. Auf dem Gerät sind
+der EventKit-Dialog, echte Berechtigungen, Einstellungen, Zustellungen bei
+laufender und geschlossener App sowie zwei echte iPad-Fenster gesondert
+zu prüfen. [Ablauf für die native Abnahme](PR_NOTES/TMC_ABSCHLUSS_PR2.md)
+
 ## Ergänzende Startabnahme · 13.12.2026
 
 `AppLaunchSelectionTests` und `AppLaunchSelectionPersistenceTests` prüfen das

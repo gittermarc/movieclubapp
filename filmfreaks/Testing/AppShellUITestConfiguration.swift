@@ -11,6 +11,11 @@ enum AppShellUITestConfiguration {
     static var restoresLaunchSelection: Bool { isEnabled && contains("-shell-ui-launch-selection") }
     static var omitsLaunchPreferences: Bool { restoresLaunchSelection && contains("-shell-ui-missing-preferences") }
     static var queuesEarlyPush: Bool { contains("-shell-ui-early-push") }
+    static var usesReminderHandoff: Bool {
+        AppShellUITestReminders.isEnabled && contains("-shell-ui-reminder-handoff")
+    }
+    static var holdsReminderCheckpoint: Bool { usesReminderHandoff && contains("-shell-ui-hold-checkpoint") }
+    static var holdsReminderRead: Bool { usesReminderHandoff && queuesEarlyPush && holdsReadiness }
     static var usesClubHomeData: Bool { contains("-club-home-ui-test") }
     static var acceptancePhase: String? { isEnabled ? argument(after: "-abschluss-acceptance") : nil }
     static var usesAcceptanceData: Bool { acceptancePhase != nil }

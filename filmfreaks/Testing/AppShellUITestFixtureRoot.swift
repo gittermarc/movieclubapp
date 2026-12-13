@@ -29,7 +29,7 @@ struct AppShellUITestFixtureRoot: View {
         }
         .onReceive(fixture.movieStore.$currentGroupId) { groupID in
             // The context observer activates members after the ID didSet.
-            guard !AppShellUITestConfiguration.restoresLaunchSelection else { return }
+            guard !AppShellUITestConfiguration.restoresLaunchSelection, !AppShellUITestReminders.isEnabled else { return }
             if fixture.userStore.currentGroupId != groupID {
                 if AppShellUITestConfiguration.usesAcceptanceData {
                     fixture.userStore.activate(context: fixture.movieStore.ratingWriteContext)
@@ -50,7 +50,7 @@ struct AppShellUITestFixtureRoot: View {
                          searchViewModel: fixture.searchViewModel, clubHomeModel: fixture.clubHomeModel,
                          ratingDraftCatalog: ClubRatingDraftUITestData.isEnabled ? fixture.continuationCatalog : nil,
                          statsViewModel: fixture.statsViewModel, statsPersonDetailsModel: fixture.statsPersonDetailsModel,
-                         pushServices: fixture.pushServices,
+                         pushServices: AppShellUITestReminders.isEnabled ? nil : fixture.pushServices,
                          onLocalSetup: shellDidMount,
                          onRefresh: fixture.refreshForTesting)
                 .frame(maxWidth: fixture.forcedWidth)
@@ -69,6 +69,7 @@ struct AppShellUITestFixtureRoot: View {
                         ? fixture.movieNightCompletion : nil)
                 .environment(\.movieNightPlanningAccess, fixture.planningAccess)
                 .environment(\.movieNightReminderServices, fixture.personalReminders?.services)
+                .environment(\.movieNightReminderOpening, fixture.personalReminders?.owner)
                 .environment(\.locale, AppShellUITestReminders.isEnabled ? Locale(identifier: "de_DE") : .current)
                 .environment(\.calendar, AppShellUITestReminders.isEnabled ? AppShellUITestClubData.calendar : .current)
                 .environment(\.timeZone, AppShellUITestReminders.isEnabled ? AppShellUITestClubData.calendar.timeZone : .current)
@@ -85,9 +86,10 @@ struct AppShellUITestFixtureRoot: View {
                 .environment(\.appShellUITestControls, AppShellUITestControlsActions(
                     openActivity: fixture.openFixtureActivity,
                     openDiscover: { fixture.shellState.request(.discover(focusSearch: false)) },
-                    enqueuePush: fixture.enqueuePush,
+                    enqueuePush: fixture.enqueueEditorPush,
                     toggleDraftFailure: fixture.toggleDraftFailure,
                     failsDraftWrites: fixture.failsDraftWrites,
+                    draftWriteHeld: fixture.draftWriteHeld,
                     makeNarrow: { fixture.forcedWidth = 540 },
                     makeWide: { fixture.forcedWidth = nil },
                     releaseDraftOperations: fixture.releaseDraftOperations,
@@ -114,6 +116,9 @@ struct AppShellUITestFixtureRoot: View {
                 .font(.system(size: 6))
             if let reminders = fixture.personalReminders {
                 AppShellUITestReminderStatus(reminders: reminders)
+                if AppShellUITestConfiguration.holdsReminderRead {
+                    AppShellUITestReminderReadControls(gate: fixture.reminderRead)
+                }
             }
             if AppShellUITestConfiguration.usesAcceptanceData {
                 AppShellUITestAcceptanceControls(fixture: fixture)

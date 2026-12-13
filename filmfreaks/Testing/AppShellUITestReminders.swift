@@ -2,8 +2,8 @@
 import Combine
 import Foundation
 
-/// Only the explicitly enabled shell fixture owns these local dependencies.
-/// No UserNotifications, production storage, or permission dialog is used.
+/// The real process owner shares the shell's stores. Only system IO and the
+/// clock are local to the explicit, isolated UI session.
 @MainActor
 final class AppShellUITestReminders: ObservableObject {
     static var isEnabled: Bool {
@@ -11,87 +11,85 @@ final class AppShellUITestReminders: ObservableObject {
             && ProcessInfo.processInfo.arguments.contains("-shell-ui-personal-reminders")
     }
 
-    let preferences: MovieNightReminderPreferenceStore
+    let owner: MovieNightReminderProcessOwner
     let client: AppShellUITestReminderClient
-    let reconciler: MovieNightReminderReconciler
     let permissions: NotificationsPermissionManager
+    var preferences: MovieNightReminderPreferenceStore { owner.preferences }
+    var reconciler: MovieNightReminderReconciler { owner.reconciler }
     @Published private(set) var desiredCount = 0
+    @Published private(set) var receiptCount = 0
     @Published private(set) var settingsOpenCount = 0
     @Published private(set) var isReady = false
     private weak var fixture: AppShellUITestFixture?
     private var preferenceObservation: AnyCancellable?
+    private var systemObservation: AnyCancellable?
 
     var permissionRequests: Int { client.permissionRequests }
 
     init(fixture: AppShellUITestFixture) {
         self.fixture = fixture
-        preferences = MovieNightReminderPreferenceStore(persistence: MovieNightReminderFilePersistence(
-            rootURL: AppShellUITestConfiguration.rootURL,
-            fileName: "reminder-ui-fixture-v1.json"))
-        let client = AppShellUITestReminderClient()
+        let root = AppShellUITestConfiguration.rootURL
+        let clock = fixture.movieNightClock
+        let client = AppShellUITestReminderClient(root: root,
+            now: { clock?.now ?? AppShellUITestClubData.now })
         self.client = client
-        if ProcessInfo.processInfo.arguments.contains("-reminder-permission-denied") {
-            client.authorization = .denied
-        } else if ProcessInfo.processInfo.arguments.contains("-reminder-permission-provisional") {
-            client.authorization = .provisional
-        } else if ProcessInfo.processInfo.arguments.contains("-reminder-permission-not-determined") {
-            client.authorization = .notDetermined
-        }
-        client.failSettings = ProcessInfo.processInfo.arguments.contains("-reminder-permission-unreadable")
-        reconciler = MovieNightReminderReconciler(client: client,
-            now: { AppShellUITestClubData.now })
-        permissions = NotificationsPermissionManager(settings: { try await client.settings() },
-            requestAuthorization: {
-                client.permissionRequests += 1
-                client.authorization = .authorized
-                return true
-            })
-        preferences.preferenceDidChange = { [weak self] in self?.requestReconcile() }
+        permissions = client.permissions
+        owner = MovieNightReminderProcessOwner(movies: fixture.movieStore, users: fixture.userStore,
+            nights: fixture.movieNightStore, groups: fixture.groupStore,
+            preferences: MovieNightReminderPreferenceStore(persistence: MovieNightReminderFilePersistence(
+                rootURL: root, fileName: "reminder-ui-fixture-v1.json")),
+            ledger: MovieNightReminderSourceLedger(persistence: MovieNightReminderFilePersistence(
+                rootURL: root, fileName: "reminder-ui-sources-v1.json")),
+            client: client, permissions: permissions,
+            openingReceipts: MovieNightReminderReceiptStore(persistence: MovieNightReminderFilePersistence(
+                rootURL: root, fileName: "reminder-ui-receipts-v1.json")),
+            now: { client.now },
+            allowsRuntime: { AppShellUITestReminders.isEnabled && DataSafetyRuntime.requiresIsolation },
+            observesSystem: false)
         preferenceObservation = preferences.$revision.dropFirst().sink { [weak self] _ in
             self?.refreshDesiredCount()
+        }
+        systemObservation = reconciler.$state.dropFirst().sink { [weak self] state in
+            guard state.phase != .reconciling else { return }
+            self?.refreshReceiptCount()
         }
     }
 
     var services: MovieNightReminderServices {
-        MovieNightReminderServices(preferences: preferences, reconciler: reconciler,
-            permissions: permissions, source: { [weak self] key in
-                self?.source(key) ?? .unresolved(.notLoaded)
-            }, requestReconcile: { [weak self] in self?.requestReconcile() },
-            now: { AppShellUITestClubData.now },
-            openSettings: { [weak self] in self?.settingsOpenCount += 1 })
+        var services = MovieNightReminderServices.live(owner: owner, permissions: permissions)
+        services.openSettings = { [weak self] in self?.settingsOpenCount += 1 }
+        return services
     }
 
     func prepare() async {
         guard let fixture, !isReady else { return }
         await fixture.movieNightStore.initialLoadTask?.value
-        _ = await fixture.groupStore.refresh()
+        let context = fixture.movieStore.ratingWriteContext
+        fixture.refreshCoordinator.contextDidChange(context)
+        let result = await fixture.requestRefresh(.startup, context: context)
+        guard result.status == .succeeded, let group = context.groupId,
+              owner.movies.ratingWriteContext == context, owner.accessIsConfirmed(group) else {
+            fixture.continuationPreparationError = "Der lokale Startabgleich hat den Gruppenzugriff nicht bestätigt."
+            return
+        }
         _ = await permissions.refreshSettings()
-        requestReconcile()
+        owner.requestReconcile()
         await reconciler.waitUntilIdle()
         refreshDesiredCount()
+        refreshReceiptCount()
         isReady = true
     }
 
-    func requestReconcile() {
-        reconciler.request(prepare: { [weak self] count in
-            guard let self else { return nil }
-            let choices = try self.preferences.snapshot()
-            let sources = Dictionary(uniqueKeysWithValues: choices.map { ($0.key, self.source($0.key)) })
-            return try self.preferences.reconcileConfirmed(sources: sources,
-                now: AppShellUITestClubData.now, nonOwnedPendingCount: count)
-        })
-    }
-
-    private func source(_ key: MovieNightReminderKey) -> MovieNightReminderSource {
-        guard let fixture, fixture.userStore.currentGroupId == key.groupID else {
-            return .unresolved(.notLoaded)
+    private func refreshReceiptCount() {
+        do {
+            receiptCount = try owner.openingReceipts.snapshot().filter { receipt in
+                guard let context = MovieNightReminderOpeningContext(requestID: receipt.requestID,
+                    payload: receipt.payload) else { return false }
+                return owner.permitsReminderPresentation(context)
+            }.count
+        } catch {
+            receiptCount = -1
         }
-        return .project(key: key, events: fixture.movieNightStore.events(for: key.groupID),
-            responses: fixture.movieNightStore.responsesByGroup[key.groupID] ?? [],
-            memberIDs: Set(fixture.userStore.users.map(\.id)),
-            groupName: fixture.movieStore.currentGroupName ?? key.groupID,
-            memberName: fixture.userStore.users.first(where: { $0.id == key.memberID })?.name ?? "",
-            read: .complete)
     }
 
     private func refreshDesiredCount() {
@@ -99,28 +97,5 @@ final class AppShellUITestReminders: ObservableObject {
             $0.leadTime != .off && $0.endReason == nil
         }.count) ?? -1
     }
-}
-
-@MainActor
-final class AppShellUITestReminderClient: MovieNightNotificationClient {
-    var authorization: MovieNightNotificationAuthorization = .authorized
-    var failSettings = false
-    var permissionRequests = 0
-    private var pendingValues: [String: MovieNightNotificationPending] = [:]
-
-    func settings() async throws -> MovieNightNotificationAuthorization {
-        if failSettings { throw MovieNightNotificationClientError.unavailable }
-        return authorization
-    }
-
-    func pending() async throws -> [MovieNightNotificationPending] { Array(pendingValues.values) }
-    func delivered() async throws -> [MovieNightNotificationPending] { [] }
-    func add(_ request: MovieNightReminderRequest) async throws {
-        pendingValues[request.id] = MovieNightNotificationPending(id: request.id, request: request)
-    }
-    func removePending(ids: [String]) async throws {
-        for id in ids { pendingValues.removeValue(forKey: id) }
-    }
-    func removeDelivered(ids: [String]) async throws { }
 }
 #endif

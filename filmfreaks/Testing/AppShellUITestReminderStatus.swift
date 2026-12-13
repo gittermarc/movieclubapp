@@ -19,6 +19,8 @@ struct AppShellUITestReminderStatus: View {
                 .accessibilityIdentifier("shell.fixture.reminders.ready")
             Text("\(reminders.desiredCount)")
                 .accessibilityIdentifier("shell.fixture.reminders.desired")
+            Text("\(reminders.receiptCount)")
+                .accessibilityIdentifier("shell.fixture.reminders.receipts")
             Text("\(reconciler.state.confirmedPending.count)")
                 .accessibilityIdentifier("shell.fixture.reminders.pending")
             Text("\(reminders.permissionRequests)")

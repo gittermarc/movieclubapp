@@ -7,7 +7,7 @@ import Foundation
 /// No CloudKit container, retry clock or network request is created by this adapter.
 extension AppShellUITestFixture {
     func makeRefreshCoordinator() -> AppRefreshCoordinator {
-        AppRefreshCoordinator(services: AppRefreshServices(
+        let coordinator = AppRefreshCoordinator(services: AppRefreshServices(
             currentContext: { [unowned self] in self.movieStore.ratingWriteContext },
             discover: { [unowned self] in
                 self.coordinatedRefreshCount += 1
@@ -31,8 +31,14 @@ extension AppShellUITestFixture {
                 guard !Task.isCancelled, self.movieStore.ratingWriteContext == context else { return .superseded }
                 return .succeeded
             },
-            refreshMembers: { _, _ in .succeeded },
-            refreshMovieNights: { _, _ in .succeeded },
+            refreshMembers: { [unowned self] context, force in
+                guard AppShellUITestReminders.isEnabled else { return .succeeded }
+                return await self.userStore.refreshFromCloudResult(context: context, force: force)
+            },
+            refreshMovieNights: { [unowned self] context, force in
+                guard AppShellUITestReminders.isEnabled else { return .succeeded }
+                return await self.movieNightStore.refreshFromCloudResult(context: context, force: force)
+            },
             refreshGoals: { [unowned self] context in
                 guard self.movieStore.ratingWriteContext == context else { return .superseded }
                 self.completedDomainRefreshCount += 1
@@ -44,9 +50,18 @@ extension AppShellUITestFixture {
             // never substitutes timing-based sleeps for an observable completion gate.
             sleep: { _ in throw CancellationError() }
         ))
+        if AppShellUITestReminders.isEnabled {
+            coordinator.didComplete = { [weak self] result in
+                guard let self, result.isSuccessful else { return }
+                self.pushInbox.resumeDeliveryAfterRefresh()
+                self.personalReminders?.owner.requestReconcile()
+            }
+        }
+        return coordinator
     }
 
     func requestRefresh(_ reason: AppRefreshReason, context: MovieRatingWriteContext) async -> AppRefreshResult {
+        if reason == .push && AppShellUITestReminders.isEnabled { pushRefreshCount += 1 }
         let result = await refreshCoordinator.request(reason: reason, context: context)
         if movieStore.ratingWriteContext == context { refreshStatus = result.status.fixtureValue }
         return result

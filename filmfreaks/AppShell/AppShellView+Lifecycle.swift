@@ -79,12 +79,9 @@ extension AppShellView {
     }
 
     func drainPushInbox() {
-        // Local snapshot readiness is independent from splash and Quickstart.
-        // Unknown data stays buffered; a completed failed read can be explained.
-        if pushInbox.nextRequest?.personalReminder != nil,
-           !movieNightStore.isLoaded, movieNightStore.localPersistenceError == nil { return }
-        guard canProcessPush, activePush == nil,
-              let request = pushInbox.claim(windowID: windowID, isReady: canProcessPush) else { return }
+        guard activePush == nil,
+              let request = pushInbox.claimForShell(windowID: windowID, isReady: canProcessPush,
+                  nights: movieNightStore) else { return }
         activePush = request
         reminderOpeningSession = pushInbox.reminderOpenings.session(for: request,
             movies: movieStore, users: userStore, nights: movieNightStore, owner: reminderOpeningOwner)
@@ -114,10 +111,8 @@ extension AppShellView {
             currentContext: { movieStore.ratingWriteContext },
             protect: { operation in protectPushTransition(request, operation: operation) },
             activate: { group in
-                if let session = reminderOpeningSession {
-                    return session.adoptingActivation { activatePushGroup(group) }
-                }
-                return activatePushGroup(group)
+                navigation.activatePushGroup(group, movies: movieStore, users: userStore,
+                    groups: groupStore, session: reminderOpeningSession)
             }, complete: { context, message in
                 finishPush(request, context: context, message: message)
             }, admission: { stage in
@@ -127,20 +122,5 @@ extension AppShellView {
                 }
                 return session.check(stage)
             })
-    }
-
-    private func activatePushGroup(_ group: GroupContext) -> MovieRatingWriteContext {
-        // Resolution is read-only. Adopt verified routing only after the
-        // coordinator has checked this request's original activation.
-        GroupContextStore.upsert(group)
-        if movieStore.currentGroupId != group.id {
-            movieStore.activateGroup(id: group.id, name: group.name, refresh: false)
-        } else if movieStore.currentGroupName != group.name {
-            movieStore.currentGroupName = group.name
-        }
-        userStore.loadUsers(forGroupId: group.id, refresh: false)
-        let context = movieStore.ratingWriteContext
-        navigation.activate(context: context)
-        return context
     }
 }

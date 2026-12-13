@@ -2,7 +2,7 @@
 import Foundation
 import Combine
 
-/// One owner for the same stores injected into the real four-tab shell.
+/// One owner for the same stores injected into the real shell.
 @MainActor
 final class AppShellUITestFixture: ObservableObject {
     let movieStore: MovieStore
@@ -21,6 +21,7 @@ final class AppShellUITestFixture: ObservableObject {
     let clubHomeModel: ClubHomeModel
     let movieNightClock: AppShellUITestMovieNightClock?
     let completionControl = AppShellUITestCompletionControl()
+    let reminderRead = AppShellUITestReminderReadGate()
     lazy var movieNightCompletion = makeCompletionCoordinator()
     lazy var personalReminders: AppShellUITestReminders? = AppShellUITestReminders.isEnabled
         ? AppShellUITestReminders(fixture: self) : nil
@@ -37,6 +38,7 @@ final class AppShellUITestFixture: ObservableObject {
     private let draftAccess = RatingDraftUITestDraftFileAccess()
     @Published var isReady = !AppShellUITestConfiguration.holdsReadiness
     @Published private(set) var failsDraftWrites = false
+    @Published private(set) var draftWriteHeld = false
     @Published var clubDataReady = !AppShellUITestConfiguration.usesClubHomeData
     @Published var coordinatedRefreshCount = 0
     @Published var completedDomainRefreshCount = 0
@@ -84,6 +86,11 @@ final class AppShellUITestFixture: ObservableObject {
             }
             defaults.set(true, forKey: "AppShellUITest_PreparedDefaults")
         }
+        if AppShellUITestConfiguration.usesReminderHandoff && AppShellUITestConfiguration.queuesEarlyPush
+            && AppShellUITestConfiguration.startsWithQuickstart {
+            // Exercise the outstanding onboarding sheet on this isolated relaunch only.
+            defaults.set(false, forKey: "Onboarding_HasSeenQuickStart")
+        }
         if AppShellUITestConfiguration.omitsLaunchPreferences {
             // Only the explicit shell session. Keep its file and seed markers.
             for key in [GroupScopedStorage.UserDefaultsKey.currentGroupId,
@@ -96,6 +103,7 @@ final class AppShellUITestFixture: ObservableObject {
             CurrentUserIdentityStore.setCurrentUser(id: nil, name: nil, defaults: defaults)
         }
         let resources = ClubRatingDraftUITestData.isEnabled || AppShellUITestConfiguration.usesAcceptanceData
+            || AppShellUITestReminders.isEnabled
             ? DataSafetyResources(appShellSessionID: AppShellUITestConfiguration.sessionID) : nil
         continuationResources = resources
         let persistence = resources?.persistence ?? PersistenceManager(baseDir: root, userDefaults: defaults)
@@ -122,16 +130,20 @@ final class AppShellUITestFixture: ObservableObject {
             automaticallyStartCloudSync: false
         ), launchSelection: selection)
         self.movieStore = movieStore
+        let nightPersistence = MovieNightLocalPersistence(baseDirectory: root)
+        let reminderReader = AppShellUITestReminders.isEnabled
+            ? AppShellUITestReminderReader(persistence: persistence, nights: nightPersistence) : nil
         userStore = UserStore(useCloud: false, persistence: persistence, defaults: defaults,
-            launchSelection: selection)
-        movieNightStore = MovieNightStore(useCloud: false,
-            persistence: MovieNightLocalPersistence(baseDirectory: root), defaults: defaults)
+            memberReader: reminderReader, launchSelection: selection)
+        movieNightStore = MovieNightStore(useCloud: false, persistence: nightPersistence,
+            defaults: defaults, cloudReader: reminderReader, beforeInitialLoad: reminderRead.beforeInitialLoad)
         goalsStore = GoalsStore.appShellUITest(defaults: defaults, movieStore: movieStore)
         goalsStore.activate(context: movieStore.ratingWriteContext)
         clubHomeModel = nightClock?.makeModel() ?? AppShellUITestClubData.makeModel()
         groupStore = CloudKitGroupStore(reader: self.discoveryReader, defaults: defaults)
         displaySettings = DisplaySettings(defaults: defaults)
-        draftStore = RatingDraftStore(rootURL: root, fileAccess: draftAccess, debounce: 0.3)
+        draftStore = RatingDraftStore(rootURL: root, fileAccess: draftAccess,
+            debounce: AppShellUITestConfiguration.usesReminderHandoff ? 60 : 0.3)
         if AppShellUITestConfiguration.holdsDraftCleanup { draftAccess.holdCleanup() }
         let progress = AppShellUITestDiscoveryProgress.isEnabled ? AppShellUITestDiscoveryProgress() : nil
         discoveryProgress = progress
@@ -149,7 +161,21 @@ final class AppShellUITestFixture: ObservableObject {
         if AppShellUITestConfiguration.usesClubHomeData { isReady = false }
         if AppShellUITestConfiguration.usesAcceptanceData { isReady = false; clubDataReady = false }
         if AppShellUITestConfiguration.appRefreshScenario == "held-domain" { refreshGate.hold() }
-        if AppShellUITestConfiguration.queuesEarlyPush { enqueuePush() }
+        if AppShellUITestConfiguration.holdsReminderCheckpoint {
+            draftAccess.holdCheckpoints { [weak self] in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if self.pushEnqueueCount == 1 {
+                        self.deliverAcceptedReminder(duplicate: false)
+                    }
+                    self.draftWriteHeld = true
+                }
+            }
+        }
+        if AppShellUITestConfiguration.queuesEarlyPush {
+            if AppShellUITestConfiguration.usesReminderHandoff { deliverAcceptedReminder(duplicate: false) }
+            else { enqueuePush() }
+        }
         if ClubRatingDraftUITestData.isEnabled {
             do { try ClubRatingDraftUITestData.seed(root: root, defaults: defaults, movies: movieStore.movies) }
             catch { continuationPreparationError = error.localizedDescription }
@@ -162,7 +188,8 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     func synchronizeContext() {
-        if !AppShellUITestConfiguration.usesAcceptanceData && !AppShellUITestConfiguration.restoresLaunchSelection {
+        if !AppShellUITestConfiguration.usesAcceptanceData && !AppShellUITestConfiguration.restoresLaunchSelection
+            && !AppShellUITestReminders.isEnabled {
             userStore.currentGroupId = movieStore.currentGroupId
             userStore.users = Self.members
             userStore.selectedUser = Self.members[0]
@@ -186,7 +213,10 @@ final class AppShellUITestFixture: ObservableObject {
         draftAccess.setFailWrites(failsDraftWrites)
     }
 
-    func releaseDraftOperations() { draftAccess.releaseOperations() }
+    func releaseDraftOperations() {
+        draftWriteHeld = false
+        draftAccess.releaseOperations()
+    }
 
     func restoreFixtureMovie() {
         guard !movieStore.movies.contains(where: { $0.id == Self.movieID }),

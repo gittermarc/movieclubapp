@@ -1,9 +1,34 @@
 #if DEBUG
 import Foundation
+import UserNotifications
 
 /// Payloads pass through the production parser into this fixture's local inbox.
 /// The shell still owns claims, readiness, group activation and editor handoff.
 extension AppShellUITestFixture {
+    func enqueueEditorPush() {
+        guard AppShellUITestConfiguration.usesReminderHandoff else { enqueuePush(); return }
+        // In the held case the disk callback delivers the second response.
+        deliverAcceptedReminder(duplicate: !AppShellUITestConfiguration.holdsReminderCheckpoint)
+    }
+
+    /// Simulate delegate delivery with the same envelope the system accepted.
+    /// No fallback to a generic event route if the request was never accepted.
+    func deliverAcceptedReminder(duplicate: Bool) {
+        guard let request = personalReminders?.client.lastAccepted else {
+            continuationPreparationError = "Kein angenommener Reminderauftrag in der Testsitzung."
+            return
+        }
+        do {
+            let envelope = try MovieNightNotificationCodec.encode(request, now: AppShellUITestClubData.now)
+            try personalReminders?.client.advanceToFireDate(of: request)
+            for _ in 0..<(duplicate ? 2 : 1) {
+                PushDeepLinkRouter.routeResponse(requestID: envelope.identifier, userInfo: envelope.content.userInfo,
+                    actionIdentifier: UNNotificationDefaultActionIdentifier, inbox: pushInbox)
+                pushEnqueueCount += 1
+            }
+        } catch { continuationPreparationError = error.localizedDescription }
+    }
+
     func enqueuePush() {
         PushDeepLinkRouter.route(userInfo: pushPayload, inbox: pushInbox)
         pushEnqueueCount += 1

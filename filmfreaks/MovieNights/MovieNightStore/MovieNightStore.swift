@@ -142,6 +142,7 @@ final class MovieNightStore: ObservableObject {
         useCloud: Bool = true, cloudStore: CloudKitMovieNightStore? = nil,
         persistence: MovieNightLocalPersistence? = nil, defaults: UserDefaults? = nil,
         cloudReader: (any MovieNightCloudReading)? = nil,
+        beforeInitialLoad: (@MainActor () async -> Void)? = nil,
         contextProvider: (() -> MovieRatingWriteContext)? = nil,
         cloudWriter: (any MovieNightCloudWriting)? = nil,
         dirtyJournal: MovieNightCloudDirtyJournal? = nil,
@@ -168,6 +169,10 @@ final class MovieNightStore: ObservableObject {
 
         self.initialLoadTask = Task { @MainActor in
             do {
+                if let beforeInitialLoad {
+                    await beforeInitialLoad()
+                    guard !Task.isCancelled else { return }
+                }
                 let snapshot = try await self.persistence.loadConfirmed()
                 guard !Task.isCancelled else { return }
                 self.eventsByGroup = snapshot.eventsByGroup

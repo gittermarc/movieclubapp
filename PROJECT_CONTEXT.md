@@ -1,5 +1,20 @@
 # PROJECT_CONTEXT.md
 
+## TMC-ABSCHLUSS – PR 2/5 · Persönliche Reminder, Start und Entwürfe · 13.12.2026
+
+Die isolierte Shell übergibt die Reminderwahl und das Öffnen an denselben
+`MovieNightReminderProcessOwner`. Die Tests verfolgen den Auftrag von der
+ausdrücklichen Wahl über Quellenprüfung, Systemannahme und Beleg bis zum
+Filmabend. Bei offenem Rating muss die letzte Textfassung auf dem Gerät
+gesichert sein. Ein Schreibfehler hält den Editor für einen ausdrücklichen
+Wiederholungsversuch offen. Ein überholter Öffnungsversuch bleibt ungültig.
+
+Die Erweiterung nutzt die Sitzungen und Stores der bestehenden Shell.
+Die Startauswahl, die PR-1-Abnahmestufen und die produktiven Speicherformate
+bleiben erhalten. Die drei neuen UI-Läufe simulieren nur externe Grenzen
+und gezielte Unterbrechungen. Die native Abnahme steht aus.
+[Testzuordnung und Geräteweg](PR_NOTES/TMC_ABSCHLUSS_PR2.md)
+
 ## Startkorrektur nach TMC-ABSCHLUSS 1/5 · 13.12.2026
 
 Die letzte aktive Gruppe und das zugehörige Profil werden vor dem ersten

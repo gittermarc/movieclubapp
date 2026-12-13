@@ -1,5 +1,42 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-ABSCHLUSS – PR 2/5 · Persönlicher Tap in der Shell · 13.12.2026
+
+Die Debug-Fixture richtet für die ausdrücklich angeforderte Reminder-Sitzung
+einen `MovieNightReminderProcessOwner` auf den Movie-, User-, Night- und
+Gruppenstores der Shell ein. `MovieNightReminderServices.live` verbindet
+das Formular mit diesen Besitzern. Berechtigung und Einstellungen sind
+lokal injiziert. Systembeobachtung und Liveumgebung bleiben gesperrt.
+Die lokalen Leser liefern Mitglieder und Filmabende über die vorhandenen
+Refreshmethoden. Die Stores selbst bestätigen den gelesenen Stand.
+Der erfolgreiche Pflichtrefresh stößt den Abgleich an und wartet dabei
+nicht auf den Mitteilungsdienst.
+
+Präferenzen, Quellenstand, Addbelege und der simulierte Systembestand belegen
+vier getrennte Dateien innerhalb der Testsitzung. Der Client prüft den
+Produktionscodec und erhält den angenommenen Auftrag samt Auslösezeit für
+eine spätere Zustellung. Nur der Rückweg aus dem erfolgreichen Add schreibt
+über den bestehenden Reconciler einen Beleg. Die Uhr läuft beim Neustart
+nicht zurück. Ein verstrichener Vorlauf löst kein Ersatz-Add aus.
+
+`AppPushInbox.claimForShell` belässt frühe persönliche Aufträge bis zum
+lokalen Leseergebnis in der Inbox. Der optionale Wartepunkt
+`MovieNightStore.beforeInitialLoad` ist standardmäßig unbelegt. Die isolierte
+UI kann vor dem ersten Dateizugriff asynchron warten. Splash, Quickstart,
+Fensteranspruch und tatsächliche Sheetenden bleiben Aufgaben der Shell.
+Die synchronen Schritte `AppShellState.activatePushGroup` und `finishPush`
+werden auch in der fachlichen Abnahme verwendet. Die Aktivierung verwendet
+die Einstellungen und das `NotificationCenter` des Gruppenstores.
+Vor der Zielauflösung muss der persönliche Ursprung mit dem Öffnungsversuch
+übereinstimmen und dessen letzte Quellenprüfung bestehen.
+
+Der Bewertungseditor verwendet weiter `MovieRatingFlowSession`, den gemeinsamen
+DraftStore und die vorhandene Fensterübergabe. Der Test hält den atomaren
+Write auf der Entwurfsqueue an. Ein zweiter Editor kann währenddessen hinzukommen.
+Die Fortsetzung wartet auf die Bestätigung jedes zuständigen Sheetbesitzers.
+Eine spätere Eingabe erfordert einen weiteren Checkpoint derselben Session.
+Ein Neustart prüft die gesicherte Revision mit einem neuen Dateileser.
+
 ## Gemeinsame Startauswahl · 13.12.2026
 
 Nach der Runtimeprüfung wartet der Aufbau der Liveumgebung bei gesperrten

@@ -8,6 +8,7 @@ nonisolated struct AppShellUITestControlsActions: Sendable {
     let enqueuePush: @MainActor @Sendable () -> Void
     let toggleDraftFailure: @MainActor @Sendable () -> Void
     let failsDraftWrites: Bool
+    let draftWriteHeld: Bool
     let makeNarrow: @MainActor @Sendable () -> Void
     let makeWide: @MainActor @Sendable () -> Void
     let releaseDraftOperations: @MainActor @Sendable () -> Void
@@ -67,7 +68,11 @@ private struct AppShellUITestRatingControlsModifier: ViewModifier {
                         Button("Film entfernen", action: controls.removeMovie)
                             .accessibilityIdentifier("shell.fixture.rating.removeMovie")
                     }
-                    if AppShellUITestConfiguration.holdsDraftCleanup {
+                    if AppShellUITestConfiguration.holdsReminderCheckpoint {
+                        Text(controls.draftWriteHeld ? "1" : "0")
+                            .accessibilityIdentifier("shell.fixture.rating.writeHeld")
+                    }
+                    if AppShellUITestConfiguration.holdsDraftCleanup || AppShellUITestConfiguration.holdsReminderCheckpoint {
                         Button("Entwurfsoperation freigeben", action: controls.releaseDraftOperations)
                             .accessibilityIdentifier("shell.fixture.rating.releaseDraft")
                     }

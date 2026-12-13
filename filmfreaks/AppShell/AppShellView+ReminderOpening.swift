@@ -16,12 +16,4 @@ extension AppShellView {
         pushInbox.retryPersonalReminder(reminderRecovery)
         drainPushInbox()
     }
-
-    func reminderAdmissionMessage(for request: AppPushInbox.Request) -> String? {
-        guard request.personalReminder != nil else { return nil }
-        guard let session = reminderOpeningSession else {
-            return "Diese persönliche Erinnerung muss erneut geöffnet werden."
-        }
-        return session.check(.afterRefresh)
-    }
 }

@@ -50,20 +50,9 @@ extension AppShellView {
 
     func finishPush(_ request: AppPushInbox.Request, context: MovieRatingWriteContext?, message: String?) {
         guard activePush?.id == request.id, hasAppeared else { return }
-        let reminderMessage = context == nil ? nil : reminderAdmissionMessage(for: request)
-        if let failure = message ?? reminderMessage {
-            navigation.feedbackMessage = failure
-            if reminderOpeningSession?.needsProfileSelection == true {
-                reminderRecovery = request.personalReminder
-            }
-        } else if let context, context == movieStore.ratingWriteContext, navigation.context == context {
-            let resolution = AppPushTargetResolver.resolve(request, context: context,
-                watchedIDs: Set(movieStore.movies.map(\.id)), backlogIDs: Set(movieStore.backlogMovies.map(\.id)),
-                eventIDs: Set(movieNightStore.events(for: request.groupID).map(\.id)),
-                personalReminderVerified: request.personalReminder != nil)
-            if let destination = resolution.destination { navigation.apply(destination, context: context) }
-            if let rating = resolution.rating { navigation.apply(.rating(rating), context: context) }
-            navigation.feedbackMessage = resolution.feedback
+        if let recovery = navigation.finishPush(request, context: context, message: message,
+            movies: movieStore, nights: movieNightStore, session: reminderOpeningSession) {
+            reminderRecovery = recovery
         }
         activePush = nil
         reminderOpeningSession = nil

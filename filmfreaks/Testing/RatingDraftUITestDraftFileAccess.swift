@@ -10,6 +10,7 @@ nonisolated final class RatingDraftUITestDraftFileAccess: RatingDraftFileAccess,
     private let base = AtomicRatingDraftFileAccess()
     private var failsWrites = false
     private var holdsWrites = false
+    private var onHeldWrite: (@Sendable () -> Void)?
     private var holdsRemovals = false
 
     func setFailWrites(_ value: Bool) {
@@ -18,9 +19,10 @@ nonisolated final class RatingDraftUITestDraftFileAccess: RatingDraftFileAccess,
         lock.unlock()
     }
 
-    func holdCheckpoints() {
+    func holdCheckpoints(onHeldWrite: (@Sendable () -> Void)? = nil) {
         lock.lock()
         holdsWrites = true
+        self.onHeldWrite = onHeldWrite
         lock.unlock()
     }
 
@@ -33,6 +35,7 @@ nonisolated final class RatingDraftUITestDraftFileAccess: RatingDraftFileAccess,
     func releaseOperations() {
         lock.lock()
         holdsWrites = false
+        onHeldWrite = nil
         holdsRemovals = false
         lock.unlock()
         writeGate.signal()
@@ -47,7 +50,9 @@ nonisolated final class RatingDraftUITestDraftFileAccess: RatingDraftFileAccess,
         lock.lock()
         let shouldWait = holdsWrites
         let shouldFail = failsWrites
+        let notify = onHeldWrite
         lock.unlock()
+        if shouldWait { notify?() }
         if shouldWait, writeGate.wait(timeout: .now() + 25) == .timedOut {
             throw CocoaError(.fileWriteUnknown)
         }
