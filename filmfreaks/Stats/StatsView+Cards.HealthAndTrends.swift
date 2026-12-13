@@ -167,31 +167,8 @@ extension StatsView {
                             .foregroundStyle(.secondary)
                     }
 
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(moviesPerMonth, id: \.date) { entry in
-                                Button {
-                                    presentDrilldown(.month(entry.date), context: context)
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Text(Self.monthFormatter.string(from: entry.date))
-                                            .font(.caption)
-                                            .lineLimit(1)
-
-                                        Text("\(entry.count)")
-                                            .font(.caption2)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 7)
-                                    .background(Color.gray.opacity(0.12))
-                                    .clipShape(Capsule())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("stats.month.\(entry.date.timeIntervalSince1970)")
-                            }
-                        }
-                        .padding(.vertical, 2)
+                    StatsMonthActions(entries: moviesPerMonth) { date in
+                        presentDrilldown(.month(date), context: context)
                     }
                 }
             }

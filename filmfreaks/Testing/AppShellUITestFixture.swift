@@ -81,6 +81,9 @@ final class AppShellUITestFixture: ObservableObject {
             defaults.set(!AppShellUITestConfiguration.startsWithQuickstart, forKey: "Onboarding_HasSeenQuickStart")
             if let discoveryReader {
                 defaults.set(discoveryReader.initialGroupID, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+                if AppShellUITestConfiguration.usesAccessibleGroups {
+                    defaults.set(discoveryReader.cachedContexts.first?.name, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupName)
+                }
             } else if !AppShellUITestConfiguration.restoresLaunchSelection {
                 defaults.set(Self.groupA, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
             }
@@ -261,6 +264,9 @@ final class AppShellUITestFixture: ObservableObject {
         }
         var movie = Movie(id: movieID, title: "Lokaler Shell-Testfilm", year: "2026")
         movie.groupId = groupID
+        if AppShellUITestConfiguration.usesAccessibleGroups {
+            movie.posterPath = "/isolated-groups.png"
+        }
         movie.watchedDate = Date(timeIntervalSince1970: 1_700_000_000)
         var rated = Movie(id: ratedMovieID, title: "Bereits bewerteter Shell-Film", year: "2025")
         rated.groupId = groupID

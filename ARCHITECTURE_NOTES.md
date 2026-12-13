@@ -1,5 +1,39 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-ABSCHLUSS – PR 3/5 · Adaptive Gruppenkarten und Monatsaktionen · 13.12.2026
+
+`GroupSettingsView` bleibt der gemeinsame Host der Shell, der
+Mitgliederverwaltung und des Content-Routers. Die aktive Karte liest
+weiterhin den vorhandenen `GroupSettingsActiveCardSnapshot`. Die lokale
+Karte und die nach Gruppen-ID identifizierten eigenen und geteilten Karten
+verwenden dieselben Aktionen wie bisher. Die Verfügbarkeit bestimmt
+weiterhin `canUseCloudActions(for:)`. Die Darstellung vergibt keine Rechte.
+Discovery, Refresh, Bestätigungsdialoge und der vorhandene Übergang über
+`appContextTransition` behalten ihren bisherigen Ablauf.
+
+`GroupSettingsAdaptiveRow` misst die Kinder im angebotenen Container.
+Für die Textspalte bleibt nach Abzug der benötigten Nebenflächen und
+Abstände eine mit der Schrift skalierende Mindestbreite. Reicht der Platz
+nicht oder ist eine Accessibility-Schrift gewählt, misst und platziert
+das Layout die Kinder untereinander. Die Höhen ergeben sich aus dem Text
+bei seiner tatsächlichen Breite. Die Berechnung braucht weder Bildschirmmaße
+noch nachträglich gespeicherte Geometrie.
+
+`StatsMonthActions` gibt die vorhandenen `moviesPerMonth` in ihrer
+Snapshotreihenfolge an `StatsWrappingLayout`. `StatsMonthButton` trägt
+Mindesthöhe und rechteckige Trefferfläche innerhalb des Labels.
+`StatsMonthLabel` liefert Monatstitel und Filmzahl für sichtbaren Text und
+VoiceOver. Die Monatsliste nutzt dieselbe Titelformatierung. Maßgeblich
+bleiben die Locale der View und die Kalendergrenze aus der Statistik.
+Die Darstellung führt keine zweite Zählung durch.
+
+Der Button reicht das ursprüngliche Monatsdatum weiter. Der Aufrufer
+übergibt den beim Aufbau erfassten `MovieRatingWriteContext` an
+`presentDrilldown`. Die Prüfung von Store und Snapshot sowie
+`StatsScopedSelection` vor der Sheetdarstellung bleiben erhalten.
+Breiten- oder Schriftänderungen erzeugen weder neue Feature-Modelle noch
+eigene Refreshaufträge.
+
 ## TMC-ABSCHLUSS – PR 2/5 · Persönlicher Tap in der Shell · 13.12.2026
 
 Die Debug-Fixture richtet für die ausdrücklich angeforderte Reminder-Sitzung

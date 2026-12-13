@@ -49,7 +49,7 @@ extension StatsView {
                     }
                 }
             }
-            .navigationTitle(Self.monthFormatter.string(from: date))
+            .navigationTitle(StatsMonthLabel.title(for: date, locale: locale, calendar: calendar))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Fertig") { selectedDrilldown = nil }

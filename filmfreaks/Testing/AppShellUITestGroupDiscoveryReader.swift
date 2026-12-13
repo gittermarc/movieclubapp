@@ -21,7 +21,18 @@ final class AppShellUITestGroupDiscoveryReader: GroupDiscoveryReading {
     func recover() { hasRecovered = true }
 
     var cachedContexts: [GroupContext] {
-        scenario == "empty" ? [] : [Self.ownedContext, Self.sharedContext]
+        scenario == "empty" ? [] : [fixtureGroup(.private), fixtureGroup(.shared)]
+    }
+
+    /// Cache and verified reader agree on the same IDs and display names.
+    private func fixtureGroup(_ scope: GroupScope) -> GroupContext {
+        var group = scope == .private ? Self.ownedContext : Self.sharedContext
+        if scenario == "accessible-groups" {
+            group.name = group.isShared
+                ? "Gemeinsame Filmrunde am Mittwoch für unsere Nachbarn und ihre Freunde im Westen"
+                : "Filmkreis am alten Kino für alle Freunde der langen Samstagabende im Herbst"
+        }
+        return group
     }
 
     var initialGroupID: String? { cachedContexts.first?.id }
@@ -52,7 +63,7 @@ final class AppShellUITestGroupDiscoveryReader: GroupDiscoveryReading {
             (scenario == "partial-shared" && scope == .private) {
             throw Self.offlineFailure
         }
-        let context = scope == .private ? Self.ownedContext : Self.sharedContext
+        let context = fixtureGroup(scope)
         return [GroupDiscoveryZone(zoneName: context.zoneName, ownerName: context.ownerName)]
     }
 
@@ -65,7 +76,7 @@ final class AppShellUITestGroupDiscoveryReader: GroupDiscoveryReading {
             throw GroupDiscoveryFailure(kind: .permissionDenied,
                 message: "Isolierter Gruppentest: Zugriff auf diese Gruppe wurde entzogen.")
         }
-        return scope == .private ? Self.ownedContext : Self.sharedContext
+        return fixtureGroup(scope)
     }
 
     static let ownedID = "87F741F2-01DA-4652-86D9-77B887144511"

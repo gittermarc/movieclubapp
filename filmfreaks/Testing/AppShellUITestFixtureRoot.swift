@@ -70,7 +70,7 @@ struct AppShellUITestFixtureRoot: View {
                 .environment(\.movieNightPlanningAccess, fixture.planningAccess)
                 .environment(\.movieNightReminderServices, fixture.personalReminders?.services)
                 .environment(\.movieNightReminderOpening, fixture.personalReminders?.owner)
-                .environment(\.locale, AppShellUITestReminders.isEnabled ? Locale(identifier: "de_DE") : .current)
+                .environment(\.locale, AppShellUITestConfiguration.usesLocalGermanPresentation ? Locale(identifier: "de_DE") : .current)
                 .environment(\.calendar, AppShellUITestReminders.isEnabled ? AppShellUITestClubData.calendar : .current)
                 .environment(\.timeZone, AppShellUITestReminders.isEnabled ? AppShellUITestClubData.calendar.timeZone : .current)
                 .modifier(AppShellUITestClubPresentation(fixture: fixture))

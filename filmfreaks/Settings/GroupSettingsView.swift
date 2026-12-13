@@ -81,6 +81,7 @@ struct GroupSettingsView: View {
             areCloudActionsAvailable: groupStore.canUseCloudActions(for: group),
             accessibilityGroupID: group.id
         )
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("groups.discovery.row.\(group.id)")
     }
 
@@ -205,6 +206,7 @@ struct GroupSettingsView: View {
             .padding(.horizontal, horizontalPadding)
             .padding(.vertical, 16)
         }
+        .accessibilityIdentifier("groups.scroll")
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
         .navigationTitle("Gruppen")
         .navigationBarTitleDisplayMode(.inline)

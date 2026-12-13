@@ -1,5 +1,23 @@
 # PROJECT_CONTEXT.md
 
+## TMC-ABSCHLUSS – PR 3/5 · Gruppenübersicht und Monatsaktionen · 13.12.2026
+
+Die aktive Gruppe sowie lokale, eigene und geteilte Gruppen nutzen einen
+gemeinsamen Kartenkopf. Das Platzangebot im Fenster und die gewählte
+Schriftgröße bestimmen, wann Name, Beschreibung und Status untereinander
+stehen. Mitglieder, letzte Aktivität und Sammlungszahlen können umbrechen.
+Die gesprochenen Namen der Mitglieder bleiben erhalten.
+
+Unter „Statistik“ → „Filmjahr & Entdeckungen“ → „Trends“ passen sich die
+Monatsbuttons der Kartenbreite an. Jeder Button bietet mindestens 44 Punkte
+Bedienhöhe. Seine Beschriftung nennt Monat, Jahr und die Filmzahl für den
+gewählten Zeitraum und Ort. Die bisherige Monatsliste öffnet sich weiter
+im ursprünglichen Gruppenkontext.
+
+Die Abnahme ergänzt die isolierten Settings- und Statistiktests. PR 1–2,
+Startauswahl, Sync und Speicherformate bleiben erhalten. Die nativen
+Prüfungen stehen aus. [Testfälle und Geräteweg](PR_NOTES/TMC_ABSCHLUSS_PR3.md)
+
 ## TMC-ABSCHLUSS – PR 2/5 · Persönliche Reminder, Start und Entwürfe · 13.12.2026
 
 Die isolierte Shell übergibt die Reminderwahl und das Öffnen an denselben

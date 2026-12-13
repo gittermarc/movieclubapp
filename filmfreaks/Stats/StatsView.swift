@@ -26,6 +26,7 @@ struct StatsView: View {
     @EnvironmentObject var displaySettings: DisplaySettings
     @Environment(\.layoutDirection) var layoutDirection
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    @Environment(\.locale) var locale
 
     @State var selectedRange: StatsTimeRange = .all
     @State var selectedLocationFilter: String? = nil
@@ -54,12 +55,6 @@ struct StatsView: View {
     static let recentDateFormatter: DateFormatter = {
         let df = DateFormatter()
         df.dateStyle = .medium
-        return df
-    }()
-
-    static let monthFormatter: DateFormatter = {
-        let df = DateFormatter()
-        df.dateFormat = "LLLL yyyy"
         return df
     }()
 

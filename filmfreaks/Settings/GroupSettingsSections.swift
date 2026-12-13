@@ -8,6 +8,7 @@ struct GroupSettingsSectionHeaderView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
 
             if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
@@ -15,11 +16,13 @@ struct GroupSettingsSectionHeaderView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
 struct GroupSettingsCardContainer<Content: View, BackgroundDecoration: View>: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @MovieDetailAccessibility private var accessibility
     let isHighlighted: Bool
     let content: Content
     let backgroundDecoration: BackgroundDecoration
@@ -36,19 +39,25 @@ struct GroupSettingsCardContainer<Content: View, BackgroundDecoration: View>: Vi
 
     var body: some View {
         content
+            .fontDesign(displaySettings.preferredFontDesign)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(displaySettings.metrics.cardPadding + 4)
             .background {
                 cardShape
                     .fill(Color(.secondarySystemBackground))
                     .overlay {
-                        backgroundDecoration
-                            .clipShape(cardShape)
+                        if !accessibility.reduceTransparency && !accessibility.increasedContrast {
+                            backgroundDecoration.clipShape(cardShape)
+                        }
                     }
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
             }
-            .overlay(
-                cardShape
-                    .stroke(borderColor, lineWidth: isHighlighted ? 1.5 : 1)
-            )
+            .overlay {
+                cardShape.strokeBorder(borderColor, lineWidth: accessibility.increasedContrast || isHighlighted ? 1.5 : 1)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
             .shadow(color: shadowColor, radius: isHighlighted ? 12 : 5, x: 0, y: isHighlighted ? 6 : 2)
     }
 
@@ -57,6 +66,9 @@ struct GroupSettingsCardContainer<Content: View, BackgroundDecoration: View>: Vi
     }
 
     private var borderColor: Color {
+        if accessibility.increasedContrast {
+            return MovieRatingCardStyle.border(tint: displaySettings.tintColor, accessibility: accessibility)
+        }
         if isHighlighted {
             return displaySettings.tintColor.opacity(0.32)
         }
@@ -79,6 +91,7 @@ extension GroupSettingsCardContainer where BackgroundDecoration == EmptyView {
 
 struct GroupSettingsHeroCardView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @MovieDetailAccessibility private var accessibility
 
     let currentGroupName: String
     let activeGroupBadgeText: String
@@ -98,78 +111,27 @@ struct GroupSettingsHeroCardView: View {
                 GroupSettingsHeroCardBackdropView(snapshot: snapshot)
             }
         ) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .top, spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(displaySettings.tintColor.opacity(0.14))
-                            .frame(width: 48, height: 48)
-
-                        Image(systemName: "person.3.fill")
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(displaySettings.tintColor)
-                    }
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Aktive Gruppe")
-                            .font(.headline)
-
-                        Text(currentGroupName)
-                            .font(.title3.weight(.semibold))
-                            .lineLimit(2)
-
-                        Text(detailText)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Spacer(minLength: 8)
-
-                    GroupSettingsBadgeView(text: activeGroupBadgeText)
-                }
+            VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
+                GroupSettingsCardHeader(name: currentGroupName, subtitle: nil,
+                    detail: detailText, badge: activeGroupBadgeText)
 
                 if let memberSummaryText = snapshot.memberSummaryText {
-                    HStack(spacing: 10) {
-                        GroupSettingsMemberAvatarStackView(
-                            members: snapshot.members,
-                            hiddenMemberCount: snapshot.hiddenMemberCount
-                        )
-
-                        Text(memberSummaryText)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-
-                        Spacer(minLength: 0)
-                    }
+                    GroupSettingsMemberSummary(snapshot: snapshot, text: memberSummaryText)
                 }
 
                 if let recentActivityText = snapshot.recentActivityText {
-                    Label {
-                        Text(recentActivityText)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    } icon: {
-                        Image(systemName: "clock")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(displaySettings.tintColor)
-                    }
+                    GroupSettingsRecentActivity(text: recentActivityText)
                 }
 
                 Text(summaryText)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(accessibility.increasedContrast ? Color.primary : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("groups.active.summary")
 
                 if canShareActiveGroup || canSwitchToLocalGroup {
-                    ViewThatFits {
-                        HStack(spacing: 10) {
-                            actionButtons
-                        }
-
-                        VStack(alignment: .leading, spacing: 10) {
-                            actionButtons
-                        }
+                    MovieRatingAdaptiveGrid(minimumColumnWidth: 215) {
+                        actionButtons
                     }
                 }
             }
@@ -180,20 +142,20 @@ struct GroupSettingsHeroCardView: View {
     private var actionButtons: some View {
         if canShareActiveGroup {
             Button(action: onShareActiveGroup) {
-                Label("Gruppe teilen", systemImage: "person.2.badge.plus")
-                    .frame(maxWidth: .infinity)
+                GroupSettingsActionLabel(title: "Gruppe teilen", systemImage: "person.2.badge.plus")
             }
             .buttonStyle(.borderedProminent)
             .disabled(isPerformingGroupAction)
+            .accessibilityIdentifier("groups.active.share")
         }
 
         if canSwitchToLocalGroup {
             Button(action: onSwitchToLocalGroup) {
-                Label("Zu lokal wechseln", systemImage: "iphone")
-                    .frame(maxWidth: .infinity)
+                GroupSettingsActionLabel(title: "Zu lokal wechseln", systemImage: "iphone")
             }
             .buttonStyle(.bordered)
             .disabled(isPerformingGroupAction)
+            .accessibilityIdentifier("groups.active.local")
         }
     }
 }
@@ -240,6 +202,7 @@ struct GroupSettingsHeroCardBackdropView: View {
         }
         .compositingGroup()
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private func posterBackdrop(url: URL) -> some View {
@@ -277,6 +240,8 @@ struct GroupSettingsHeroCardBackdropView: View {
 }
 
 struct GroupSettingsGroupCardView: View {
+    @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var textSize
     let title: String
     let subtitle: String
     let detailText: String
@@ -295,72 +260,79 @@ struct GroupSettingsGroupCardView: View {
 
     var body: some View {
         GroupSettingsCardContainer(isHighlighted: isActive) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(title)
-                            .font(.headline)
-                            .lineLimit(2)
+            VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
+                GroupSettingsCardHeader(name: title, subtitle: subtitle, detail: detailText,
+                    badge: badgeText, groupID: accessibilityGroupID)
 
-                        Text(subtitle)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.secondary)
-
-                        Text(detailText)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Spacer(minLength: 8)
-
-                    GroupSettingsBadgeView(text: badgeText)
-                }
-
-                HStack(spacing: 10) {
+                GroupSettingsAdaptiveRow(minimumTextWidth: 175, textIndex: 0) {
                     primaryButton
-
-                    Spacer(minLength: 0)
-
-                    if let onShareAction {
-                        Button(action: onShareAction) {
-                            Image(systemName: "person.2.badge.plus")
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(isPerformingGroupAction || !areCloudActionsAvailable)
-                        .accessibilityLabel("Gruppe teilen")
-                        .accessibilityIdentifier(actionIdentifier("share"))
-                    }
-
-                    if let destructiveActionTitle,
-                       let destructiveActionSystemImage,
-                       let onDestructiveAction {
-                        Menu {
-                            Button(role: .destructive, action: onDestructiveAction) {
-                                Label(destructiveActionTitle, systemImage: destructiveActionSystemImage)
-                            }
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(isPerformingGroupAction || !areCloudActionsAvailable)
-                        .accessibilityLabel("Weitere Optionen")
-                        .accessibilityIdentifier(actionIdentifier("options"))
+                    if onShareAction != nil || onDestructiveAction != nil {
+                        secondaryActions
                     }
                 }
             }
         }
     }
 
+    private var secondaryActions: some View {
+        let spacing = displaySettings.metrics.cardInnerSpacing
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
+            : AnyLayout(HStackLayout(spacing: spacing))
+        return layout {
+            if let onShareAction {
+                Button(action: onShareAction) {
+                    secondaryLabel("Gruppe teilen", systemImage: "person.2.badge.plus")
+                }
+                .buttonStyle(.bordered)
+                .disabled(isPerformingGroupAction || !areCloudActionsAvailable)
+                .accessibilityLabel("Gruppe teilen")
+                .accessibilityIdentifier(actionIdentifier("share"))
+            }
+
+            if let destructiveActionTitle,
+               let destructiveActionSystemImage,
+               let onDestructiveAction {
+                Menu {
+                    Button(role: .destructive, action: onDestructiveAction) {
+                        Label(destructiveActionTitle, systemImage: destructiveActionSystemImage)
+                    }
+                } label: {
+                    secondaryLabel("Weitere Optionen", systemImage: "ellipsis.circle")
+                }
+                .buttonStyle(.bordered)
+                .disabled(isPerformingGroupAction || !areCloudActionsAvailable)
+                .accessibilityLabel("Weitere Optionen")
+                .accessibilityIdentifier(actionIdentifier("options"))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func secondaryLabel(_ title: String, systemImage: String) -> some View {
+        if textSize.isAccessibilitySize {
+            GroupSettingsActionLabel(title: title, systemImage: systemImage)
+        } else {
+            Image(systemName: systemImage)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+    }
+
     @ViewBuilder
     private var primaryButton: some View {
         if isActive {
-            Button("Aktiv") {}
-                .buttonStyle(.bordered)
-                .disabled(true)
-                .accessibilityIdentifier(actionIdentifier("switch"))
+            Button(action: {}) {
+                Text("Aktiv")
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .disabled(true)
+            .accessibilityIdentifier(actionIdentifier("switch"))
         } else {
             Button(action: onPrimaryAction) {
-                Label(primaryActionTitle, systemImage: primaryActionSystemImage)
+                GroupSettingsActionLabel(title: primaryActionTitle, systemImage: primaryActionSystemImage)
             }
             .buttonStyle(.borderedProminent)
             .disabled(isPerformingGroupAction || !areCloudActionsAvailable)
@@ -399,8 +371,7 @@ struct GroupSettingsCreateGroupCardView: View {
                     }
 
                 Button(action: onCreateGroup) {
-                    Label("Neue Gruppe erstellen", systemImage: "plus.circle.fill")
-                        .frame(maxWidth: .infinity)
+                    GroupSettingsActionLabel(title: "Neue Gruppe erstellen", systemImage: "plus.circle.fill")
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(trimmedGroupName.isEmpty || isDisabled)
@@ -426,17 +397,23 @@ struct GroupSettingsEmptyStateCardView: View {
     }
 }
 
-struct GroupSettingsBadgeView: View {
-    @EnvironmentObject private var displaySettings: DisplaySettings
-    let text: String
+private struct GroupSettingsActionLabel: View {
+    let title: String
+    let systemImage: String
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        Text(text)
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(displaySettings.tintColor.opacity(0.12))
-            .foregroundStyle(displaySettings.tintColor)
-            .clipShape(Capsule())
+        HStack {
+            if !textSize.isAccessibilitySize {
+                Image(systemName: systemImage)
+                    .accessibilityHidden(true)
+            }
+            Text(title)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityLabel(Text(title))
     }
 }

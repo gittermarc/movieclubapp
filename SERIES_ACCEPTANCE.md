@@ -1,5 +1,25 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-ABSCHLUSS – PR 3/5 · Gruppenübersicht und Statistik · 13.12.2026
+
+Die folgenden Tests sind im Projekt ergänzt. Die Ausführung mit Xcode steht aus.
+
+| Prüfziel | Neue Abnahme | Bestehende Regression |
+|---|---|---|
+| Aktive und weitere Karten, lange Namen, Status, Mitglieder und Aktivitäten | `GroupSettingsHeaderLayoutTests`, `GroupSettingsCardLayoutTests` | `GroupSettingsActiveCardSnapshotTests`, `GroupSettingsActiveCardSnapshotModelTests`, `GroupSettingsPresentationTests` |
+| Gruppenverwaltung in der Shell bei größter Schrift | `AcceptanceGroupOverviewUITests` | `GroupDiscoveryPresentationTests`, `AppShellGroupDiscoveryUITests`, `AppShellSettingsRatingHandoffUITests` |
+| Monatsfläche, Umbruch, Jahr und gefilterte Filmzahl | `StatsMonthActionTests` | `StatsSnapshotBuilderTests`, `StatsPresentationLayoutTests`, `StatsContextTests` |
+| Passende Filmliste nach Antippen eines Monats | `AcceptanceStatsMonthUITests` | `StatsPresentationNavigationTests`, `StatsPresentationUITests`, `StatsIncrementalUITests` |
+
+Die Hostingtests bieten den Komponenten 280, 320, 768 und 1024 Punkte
+bei normaler und größter Accessibility-Schrift an. Die UI-Läufe prüfen
+zusätzlich echte Positionen und bedienbare Flächen. Den gesprochenen
+Inhalt und die Fokusfolge mit VoiceOver separat anhören. Das gilt auch
+für die Mitgliederliste und die Einzahl „1 Film“.
+
+Die Abnahmen aus PR 1–2 bleiben Teil der Regression.
+[Gerätematrix und Durchführung](PR_NOTES/TMC_ABSCHLUSS_PR3.md)
+
 ## TMC-ABSCHLUSS – PR 2/5 · Reminder bis zum Filmabend · 13.12.2026
 
 Alle folgenden Fälle sind implementiert. Die nativen Läufe stehen noch aus.

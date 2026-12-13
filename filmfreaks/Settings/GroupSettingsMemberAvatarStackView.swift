@@ -25,7 +25,7 @@ struct GroupSettingsMemberAvatarStackView: View {
         .accessibilityLabel(accessibilityLabel)
     }
 
-    private var accessibilityLabel: String {
+    var accessibilityLabel: String {
         let visibleNames = members.map(\.name)
         let visiblePart = visibleNames.joined(separator: ", ")
 
@@ -67,21 +67,23 @@ private struct GroupSettingsMemberAvatarView: View {
 
 private struct GroupSettingsHiddenMembersBadge: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @MovieDetailAccessibility private var accessibility
 
     let count: Int
 
     var body: some View {
         Text("+\(count)")
             .font(.caption2.weight(.semibold))
-            .foregroundStyle(displaySettings.tintColor)
-            .padding(.horizontal, 8)
-            .frame(height: 28)
+            .foregroundStyle(accessibility.increasedContrast ? Color.primary : displaySettings.tintColor)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
+            .frame(minHeight: 28)
             .background(
-                Capsule()
-                    .fill(displaySettings.tintColor.opacity(0.12))
+                RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius)
+                    .fill(Color(.tertiarySystemBackground))
             )
             .overlay(
-                Capsule()
+                RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius)
                     .stroke(Color(.secondarySystemBackground), lineWidth: 2)
             )
             .accessibilityHidden(true)

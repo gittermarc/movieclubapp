@@ -8,14 +8,23 @@ struct AppShellUITestClubPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .dynamicTypeSize(AppShellUITestPlanningData.isEnabled
-                ? (fixture.planningUsesLargeText ? .accessibility5 : .large)
-                : (AppShellUITestConfiguration.probesClubLayout
-                    ? (fixture.clubUsesLargeText ? .accessibility3 : .large) : systemTextSize))
+            .dynamicTypeSize(textSize)
             .environment(\.movieDetailAccessibilityOverride, override)
     }
 
+    private var textSize: DynamicTypeSize {
+        if AppShellUITestConfiguration.usesAccessibleGroups { return .accessibility5 }
+        if AppShellUITestConfiguration.usesMonthActions { return .large }
+        if AppShellUITestPlanningData.isEnabled { return fixture.planningUsesLargeText ? .accessibility5 : .large }
+        guard AppShellUITestConfiguration.probesClubLayout else { return systemTextSize }
+        return fixture.clubUsesLargeText ? .accessibility3 : .large
+    }
+
     private var override: MovieDetailAccessibilitySettings? {
+        if AppShellUITestConfiguration.usesAccessibleGroups || AppShellUITestConfiguration.usesMonthActions {
+            return MovieDetailAccessibilitySettings(reduceMotion: true, reduceTransparency: true,
+                increasedContrast: true)
+        }
         if AppShellUITestPlanningData.isEnabled {
             return MovieDetailAccessibilitySettings(reduceMotion: fixture.planningReducesMotion,
                 reduceTransparency: fixture.planningReducesTransparency,
