@@ -9,6 +9,7 @@ struct MovieNightPollListView: View {
     @EnvironmentObject private var groups: CloudKitGroupStore
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.movieNightPlanningAccess) private var injectedAccess
+    @Environment(\.movieNightCompletion) private var completionCoordinator
     @Environment(\.appRatingHandoff) private var handoff
     @State private var presentation: Presentation?
     @State private var kindFilter: MovieNightPollKindFilter = .all
@@ -23,7 +24,7 @@ struct MovieNightPollListView: View {
     }
     private var projection: MovieNightPollListProjection {
         .project(polls: nights.pollsByGroup[groupID] ?? [], ballots: nights.pollBallotsByGroup[groupID] ?? [],
-            memberIDs: memberIDs, ownMemberID: ownID, now: Date(),
+            memberIDs: memberIDs, ownMemberID: ownID, now: pollNow(),
             events: nights.events(for: groupID),
             candidates: MovieNightFilmPollCandidates(groupID: groupID,
                 backlogMovies: movies.backlogMovies, watchedMovies: movies.movies), filter: kindFilter)
@@ -200,11 +201,11 @@ struct MovieNightPollListView: View {
                   let poll = nights.pollsByGroup[item.context.groupId ?? ""]?.first(where: { $0.id == pollID }) {
             MovieNightPollDetailView(poll: poll, groupID: item.context.groupId ?? "",
                 authority: item.authority, makeAuthority: { makeAuthority() }, nights: nights, users: users,
-                onClose: { presentation = nil })
+                onClose: { presentation = nil }, now: pollNow)
                 .id(item.id)
         } else if item.pollID == nil {
             MovieNightPollCreateView(authority: item.authority, nights: nights,
-                makeAuthority: { makeAuthority() }, onClose: { presentation = nil })
+                makeAuthority: { makeAuthority() }, onClose: { presentation = nil }, now: pollNow)
                 .id(item.id)
         } else {
             ContentUnavailableView {
@@ -219,6 +220,8 @@ struct MovieNightPollListView: View {
         injectedAccess?.authority(movies: movies, users: users, nights: nights) ??
             MovieNightPlanningAuthority(movies: movies, users: users, nights: nights, groups: groups)
     }
+
+    private func pollNow() -> Date { completionCoordinator?.now() ?? Date() }
 
     private func openCreate() {
         guard canCreate else { return }

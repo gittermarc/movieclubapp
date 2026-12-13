@@ -23,6 +23,7 @@ internal extension MovieStore {
         // A direct assignment is an activation too. Never keep the previous
         // group's arrays under a newly persisted group identifier.
         currentGroupName = knownGroups.first { $0.id == currentGroupId }?.name
+        launchSelection?.select(groupID: currentGroupId, name: currentGroupName)
         loadLocalCache(for: currentGroupId)
         addOrUpdateCurrentGroupInKnownGroups()
 
@@ -33,6 +34,7 @@ internal extension MovieStore {
 
     func handleCurrentGroupNameDidSet() {
         defaults.set(currentGroupName, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupName)
+        launchSelection?.rename(groupID: currentGroupId, name: currentGroupName)
         addOrUpdateCurrentGroupInKnownGroups()
     }
 

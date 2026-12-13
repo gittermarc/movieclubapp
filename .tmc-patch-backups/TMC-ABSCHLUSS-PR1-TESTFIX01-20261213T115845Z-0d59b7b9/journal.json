@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "patch_id": "TMC-ABSCHLUSS-PR1-TESTFIX01",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "project_file_sha256": "40ec34c78d94e2163c1cdb4db6b9a3e37687763a88641b918ac19840ca33e401",
+  "status": "installed",
+  "attempted": [
+    0,
+    1
+  ],
+  "files": [
+    {
+      "path": "PR_NOTES/TMC_ABSCHLUSS_PR1.md",
+      "before_sha256": "55df9280ca7ac787479ab8fe7a80f75cfaa2677d4c17061c2a440e436b0c12a4",
+      "after_sha256": "89ff30e017baa2df7c4b7dfa2c61d1d52f2520fc9a394ecf49d0d878ead87360",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksTests/Acceptance/AcceptanceCompletionVariantsTests.swift",
+      "before_sha256": "c390fe85b1ee83fcdc76998c0bb47933138d8111812bea22ccfb4c7412d0eff2",
+      "after_sha256": "afa64cc29064f33b4fb5b97814a792de6c50e118a60effb22cb979e092639741",
+      "mode": 420,
+      "before_mode": 420
+    }
+  ]
+}

@@ -14,17 +14,15 @@ enum CurrentUserIdentityStore {
     private static let nameKey = "ff.currentUser.name.v1"
 
     static func setCurrentUser(id: UUID?, name: String?, defaults: UserDefaults = DataSafetyRuntime.defaults) {
-        if let id {
-            defaults.set(id.uuidString.lowercased(), forKey: idKey)
-        } else {
-            defaults.removeObject(forKey: idKey)
+        let identifier = id?.uuidString.lowercased()
+        if defaults.string(forKey: idKey) != identifier {
+            defaults.set(identifier, forKey: idKey)
         }
 
         let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            defaults.removeObject(forKey: nameKey)
-        } else {
-            defaults.set(trimmed, forKey: nameKey)
+        let label = trimmed.isEmpty ? nil : trimmed
+        if defaults.string(forKey: nameKey) != label {
+            defaults.set(label, forKey: nameKey)
         }
     }
 

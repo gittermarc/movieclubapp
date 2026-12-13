@@ -39,7 +39,7 @@ final class MovieNightPollFinalizationModel: ObservableObject {
         self.users = users
         self.makeAuthority = makeAuthority
         self.now = now
-        self.perform = perform ?? { plan, authority in await nights.finalizePoll(plan, authority: authority) }
+        self.perform = perform ?? { plan, authority in await nights.finalizePoll(plan, authority: authority, now: now()) }
         self.retire = retire ?? { plan, authority in await nights.retirePollFinalization(plan, authority: authority) }
         identity = MovieNightPresentationIdentity(movies: movies, users: users, nights: nights)
         actorID = authority.actorID

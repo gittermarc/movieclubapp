@@ -1,5 +1,55 @@
 # ARCHITECTURE_NOTES.md
 
+## Gemeinsame Startauswahl · 13.12.2026
+
+Nach der Runtimeprüfung wartet der Aufbau der Liveumgebung bei gesperrten
+geschützten Daten auf deren Verfügbarkeit. `AppLaunchSelection` liest über
+den vorhandenen `PersistenceManager` im App-Root genau eine Startauswahl.
+MovieStore und UserStore erhalten dieselbe Instanz. Beide laden den gewählten
+Gruppenbestand vor dem ersten Refresh. Nur die Mitglieds-UUID dieser Gruppe
+darf beim Wiederherstellen ein Profil aktivieren. Zugriffstickets, Outboxes
+und laufende Aktivierungs-IDs werden daraus nie abgeleitet.
+
+Die Auswahl wird bei Gruppen- und Profilwechsel sowie bei Gruppenbenennung
+aktualisiert. Nach bestätigtem Verlassen oder Löschen wird das passende
+Startziel vor dem nächsten asynchronen Refresh auf lokal gesetzt. Der
+sichtbare Wechsel behält seine Übergabegrenze. Ohne gespeicherte Wahl gilt
+der bisherige Quickstart. Die tatsächliche Sheet-Schließung bleibt erforderlich.
+
+## TMC-ABSCHLUSS – PR 1/5: gemeinsame Abnahme auf bestehenden Besitzern
+
+Die neue Abschlussabnahme verwendet die tatsächliche Shell und dieselben Movie-,
+User-, Night-, Draft- und Handoffbesitzer. Die vorbereiteten Abnahmestufen sind
+isolierte Testdaten, keine zweite Implementierung von Planung oder Abschluss.
+Termin-/Filmpolls, Antworten und Festlegungen verwenden die produktiven typisierten
+Mutationsgrenzen. Abschluss, Transfer, Ratingabgabe und Weitergehen behalten ihre
+vorhandenen Prozess-/Fensterbesitzer und bestätigten Speichergrenzen.
+
+Die bisherige Prüfung auf leere Listen beim Shellstart wird durch einen dauerhaften
+Vorbereitungsnachweis ersetzt. Dieser unterscheidet erstmals vorbereitete Sitzungen
+von später bewusst leeren Sammlungen. Eine unvollständige oder unlesbare Vorbereitung
+wird sichtbar gesperrt statt als neuer leerer Start behandelt. Ein Folgestart darf
+weder übernommene Backlogfilme noch gelöschte Inhalte erneut erzeugen.
+
+Die fachlichen Integrationstests laden Night-Snapshots, Abschlussjournal,
+Movie-/Rating-Outboxes und Entwurfsdateien erneut und vergleichen Identitäten und
+Annahmebelege. Frische Storeaktivierungen übernehmen keine persistierten
+Schreibvollmachten. Lokale Transporte erlauben ausstehenden Versand und genaue ACKs
+ohne Liveumgebung, CloudKit oder TMDb. UI-Läufe ergänzen nur die echten sichtbaren
+Übergänge; die bestehenden Detailtests bleiben für Fehlerkombinationen zuständig.
+
+Eine bei der gemeinsamen Abnahme nachgewiesene Zeitquellenlücke wird an den
+Polloberflächen geschlossen: Deren vorhandene Modelluhren und Standardperformer
+erhalten dieselbe bereits injizierte Zeit bis zum tatsächlichen Storeaufruf.
+Die Shell leiht die Uhr des bestehenden Abschlusskoordinators; es gibt keinen
+weiteren Zeitbesitzer. Ohne injizierten Besitzer gilt weiterhin die aktuelle
+Systemzeit. Ein gezielter Modell-/Storetest schützt diesen Anschluss.
+
+Es entsteht kein zusätzlicher produktiver Store, Scheduler, Refreshbesitzer oder
+Modalhost. Projekt-/Scheme-/Signing-/Sprach-/Concurrencyeinstellungen und fachliche
+Verträge bleiben erhalten. Die Testzuordnung und offenen nativen Schritte stehen in
+`PR_NOTES/TMC_ABSCHLUSS_PR1.md` und `SERIES_ACCEPTANCE.md`.
+
 ## TMC-KALENDER – PR 5/5: Bedienung auf bestehenden persönlichen Besitzern
 
 Die ReminderUI ergänzt die vollständige Serie um injizierbare Services,

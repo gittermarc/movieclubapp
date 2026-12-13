@@ -8,8 +8,12 @@ enum AppShellUITestConfiguration {
     static var holdsReadiness: Bool { contains("-shell-ui-hold-ready") }
     static var holdsStartupCompletion: Bool { isEnabled && contains("-shell-ui-hold-startup-completion") }
     static var startsWithQuickstart: Bool { contains("-shell-ui-quickstart") }
+    static var restoresLaunchSelection: Bool { isEnabled && contains("-shell-ui-launch-selection") }
+    static var omitsLaunchPreferences: Bool { restoresLaunchSelection && contains("-shell-ui-missing-preferences") }
     static var queuesEarlyPush: Bool { contains("-shell-ui-early-push") }
     static var usesClubHomeData: Bool { contains("-club-home-ui-test") }
+    static var acceptancePhase: String? { isEnabled ? argument(after: "-abschluss-acceptance") : nil }
+    static var usesAcceptanceData: Bool { acceptancePhase != nil }
     static var clubArtworkScenario: String? { argument(after: "-club-home-artwork") }
     static var clubAvatarScenario: String? { argument(after: "-club-home-avatars") }
     static var probesClubLayout: Bool { usesClubHomeData && contains("-club-home-layout-probes") }

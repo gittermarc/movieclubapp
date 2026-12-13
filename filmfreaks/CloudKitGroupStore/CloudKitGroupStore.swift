@@ -32,6 +32,7 @@ final class CloudKitGroupStore: ObservableObject {
     var refreshAfterMutation: (@MainActor () async -> GroupDiscoveryResult?)?
     /// Confirmed successful delete/leave, distinct from routing-cache changes.
     var reminderAccessDidEnd: (@MainActor (String) -> Void)?
+    var launchSelectionAccessDidEnd: (@MainActor (String) -> Void)?
     var hasLiveDiscoveryReader: Bool { providedReader == nil && DataSafetyRuntime.allowsLiveServices }
     lazy var container: CKContainer = providedContainer ?? .default()
     lazy var discoveryReader: any GroupDiscoveryReading = providedReader ?? CloudKitGroupDiscoveryReader { [unowned self] in self.container }
@@ -137,6 +138,7 @@ final class CloudKitGroupStore: ObservableObject {
         }
 
         try requireCurrentGroupAccess(admission.ticket)
+        launchSelectionAccessDidEnd?(group.id)
         reminderAccessDidEnd?(group.id)
         GroupContextStore.remove(groupId: group.id, defaults: defaults, notificationCenter: notifications)
         let result = await refreshFollowingMutation()
@@ -174,6 +176,7 @@ final class CloudKitGroupStore: ObservableObject {
         }
 
         try requireCurrentGroupAccess(admission.ticket)
+        launchSelectionAccessDidEnd?(group.id)
         reminderAccessDidEnd?(group.id)
         GroupContextStore.remove(groupId: group.id, defaults: defaults, notificationCenter: notifications)
         let result = await refreshFollowingMutation()

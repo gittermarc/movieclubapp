@@ -1,0 +1,227 @@
+{
+  "format": 1,
+  "patch_id": "TMC-START-GRUPPE-01",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "project_file_sha256": "40ec34c78d94e2163c1cdb4db6b9a3e37687763a88641b918ac19840ca33e401",
+  "status": "installed",
+  "attempted": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26
+  ],
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "285ae01da104270c2b523707e0b651ccd77838b00fd4a0255dd91256f72539e8",
+      "after_sha256": "aaae92e94118c79a2306b246663e0ee8d7368761f705ac87626198119e780050",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "bfb387ae18dd3f2bffba4e2f3350b654c7884753bcb07d9a5841a061b9e7a8c5",
+      "after_sha256": "29236064f4a2c727cbc4c6158a0bf35931971119de04d4692ed6e3ccc55c2873",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "PR_NOTES/TMC_START_GRUPPE.md",
+      "before_sha256": null,
+      "after_sha256": "125810ebfcba176e0aeddf0cf537646646292752749634dc52b99c3ddd1469e2",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before_sha256": "25528ee756e14445c3c0cec055d3381d8d534c2840168e1798e54c39e22662c1",
+      "after_sha256": "2680e17c5dc89bdc624e2e134264f3fb58b5fa7ec8e06e891307c6f282e8ef47",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppLaunchSelection.swift",
+      "before_sha256": null,
+      "after_sha256": "1c386aa07d0bdb5b626cf445c6e555ecf3b67bd50f5a84e68e4f56d56d4d3386",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+Actions.swift",
+      "before_sha256": "f4331d6e910edee58a9fd0f31df73bc000fe5a5245b87844b90cad4ab841a8f0",
+      "after_sha256": "ebecf0844089c7c4f1db8e330d7edf0670a7bd464c2839b2fbd1005d883f35e1",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/AppShell/AppShellView+Lifecycle.swift",
+      "before_sha256": "456a8e577d1819eb4a682d9190836c0c1f1f443314be85ec254ffdb2770cf2a9",
+      "after_sha256": "f9f2428a4e864ea5b4fd8afe2d586fd5115e2e922c649fe9ce1557e5d48fcd20",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/CloudKitGroupStore/CloudKitGroupStore.swift",
+      "before_sha256": "679933bf4fd100194dfa5eac009740a869ab92280e21270e08a641f1eee06077",
+      "after_sha256": "a579be0351ffc54e8e8aca9fdc37940dc7df11f4371d8596789c563537ab5a14",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/FilmfreaksAppState.swift",
+      "before_sha256": "9255e9b10b8528ff8a019db79de6994bde5bcab9fa2f9e50f82be5529ffb5434",
+      "after_sha256": "289a6e39c04986ea1b81d0f062a1a133c66c74a44fc5e9c6f31a81d15a635e99",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/FilmfreaksLiveAppRoot.swift",
+      "before_sha256": "5944d8b127d27db1c32f5801cb327d05a19a4ff2ab6cd30ec5b6721de78fd8f1",
+      "after_sha256": "e0e013bc61ccd9f70aef942ade5230c2fe208f626c7e6db2bcb362fc2d36db1f",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+Selections.swift",
+      "before_sha256": "5e72a3ecc20e329ffee689c82208412a36a2e5b4416de7fa34e5ae461d4bc276",
+      "after_sha256": "c62816c235c8823178784c7d3205687ae9ebd687a5bcfe548f2f6dd8da11d3c8",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore.swift",
+      "before_sha256": "401949efaba401dc7585b2e9484f07d7677fe3fc16b3250d16aead72977d85c8",
+      "after_sha256": "9639d4ae8246ba7d22e90b6383466e632df15853fcddfd0922eb95702a6ef927",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Notifications/CurrentUserIdentityStore.swift",
+      "before_sha256": "463663490e84fa00aba6c4cc663133906226cfe4bfe68e32793dc7a44467097b",
+      "after_sha256": "c7cd4d95b452e8f0464faf87a28a7bfab941f82436936761010fc5d6a8866253",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/OnboardingProgress.swift",
+      "before_sha256": "c70f2a80e0bb339aca40b11a395f99764417661e8b9d88e20761107a19f374ca",
+      "after_sha256": "875d51ba61d96a81a0389131eed8d4e6cd11ca3d35c7a2aadfeed5847473a160",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/PersistenceManager.swift",
+      "before_sha256": "940da177561e260fcf0755c74ab4cef1c0791dbdd4fd5b4f64dcc532e8c0a3bd",
+      "after_sha256": "10415cc6976393fb2d6acde55822a7add0da7e8c57e258896b21d1aee99a9f8e",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Settings/DisplaySettings/DisplaySettings+Persistence.swift",
+      "before_sha256": "b7886260b3d1f77c662ed8d08e2c8d0c3d0e27cc71e7c0208007bfea4b1493b8",
+      "after_sha256": "d79f5ed996191c25f214d50b9bde3a0967bf18ef13254a8b8585b9bb9d973db1",
+      "mode": 420,
+      "before_mode": 384
+    },
+    {
+      "path": "filmfreaks/Settings/DisplaySettings/DisplaySettings.swift",
+      "before_sha256": "57e7db037624903c5c6ba0fa89be13941688633656c8b422cf81f3f187ba7c3b",
+      "after_sha256": "6a1d1e108803e76ae84d8eb0f76be8f2e2cf0c147fd5e7b7d2285eee04ae4599",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestConfiguration.swift",
+      "before_sha256": "cedbece06b2982a0e169e9a9ad99e07197f7ae1a700d4c59d07ed96c9b45df1e",
+      "after_sha256": "d8209cd85448b107c7ebaecb89a53726f25a61b7a554cc0e59528033691854a3",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixture.swift",
+      "before_sha256": "fe30261b089e88990c7b1c0289522c0ad1ee7457baebf0a116fc963c5ae7ed04",
+      "after_sha256": "1f5fb6ccb33f35c2ec2bcef76beb6e4e66ff1e205071eec69807806eb1438c44",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixtureRoot.swift",
+      "before_sha256": "0a726766fcc54bf07cac37a37db1d8b699642a3ae941fa30c42af1216dd26ade",
+      "after_sha256": "fd3c046b462f8a16e971e6777ee718070f50c7ba69ba6852f4bc6a551ccb8a44",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Users+Store/UserStore+Selection.swift",
+      "before_sha256": "fe6334fe97a95de2143d449c4cc8b725c46d53a76391c746a40af8eec0c5fbd8",
+      "after_sha256": "191a11b89b57670cb3658af39e332e8e6c04d47838fca820b1fd8b30cf61b6c1",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Users+Store/UserStore.swift",
+      "before_sha256": "835af5fee97fbf90a83420c95ff137991f6bde13536b6e844d29664ca58451cf",
+      "after_sha256": "916734031e65cb4c86e9e00084a6ff8c820ecdbb391c39c4d21b7bd369ded59a",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/filmfreaksApp.swift",
+      "before_sha256": "311f2daa378413dde1b5993a7af01e5bd76637e92eaa0478b8b45483d6b3bd84",
+      "after_sha256": "308fef9dc01a38dca0f883b2193bcf9d714720237d4534e56767e45a09b136c6",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksTests/AppShell/AppLaunchSelectionTests.swift",
+      "before_sha256": null,
+      "after_sha256": "b06d690dc26a6882631ce4a392a702bc99865f6272c9c8238f446ee8ec6ee500",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Persistence/AppLaunchSelectionPersistenceTests.swift",
+      "before_sha256": null,
+      "after_sha256": "1feebaf455d896801b16541ffbf7a3d56bafb1d3e67b337e59256726b0160cea",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Settings/DisplaySettingsHydrationTests.swift",
+      "before_sha256": null,
+      "after_sha256": "910b98d05c45c4a0246ab160a8b94cacbfe1cfd15db887ae8ae4f7bcfca742cc",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksUITests/AppLaunchSelectionUITests.swift",
+      "before_sha256": null,
+      "after_sha256": "21d92ded86435d13e6d893a6c4fb803ea91336534582aea9e693b6032bac71fd",
+      "mode": 420,
+      "before_mode": null
+    }
+  ]
+}

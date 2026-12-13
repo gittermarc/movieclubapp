@@ -7,6 +7,8 @@ struct MovieNightFilmPollFlowView: View {
     @ObservedObject var nights: MovieNightStore
     @ObservedObject var movies: MovieStore
     @ObservedObject var users: UserStore
+    @Environment(\.movieNightCompletion) private var completionCoordinator
+    @Environment(\.calendar) private var calendar
     @StateObject private var identity: MovieNightPresentationIdentity
     @State private var pollID: UUID?
     @State private var proposing = false
@@ -39,7 +41,7 @@ struct MovieNightFilmPollFlowView: View {
                     MovieNightFilmPollDetailView(poll: poll, groupID: poll.groupId,
                         authority: authority, makeAuthority: makeAuthority, nights: nights, users: users,
                         movies: movies,
-                        onClose: onClose, onProtectionChange: onProtectionChange)
+                        onClose: onClose, onProtectionChange: onProtectionChange, now: pollNow)
                         .id(pollID)
                 } else { unavailable("Die Abstimmung ist nicht mehr verfügbar.") }
             } else if let authority {
@@ -52,7 +54,7 @@ struct MovieNightFilmPollFlowView: View {
                     }, onPropose: {
                         guard identity.isCurrent, authority.isCurrent else { return }
                         proposing = true
-                    }, onProtectionChange: onProtectionChange)
+                    }, onProtectionChange: onProtectionChange, now: pollNow)
             } else { unavailable("Zum Erstellen ist ein ausgewähltes Mitglied mit bestätigtem Schreibzugang erforderlich.") }
         }
         .sheet(isPresented: $proposing) {
@@ -64,8 +66,11 @@ struct MovieNightFilmPollFlowView: View {
     }
 
     private var proposedStart: Date {
-        Calendar.current.date(bySettingHour: 20, minute: 0, second: 0, of: Date()) ?? Date()
+        let instant = pollNow()
+        return calendar.date(bySettingHour: 20, minute: 0, second: 0, of: instant) ?? instant
     }
+
+    private func pollNow() -> Date { completionCoordinator?.now() ?? Date() }
 
     private func unavailable(_ message: String) -> some View {
         ContentUnavailableView {

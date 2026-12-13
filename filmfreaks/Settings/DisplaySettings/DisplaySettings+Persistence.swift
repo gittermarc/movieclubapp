@@ -14,6 +14,10 @@ extension DisplaySettings {
     /// Lädt alle persistierten Werte aus `UserDefaults` und überschreibt die
     /// bereits gesetzten Default-Werte. (Keine Side-Effects, keine Writes.)
     func loadFromDefaults() {
+        guard !isLoadingDefaults else { return }
+        isLoadingDefaults = true
+        defer { isLoadingDefaults = false }
+
         let schemeRaw = defaults.string(forKey: Keys.colorScheme) ?? Self.defaultColorScheme.rawValue
         self.colorScheme = ColorSchemePreference(rawValue: schemeRaw) ?? Self.defaultColorScheme
 

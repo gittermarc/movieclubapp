@@ -46,6 +46,7 @@ struct FilmfreaksLiveAppRoot: View {
         })
         .onChange(of: scenePhase, initial: true) { _, newPhase in
             guard newPhase == .active else { return }
+            movieStore.launchSelection?.persistIfNeeded()
             state.requestRefresh(.appActivation)
         }
         .preferredColorScheme(displaySettings.preferredColorScheme)

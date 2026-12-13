@@ -15,9 +15,11 @@ struct MovieNightPollFinalizationView: View {
     init(poll: MovieNightPoll, authority: MovieNightPlanningAuthority, movies: MovieStore,
          nights: MovieNightStore, users: UserStore,
          makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority,
-         onClose: @escaping () -> Void, onProtectionChange: ((Bool) -> Void)? = nil) {
+         onClose: @escaping () -> Void, onProtectionChange: ((Bool) -> Void)? = nil,
+         now: @escaping @MainActor () -> Date = { Date() }) {
         _model = StateObject(wrappedValue: MovieNightPollFinalizationModel(poll: poll,
-            authority: authority, movies: movies, nights: nights, users: users, makeAuthority: makeAuthority))
+            authority: authority, movies: movies, nights: nights, users: users, makeAuthority: makeAuthority,
+            now: now))
         self.onClose = onClose
         self.onProtectionChange = onProtectionChange
     }

@@ -33,7 +33,7 @@ final class MovieNightPollInfoModel: ObservableObject {
         self.nights = nights
         self.makeAuthority = makeAuthority
         self.now = now
-        self.perform = perform ?? { command, authority in await nights.performPoll(command, authority: authority) }
+        self.perform = perform ?? { command, authority in await nights.performPoll(command, authority: authority, now: now()) }
         observations.append(nights.$pollsByGroup.dropFirst().sink { [weak self] groups in
             guard let self, !self.isSaving, !self.isComplete else { return }
             let matches = (groups[self.baseline.groupId] ?? []).filter { $0.id == self.baseline.id }

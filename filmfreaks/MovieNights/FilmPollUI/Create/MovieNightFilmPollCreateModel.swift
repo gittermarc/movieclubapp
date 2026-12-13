@@ -36,7 +36,7 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
         openingAuthority = authority
         self.nights = nights; self.movies = movies; self.users = users
         self.makeAuthority = makeAuthority; self.now = now
-        self.perform = perform ?? { command, authority in await nights.performPoll(command, authority: authority) }
+        self.perform = perform ?? { command, authority in await nights.performPoll(command, authority: authority, now: now()) }
         let groupID = authority.context.groupId ?? ""
         let preset = presetID.flatMap { nights.roulettePreset(for: groupID, presetId: $0) }
         sourceSnapshot = preset

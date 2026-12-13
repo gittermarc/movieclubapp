@@ -1,8 +1,13 @@
 internal import SwiftUI
 
 extension AppShellView {
+    // Both presentation and inbox readiness must use the same resolved choice.
+    private var quickStartCompleted: Bool {
+        hasSeenQuickStart || movieStore.launchSelection?.hasCompletedQuickStart == true
+    }
+
     var canProcessPush: Bool {
-        hasAppeared && isReady && hasSeenQuickStart && quickStartCoordinator.owner == nil
+        hasAppeared && isReady && quickStartCompleted && quickStartCoordinator.owner == nil
             && navigation.presentation != .quickStart && lastPresentation != .quickStart && !pushInbox.deliveryPaused
     }
 
@@ -41,9 +46,9 @@ extension AppShellView {
 
     func coordinateStartup() {
         guard hasAppeared, isReady else { return }
-        if !hasSeenQuickStart {
+        if !quickStartCompleted {
             if navigation.presentation == nil,
-               quickStartCoordinator.claim(windowID: windowID, hasSeenQuickStart: hasSeenQuickStart) {
+               quickStartCoordinator.claim(windowID: windowID, hasSeenQuickStart: quickStartCompleted) {
                 navigation.presentation = .quickStart
             }
             return

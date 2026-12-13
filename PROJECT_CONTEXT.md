@@ -1,5 +1,23 @@
 # PROJECT_CONTEXT.md
 
+## Startkorrektur nach TMC-ABSCHLUSS 1/5 · 13.12.2026
+
+Die letzte aktive Gruppe und das zugehörige Profil werden vor dem ersten
+Cache-Laden gemeinsam bestimmt. Eine eigene, atomar geschriebene Startauswahl
+unter Application Support erhält auch die bewusste lokale Wahl. Fehlen alle
+verlässlichen Hinweise, bleibt die Auswahl beim Nutzer. Der Quickstart lässt
+sich weiterhin manuell öffnen. Einzelheiten und Geräteabnahme stehen in
+`PR_NOTES/TMC_START_GRUPPE.md`.
+
+## TMC-ABSCHLUSS – PR 1/5: Planung bis Bewertung gemeinsam absichern, 13.11.2026
+
+- Die gemeinsame Abnahme der Roadmappunkte 1–4 ergänzt die vorhandenen Einzeltests um eine zusammenhängende Produktionskette: Terminpoll, Ergebnisabend, Terminrevision und erneute Antworten, ausdrückliche Festlegung, Filmpoll, ausdrückliche Filmübernahme, Beginn/Home-Fokus, Abschluss und bestehender Rating-/Weiterpfad.
+- Die isolierte Shell erhält dauerhafte sitzungsbezogene Vorbereitung. Ein leerer gespeicherter Bestand ist kein Auftrag zum erneuten Befüllen. Folgestarts laden die vorhandenen Dateien; neue Abnahmestufen entstehen über die bestehenden öffentlichen Mutationen und lokale Zulassungs-/Transportgrenzen.
+- Polloberflächen und ihre Standardmutationen reichen die bereits vorhandene injizierte Uhr bis zur Storegrenze weiter. Die gemeinsame Abnahme hängt dadurch nicht vom Systemdatum ab; die normale App behält ihre bestehende aktuelle Zeitquelle.
+- Die neuen fachlichen Tests unter `filmfreaksTests/Acceptance` verbinden echte Stores, Persistenceactor, Workflowjournal, bestehende Outboxes und Ratingentwürfe. Varianten sichern Abschluss ohne Film, Gesehen mit unbekanntem Datum, Offlineversand und Wiederanlauf nach bestätigtem Journalfortschritt. Reine Textbeiträge erfüllen weiterhin den persönlichen Beitragsstatus ohne numerische Nullwertung.
+- Wenige neue UI-Läufe unter `filmfreaksUITests/Acceptance*` prüfen die tatsächlichen Hostübergänge und einen Prozessneustart. Vorhandene Testassertions und Timeouts bleiben erhalten. Die bestehenden Runtime-, Gruppen-/Profil-, Quellen-, Submission- und tatsächlichen Sheet-onDismiss-Grenzen gelten unverändert.
+- Swift, Xcode und Simulator sind hier nicht vorhanden. Grammatik-/Integritäts-/Installerprüfungen sind getrennt von offener nativer Typprüfung, Builds und Testausführung dokumentiert. Testzuordnung und verbleibende Geräteabnahme: `PR_NOTES/TMC_ABSCHLUSS_PR1.md`; konkrete Prüfergebnisse: `VALIDATION.md` im Lieferpaket.
+
 ## TMC-KALENDER – PR 5/5: persönliche Bedienung und Abschluss, 28.10.2026
 
 - Roadmappunkt 9 ist im vereinbarten Umfang produktiv im Quellstand integriert: persönliche Kalenderkopie, ausdrücklicher Gerätewunsch, tatsächlicher Systemabgleich und geprüfter Reminder-Tap verwenden die Anschlüsse aus PR 1–4. Die nachfolgenden historischen PR-Abschnitte beschreiben ihren damaligen Stand; dort genannte offene Folge-PRs sind durch PR 5 ersetzt.

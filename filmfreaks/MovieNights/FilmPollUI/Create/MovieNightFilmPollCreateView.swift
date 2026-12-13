@@ -19,10 +19,11 @@ struct MovieNightFilmPollCreateView: View {
          users: UserStore, eventID: UUID? = nil, presetID: UUID? = nil,
          makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority?,
          onClose: @escaping () -> Void, onCreated: @escaping (UUID) -> Void,
-         onPropose: (() -> Void)? = nil, onProtectionChange: ((Bool) -> Void)? = nil) {
+         onPropose: (() -> Void)? = nil, onProtectionChange: ((Bool) -> Void)? = nil,
+         now: @escaping @MainActor () -> Date = { Date() }) {
         _model = StateObject(wrappedValue: MovieNightFilmPollCreateModel(authority: authority,
             nights: nights, movies: movies, users: users, eventID: eventID, presetID: presetID,
-            makeAuthority: makeAuthority))
+            makeAuthority: makeAuthority, now: now))
         self.onClose = onClose; self.onCreated = onCreated; self.onPropose = onPropose
         self.onProtectionChange = onProtectionChange
     }

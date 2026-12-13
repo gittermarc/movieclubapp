@@ -15,6 +15,7 @@ struct AppShellUITestFixtureRoot: View {
             shell
         }
         .task {
+            await fixture.prepareAcceptanceTesting()
             await fixture.prepareClubData()
             await fixture.preparePlanningRevisionTesting()
             await fixture.prepareRefreshTesting()
@@ -27,7 +28,13 @@ struct AppShellUITestFixtureRoot: View {
             fixture.refreshCoordinator.contextDidChange(context)
         }
         .onReceive(fixture.movieStore.$currentGroupId) { groupID in
+            // The context observer activates members after the ID didSet.
+            guard !AppShellUITestConfiguration.restoresLaunchSelection else { return }
             if fixture.userStore.currentGroupId != groupID {
+                if AppShellUITestConfiguration.usesAcceptanceData {
+                    fixture.userStore.activate(context: fixture.movieStore.ratingWriteContext)
+                    return
+                }
                 fixture.userStore.currentGroupId = groupID
                 fixture.userStore.users = AppShellUITestFixture.members
                 fixture.userStore.selectedUser = AppShellUITestFixture.members[0]
@@ -58,6 +65,7 @@ struct AppShellUITestFixtureRoot: View {
                     ? ClubRatingDraftUITestActions(fixture: fixture) : nil)
                 .environment(\.movieNightCompletion,
                     AppShellUITestCompletionControl.isEnabled || AppShellUITestReminders.isEnabled
+                        || AppShellUITestConfiguration.usesAcceptanceData
                         ? fixture.movieNightCompletion : nil)
                 .environment(\.movieNightPlanningAccess, fixture.planningAccess)
                 .environment(\.movieNightReminderServices, fixture.personalReminders?.services)
@@ -106,6 +114,9 @@ struct AppShellUITestFixtureRoot: View {
                 .font(.system(size: 6))
             if let reminders = fixture.personalReminders {
                 AppShellUITestReminderStatus(reminders: reminders)
+            }
+            if AppShellUITestConfiguration.usesAcceptanceData {
+                AppShellUITestAcceptanceControls(fixture: fixture)
             }
             AppShellUITestStatusView(movieStore: fixture.movieStore, userStore: fixture.userStore,
                                      shellState: fixture.shellState, pushInbox: fixture.pushInbox)

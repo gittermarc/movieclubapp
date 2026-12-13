@@ -32,7 +32,7 @@ final class MovieNightPollCreateModel: ObservableObject {
         self.nights = nights
         self.makeAuthority = makeAuthority
         self.now = now
-        self.perform = perform ?? { command, authority in await nights.performPoll(command, authority: authority) }
+        self.perform = perform ?? { command, authority in await nights.performPoll(command, authority: authority, now: now()) }
         initialTimeZoneID = planningTimeZoneID
         draft = MovieNightPollCreateDraft(planningTimeZoneID: planningTimeZoneID)
     }

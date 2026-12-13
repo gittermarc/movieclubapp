@@ -168,7 +168,7 @@ final class MovieNightFilmPollFinalizationModel: ObservableObject {
         guard canConfirm, let submission, let fresh = matchingAuthority() else { return }
         isSaving = true
         defer { isSaving = false }
-        let result = await nights.finalizePoll(submission, authority: fresh)
+        let result = await nights.finalizePoll(submission, authority: fresh, now: now())
         guard isCurrent, !Task.isCancelled else { return }
         receive(result)
     }

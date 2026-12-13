@@ -12,14 +12,19 @@ final class AppShellUITestMovieNightClock {
     private var waiters: [UUID: CheckedContinuation<Void, any Error>] = [:]
 
     static func makeIfRequested() -> AppShellUITestMovieNightClock? {
-        guard AppShellUITestConfiguration.usesClubHomeData,
-              AppShellUITestConfiguration.clubScenario.hasPrefix("night-") else { return nil }
+        guard AppShellUITestConfiguration.usesAcceptanceData || (AppShellUITestConfiguration.usesClubHomeData
+              && AppShellUITestConfiguration.clubScenario.hasPrefix("night-")) else { return nil }
         return AppShellUITestMovieNightClock()
     }
 
     private init() {
         start = AppShellUITestClubData.now.addingTimeInterval(11 * 3_600 + 1_800)
         end = start.addingTimeInterval(6 * 3_600)
+        if AppShellUITestConfiguration.usesAcceptanceData {
+            let saved = AppShellUITestConfiguration.defaults.object(forKey: "Acceptance_Clock") as? Double
+            now = saved.map { Date(timeIntervalSince1970: $0) } ?? AppShellUITestClubData.now
+            return
+        }
         switch AppShellUITestConfiguration.clubScenario {
         case "night-before", "night-completion-before": now = start.addingTimeInterval(-1)
         case "night-overnight": now = start.addingTimeInterval(3_600)

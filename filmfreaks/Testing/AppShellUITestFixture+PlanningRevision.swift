@@ -20,6 +20,13 @@ extension AppShellUITestFixture {
             planningRevisionFixturePrepared = true
             return
         }
+        let defaults = AppShellUITestConfiguration.defaults
+        let marker = AppShellUITestConfiguration.usesClubHomeData
+            ? "PlanningRevision_ClubSeeded" : "PlanningRevision_DataSeeded"
+        if defaults.bool(forKey: marker) {
+            planningRevisionFixturePrepared = true
+            return
+        }
         if AppShellUITestPlanningData.isEnabled && !AppShellUITestConfiguration.usesClubHomeData {
             for group in [Self.groupA, Self.groupB] {
                 movieNightStore.eventsByGroup[group] = AppShellUITestPlanningData.events(groupID: group)
@@ -34,9 +41,7 @@ extension AppShellUITestFixture {
             movieNightStore.responsesByGroup = saved.responsesByGroup
             movieNightStore.activityByGroup = saved.activityByGroup
             movieNightStore.adoptPlanningRecords(saved.planningRecords)
-            if AppShellUITestConfiguration.usesClubHomeData {
-                AppShellUITestConfiguration.defaults.set(true, forKey: "PlanningRevision_ClubSeeded")
-            }
+            defaults.set(true, forKey: marker)
             planningRevisionFixturePrepared = true
         } catch { continuationPreparationError = error.localizedDescription }
     }

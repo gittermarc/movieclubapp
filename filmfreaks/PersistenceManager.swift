@@ -67,6 +67,19 @@ final class PersistenceManager {
     /// The rating journal must share the cache's application-support root.
     var rootURL: URL { baseDir }
 
+    // Stored outside any group cache, including the local default group.
+    private var launchSelectionURL: URL {
+        baseDir.appendingPathComponent("launch-selection-v1.json")
+    }
+
+    func loadLaunchSelection() throws -> AppLaunchSelection.Snapshot? {
+        try readStrict(AppLaunchSelection.Snapshot.self, from: launchSelectionURL)
+    }
+
+    func saveLaunchSelection(_ selection: AppLaunchSelection.Snapshot) throws {
+        try writeImmediately(selection, to: launchSelectionURL)
+    }
+
     /// Replaces the two caches as one recoverable checkpoint. The retained backup
     /// contains the exact group directory and optional sync metadata. Journals and
     /// drafts are backed up but are never rewritten by this operation.

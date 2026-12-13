@@ -81,6 +81,9 @@ extension AppShellView {
         let dismissedPresentation = lastPresentation
         if lastPresentation == .quickStart {
             hasSeenQuickStart = true
+            if movieStore.currentGroupId == nil, userStore.currentGroupId == nil {
+                movieStore.launchSelection?.finishQuickStartLocally(memberID: userStore.selectedUser?.id)
+            }
             quickStartCoordinator.release(windowID: windowID)
         }
         lastPresentation = nil

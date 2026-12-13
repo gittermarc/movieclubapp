@@ -30,21 +30,25 @@ extension AppShellUITestFixture {
             goalsStore.persistYearlyGoals(AppShellUITestClubVisualData.goals, groupId: groupID)
         }
         goalsStore.activate(context: movieStore.ratingWriteContext)
-        goalsStore.applyRemoteYearly(AppShellUITestClubVisualData.goals, groupId: movieStore.currentGroupId)
+        if !alreadySeeded {
+            goalsStore.applyRemoteYearly(AppShellUITestClubVisualData.goals, groupId: movieStore.currentGroupId)
+        }
         prepareClubPresentation()
         switch AppShellUITestConfiguration.clubScenario {
         case "no-profile": userStore.selectedUser = nil
         case "hide-years": displaySettings.showMovieYearInLists = false
         case "empty-members":
-            userStore.users = []
+            if !alreadySeeded { userStore.users = [] }
             userStore.selectedUser = nil
-        case "no-night": clearClubNights()
-        case "empty-movies": movieStore.movies = []
+        case "no-night": if !alreadySeeded { clearClubNights() }
+        case "empty-movies": if !alreadySeeded { movieStore.movies = [] }
         case "no-ratings":
-            movieStore.movies = movieStore.movies.map { movie in
-                var movie = movie
-                movie.ratings = []
-                return movie
+            if !alreadySeeded {
+                movieStore.movies = movieStore.movies.map { movie in
+                    var movie = movie
+                    movie.ratings = []
+                    return movie
+                }
             }
         case "error", "ratings-current-error":
             movieStore.lastCloudSyncError = "Isolierter Club-Test: Aktualisierung fehlgeschlagen."

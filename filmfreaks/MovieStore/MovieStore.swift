@@ -54,20 +54,25 @@ class MovieStore: ObservableObject {
     @Published var isRepairingMovieCache = false
     @Published var movieCacheRecoveryState = MovieCacheRecoveryState.idle
 
+    let launchSelection: AppLaunchSelection?
+    private var isLoadingSelection = true
+
     @Published var currentGroupId: String? {
         didSet {
+            guard !isLoadingSelection else { return }
             handleCurrentGroupIdDidSet()
         }
     }
 
     @Published var currentGroupName: String? {
         didSet {
+            guard !isLoadingSelection else { return }
             handleCurrentGroupNameDidSet()
         }
     }
 
     @Published var knownGroups: [GroupInfo] = [] {
-        didSet { saveKnownGroups() }
+        didSet { if !isLoadingSelection { saveKnownGroups() } }
     }
 
     // NOTE: Marked as internal so the implementation can live in file-split extensions.
@@ -153,13 +158,24 @@ class MovieStore: ObservableObject {
     var lastGroupContextRetryAtByGroup: [String: Date] = [:]
     let minGroupContextRetryInterval: TimeInterval = 2
 
-    init(useCloud: Bool = true, dependencies: MovieStoreDependencies? = nil) {
+    init(useCloud: Bool = true, dependencies: MovieStoreDependencies? = nil,
+         launchSelection: AppLaunchSelection? = nil) {
         let dependencies = dependencies ?? MovieStoreDependencies()
         self.persistence = dependencies.persistence
         self.defaults = dependencies.defaults
+        self.launchSelection = launchSelection
+        let initialGroupID: String?
+        let initialGroupName: String?
+        if let launchSelection {
+            // A recorded local choice must win over an older defaults group.
+            initialGroupID = launchSelection.current?.groupID
+            initialGroupName = launchSelection.current?.groupName
+        } else {
+            initialGroupID = dependencies.defaults.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+            initialGroupName = dependencies.defaults.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupName)
+        }
         self.optionalMetadataSources = OptionalMovieMetadataSourceState(
-            defaults: dependencies.defaults,
-            groupId: dependencies.defaults.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+            defaults: dependencies.defaults, groupId: initialGroupID
         )
         self.ratingJournal = dependencies.ratingJournal
         self.movieDirtyJournal = dependencies.movieJournal ?? MovieCloudDirtyJournal(rootURL: dependencies.persistence.rootURL)
@@ -192,13 +208,13 @@ class MovieStore: ObservableObject {
         // 2) Load persisted state
         self.knownGroups = Self.loadKnownGroups(defaults: defaults)
 
-        self.currentGroupId = defaults.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
-        self.currentGroupName = defaults.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupName)
+        self.currentGroupId = initialGroupID
+        self.currentGroupName = initialGroupName ?? knownGroups.first { $0.id == initialGroupID }?.name
+        addOrUpdateCurrentGroupInKnownGroups()
+        isLoadingSelection = false
 
         // Load per-group sync meta (pending, last sync, last error)
         loadSyncMetaForCurrentGroup()
-
-        addOrUpdateCurrentGroupInKnownGroups()
 
         // 3) Load local caches without triggering persistence/sync noise
         isApplyingCloudUpdate = true

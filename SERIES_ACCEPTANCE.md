@@ -1,5 +1,45 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Ergänzende Startabnahme · 13.12.2026
+
+`AppLaunchSelectionTests` und `AppLaunchSelectionPersistenceTests` prüfen das
+Neuladen bei leeren und veralteten Einstellungen, die exakte Profilbindung,
+lokale Wahl, Austritt, beschädigte Daten und Schreibfehler.
+`DisplaySettingsHydrationTests` prüft nebenwirkungsfreies Lesen und spätere
+Änderungen. `AppLaunchSelectionUITests` startet die echte isolierte Shell nach
+einem Gruppen- und Profilwechsel mit fehlenden Einstellungen neu. Die nativen
+Läufe und der Vergleich von Xcode- und Homescreen-Start stehen noch aus.
+
+## TMC-ABSCHLUSS – PR 1/5: gemeinsame Abnahme Roadmappunkte 1–4, 13.11.2026
+
+Die neue Abnahme verbindet die bereits integrierten Serien. Sie ersetzt weder die
+vorhandenen Einzelfälle noch deren Assertions oder Timeouts. Der Testcode ist
+implementiert; ein bestandener nativer Lauf wird hier nicht behauptet.
+
+| Zusammenhängendes Ergebnis | Neue Zuordnung | Erhaltene Vertiefung |
+|---|---|---|
+| Genau ein Ergebnisabend, gültige Terminrevision, neue Antworten und bewusste Festlegung | `AcceptancePlanningJourneyTests` und dauerhafte Shell-Abnahmestufen | PollFinalization-, Planning-, PlanningRecovery- und ResponseHistory-Tests |
+| Bewusster zulässiger Film, derselbe Event und Beginn im Home-Fokus | dieselbe fachliche Kette und `Acceptance*UITests` | FilmFinalization-, FilmPollUI-, Lifecycle- und ClubHome-Tests |
+| Abschluss und derselbe Backlogfilm in Gesehen | fachliche Kette, `AcceptanceCompletionVariantsTests`, `AcceptanceRecoveryTests` | CompletionWorkflow-, CompletionPresentation- und CompletionRating-Tests |
+| Textbeitrag, Entwurf aus Datei, vorhandener Editor und Speichern & weiter | `AcceptanceRatingPersistenceTests` und `Acceptance*UITests` | RatingContinuation-, RatingDraft-, Checkpoint- und Handoff-Tests |
+| Neustart erhält leere Listen und angenommene Operationsidentitäten | Fixturevorbereitungs-, Recovery- und neue UI-Neustarttests | vorhandene Runtime-/DataSafety- und Persistence-Tests |
+| Polloberfläche und wirkliche Storemutation verwenden dieselbe injizierte Zeit | `AcceptancePollClockTests` | vorhandene Poll- und FilmPoll-Surfacetests |
+
+Tatsächlich ausführbare Grammatik-, Quellintegritäts-, Paket- und Installerchecks
+stehen mit ihrem Ergebnis in `VALIDATION.md` der Lieferung. Native Swift-Typprüfung,
+Debug-/Release-Builds, neue gezielte Tests und danach die vollständige bestehende
+Unit-/UI-Suite sind ohne Swift/Xcode/Simulator offen. Das Eingangsarchiv enthält
+den im vorhandenen Scheme referenzierten `TMC-Deutsch.xctestplan` nicht; für native
+Scheme-Testläufe muss dieser vorhandene Plan im lokalen Projekt verfügbar sein.
+Der PR verändert weder Scheme noch Spracheinstellungen.
+
+Verbleibende Geräteabnahme: zusammenhängender Nutzerlauf in isolierter privater und
+geteilter Testgruppe auf zwei aktuellen Geräten; Offline→Online und Neustart an
+bestätigter Journalgrenze; unbekanntes Datum und Textbeitrag; Unterbrechung mit
+offenem Entwurf; echte innere/äußere Sheetenden bei Kalender und Bewertung;
+VoiceOver, große Schrift und iPadfenster. Keine CloudKit-Schemaaktion ist Teil
+dieses PRs. Einzelheiten und ausführbare native Befehle: `PR_NOTES/TMC_ABSCHLUSS_PR1.md`.
+
 ## TMC-KALENDER – PR 5/5 und Abschluss Roadmappunkt 9, 28.10.2026
 
 PR 1–5 ist im produktiven Quellstand integriert. Die frühere Abgrenzung offener

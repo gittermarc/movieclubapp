@@ -18,10 +18,11 @@ struct MovieNightFilmPollDetailView: View {
     init(poll: MovieNightPoll, groupID: String, authority: MovieNightPlanningAuthority?,
          makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority?,
          nights: MovieNightStore, users: UserStore, movies: MovieStore,
-         onClose: @escaping () -> Void = {}, onProtectionChange: ((Bool) -> Void)? = nil) {
+         onClose: @escaping () -> Void = {}, onProtectionChange: ((Bool) -> Void)? = nil,
+         now: @escaping @MainActor () -> Date = { Date() }) {
         _model = StateObject(wrappedValue: MovieNightFilmPollBallotModel(poll: poll,
             authority: authority?.context.groupId == groupID ? authority : nil,
-            makeAuthority: makeAuthority, nights: nights, users: users, movies: movies))
+            makeAuthority: makeAuthority, nights: nights, users: users, movies: movies, now: now))
         self.onClose = onClose
         self.onProtectionChange = onProtectionChange
     }
@@ -32,11 +33,11 @@ struct MovieNightFilmPollDetailView: View {
                 MovieNightFilmPollFinalizationView(poll: poll, authority: authority,
                     movies: movies, nights: model.nights, users: model.users,
                     makeAuthority: model.makeAuthority, onClose: { showsFinalization = false },
-                    onProtectionChange: onProtectionChange)
+                    onProtectionChange: onProtectionChange, now: model.now)
             } else if showsInfo, let authority = model.authority, let poll = model.currentPoll {
                 MovieNightPollInfoView(poll: poll, authority: authority, nights: model.nights,
                     makeAuthority: { model.makeAuthority() ?? authority }, onClose: { showsInfo = false },
-                    onProtectionChange: onProtectionChange)
+                    onProtectionChange: onProtectionChange, now: model.now)
             } else {
                 detail
                     .movieNightPollEditorProtection(id: model.id,

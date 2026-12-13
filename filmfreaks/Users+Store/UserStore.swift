@@ -44,6 +44,13 @@ class UserStore: ObservableObject {
             #if DEBUG
             if isIsolatedRatingTestStore { return }
             #endif
+            // An empty or incomplete member cache cannot revoke the UUID
+            // awaiting an exact match on the next confirmed member read.
+            if selectedUser == nil, resolvingLaunchMember {
+                CurrentUserIdentityStore.setCurrentUser(id: nil, name: nil, defaults: defaults)
+                return
+            }
+            launchSelection?.recordMember(selectedUser?.id, groupID: currentGroupId)
             // Persist per-group selection so the app can restore the active member on next launch.
             SelectedUserSelectionStore.setSelectedUser(
                 groupId: currentGroupId,
@@ -108,6 +115,8 @@ class UserStore: ObservableObject {
     let useCloud: Bool
     let persistence: PersistenceManager
     let defaults: UserDefaults
+    let launchSelection: AppLaunchSelection?
+    var resolvingLaunchMember = false
     private let isolatedResources: DataSafetyResources?
 
     /// Lokale, gruppenspezifische Ablage der komprimierten Profilbilder.
@@ -153,6 +162,7 @@ class UserStore: ObservableObject {
         useCloud: Bool = true, persistence: PersistenceManager? = nil, defaults: UserDefaults? = nil,
         automaticallyLoadInitialCloudData: Bool = true,
         memberReader: (any MemberCloudReading)? = nil,
+        launchSelection: AppLaunchSelection? = nil,
         contextProvider: (() -> MovieRatingWriteContext)? = nil
     ) {
         let needsFallback = persistence == nil || defaults == nil
@@ -163,29 +173,34 @@ class UserStore: ObservableObject {
         self.avatarStorage = MemberAvatarStorage(rootURL: self.persistence.rootURL)
         self.useCloud = useCloud && DataSafetyRuntime.allowsLiveServices
         self.injectedMemberReader = memberReader
+        self.launchSelection = launchSelection
         self.contextProvider = contextProvider
         // Per-group sync status (so Settings show the right group)
         syncStatusByGroup = Self.loadSyncStatusByGroup(defaults: self.defaults)
 
-        // gleiche Group-ID wie MovieStore verwenden
-        let groupIdFromDefaults = self.defaults.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
-        currentGroupId = groupIdFromDefaults
+        let initialGroupID: String?
+        if let launchSelection {
+            initialGroupID = launchSelection.current?.groupID
+        } else {
+            initialGroupID = self.defaults.string(forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
+        }
+        currentGroupId = initialGroupID
 
         // Ensure published status matches the current group immediately.
         applySyncStatusForCurrentGroup()
 
-        users = self.persistence.loadUsers(groupId: groupIdFromDefaults)
-
-        // Restore the previously selected user for this group (fallback: first user).
-        restoreSelection(forGroupId: groupIdFromDefaults)
+        isApplyingCloudUpdate = true
+        users = self.persistence.loadUsers(groupId: initialGroupID)
+        isApplyingCloudUpdate = false
+        restoreSelection(forGroupId: initialGroupID)
 
         guard self.useCloud else { return }
         configureMemberCloudSync()
-        restorePendingMemberCloudWrites(forGroupId: groupIdFromDefaults)
+        restorePendingMemberCloudWrites(forGroupId: initialGroupID)
         setupMemberCloudRetryHandling()
 
         // Falls wir direkt in einer Gruppe sind: Members aus iCloud nachladen.
-        if automaticallyLoadInitialCloudData, let gid = groupIdFromDefaults, !gid.isEmpty {
+        if automaticallyLoadInitialCloudData, let gid = initialGroupID, !gid.isEmpty {
             Task { await self.refreshFromCloud(force: true) }
         }
     }

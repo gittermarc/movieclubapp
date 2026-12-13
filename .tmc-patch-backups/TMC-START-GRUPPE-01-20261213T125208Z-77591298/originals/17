@@ -1,0 +1,67 @@
+#if DEBUG
+import Foundation
+
+/// Explicit opt-in; ordinary Debug launches never construct these dependencies.
+@MainActor
+enum AppShellUITestConfiguration {
+    static var isEnabled: Bool { DataSafetyRuntime.uiFixture?.kind == .appShell }
+    static var holdsReadiness: Bool { contains("-shell-ui-hold-ready") }
+    static var holdsStartupCompletion: Bool { isEnabled && contains("-shell-ui-hold-startup-completion") }
+    static var startsWithQuickstart: Bool { contains("-shell-ui-quickstart") }
+    static var queuesEarlyPush: Bool { contains("-shell-ui-early-push") }
+    static var usesClubHomeData: Bool { contains("-club-home-ui-test") }
+    static var acceptancePhase: String? { isEnabled ? argument(after: "-abschluss-acceptance") : nil }
+    static var usesAcceptanceData: Bool { acceptancePhase != nil }
+    static var clubArtworkScenario: String? { argument(after: "-club-home-artwork") }
+    static var clubAvatarScenario: String? { argument(after: "-club-home-avatars") }
+    static var probesClubLayout: Bool { usesClubHomeData && contains("-club-home-layout-probes") }
+    static var clubStartsWithLargeText: Bool { contains("-club-home-large-text") }
+    static var clubDisplayStyle: String? { argument(after: "-club-home-display") }
+    static var clubReducesMotion: Bool { contains("-club-home-reduce-motion") }
+    static var clubReducesTransparency: Bool { contains("-club-home-reduce-transparency") }
+    static var clubIncreasesContrast: Bool { contains("-club-home-increase-contrast") }
+    static var startsNarrow: Bool { contains("-shell-ui-start-narrow") }
+    static var usesLongLayoutContext: Bool { contains("-shell-ui-long-layout-context") }
+    static var holdsPushRefresh: Bool { contains("-shell-ui-hold-push-refresh") }
+    static var holdsDraftCleanup: Bool { contains("-shell-ui-hold-draft-cleanup") }
+    static var usesSettingsErrorData: Bool { contains("-shell-ui-settings-errors") }
+    static var groupDiscoveryScenario: String? { argument(after: "-shell-ui-group-discovery") }
+    static var appRefreshScenario: String? { argument(after: "-shell-ui-app-refresh") }
+    static var pushScenario: String { argument(after: "-shell-ui-push-scenario") ?? "activity" }
+    static var pushGroup: String { argument(after: "-shell-ui-push-group") ?? "current" }
+    static var clubScenario: String {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-club-home-scenario"),
+              arguments.indices.contains(index + 1) else { return "full" }
+        return arguments[index + 1]
+    }
+
+    private static func contains(_ value: String) -> Bool {
+        ProcessInfo.processInfo.arguments.contains(value)
+    }
+
+    private static func argument(after value: String) -> String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: value), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
+
+    static let sessionID: String = DataSafetyRuntime.uiFixture.flatMap {
+        $0.kind == .appShell ? $0.sessionID : nil
+    } ?? DataSafetyRuntime.processID
+
+    static var rootURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("AppShellUITests", isDirectory: true)
+            .appendingPathComponent(sessionID, isDirectory: true)
+    }
+
+    static var defaults: UserDefaults {
+        if isEnabled { return DataSafetyRuntime.defaults }
+        guard let value = UserDefaults(suiteName: "filmfreaks.app-shell-ui-test.\(sessionID)") else {
+            preconditionFailure("Isolierte Shell-Einstellungen konnten nicht geöffnet werden.")
+        }
+        return value
+    }
+}
+#endif

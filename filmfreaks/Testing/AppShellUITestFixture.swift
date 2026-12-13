@@ -58,6 +58,9 @@ final class AppShellUITestFixture: ObservableObject {
     var capturedClubAction: ClubHomeActionRequest?
     var clubReadBaseline: AppShellUITestClubReadEvidence?
     var planningRevisionFixturePrepared = false
+    var acceptancePreparationStarted = false
+    @Published var acceptanceState = "preparing"
+    @Published var acceptanceError: String?
     @Published var clubReadState = "not-captured"
 
     @Published var planningUsesLargeText = ProcessInfo.processInfo.arguments.contains("-planning-large-text")
@@ -76,28 +79,32 @@ final class AppShellUITestFixture: ObservableObject {
             defaults.set(!AppShellUITestConfiguration.startsWithQuickstart, forKey: "Onboarding_HasSeenQuickStart")
             if let discoveryReader {
                 defaults.set(discoveryReader.initialGroupID, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
-            } else {
+            } else if !AppShellUITestConfiguration.restoresLaunchSelection {
                 defaults.set(Self.groupA, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
             }
             defaults.set(true, forKey: "AppShellUITest_PreparedDefaults")
         }
-        let resources = ClubRatingDraftUITestData.isEnabled
+        if AppShellUITestConfiguration.omitsLaunchPreferences {
+            // Only the explicit shell session. Keep its file and seed markers.
+            for key in [GroupScopedStorage.UserDefaultsKey.currentGroupId,
+                        GroupScopedStorage.UserDefaultsKey.currentGroupName,
+                        GroupScopedStorage.UserDefaultsKey.knownGroups,
+                        GroupScopedStorage.UserDefaultsKey.selectedUserByGroup,
+                        "Onboarding_HasSeenQuickStart"] {
+                defaults.removeObject(forKey: key)
+            }
+            CurrentUserIdentityStore.setCurrentUser(id: nil, name: nil, defaults: defaults)
+        }
+        let resources = ClubRatingDraftUITestData.isEnabled || AppShellUITestConfiguration.usesAcceptanceData
             ? DataSafetyResources(appShellSessionID: AppShellUITestConfiguration.sessionID) : nil
         continuationResources = resources
         let persistence = resources?.persistence ?? PersistenceManager(baseDir: root, userDefaults: defaults)
         var errorMessage: String?
         do {
-            for groupID in [Self.groupA, Self.groupB] + (discoveryReader?.cachedContexts.map(\.id) ?? []) {
-                if try persistence.loadMoviesStrict(groupId: groupID).isEmpty {
-                    try persistence.saveMoviesImmediately(Self.movies(groupID: groupID), groupId: groupID)
-                }
-                if try persistence.loadBacklogMoviesStrict(groupId: groupID).isEmpty {
-                    var movie = Movie(id: Self.backlogID, title: "Lokaler Backlogfilm", year: "2025")
-                    movie.groupId = groupID
-                    try persistence.saveBacklogMoviesImmediately(AppShellUITestPlanningData.isEnabled
-                        ? AppShellUITestPlanningData.movies(groupID: groupID) : [movie], groupId: groupID)
-                }
-                persistence.saveUsers(Self.members, groupId: groupID)
+            let groups = [Self.groupA, Self.groupB] + (discoveryReader?.cachedContexts.map(\.id) ?? [])
+            try AppShellUITestCollectionSeed.prepare(root: root, persistence: persistence, groups: groups,
+                movies: Self.movies, backlog: Self.fixtureBacklog, members: Self.members)
+            for groupID in groups {
                 if let context = discoveryReader?.cachedContexts.first(where: { $0.id == groupID }) {
                     GroupContextStore.upsert(context, defaults: defaults)
                 } else if discoveryReader == nil {
@@ -106,15 +113,17 @@ final class AppShellUITestFixture: ObservableObject {
                         scope: .private, zoneName: "group.\(groupID)", ownerName: "shell-fixture-owner"), defaults: defaults)
                 }
             }
-            persistence.flushPendingWritesForTesting()
         } catch { errorMessage = error.localizedDescription }
         preparationError = errorMessage
+        let selection = AppShellUITestConfiguration.restoresLaunchSelection
+            ? AppLaunchSelection(persistence: persistence, defaults: defaults) : nil
         let movieStore = MovieStore(useCloud: false, dependencies: MovieStoreDependencies(
             persistence: persistence, defaults: defaults, networkIsAvailable: { false },
             automaticallyStartCloudSync: false
-        ))
+        ), launchSelection: selection)
         self.movieStore = movieStore
-        userStore = UserStore(useCloud: false, persistence: persistence, defaults: defaults)
+        userStore = UserStore(useCloud: false, persistence: persistence, defaults: defaults,
+            launchSelection: selection)
         movieNightStore = MovieNightStore(useCloud: false,
             persistence: MovieNightLocalPersistence(baseDirectory: root), defaults: defaults)
         goalsStore = GoalsStore.appShellUITest(defaults: defaults, movieStore: movieStore)
@@ -133,16 +142,12 @@ final class AppShellUITestFixture: ObservableObject {
         let statsClient = stats?.client ?? StatsPopularityClient(snapshot: { [:] }, preload: { _ in .available })
         statsViewModel = StatsViewModel(debounceNanos: 0, popularityClient: statsClient)
         statsPersonDetailsModel = AppShellUITestStatsProgress.makeDetailsModel()
-        if AppShellUITestPlanningData.isEnabled {
-            for groupID in [Self.groupA, Self.groupB] {
-                movieNightStore.eventsByGroup[groupID] = AppShellUITestPlanningData.events(groupID: groupID)
-            }
-        }
         prepareSettingsErrorData()
         if AppShellUITestConfiguration.usesLongLayoutContext {
             movieStore.currentGroupName = "Unsere Filmgruppe mit einem besonders langen Gruppennamen"
         }
         if AppShellUITestConfiguration.usesClubHomeData { isReady = false }
+        if AppShellUITestConfiguration.usesAcceptanceData { isReady = false; clubDataReady = false }
         if AppShellUITestConfiguration.appRefreshScenario == "held-domain" { refreshGate.hold() }
         if AppShellUITestConfiguration.queuesEarlyPush { enqueuePush() }
         if ClubRatingDraftUITestData.isEnabled {
@@ -157,9 +162,11 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     func synchronizeContext() {
-        userStore.currentGroupId = movieStore.currentGroupId
-        userStore.users = Self.members
-        userStore.selectedUser = Self.members[0]
+        if !AppShellUITestConfiguration.usesAcceptanceData && !AppShellUITestConfiguration.restoresLaunchSelection {
+            userStore.currentGroupId = movieStore.currentGroupId
+            userStore.users = Self.members
+            userStore.selectedUser = Self.members[0]
+        }
         goalsStore.activate(context: movieStore.ratingWriteContext)
         userStore.activate(context: movieStore.ratingWriteContext)
         movieNightStore.activate(context: movieStore.ratingWriteContext)
@@ -205,6 +212,16 @@ final class AppShellUITestFixture: ObservableObject {
     private static var avatarVersion: String? {
         guard let scenario = AppShellUITestConfiguration.clubAvatarScenario, scenario != "missing" else { return nil }
         return "avatar-v1"
+    }
+
+    private static func fixtureBacklog(groupID: String) -> [Movie] {
+        if AppShellUITestConfiguration.usesAcceptanceData {
+            return AppShellUITestAcceptanceData.backlog(groupID: groupID)
+        }
+        if AppShellUITestPlanningData.isEnabled { return AppShellUITestPlanningData.movies(groupID: groupID) }
+        var movie = Movie(id: backlogID, title: "Lokaler Backlogfilm", year: "2025")
+        movie.groupId = groupID
+        return [movie]
     }
 
     private static func movies(groupID: String) -> [Movie] {

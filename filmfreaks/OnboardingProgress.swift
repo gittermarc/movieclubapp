@@ -26,8 +26,8 @@ enum OnboardingProgress {
 
     // MARK: - Global
 
-    static func getHasSeenQuickStart() -> Bool {
-        DataSafetyRuntime.defaults.bool(forKey: hasSeenQuickStartKey)
+    static func getHasSeenQuickStart(defaults: UserDefaults = DataSafetyRuntime.defaults) -> Bool {
+        defaults.bool(forKey: hasSeenQuickStartKey)
     }
 
     static func setHasSeenQuickStart(_ value: Bool) {

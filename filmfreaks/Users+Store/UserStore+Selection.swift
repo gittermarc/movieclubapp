@@ -100,6 +100,7 @@ extension UserStore {
         // Persist cloud-applied state so members are still available offline / after app restart.
         persistence.saveUsers(cloudUsers, groupId: groupId)
 
+        if restoreLaunchMember(for: groupId) { return }
         if let prevId = previousSelectedId,
            let match = users.first(where: { $0.id == prevId }) {
             selectedUser = match
@@ -118,7 +119,16 @@ extension UserStore {
 
     // MARK: - Selection restore
 
+    private func restoreLaunchMember(for groupID: String?) -> Bool {
+        guard let saved = launchSelection?.current, saved.groupID == groupID else { return false }
+        resolvingLaunchMember = true
+        defer { resolvingLaunchMember = false }
+        selectedUser = users.first { $0.id == saved.memberID }
+        return true
+    }
+
     func restoreSelection(forGroupId groupId: String?) {
+        if restoreLaunchMember(for: groupId) { return }
         guard !users.isEmpty else {
             selectedUser = nil
             return

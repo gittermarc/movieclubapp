@@ -50,84 +50,88 @@ final class DisplaySettings: ObservableObject {
     /// separaten Dateien darauf zugreifen können.
     let defaults: UserDefaults
 
+    // loadFromDefaults() runs after initialization, so its assignments fire didSet.
+    var isLoadingDefaults = false
+    private var writeTarget: UserDefaults? { isLoadingDefaults ? nil : defaults }
+
     // MARK: - Persisted Properties
 
     @Published var colorScheme: ColorSchemePreference {
-        didSet { defaults.set(colorScheme.rawValue, forKey: Keys.colorScheme) }
+        didSet { writeTarget?.set(colorScheme.rawValue, forKey: Keys.colorScheme) }
     }
 
     @Published var accentColor: AccentColorPreference {
-        didSet { defaults.set(accentColor.rawValue, forKey: Keys.accentColor) }
+        didSet { writeTarget?.set(accentColor.rawValue, forKey: Keys.accentColor) }
     }
 
     @Published var fontDesign: FontDesignPreference {
-        didSet { defaults.set(fontDesign.rawValue, forKey: Keys.fontDesign) }
+        didSet { writeTarget?.set(fontDesign.rawValue, forKey: Keys.fontDesign) }
     }
 
     @Published var uiDensity: UIDensity {
-        didSet { defaults.set(uiDensity.rawValue, forKey: Keys.uiDensity) }
+        didSet { writeTarget?.set(uiDensity.rawValue, forKey: Keys.uiDensity) }
     }
 
     /// Rundungs-Stil (Square / Rounded / Extra).
     @Published var cornerStyle: CornerStyle {
-        didSet { defaults.set(cornerStyle.rawValue, forKey: Keys.cornerStyle) }
+        didSet { writeTarget?.set(cornerStyle.rawValue, forKey: Keys.cornerStyle) }
     }
 
     /// Card-Style für Listen (Karten vs. Plain).
     @Published var cardStyle: CardStyle {
-        didSet { defaults.set(cardStyle.rawValue, forKey: Keys.cardStyle) }
+        didSet { writeTarget?.set(cardStyle.rawValue, forKey: Keys.cardStyle) }
     }
 
     /// Dichte für die Poster-Grid Ansicht.
     @Published var posterGridDensity: PosterGridDensity {
-        didSet { defaults.set(posterGridDensity.rawValue, forKey: Keys.posterGridDensity) }
+        didSet { writeTarget?.set(posterGridDensity.rawValue, forKey: Keys.posterGridDensity) }
     }
 
     // Liste: Sichtbarkeit
     @Published var showRatings: Bool {
-        didSet { defaults.set(showRatings, forKey: Keys.showRatings) }
+        didSet { writeTarget?.set(showRatings, forKey: Keys.showRatings) }
     }
 
     /// Wenn aktiv, dürfen TMDb-Ratings als Fallback in Listen angezeigt werden
     /// (z.B. wenn die Gruppe noch keine Bewertung vergeben hat).
     @Published var showTMDbRatingsInLists: Bool {
-        didSet { defaults.set(showTMDbRatingsInLists, forKey: Keys.showTMDbRatingsInLists) }
+        didSet { writeTarget?.set(showTMDbRatingsInLists, forKey: Keys.showTMDbRatingsInLists) }
     }
 
     /// Welche Kennzahl wird als "Ø" angezeigt? (Bewertung vs Fazit)
     @Published var ratingDisplayMode: RatingDisplayMode {
-        didSet { defaults.set(ratingDisplayMode.rawValue, forKey: Keys.ratingDisplayMode) }
+        didSet { writeTarget?.set(ratingDisplayMode.rawValue, forKey: Keys.ratingDisplayMode) }
     }
 
     /// Wie wird die Bewertungs-Kennzahl in Listen gerendert? (Pill / Compact / Star+Zahl / Ø)
     @Published var ratingBadgeStyle: RatingBadgeStyle {
-        didSet { defaults.set(ratingBadgeStyle.rawValue, forKey: Keys.ratingBadgeStyle) }
+        didSet { writeTarget?.set(ratingBadgeStyle.rawValue, forKey: Keys.ratingBadgeStyle) }
     }
 
     /// Wenn deaktiviert, wird in Listen das Erscheinungsjahr nicht angezeigt.
     @Published var showMovieYearInLists: Bool {
-        didSet { defaults.set(showMovieYearInLists, forKey: Keys.showMovieYearInLists) }
+        didSet { writeTarget?.set(showMovieYearInLists, forKey: Keys.showMovieYearInLists) }
     }
 
     @Published var showWatchedDate: Bool {
-        didSet { defaults.set(showWatchedDate, forKey: Keys.showWatchedDate) }
+        didSet { writeTarget?.set(showWatchedDate, forKey: Keys.showWatchedDate) }
     }
 
     @Published var showWatchedLocation: Bool {
-        didSet { defaults.set(showWatchedLocation, forKey: Keys.showWatchedLocation) }
+        didSet { writeTarget?.set(showWatchedLocation, forKey: Keys.showWatchedLocation) }
     }
 
     @Published var showSuggestedBy: Bool {
-        didSet { defaults.set(showSuggestedBy, forKey: Keys.showSuggestedBy) }
+        didSet { writeTarget?.set(showSuggestedBy, forKey: Keys.showSuggestedBy) }
     }
 
     @Published var showPosterInCompactList: Bool {
-        didSet { defaults.set(showPosterInCompactList, forKey: Keys.showPosterInCompactList) }
+        didSet { writeTarget?.set(showPosterInCompactList, forKey: Keys.showPosterInCompactList) }
     }
 
     /// Wenn deaktiviert, wird der Aktivitätszugang in der Context-Bar ausgeblendet.
     @Published var showGroupActivityCard: Bool {
-        didSet { defaults.set(showGroupActivityCard, forKey: Keys.showGroupActivityCard) }
+        didSet { writeTarget?.set(showGroupActivityCard, forKey: Keys.showGroupActivityCard) }
     }
 
     // MARK: - Init
@@ -135,8 +139,8 @@ final class DisplaySettings: ObservableObject {
     init(defaults: UserDefaults = DataSafetyRuntime.defaults) {
         self.defaults = defaults
 
-        // Setup: Erst stabile Defaults setzen, dann aus UserDefaults überschreiben.
-        // (Property Observers feuern in `init` nicht, Verhalten bleibt wie zuvor.)
+        // Erst die Startwerte setzen. Beim anschließenden Einlesen sind
+        // die Schreibzugriffe der Property-Observer gesperrt.
         self.colorScheme = Self.defaultColorScheme
         self.accentColor = Self.defaultAccentColor
         self.fontDesign = Self.defaultFontDesign
