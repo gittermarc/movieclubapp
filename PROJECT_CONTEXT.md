@@ -1,5 +1,68 @@
 # PROJECT_CONTEXT.md
 
+## Empfehlungen 01/11 · FIX03 · 14.12.2026
+
+Der Kalender hat auf dem Stand FIX02 laut Rahmenmessung wieder 90 pt
+Platz unter dem Gruppenkopf. In der nativen Navigationsleiste war die
+Bereichswahl allerdings nur 36 pt hoch. Bei kompakter Höhe und
+Bedienungshilfenschrift liegt das Rastermenü deshalb jetzt neben dem
+zweizeiligen Gruppenkopf. Sein Label hat eine eigene Fläche von 52 × 52 pt.
+Der Titel zeigt weiterhin den aktiven Bereich. Andere Schriftgrößen,
+Hochformat mit regulärer Höhe und das separate Planungsblatt behalten
+ihre bisherige Bereichsleiste.
+
+Der Jahresschalter bestand im zweiten Vergleichslauf erneut. Für die
+noch offene native Abnahme von [FIX03](PR_NOTES/TMC_EMPFEHLUNGEN_PR01_FIX03.md)
+weiterhin den vorhandenen Modus `fix01` verwenden. Der Modus bezeichnet
+die zwei Vergleichsfälle. Empfehlungen, Speicherung, Testplan und
+Performance-Matrix bleiben unverändert.
+
+## Empfehlungen 01/11 · FIX02 · 14.12.2026
+
+Der Jahr-Neustarttest aus FIX01 ist auf dem iPhone-17-Pro-Simulator
+mit iOS 26.5 bestanden. Beim Kalender blieben im Querformat nach dem
+Wechsel zur größten Schrift 13,33 pt für die Geste. In der App-Shell
+steht die Bereichswahl bei kompakter Höhe und Bedienungshilfenschrift
+deshalb als Raster-Symbol in der Navigationsleiste. Die Überschrift zeigt
+den aktuellen Bereich. Die zweizeilige Kontextanzeige, die echte
+Schriftgröße und das eigenständige Planungsblatt bleiben erhalten.
+
+Zur erneuten Prüfung im Simulatorstarter weiterhin `fix01` wählen. Der
+Name bezeichnet dieselben beiden Vergleichsfälle. [FIX02](PR_NOTES/TMC_EMPFEHLUNGEN_PR01_FIX02.md)
+ist nativ noch offen. Empfehlungen, Speicherung und Messmatrix sind
+unverändert.
+
+## Empfehlungen 01/11 · FIX01 · 14.12.2026
+
+Beim ersten Mac-Durchlauf von PR01 bestanden alle 2.363 Unit-Tests.
+Im Kurzlauf fehlte der Jahresschalter vor dem ersten Tippen. Im UI-Lauf
+blieb nach dem Schriftwechsel im Querformat zu wenig Platz unter der
+Bereichswahl. FIX01 ergänzt dafür die gezielte Auswahl `fix01` im
+Simulatorstarter und Messwerte für beide Wege. Im Planungsbereich fallen
+die oberen und unteren Außenabstände des Menüs bei kompakter Höhe und
+Bedienungshilfenschrift kleiner aus. Schriftgröße und Mindesthöhe bleiben
+erhalten. Geschmack, Discovery und Speicherung bleiben unverändert.
+
+Die native Abnahme von FIX01 steht aus. Die [Hinweise zu FIX01](PR_NOTES/TMC_EMPFEHLUNGEN_PR01_FIX01.md)
+ordnen die beiden Befunde und die separate Xcode-Diagnose ein.
+
+## Empfehlungen 01/11 · 14.12.2026
+
+Roadmappunkt 7 beginnt mit der lokalen Auswertung gespeicherter Bewertungen
+für eine Person, den Club oder eine ausdrücklich gewählte Teilgruppe.
+Unter `filmfreaks/Recommendations` erfasst `MovieTasteSource.capture` den
+veröffentlichten Gruppenstand einschließlich lokal angenommener Änderungen.
+`MovieTasteCalculator` liefert Vergleichsnoten, Film- und Merkmalsbelege,
+Abdeckung und Widerspruch. Bei nur einer Zahl ist höchstens ein direktes
+hohes Fazit für diesen Film aussagekräftig.
+
+Die App verwendet weiterhin die bisherige Discovery-Reihenfolge und
+Darstellung. Der [Empfehlungsvertrag](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md)
+beschreibt die Heuristik und die späteren Anschlüsse an Quellen und Karten.
+Die [PR-Notiz](PR_NOTES/TMC_EMPFEHLUNGEN_PR01.md) ordnet die 19 neuen
+Testmethoden fünf Suiten zu und beschreibt den Simulatorweg. Die synthetische
+Clubhistorie bleibt getrennt von der Messmatrix des Abschlusses.
+
 ## TMC-Abschluss 5/5 · 14.12.2026
 
 Die drei Änderungen betreffen die Statistik pro gefiltertem Datenstand, die

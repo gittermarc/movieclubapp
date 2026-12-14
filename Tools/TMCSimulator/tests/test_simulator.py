@@ -22,14 +22,23 @@ from pathlib import Path
 root = Path(__file__).parent
 args = sys.argv[1:]
 developer = os.environ.get("DEVELOPER_DIR", "")
+default = str(root / "Mac Default.app/Contents/Developer")
+allowed = os.getenv("ALLOWED", "")
 with (root / "calls").open("a") as log:
     print(json.dumps([developer, args]), file=log)
-if developer != os.getenv("ALLOWED", "") and (not os.getenv("FAIL_LIST") or args[:1] != ["--find"]):
+with (root / "tool-paths").open("a") as log:
+    print(json.dumps([developer, os.environ["PATH"].split(os.pathsep)[0], args]), file=log)
+if developer not in (allowed, allowed or default) and (not os.getenv("FAIL_LIST") or args[:1] != ["--find"]):
     print('xcrun: error: unable to find utility "simctl", not a developer tool or in PATH', file=sys.stderr)
     sys.exit(72)
 if args[:1] == ["--find"]:
     assert args[1] in ("simctl", "xcodebuild", "xcresulttool")
-    print((developer or "/Applications/Xcode.app/Contents/Developer") + "/usr/bin/" + args[1])
+    directory = developer or default
+    if args[1] == os.getenv("FOREIGN_TOOL"):
+        directory = str(root / "Other.app/Contents/Developer")
+    if os.getenv("PIN_FAIL") and developer and os.environ["PATH"].split(os.pathsep)[0] == developer + "/usr/bin":
+        sys.exit(72)
+    print(directory + "/usr/bin/" + args[1])
 elif args == ["simctl", "list", "devices", "available", "--json"]:
     if os.getenv("SERVICE_ERROR"):
         print("CoreSimulator unavailable", file=sys.stderr)
@@ -57,6 +66,11 @@ elif args[-1] == "test":
     assert args[0] == "xcodebuild"
     assert Path.cwd() == root
     (root / "request").write_text(json.dumps(args))
+    if os.getenv("DIAGNOSTICS_72"):
+        print("Failure collecting diagnostics from simulator: Process exited with error 72:")
+        print(' xcrun: error: unable to find utility "simctl", not a developer tool or in PATH')
+    if os.getenv("FIX01_LOG"):
+        print("TMC-FIX01 synthetic layout evidence")
     if os.getenv("PREFS_FAIL"):
         print("Couldn't write values in CFPrefsPlistSource: Path not accessible")
     if not os.getenv("NO_BUNDLE"):

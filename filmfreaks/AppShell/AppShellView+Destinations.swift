@@ -6,21 +6,23 @@ extension AppShellView {
         Group {
             if navigation.context == movieStore.ratingWriteContext {
                 switch destination {
+                // Planning owns its context inset so the section menu can
+                // share that row. All other destinations use the plain inset.
                 case .calendar: MovieNightPlanningView(initialSection: .calendar)
                 case .roulette: MovieNightPlanningView(initialSection: .roulette)
                 case .polls: MovieNightPlanningView(initialSection: .polls)
-                case .activity: GroupActivityListView()
-                case .pendingMovieNightResponses: ClubPendingResponsesView()
-                case .ratingDrafts: ClubRatingDraftListView()
+                case .activity: GroupActivityListView().appShellContextInset()
+                case .pendingMovieNightResponses: ClubPendingResponsesView().appShellContextInset()
+                case .ratingDrafts: ClubRatingDraftListView().appShellContextInset()
                 case .movieNight(let selection):
                     if selection.isCurrent(in: movieStore.ratingWriteContext) {
                         MovieNightDetailSheet(groupId: selection.groupID ?? "", eventId: selection.eventID, isEmbedded: true,
                                               context: selection.context)
+                            .appShellContextInset()
                     }
                 }
             }
         }
-        .appShellContextInset()
         .toolbar { shellToolbar }
     }
 

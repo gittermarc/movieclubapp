@@ -439,7 +439,7 @@ private func modifyRecords(database: CKDatabase, saving: [CKRecord], deleting: [
 
 // MARK: - Stable ID helper (legacy migration)
 
-enum StableID {
+nonisolated enum StableID {
 
     static func canonical(_ raw: String) -> String {
         raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

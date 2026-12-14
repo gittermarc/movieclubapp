@@ -166,6 +166,7 @@ struct AppearanceSettingsView: View {
                 Toggle("Erscheinungsjahr anzeigen", isOn: $displaySettings.showMovieYearInLists)
                     .accessibilityIdentifier("appearance.showMovieYearInLists")
                 Toggle("Gesehen-Datum anzeigen", isOn: $displaySettings.showWatchedDate)
+                    .accessibilityIdentifier("appearance.showWatchedDate")
                 Toggle("Ort anzeigen", isOn: $displaySettings.showWatchedLocation)
                 Toggle("„Vorgeschlagen von“ anzeigen", isOn: $displaySettings.showSuggestedBy)
 
@@ -188,6 +189,7 @@ struct AppearanceSettingsView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .accessibilityIdentifier("appearance.list")
         .navigationTitle("Darstellung")
         .navigationBarTitleDisplayMode(.inline)
         // Redundant zur Sicherheit: innerhalb des Settings-Flows soll die Darstellung sofort umschalten.

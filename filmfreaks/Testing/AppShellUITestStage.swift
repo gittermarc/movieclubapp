@@ -19,7 +19,7 @@ struct AppShellUITestStage: View {
                 ? ClubRatingDraftUITestActions(fixture: fixture) : nil)
             .environment(\.movieNightCompletion,
                 AppShellUITestCompletionControl.isEnabled || AppShellUITestReminders.isEnabled
-                    || AppShellUITestConfiguration.usesAcceptanceData
+                    || AppShellUITestConfiguration.usesAcceptanceData || AppShellUITestPlanningData.usesCalendarViewport
                     ? fixture.movieNightCompletion : nil)
             .environment(\.movieNightPlanningAccess, fixture.planningAccess)
             .environment(\.movieNightReminderServices, fixture.personalReminders?.services)

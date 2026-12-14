@@ -20,6 +20,7 @@ struct AppShellUITestContent: View {
     @StateObject private var artwork = AppShellUITestArtwork()
     @StateObject private var avatars = AppShellUITestAvatars()
     @StateObject private var startup: AppShellUITestStartupControl
+    @State private var calendarPrepared = false
 
     init(performance: PerformanceRun? = nil) {
         _fixture = StateObject(wrappedValue: AppShellUITestFixture(performance: performance))
@@ -30,6 +31,8 @@ struct AppShellUITestContent: View {
         VStack(spacing: 0) {
             if let run = fixture.performance {
                 PerformanceControls(run: run, shell: fixture.shellState)
+            } else if AppShellUITestPlanningData.usesCalendarViewport {
+                AppShellUITestCalendarPanel(fixture: fixture, prepared: calendarPrepared)
             } else {
                 AppShellUITestPanel(fixture: fixture, artwork: artwork,
                                     avatars: avatars, startup: startup)
@@ -40,6 +43,9 @@ struct AppShellUITestContent: View {
             await fixture.prepareAcceptanceTesting()
             await fixture.prepareClubData()
             await fixture.preparePlanningRevisionTesting()
+            if AppShellUITestPlanningData.usesCalendarViewport {
+                calendarPrepared = fixture.planningRevisionFixturePrepared
+            }
             await fixture.prepareRefreshTesting()
             await fixture.personalReminders?.prepare()
         }

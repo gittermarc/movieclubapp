@@ -9,7 +9,11 @@ struct MovieNightPlanningSectionPicker: View {
 
     var body: some View {
         Group {
-            if textSize.isAccessibilitySize { sectionMenu }
+            if textSize.isAccessibilitySize {
+                MovieNightPlanningSectionMenu(selection: $selection, iconOnly: false)
+                    .buttonStyle(.bordered)
+                    .tint(displaySettings.tintColor)
+            }
             else {
                 ViewThatFits(in: .horizontal) {
                     Picker("Bereich", selection: $selection) {
@@ -24,40 +28,6 @@ struct MovieNightPlanningSectionPicker: View {
                 }
             }
         }
-    }
-
-    // This control stays pinned below the group and member header. Three
-    // stacked large buttons can otherwise occupy the whole calendar viewport.
-    private var sectionMenu: some View {
-        Menu {
-            ForEach(MovieNightPlanningSection.allCases) { section in
-                Button { selection = section } label: {
-                    if selection == section {
-                        Label(section.title, systemImage: "checkmark")
-                    } else {
-                        Text(section.title)
-                    }
-                }
-                .accessibilityAddTraits(selection == section ? .isSelected : [])
-                .accessibilityIdentifier("movieNight.planning.\(section.rawValue)")
-            }
-        } label: {
-            HStack(spacing: 8) {
-                ViewThatFits(in: .horizontal) {
-                    Text(selection.title).fixedSize()
-                    Text("Menü").fixedSize()
-                }
-                Image(systemName: "chevron.up.chevron.down").accessibilityHidden(true)
-            }
-            .font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.bordered)
-        .tint(displaySettings.tintColor)
-        .accessibilityLabel("Bereich wechseln")
-        .accessibilityValue(selection.title)
-        .accessibilityIdentifier("movieNight.planning.section")
     }
 
     private var wrappedButtons: some View {

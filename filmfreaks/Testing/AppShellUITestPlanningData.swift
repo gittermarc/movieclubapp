@@ -8,6 +8,11 @@ enum AppShellUITestPlanningData {
             && ProcessInfo.processInfo.arguments.contains("-shell-ui-planning")
     }
 
+    static var usesCalendarViewport: Bool {
+        isEnabled && ProcessInfo.processInfo.arguments.contains("-shell-ui-calendar-viewport")
+            && !ProcessInfo.processInfo.arguments.contains("-tmc-performance")
+    }
+
     static func movies(groupID: String) -> [Movie] {
         let count = ProcessInfo.processInfo.arguments.contains("-planning-single-candidate") ? 1 : 3
         return (1...count).map { index in
@@ -23,7 +28,9 @@ enum AppShellUITestPlanningData {
 
     static func events(groupID: String) -> [MovieNightEvent] {
         let calendar = Calendar.current
-        let day = calendar.startOfDay(for: .now)
+        // The isolated completion coordinator supplies the same fixed instant
+        // when the real planning view chooses its initially selected day.
+        let day = calendar.startOfDay(for: usesCalendarViewport ? AppShellUITestClubData.now : .now)
         let user = AppShellUITestFixture.members[0]
         return (1...3).map { index in
             let start = calendar.date(bySettingHour: 19 + index, minute: 0, second: 0, of: day) ?? day

@@ -18,6 +18,7 @@ struct MovieNightPlanningSheetView: View {
     var body: some View {
         NavigationStack {
             MovieNightPlanningView(initialSection: initialSection)
+                .environment(\.appShellContextAction, nil)
                 .environment(\.appRatingHandoff, handoff)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {

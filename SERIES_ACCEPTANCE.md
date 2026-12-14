@@ -1,5 +1,102 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Empfehlungen 01/11 · FIX03 · 14.12.2026
+
+Der eingesandte Lauf auf dem Stand **FIX02** enthält zwei ausgeführte
+Fälle. Der Jahr-Neustarttest bestand. Im Kalender erreichte der Test
+den ersten Termin im Raster nach fünf Gesten. Nach dem Wechsel zur
+größten Schrift maß XCTest für die Bereichswahl 45,33 × 36 pt.
+Die Höhenprüfung in Zeile 163 schlug fehl. Aus den Rahmen folgen
+338 − 248 = 90 pt zwischen Kopf und Tableiste. Zur Assertion der
+freien Höhe und zum Öffnen des Termins kam es noch nicht. Der spätere
+Diagnosefehler 72 bleibt separat offen.
+
+**FIX03 ist auf dem Mac noch zu prüfen.** Nur den isolierten
+iOS-Simulator mit DataSafety und lokalen Abhängigkeiten verwenden.
+
+| Auswahl | Nachweis |
+|---|---|
+| `fix01` | 2/2. Erreichbare Bereichswahl mindestens 44 × 44 pt, genau ein Kontextkopf, getrennte Aktionen und mehr als 44 pt freie Höhe. Richtigen Filmabend mit seiner eigenen Notiz öffnen. Selbe Store-Kennung und erfolgreicher Jahr-Neustart. |
+| `quick` | 26/26 auf diesem Stand. |
+| `unit` | Vollständige Suite mit `MovieNightPlanningContextRowTests`, `MovieNightPlanningSectionMenuTests`, `MovieNightPlanningLayoutTests`, `ContentContextLayoutTests`, `ContentContextLayoutPolicyTests` sowie bisherigen Isolations- und Empfehlungsfällen. |
+| `ui` | Unveränderte Auswahl aus FIX10 mit 14/14 Fällen. |
+| `full` | Ergänzende Abdeckung der übrigen Club-Ziele, Langnamen, Hochformat, Split- und Gestenfälle. Geräteabhängige Auslassungen einzeln ausweisen. |
+
+Die Kriterien für Sprache, Zugriffsmeldungen und den Messnachtrag zu
+Abschluss-PR 5 bleiben erhalten. [Hinweise zu FIX03](PR_NOTES/TMC_EMPFEHLUNGEN_PR01_FIX03.md)
+beschreiben die Prüfung des Menüs und die Diagnosebelege.
+
+## Empfehlungen 01/11 · FIX02 · 14.12.2026
+
+Der eingesandte Lauf `fix01` auf dem Stand FIX01 enthält zwei ausgeführte
+Fälle. Der Jahresschalter bestand vor und nach dem Neustart. Das
+Kalenderraster erreichte den Termin in fünf Gesten. Nach dem Wechsel zur
+größten Schrift scheiterte die freie Höhe mit 13,33 pt an der Grenze
+von mehr als 44 pt. Die anschließende Diagnosesammlung meldete erneut
+Fehler 72. Beide Sprachmessungen ergaben Deutsch. Die Reihenfolge blieb
+gleich und die Zugriffsmeldungen lagen bei null.
+
+Nach FIX02 steht die Abnahme auf dem isolierten iOS-Simulator aus.
+
+| Auswahl | Erwartung |
+|---|---|
+| `fix01` | 2/2. Im Querformat den zweizeiligen Kontext behalten, Bereichswahl mindestens 44 × 44 pt und erreichbar. Erinnerung und Vorschlag bleiben neben dem Menü bedienbar. Freie Höhe über 44 pt. Filmabend 1 mit richtigem Film und eigener Notiz öffnen. Store-Kennung beibehalten. |
+| `quick` | 26/26 auf diesem Stand, einschließlich beider Neustartfälle. |
+| `unit` | Vollständiger Lauf einschließlich `MovieNightPlanningSectionMenuTests`, `MovieNightPlanningLayoutTests`, `ContentContextLayoutTests`, `ContentContextLayoutPolicyTests` und der bisherigen Empfehlungs- und Isolationstests. |
+| `ui` | 14/14 aus der unveränderten FIX10-Auswahl. |
+| `full` | Zusätzliche Abdeckung der übrigen UI-Tests, insbesondere des Hochformatwegs in `AppShellLayoutInteractionUITests` und der Geometriefälle in `ShellViewportGestureTests`. Geräteabhängige Auslassungen einzeln ausweisen. |
+
+Der Modus `fix01` bleibt absichtlich erhalten. Maßgeblich für den
+Kalender ist der gemessene Wert im Log unter `TMC-FIX02`. Die
+rechnerische Projektion von 90 pt ist kein Abnahmewert. Die Regeln zu
+DataSafety, Ergebnisdateien, Diagnose und der Vergleichsmatrix gelten
+weiter. Einzelheiten stehen in den [Hinweisen zu FIX02](PR_NOTES/TMC_EMPFEHLUNGEN_PR01_FIX02.md).
+
+## Empfehlungen 01/11 · FIX01 · 14.12.2026
+
+Der vorliegende Mac-Lauf **vor FIX01** meldet für `unit` 2.363 von 2.363
+bestanden, für `quick` 25 von 26 und für `ui` 13 von 14. Die Unit-Summe
+belegt keine einzelne Methodenliste. Quick und UI zeigten jeweils
+`languageOrderChanged == false` und `preferencesErrorLines == 0`.
+Bei der anschließenden Diagnosesammlung meldete Xcode jeweils Fehler 72.
+
+**Nach FIX01 noch offen** sind folgende Läufe auf demselben isolierten
+iOS-Simulator mit DataSafety und lokalen Abhängigkeiten.
+
+| Auswahl | Nachweis |
+|---|---|
+| `fix01` | Genau beide bisher fehlgeschlagenen UI-Methoden bestanden. Schalter 1 → 0 → Neustart mit altem Wert → 0. Im Querformat Bereichswahl mindestens 44 pt, freie Höhe strikt über 44 pt, richtiger Filmabend und dieselbe Store-Kennung. |
+| `quick` | Alle acht bisherigen Gruppen einschließlich beider Neustartfälle, im gelieferten Stand 26 Tests. |
+| `unit` | Komplette Unit-Suite einschließlich der erweiterten `MovieNightPlanningLayoutTests`, der 19 Empfehlungsmethoden und der bisherigen Referenzen. |
+| `ui` | Unveränderte Auswahl aus FIX10, 14 von 14. |
+| `full` | Beide vollständigen Targets einschließlich der drei reinen `ShellViewportGestureTests`. |
+
+Jeweils keine Fehler und keine übersprungenen Fälle. Sprachvergleich und
+Zugriffsmeldungen in `observation.json` prüfen. Ein erneuter Fehler bei
+der Diagnosesammlung ist gesondert zu klären. Der Messnachtrag zu
+Abschluss-PR 5 und die gesonderte Vergleichsmatrix gelten weiter.
+Details stehen in den [Hinweisen zu FIX01](PR_NOTES/TMC_EMPFEHLUNGEN_PR01_FIX01.md).
+
+## Empfehlungen 01/11 · Abnahmestand 14.12.2026
+
+Die 19 neuen Swift-Tests sind angelegt. Ihre Ausführung und die native
+Buildprüfung stehen aus. Automatisierte Abnahmen ausschließlich mit
+DataSafety im isolierten iOS-Simulator vornehmen.
+
+| Bereich | Erwartung |
+|---|---|
+| `MovieTasteStoreTests` | Lokales Speichern und Löschen vor Sync, unveränderlicher Stand, alte Aktivierungen und Cache- oder Wiederherstellungsfehler gesperrt |
+| `MovieTasteSourceTests` | Eindeutige Film- und Gruppenherkunft, keine Backlogstimme, gleichnamige neue Gruppe und stabile Ergebnisse bei umgeordneten Listen |
+| `MovieTasteOwnershipTests` | Echte UUID, Umbenennung, Legacy-Eindeutigkeit im ganzen Club, synthetische Kennung, Text nach Zahl und alle Zeitgleichstände |
+| `MovieTasteCalculatorTests` | Vergleichsnoten 4, 9 und 6, vierte Person ohne Zahl, Clubwert 5/108 bei Abdeckung 3/4, Teilgruppe 1/72, Kriterienersatz und leere Auswahl |
+| `MovieTasteFeatureTests` | IDs und Rollen, Genreersatz, begrenzte Besetzung, Einzelbeleg, neutrale Werte und Widerspruch |
+
+Der Eingangsdigest stimmt mit dem unten dokumentierten PR-5-Messstand
+überein. Dessen Ergebnis gilt für den gemessenen Stand. Keine neue Messung
+oder native Freigabe aus der Quellprüfung ableiten. Die [Testzuordnung und
+Schritte für den Mac](PR_NOTES/TMC_EMPFEHLUNGEN_PR01.md) ergänzen die
+bisherige Abnahme einschließlich FIX10.
+
 ## TMC-Abschluss 5/5 · Abnahmestand am 14.12.2026
 
 Die [gemeinsame Abnahmematrix](PR_NOTES/TMC_ABSCHLUSS_PR5_ABNAHME.md)

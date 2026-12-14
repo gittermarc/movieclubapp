@@ -11,13 +11,15 @@ internal import SwiftUI
 /// presentation-specific dismissal action.
 struct MovieNightPlanningView: View {
 
-    @EnvironmentObject private var displaySettings: DisplaySettings
     @EnvironmentObject private var movies: MovieStore
     @EnvironmentObject private var users: UserStore
     @EnvironmentObject private var nights: MovieNightStore
     @Environment(\.movieNightCompletion) private var completionCoordinator
     @Environment(\.appRatingHandoff) private var handoff
     @Environment(\.appContextTransition) private var contextTransition
+    @Environment(\.appShellContextAction) private var shellContext
+    @Environment(\.verticalSizeClass) private var heightClass
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var selectedSection: MovieNightPlanningSection
     @State private var reminderOverview: MovieNightReminderOverviewRequest?
 
@@ -26,11 +28,21 @@ struct MovieNightPlanningView: View {
     }
 
     var body: some View {
+        let placement = MovieNightPlanningSectionPlacement(
+            heightClass: heightClass, textSize: textSize, hasContext: shellContext != nil
+        )
         sectionContent
             .navigationTitle(selectedSection.navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .top, spacing: 0) {
-                planningSectionPicker
+                if placement == .inset {
+                    MovieNightPlanningSectionBar(selection: sectionBinding)
+                }
+            }
+            .appShellContextInset {
+                if placement == .besideContext {
+                    MovieNightPlanningContextMenu(selection: sectionBinding)
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -65,8 +77,8 @@ struct MovieNightPlanningView: View {
         }
     }
 
-    private var planningSectionPicker: some View {
-        MovieNightPlanningSectionPicker(selection: Binding(get: { selectedSection }, set: { section in
+    private var sectionBinding: Binding<MovieNightPlanningSection> {
+        Binding(get: { selectedSection }, set: { section in
             guard section != selectedSection else { return }
             let context = movies.ratingWriteContext
             let identity = MovieNightPresentationIdentity(movies: movies, users: users, nights: nights)
@@ -76,10 +88,7 @@ struct MovieNightPlanningView: View {
                 })
             }
             else { selectedSection = section }
-        }))
-            .padding(.horizontal, 16)
-            .padding(.vertical, displaySettings.metrics.cardInnerSpacing)
-            .movieNightBarSurface()
+        })
     }
 
     private func openReminderOverview() {
@@ -93,6 +102,23 @@ struct MovieNightPlanningView: View {
         else { open() }
     }
 
+}
+
+/// Keep the same section control and full Dynamic Type. In a short window,
+/// spend less of the remaining height on the two outer margins of the menu.
+struct MovieNightPlanningSectionBar: View {
+    @Binding var selection: MovieNightPlanningSection
+    @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.verticalSizeClass) private var heightClass
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        let shortMenu = heightClass == .compact && textSize.isAccessibilitySize
+        MovieNightPlanningSectionPicker(selection: $selection)
+            .padding(.horizontal, 16)
+            .padding(.vertical, shortMenu ? 2 : displaySettings.metrics.cardInnerSpacing)
+            .movieNightBarSurface()
+    }
 }
 
 #Preview {

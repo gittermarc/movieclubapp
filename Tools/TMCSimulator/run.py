@@ -11,7 +11,7 @@ import uuid
 
 from simulators import BASE, choose
 from observation import languages, record
-from ui_report import finish_ui
+from ui_report import diagnostic_issue, finish_ui
 
 
 PROJECT = Path(__file__).resolve().parents[2]
@@ -44,7 +44,11 @@ FOLLOW_UP = tuple(case for case in UI_CHECKS if case.rsplit("/", 1)[-1] in {
     "testExplicitFilmChoiceReachesBegunHomeFocusCompletionAndSaveAndContinue",
 })
 COMPLETION = tuple(case for case in FOLLOW_UP if case.startswith(f"{UI}/AcceptanceCompletionRatingUITests/"))
-UI_MODES = {"ui": UI_CHECKS, "ui3": FOLLOW_UP, "ui1": COMPLETION}
+FIX01 = (
+    f"{UI}/DisplaySettingsRelaunchUITests/testHiddenMovieYearSurvivesRelaunchWithStalePreferences",
+    f"{UI}/MovieNightAdaptiveUITests/testCalendarKeepsDayEventsContextAndEventOpeningAcrossGridAgendaAndTextChanges",
+)
+UI_MODES = {"ui": UI_CHECKS, "ui3": FOLLOW_UP, "ui1": COMPLETION, "fix01": FIX01}
 MODES = {"quick": QUICK, "unit": (UNIT,), **UI_MODES, "full": (UNIT, UI)}
 
 
@@ -149,6 +153,10 @@ def execute(mode, identifier, folder):
         print("Test läuft. Das Protokoll wird im Ergebnisordner fortgeschrieben.", flush=True)
         code = subprocess.run(command + ["test"], cwd=PROJECT, stdout=log, stderr=subprocess.STDOUT).returncode
     observation_code = record(folder, before, languages(identifier))
+    if mode not in UI_MODES:
+        issue = diagnostic_issue(folder / "xcodebuild.log")
+        if issue:
+            print(issue, file=sys.stderr)
     if code:
         print("Xcode meldet einen Fehler. Bitte xcodebuild.log prüfen.", file=sys.stderr)
         if bundle.is_dir():
@@ -176,7 +184,8 @@ def main():
     verify_plan()
     mode = args.mode or "quick"
     if sys.stdin.isatty() and not args.list and not args.mode and not args.destination:
-        mode = input(f"quick (Kurztest), unit (alle Unit-Tests), ui1 (Filmabend bis Speichern & weiter), "
+        mode = input(f"fix01 (Jahresschalter und Kalender), quick (Kurztest), "
+                     f"unit (alle Unit-Tests), ui1 (Filmabend bis Speichern & weiter), "
                      f"ui3 (3 Fälle aus FIX08), "
                      f"ui ({len(UI_CHECKS)} UI-Tests), "
                      "full (inkl. UI) [quick]: ").strip() or "quick"

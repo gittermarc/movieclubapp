@@ -28,6 +28,34 @@ struct MovieNightPlanningLayoutTests {
         #expect(240 - 32 - size.height >= 88)
     }
 
+    @Test(arguments: [CGFloat(320), 760])
+    func compactHeightRetainsTheAccessibleMenuAndReducesOnlyItsMargins(width: CGFloat) {
+        let settings = DisplaySettings.transient()
+        for section in MovieNightPlanningSection.allCases {
+            let menu = MovieNightPlanningSectionPicker(selection: .constant(section))
+                .padding(.horizontal, 16)
+            let bar = MovieNightPlanningSectionBar(selection: .constant(section))
+            for heightClass in [UserInterfaceSizeClass.compact, .regular] {
+                let content = measure(menu, width: width, heightClass: heightClass, settings: settings)
+                let pinned = measure(bar, width: width, heightClass: heightClass, settings: settings)
+                let margin: CGFloat = heightClass == .compact ? 2 : settings.metrics.cardInnerSpacing
+                #expect(content.height >= 44)
+                #expect(pinned.width <= width + 1)
+                #expect(abs(pinned.height - content.height - 2 * margin) < 1)
+            }
+        }
+    }
+
+    private func measure<Content: View>(_ view: Content, width: CGFloat,
+                                        heightClass: UserInterfaceSizeClass, settings: DisplaySettings) -> CGSize {
+        let host = UIHostingController(rootView: view
+            .environmentObject(settings)
+            .environment(\.locale, Locale(identifier: "de_DE"))
+            .environment(\.verticalSizeClass, heightClass)
+            .environment(\.dynamicTypeSize, .accessibility5))
+        return host.sizeThatFits(in: CGSize(width: width, height: 1_000))
+    }
+
     @Test(arguments: [CGFloat(280), 360, 540], [false, true])
     func staleAnswerPillAndCalendarRowGrowAtActualWidths(width: CGFloat, large: Bool) throws {
         let original = CompletionTestData.event()

@@ -6,14 +6,15 @@ final class MovieNightAdaptiveUITests: AppShellLayoutUITestCase {
 
     @MainActor
     func testCalendarKeepsDayEventsContextAndEventOpeningAcrossGridAgendaAndTextChanges() {
-        let app = launchPlanning()
+        let app = launchPlanning(arguments: ["-shell-ui-calendar-viewport"])
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
         openGlobalDestination("Kalender", navigationTitle: "Kalender", in: app)
         XCTAssertTrue(element("movieNight.calendar.grid", in: app).waitForExistence(timeout: 8))
         let identity = app.staticTexts["shell.fixture.storeIdentity"].label
+        XCTAssertFalse(identity.isEmpty)
         let event = app.buttons["movieNight.calendar.event.\(firstEvent)"]
-        seek(event, in: app, section: "calendar")
+        revealCalendarEvent(event, in: app, phase: "Kalender-Raster")
         planningAction("narrow", in: app)
         XCTAssertTrue(element("movieNight.calendar.agenda", in: app).waitForExistence(timeout: 5))
         XCTAssertTrue(event.exists)
@@ -22,10 +23,14 @@ final class MovieNightAdaptiveUITests: AppShellLayoutUITestCase {
         planningAction("text", in: app)
         XCTAssertTrue(element("movieNight.calendar.agenda", in: app).exists)
         assertCalendarSpace(in: app)
-        seek(event, in: app, section: "calendar")
+        revealCalendarEvent(event, in: app, phase: "Kalender-Agenda")
         event.tap()
         XCTAssertTrue(app.navigationBars["Filmabend"].waitForExistence(timeout: 5))
+        viewportEvidence("Kalender-Detail", in: app)
         XCTAssertTrue(app.staticTexts[firstMovie].exists)
+        // All three events share a film. Check the first event's own note too.
+        let detail = app.scrollViews["movieNight.detail.scroll"]
+        XCTAssertTrue(detail.staticTexts["Lokaler Filmabend 1 mit vollständiger Beschriftung"].exists)
         XCTAssertEqual(app.staticTexts["shell.fixture.storeIdentity"].label, identity)
     }
 
@@ -131,21 +136,59 @@ final class MovieNightAdaptiveUITests: AppShellLayoutUITestCase {
     }
 
     @MainActor
+    private func revealCalendarEvent(_ event: XCUIElement, in app: XCUIApplication, phase: String) {
+        let scroll = app.scrollViews["movieNight.calendar.scroll"]
+        let picker = element("movieNight.planning.section", in: app)
+        let found = scroll.waitForExistence(timeout: 5)
+        if !found { viewportEvidence("\(phase)-Liste", in: app) }
+        XCTAssertTrue(found, "Kalender fehlt.")
+        revealInViewport(event, name: phase, scroll: scroll, in: app, attempts: 40, inset: picker)
+        viewportEvidence(phase, in: app)
+        XCTAssertTrue(event.exists)
+        XCTAssertTrue(event.isHittable)
+    }
+
+    @MainActor
     private func assertCalendarSpace(in app: XCUIApplication) {
         let picker = element("movieNight.planning.section", in: app)
         let scroll = app.scrollViews["movieNight.calendar.scroll"]
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         XCTAssertTrue(scroll.waitForExistence(timeout: 5))
-        XCTAssertGreaterThanOrEqual(picker.frame.height, 44)
+        viewportLog("Kalender-Maximalschrift", scroll: scroll, inset: picker, in: app)
+        viewportEvidence("Kalender-Maximalschrift", in: app)
+        let header = element("shell.header", in: app)
+        XCTAssertTrue(header.exists)
         let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(window.width, window.height, "Der Kalender muss im Querformat geprüft werden.")
         let bounds = scroll.frame.intersection(window)
         var bottom = bounds.maxY
         let tabs = app.tabBars.firstMatch
         if tabs.exists, tabs.frame.minY > window.midY {
             bottom = min(bottom, tabs.frame.minY)
         }
-        let top = max(picker.frame.maxY, bounds.minY)
+        // Always log both measurements, even if the first assertion fails.
+        let navigation = app.navigationBars.firstMatch
+        XCTAssertTrue(navigation.exists)
+        let top = max(picker.frame.maxY, bounds.minY, header.frame.maxY, navigation.frame.maxY)
+        print("TMC-FIX03 Kalender-Maximalschrift Menü=\(picker.frame) Kopf=\(header.frame) "
+              + "oben=\(top) unten=\(bottom) frei=\(bottom - top)")
+        XCTAssertTrue(picker.isHittable)
+        XCTAssertGreaterThanOrEqual(picker.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(picker.frame.height, 44)
         XCTAssertGreaterThan(bottom - top, 44, "Unter der Bereichswahl fehlt Platz für die Kalendergeste.")
+        XCTAssertFalse(picker.frame.intersects(header.frame.insetBy(dx: 1, dy: 1)))
+        assertContext(in: app)
+        if picker.frame.minY < header.frame.minY {
+            XCTAssertTrue(navigation.frame.intersects(picker.frame))
+        } else if picker.frame.minY < header.frame.maxY {
+            XCTAssertLessThanOrEqual(picker.frame.maxY, header.frame.maxY + 1)
+            XCTAssertFalse(picker.frame.intersects(navigation.frame))
+        }
+        for id in ["movieNight.planning.reminders", "movieNight.calendar.propose"] {
+            let action = app.buttons[id]
+            XCTAssertTrue(action.exists && action.isHittable, "Aktion in der Navigation fehlt: \(id)")
+            XCTAssertFalse(action.frame.intersects(picker.frame.insetBy(dx: 1, dy: 1)))
+        }
     }
 
     @MainActor

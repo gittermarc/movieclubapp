@@ -28,6 +28,27 @@ def probe(arguments, env, root):
         raise ValueError("xcrun antwortet nicht. Bitte Xcode und Simulator prüfen.") from error
 
 
+def pinned_environment(root, env, paths):
+    """Keep xcodebuild and its diagnostic children on the same developer tools."""
+    build = Path(paths["xcodebuild"])
+    if not build.is_absolute() or len(build.parts) < 5 or build.parts[-3:] != ("usr", "bin", "xcodebuild"):
+        raise ValueError("Der gemeldete Xcode-Pfad ist nicht eindeutig.")
+    developer = build.parents[2]
+    for tool, previous in paths.items():
+        path = Path(previous)
+        if (path.name != tool or not path.is_relative_to(developer) or ".." in path.parts
+                or os.pathsep in previous or len(previous.splitlines()) != 1):
+            raise ValueError(f"{tool} gehört nicht zur erkannten Xcode-Auswahl.")
+    bins = dict.fromkeys(str(Path(path).parent) for path in paths.values())
+    search = os.pathsep.join([*bins, env.get("PATH", os.defpath)])
+    pinned = dict(env, DEVELOPER_DIR=str(developer), PATH=search)
+    for tool, previous in paths.items():
+        found = probe(["--find", tool], pinned, root)
+        if found.returncode or found.stdout.strip() != previous:
+            raise ValueError(f"{tool} konnte unter dem gewählten Xcode nicht erneut bestätigt werden.")
+    return pinned
+
+
 def simulator_devices(root):
     failures = []
     seen = set()
@@ -40,15 +61,16 @@ def simulator_devices(root):
             env.pop("DEVELOPER_DIR", None)
         else:
             env["DEVELOPER_DIR"] = developer
+        paths = {}
         for tool in ("simctl", "xcodebuild", "xcresulttool"):
             found = probe(["--find", tool], env, root)
             if found.returncode or not found.stdout.strip():
                 reason = found.stderr.strip() or "Werkzeug nicht gefunden"
                 failures.append(f"{developer or 'Mac-Standard'} · {tool} · {reason}")
                 break
-            if tool == "simctl":
-                simctl = found.stdout.strip()
+            paths[tool] = found.stdout.strip()
         else:
+            simctl = paths["simctl"]
             listing = probe(["simctl", "list", "devices", "available", "--json"], env, root)
             if listing.returncode == 72:
                 failures.append(f"{simctl} · {listing.stderr.strip() or 'Fehler 72'}")
@@ -62,10 +84,14 @@ def simulator_devices(root):
                     raise ValueError
             except (ValueError, KeyError, TypeError) as error:
                 raise ValueError(f"{simctl} lieferte keine gültige Geräteliste.") from error
-            if developer is None:
-                os.environ.pop("DEVELOPER_DIR", None)
-            else:
-                os.environ["DEVELOPER_DIR"] = developer
+            try:
+                pinned = pinned_environment(root, env, paths)
+            except ValueError as error:
+                failures.append(f"{simctl} · {error}")
+                continue
+            # Also pin the default selection, previously left unset for child processes.
+            os.environ["DEVELOPER_DIR"] = pinned["DEVELOPER_DIR"]
+            os.environ["PATH"] = pinned["PATH"]
             if failures:
                 print("Die erste Xcode-Auswahl war nicht nutzbar. Alternative nur für diesen Lauf gewählt.")
             print(f"Simulatorwerkzeug für diesen Lauf · {simctl}", flush=True)

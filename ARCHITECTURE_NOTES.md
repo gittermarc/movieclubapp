@@ -1,5 +1,119 @@
 # ARCHITECTURE_NOTES.md
 
+## Empfehlungen 01/11 · FIX03 · Bereichswahl neben dem Kontext
+
+Diese Platzierung ersetzt für die kompakte Höhe mit
+Bedienungshilfenschrift die Toolbar-Regel aus FIX02.
+
+- `AppShellContextInset` erzeugt weiterhin den einzigen
+  `AppShellHeaderView` mit der vorhandenen fensterbezogenen Aktion und
+  der gemeinsamen Aktivitätsprojektion. Der Standardaufruf reicht
+  diesen Kopf unverändert durch. Die Planung kann ihn über
+  `AppShellContextRow` um ein seitliches Bedienelement ergänzen.
+  Es steht im selben oberen Inset und hat einen eigenen Rahmen
+  außerhalb von `shell.header`. Die Leiste belegt die Höhe des höheren
+  Elements. Die bekannte zweizeilige Kontextregel bleibt erhalten.
+- `AppShellView.clubDestination` überlässt Kalender, Roulette und
+  Abstimmungen ihren Inset in `MovieNightPlanningView`. Aktivität,
+  ausstehende Antworten, Bewertungsentwürfe und Filmabenddetail
+  erhalten unmittelbar ihren regulären Inset. Kontext- und
+  Auswahlprüfung der Ziele, die fünf Wurzeln und die Spalten bleiben
+  erhalten. Es gibt keinen zweiten aktiven Kopf am Planungsziel.
+- Die Struktur um den Fachinhalt bleibt über Schrift- und
+  Größenwechsel gleich. `MovieNightPlanningSectionPlacement` entscheidet
+  zwischen dem bisherigen Inset der Bereichswahl und dem Platz neben
+  dem Kopf. Ohne Shell-Aktion bleibt der Kontext-Inset leer. Die
+  separate Präsentation behält ihre eigene Navigation und „Fertig“.
+- `MovieNightPlanningContextMenu` nutzt das bestehende Menü und
+  das geschützte Auswahl-Binding. Das Rastersymbol ist 26 pt groß,
+  die rechteckige Fläche seines Labels 52 × 52 pt. Der äußere Abstand
+  auf der nachlaufenden Seite beträgt 8 pt. Der Gruppenbereich bleibt
+  flexibel. Es gibt keine zweite Avatarhierarchie oder Höhenrückkopplung.
+- Der UI-Test meldet beide Maße vor den Größenassertions. Er prüft
+  weiterhin das echte Menü, mindestens 44 × 44 pt und mehr als 44 pt
+  freie Höhe unter Navigation, Kontext und Bereichswahl. Die beiden
+  verbleibenden Aktionen in der Navigation werden unabhängig vom
+  Menüort geprüft. Der Testaufbau aus FIX01 bleibt erhalten.
+
+## Empfehlungen 01/11 · FIX02 · Kalender bei kompakter Höhe
+
+Die folgende Regel präzisiert die Platzierung der Bereichswahl aus
+FIX01. `MovieNightPlanningSectionPlacement` wählt bei kompakter Höhe,
+Bedienungshilfenschrift und vorhandenem Shell-Kontext den führenden
+Toolbar-Platz. Nur in diesem Fall bleibt der bisherige obere Inset der
+Bereichswahl leer. Die Shell besitzt weiterhin allein den Kontextkopf.
+Bei normaler Schrift, regulärer oder unbekannter Höhe sowie im separaten
+`MovieNightPlanningSheetView` bleibt die bisherige Bereichsleiste
+erhalten. Das Blatt setzt die geerbte Shell-Kontextaktion explizit auf
+`nil`. Der bestehende Bewertungs-Handoff bleibt verfügbar.
+
+`MovieNightPlanningSectionMenu` enthält die drei Menüeinträge für beide
+Darstellungen. Die Auswahl läuft über dasselbe geprüfte Binding von
+`MovieNightPlanningView`. Es gibt genau einen aktiven Menüort. Die
+Toolbar zeigt das Rastersymbol mit zugänglicher Beschriftung und dem
+aktuellen Bereich als Wert. Der Kalender behält Monat, Tag und Snapshot.
+Weder der Zielhost noch dessen Navigations- oder Store-Identität hängt
+von der Schriftgröße ab.
+
+Die UI-Prüfung begrenzt die Fläche nach oben durch die jeweils unterste
+Kante von Navigation, Kontext und Bereichswahl sowie den sichtbaren
+Listenanfang. Die bisherige strikte Untergrenze von mehr als 44 pt
+bleibt bestehen. Das verhindert, dass Fläche hinter dem Kontextkopf
+nach dem Verschieben des Menüs als bedienbar gezählt wird.
+
+## Empfehlungen 01/11 · FIX01 · Bedienbarkeit im Simulator
+
+- `MovieNightPlanningSectionBar` behält den vorhandenen Picker und dessen
+  Binding im oberen Safe-Area-Inset. Bei kompakter Höhe und
+  Bedienungshilfenschrift bleiben außen je zwei Punkte. Sonst bestimmt
+  weiterhin `cardInnerSpacing` die Abstände. Navigation und Handoff
+  bleiben beim bisherigen Besitzer.
+- Nur der isolierte Kalenderfall aktiviert `-shell-ui-calendar-viewport`
+  zusammen mit `-shell-ui-planning`. Der bestehende Testkoordinator und
+  die Planungsdaten verwenden dann denselben festen Zeitpunkt. Das
+  einzeilige Testpanel bestätigt die abgeschlossene Vorbereitung und zeigt
+  die echte Store-Kennung. Die Shell bleibt durchgehend montiert.
+  Der Performance-Aufbau und alle anderen Testleisten bleiben unverändert.
+- Der Jahr- und der Kalenderfall messen vor jeder Geste die sichtbare
+  Liste. `ShellViewportGesture` arbeitet nur mit Geometrie. Die
+  XCTest-Anbindung prüft das konkrete Bedienelement und protokolliert
+  die Rahmen. Lokale Anhänge bleiben im Ergebnisbündel des Testlaufs.
+- `Tools/TMCSimulator` bestätigt die Pfade von `simctl`, `xcodebuild`
+  und `xcresulttool` für dieselbe Xcode-Auswahl. Die Umgebung gilt im
+  laufenden Starter und seinen Kindprozessen. Die systemweite
+  Xcode-Auswahl und die Sprache werden nicht geschrieben.
+
+## Empfehlungen 01/11 · gespeicherte Bewertungen auswerten
+
+1. Nach den synchronen Store-Veröffentlichungen übernimmt allein
+   `MovieTasteSource.capture` auf dem MainActor die gebundenen Wertlisten.
+   Die Quellprüfung umfasst Movie- und Useraktivierung, Gruppe, Reparatur,
+   Filmcache und Wiederherstellung lokaler Bewertungen. Die Erfassung startet
+   keine Arbeit. Der Aufrufer kann danach Projektion und Auswertung außerhalb
+   des MainActors ausführen.
+2. `input()` erfasst Backlog- und Mehrfach-UUIDs und bereitet in einem
+   Durchgang über Gesehen den kompakten, unveränderlichen `MovieTasteInput`
+   auf. `MovieTasteReviewerIndex` löst gegen alle Mitglieder auf. Der
+   `StableID`-Helfer in `CloudKitUserStore.swift` ist dafür ausdrücklich
+   `nonisolated`. Berechnung und Bytes seiner UUIDs sind unverändert.
+   `OwnMovieRatingResolver` prüft vollständige Namensgruppen. Der erste
+   Namenstreffer des Statistikindex wäre hier mehrdeutig.
+3. `MovieTasteCalculator` begrenzt erst jetzt die Zielgruppe und verarbeitet
+   die Beiträge in stabiler Filmreihenfolge. `MovieTasteProfileBuilder`
+   sammelt je Mitglied Summen und Belegmengen. Der Abschluss besucht nur dessen
+   eigene Belege. Ein Index von Merkmal zu Mitgliedswerten ermöglicht
+   `MovieTasteResult.match` ohne weiteren Durchlauf durch die Filmliste.
+   Die Indizes leben nur bis zum Ende der jeweiligen Auswertung oder der
+   Verwendung ihres Ergebnisses.
+4. Es gibt keine neue Storeinstanz, Beobachtung, Profilablage oder globale
+   Task. Die App ruft den Rechner in diesem Schritt noch nicht auf. Bei einer
+   späteren asynchronen Übergabe sind Quellstand, Zielgruppe, Aktivierungen und
+   Fensterauftrag vor Veröffentlichung erneut zu bestätigen. Regeln und
+   Rechenbeispiel stehen im [Vertrag](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md).
+
+Die geprüften Optimierungen des folgenden Abschlussstands einschließlich
+Messgrenzen, Statistikindex, Besetzungsübernahme und Journal bleiben erhalten.
+
 ## TMC-Abschluss 5/5 · lokale Berechnungen und Übernahmegrenzen
 
 - Nach Zeit- und Ortsfilterung erzeugt der Snapshot einen `StatsReviewerIndex`.
