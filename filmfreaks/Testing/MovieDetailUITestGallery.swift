@@ -6,6 +6,8 @@ internal import SwiftUI
 @MainActor
 struct MovieDetailUITestGallery: View {
     @ObservedObject var fixture: RatingDraftUITestFixture
+    // The fixture owns the store but does not forward changes to either list.
+    @EnvironmentObject private var movieStore: MovieStore
     @StateObject private var inspector = MovieDetailUITestInspector()
     @State private var openedURL = "Noch kein externer Link"
 
@@ -20,9 +22,9 @@ struct MovieDetailUITestGallery: View {
                 NavigationLink("TMDb-Suchergebnis", value: MovieDetailUITestRoute.search)
                     .accessibilityIdentifier("movie.detail.fixture.openSearch")
                 Text(inspector.report).accessibilityIdentifier("movie.detail.fixture.report")
-                Text("Gesehen: \(fixture.movieStore.movies.count)")
+                Text("Gesehen: \(movieStore.movies.count)")
                     .accessibilityIdentifier("movie.detail.fixture.watchedCount")
-                Text("Backlog: \(fixture.movieStore.backlogMovies.count)")
+                Text("Backlog: \(movieStore.backlogMovies.count)")
                     .accessibilityIdentifier("movie.detail.fixture.backlogCount")
                 Text(openedURL).accessibilityIdentifier("movie.detail.fixture.openedURL")
             }

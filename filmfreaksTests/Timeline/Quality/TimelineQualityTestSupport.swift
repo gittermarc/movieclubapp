@@ -3,7 +3,7 @@ internal import SwiftUI
 import UIKit
 @testable import filmfreaks
 
-/// Every host owns its display defaults; image bytes never leave memory.
+/// Each host has independent in-memory settings and locally supplied image bytes.
 @MainActor
 enum TimelineQualityTestSupport {
     static let longTitle = "Der vollständige außergewöhnlich lange Filmtitel über unsere gemeinsame Reise durch New York und die unvergesslichen Geschichten aller Freunde"
@@ -38,13 +38,11 @@ enum TimelineQualityTestSupport {
         _ content: Content, width: Double, size: DynamicTypeSize = .large,
         reduceMotion: Bool = true, opaque: Bool = false
     ) throws -> CGSize {
-        let defaults = try TestUserDefaultsSuite(prefix: "timeline-quality-layout")
-        defer { defaults.clear() }
         let images = CachedImageClient(load: { _, _ in
             return .data(ImageArtworkTestSupport.png)
         })
         let host = UIHostingController(rootView: content
-            .environmentObject(DisplaySettings(defaults: defaults.defaults))
+            .environmentObject(DisplaySettings.transient())
             .environment(\.locale, Locale(identifier: "de_DE"))
             .environment(\.calendar, Calendar(identifier: .gregorian))
             .environment(\.timeZone, TimeZone(secondsFromGMT: 0)!)

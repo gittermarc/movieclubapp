@@ -13,8 +13,8 @@ final class TestUserDefaultsSuite {
         guard let defaults = UserDefaults(suiteName: suiteName) else {
             throw TestUserDefaultsSuiteError.unableToCreate
         }
+        // A new name already identifies an empty domain. Only clean up after use.
         self.defaults = defaults
-        clear()
     }
 
     func clear() {

@@ -8,9 +8,7 @@ import Testing
 struct MovieNightAdaptivePresentationTests {
     @Test(arguments: [CGFloat(280), 360, 540], [false, true])
     func calendarHasNaturalHeightAtActualWidthsAndTextSizes(width: CGFloat, large: Bool) throws {
-        let resources = DataSafetyResources(component: "planning-calendar-layout")
-        defer { try? resources.dispose() }
-        let settings = DisplaySettings(defaults: resources.defaults)
+        let settings = DisplaySettings.transient()
         let day = Calendar.current.startOfDay(for: .now)
         let content = MovieNightCalendarMonthView(monthAnchor: day, selectedDay: .constant(day), events: [])
         let size = measure(content, width: width, large: large, reduced: true, settings: settings)
@@ -23,9 +21,7 @@ struct MovieNightAdaptivePresentationTests {
 
     @Test(arguments: [8, 9])
     func calendarGridMeasuresAllFiveOrSixWeeksBeforePresentation(monthNumber: Int) throws {
-        let resources = DataSafetyResources(component: "planning-calendar-eager-layout")
-        defer { try? resources.dispose() }
-        let settings = DisplaySettings(defaults: resources.defaults)
+        let settings = DisplaySettings.transient()
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = Locale(identifier: "de_DE")
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -46,9 +42,7 @@ struct MovieNightAdaptivePresentationTests {
     }
 
     @Test func longRouletteTitlesHaveNaturalStageAndResultHeights() throws {
-        let resources = DataSafetyResources(component: "planning-roulette-layout")
-        defer { try? resources.dispose() }
-        let settings = DisplaySettings(defaults: resources.defaults)
+        let settings = DisplaySettings.transient()
         let candidate = makeCandidate()
         let strip = MovieRouletteSpinStripView(displayCandidates: [candidate], activeDisplayIndex: 0,
             isSpinning: false, winningCandidateId: candidate.id, sourceTitle: "Lokale Auswahl")
@@ -64,9 +58,7 @@ struct MovieNightAdaptivePresentationTests {
     }
 
     @Test func aSingleRemainingActionStillHasItsFullHitArea() throws {
-        let resources = DataSafetyResources(component: "planning-single-action")
-        defer { try? resources.dispose() }
-        let settings = DisplaySettings(defaults: resources.defaults)
+        let settings = DisplaySettings.transient()
         let actions = MovieNightAdaptiveRow(primaryMinimum: 140, spacing: 10, forceVertical: true) {
             Button("Nochmal drehen") {}.frame(minHeight: 44)
         }
@@ -75,9 +67,7 @@ struct MovieNightAdaptivePresentationTests {
     }
 
     @Test func widthAndAccessibilityChangesDoNotStartOrResetASpin() async throws {
-        let resources = DataSafetyResources(component: "planning-spin-lifecycle")
-        defer { try? resources.dispose() }
-        let settings = DisplaySettings(defaults: resources.defaults)
+        let settings = DisplaySettings.transient()
         let model = MovieRouletteViewModel()
         var movie = Movie(title: makeCandidate().title, year: "2026")
         movie.groupId = "local"

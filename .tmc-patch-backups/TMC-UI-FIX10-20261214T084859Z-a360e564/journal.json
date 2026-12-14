@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "patch_id": "TMC-UI-FIX10",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "project_file_sha256": "40ec34c78d94e2163c1cdb4db6b9a3e37687763a88641b918ac19840ca33e401",
+  "status": "installed",
+  "attempted": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "files": [
+    {
+      "path": "Tools/TMCSimulator/run.py",
+      "before_sha256": "03aa5f335552bedf1f50be1d1c1270ae077ce9a35d7a7cda33924419dcf53f7c",
+      "after_sha256": "c839d7f6b16dfdf1d8034dadf64d981849467b958952b93cd6fe78cd7997d76f",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "Tools/TMCSimulator/tests/test_ui_follow_up.py",
+      "before_sha256": "90c76e68eae0a3c639b752fa014a0fe3010b404c2a64457c1be3e4bee7770bfe",
+      "after_sha256": "6ca8bde32b84bfb5a279a34af400995444f76462aa6ad023789bc92799dca2fb",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AcceptanceCompletionRatingUITests.swift",
+      "before_sha256": "93e746d074f640fc6cd189a6fba4096c421e7174c7df202f9e1741633ef2b7f4",
+      "after_sha256": "3eb6725b839e70cc4f4366f3960eea0d058fcd63ba0d64f8e9ab3a2961278de5",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AcceptanceJourneyUITestCase+NightActions.swift",
+      "before_sha256": "1820e66d3b266337ed836d73fb3061ac52ef21e3d71eb22d11b3d077e822b0bf",
+      "after_sha256": "36306ac4510c036c95059b90b4f1f24bc688c418c5a9ac0c5de3b2be721ee4db",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AcceptanceJourneyUITestCase.swift",
+      "before_sha256": "353215bd8a751bc9b7ebcf524cc845b5bc0ec67b168afb4dc74d8072c246a12f",
+      "after_sha256": "eb0e299ae488f193ea180f5e813e7088c7d2d6b33a3b3556d9711fc2c5ddf849",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/NightActionScroll.swift",
+      "before_sha256": null,
+      "after_sha256": "918dfc965c8491ff8e5989352fd34ff61d6fe06c942d1f4f21b35440320d3c6e",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksUITests/NightActionScrollTests.swift",
+      "before_sha256": null,
+      "after_sha256": "17a3ac1789e16807288845a605955e791a320e4392286a9098377d6129546f30",
+      "mode": 420,
+      "before_mode": null
+    }
+  ]
+}

@@ -10,7 +10,7 @@ final class AcceptanceDraftRecoveryUITests: AcceptanceJourneyUITestCase {
         openAcceptanceRating(in: app)
         XCTAssertFalse(app.navigationBars["Filmabend"].exists)
         XCTAssertFalse(app.buttons["movieNight.completion.rate"].exists)
-        waitLabel("shell.fixture.detailInstanceCount", equals: "0", in: app)
+        waitLabel("shell.fixture.acceptance.sheet.detailInstanceCount", equals: "0", in: app)
         let raw = "  Noch nicht abgegebener Filmabendtext.\n\nZweiter Absatz bleibt erhalten.  "
         writeAcceptanceComment(raw, in: app)
         app.buttons["rating.editor.close"].tap()
@@ -28,7 +28,7 @@ final class AcceptanceDraftRecoveryUITests: AcceptanceJourneyUITestCase {
         openAcceptanceRating(in: app)
         XCTAssertTrue(app.staticTexts["rating.draft.status"].waitForExistence(timeout: 5))
         assertAcceptanceComment(raw, in: app)
-        acceptanceStatus("ratingCount", equals: "0", in: app)
+        waitLabel("shell.fixture.acceptance.sheet.ratingCount", equals: "0", in: app)
         XCTAssertEqual(app.buttons.matching(identifier: "rating.editor.close").count, 1)
         XCTAssertFalse(app.navigationBars["Filmabend"].exists)
         app.buttons["rating.editor.close"].tap()

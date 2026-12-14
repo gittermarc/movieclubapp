@@ -63,7 +63,7 @@ struct MovieMetadataHeroLayoutTests {
 
     private func measuredContentHeight<Content: View>(_ content: Content, width: Double) -> CGFloat {
         let host = UIHostingController(rootView: content
-            .environmentObject(DisplaySettings())
+            .environmentObject(DisplaySettings.transient())
             .environment(\.dynamicTypeSize, .large))
         return host.sizeThatFits(in: CGSize(width: width, height: 20_000)).height
     }
@@ -81,7 +81,7 @@ struct MovieMetadataHeroLayoutTests {
             tmdbRating: includeMetadata ? 7.4 : nil, groupRating: includeMetadata ? 8.2 : nil,
             runtimeText: includeMetadata ? "148 Min." : nil, certificationText: includeMetadata ? "FSK 12" : nil
         )
-        .environmentObject(DisplaySettings())
+        .environmentObject(DisplaySettings.transient())
         .environment(\.dynamicTypeSize, textSize)
         .environment(\.movieDetailAccessibilityOverride, MovieDetailAccessibilitySettings(
             reduceMotion: false, reduceTransparency: reduceTransparency

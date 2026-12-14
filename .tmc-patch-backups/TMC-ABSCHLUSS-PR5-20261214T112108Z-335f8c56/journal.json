@@ -1,0 +1,147 @@
+{
+  "format": 1,
+  "patch_id": "TMC-ABSCHLUSS-PR5",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "project_file_sha256": "40ec34c78d94e2163c1cdb4db6b9a3e37687763a88641b918ac19840ca33e401",
+  "status": "installed",
+  "attempted": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "e784b23f39e8f481a4923ff47fa433e26938e700a00926fa39a7e4a37b005ed7",
+      "after_sha256": "fd74f90a9e85f756da4b533c60c34981518324391f9a4783d59ad574b05cd734",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "594c6e4c9989ebf2fa790950972094b2f1dfac4b35f024410b8d0385b4a5c4e0",
+      "after_sha256": "90beba084aea509769dccb1b6ab3387e396e4375714d37bda4b39265d09d4d5b",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "PR_NOTES/TMC_ABSCHLUSS_PR5.md",
+      "before_sha256": null,
+      "after_sha256": "440e39461d75fe4208cbcbe896b282864959f7428a0eb35e535b5d109dd39ad2",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "PR_NOTES/TMC_ABSCHLUSS_PR5_ABNAHME.md",
+      "before_sha256": null,
+      "after_sha256": "218e803d6bf41dbc0f51d47b4b64e626b0bb7d6a49e87cb4b8c3faf18866807b",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before_sha256": "33d20fccb5ec7dda7f9fddade022f685a01f265b36523b3729bda41ceebf503f",
+      "after_sha256": "3796f12be899bcb3c330aad90a233e8770ed1614863c5c2c3916774eed5969c1",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieMetadata/OptionalCastMetadataEnrichmentOwner.swift",
+      "before_sha256": "dd1b73a73a3cce78e0f58451a170a25fba3df03d0aa5cb7e6d532be7ff764a09",
+      "after_sha256": "9393d61c1d5cd6e08d0b45e723e163f2582866ecbca424e78c3abc7fdfb560d2",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieMetadata/OptionalCastMetadataTarget.swift",
+      "before_sha256": "26bcffc2c2dda1eed7c6b8ae9a742e6689997fbeb6480f0760127a442e32da41",
+      "after_sha256": "8d3dffcb93f1bb4b2ba25bc6cf76e907966d9be9a3049485c4ab390603bc67dd",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieMetadata/OptionalMovieMetadataPositions.swift",
+      "before_sha256": null,
+      "after_sha256": "ed9506d5eed44e21332797a2bd44b6dfb82ae1b33b0003ce1003728433be312e",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+LocalMovieJournal.swift",
+      "before_sha256": "cf1f6131601e2c6b55d5567cc26bbaf774872cc074f87b012484b4124dce66a7",
+      "after_sha256": "140d0b1eb066504841dc4d15adc812e070936e8603e632e7929df956dfbfd02c",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieStore/MovieStore+OptionalMetadata.swift",
+      "before_sha256": "af577d7afb7313577aa52347941803b3c750750aa0f0bfe5295992de6d95de03",
+      "after_sha256": "afab22a0225e656a02886a61b741b9c7fa307801f4d5e787f7747d1a36c77fae",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsContributionSummary.swift",
+      "before_sha256": null,
+      "after_sha256": "3cb44040c8ce9babf99027076e04c0b260dd2812ce447c8b0927c70087d72419",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Stats/StatsReviewerIndex.swift",
+      "before_sha256": null,
+      "after_sha256": "10f5b0fb63fcb1bfc1444dc486f4d53ad212d19ebcde2d1e60849e8f8880a7c2",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Stats/StatsSnapshotBuilder+RatingDimensions.swift",
+      "before_sha256": "b24b3c5e096f4c7284116f868adbe83e93c45401d46a9907139a248011cf0c21",
+      "after_sha256": "5389f65318bdafc9d3e78274106d3723d5ca02d8436f1769c84ca82c0dae66dd",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsSnapshotBuilder.swift",
+      "before_sha256": "db50e8a6f87cac29e5327382233b119bcde6eab6b169d4a9eba83b4b9ee8d349",
+      "after_sha256": "efe58a71a29429f2f3dfd3d2f21d26d452de9ca451508e87c7e97637d1134da6",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksTests/DataSafety/MovieJournalBaselineTests.swift",
+      "before_sha256": null,
+      "after_sha256": "8d2da809b5e669604f9bd405cc4bb88b1d0196e8c1a888e5ea1650460f2ccc48",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/MovieMetadata/OptionalCastBatchTests.swift",
+      "before_sha256": null,
+      "after_sha256": "b1e1e7f2b7c9e817e3ef805cfb3cc557a2404269e1a21159986c807deb1c5e3e",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Stats/StatsSnapshotParityTests.swift",
+      "before_sha256": null,
+      "after_sha256": "3c046d5b6cad9cb48709f8d5e3422ed1ecf3a01e8ac4667ea2aa771e9b45da0a",
+      "mode": 420,
+      "before_mode": null
+    }
+  ]
+}

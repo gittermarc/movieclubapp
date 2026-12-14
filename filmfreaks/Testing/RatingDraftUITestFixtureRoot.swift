@@ -1,4 +1,5 @@
 #if DEBUG
+import Foundation
 internal import SwiftUI
 
 /// Runs production list actions, detail and rating flow against isolated stores.
@@ -13,6 +14,7 @@ struct RatingDraftUITestFixtureRoot: View {
             .environmentObject(fixture.movieStore)
             .environmentObject(fixture.userStore)
             .environmentObject(fixture.displaySettings)
+            .environment(\.locale, Locale(identifier: "de_DE"))
             .defaultAppStorage(RatingDraftUITestConfiguration.defaults)
             .environment(\.movieDetailAccessibilityOverride, MovieDetailAccessibilitySettings(
                 reduceMotion: RatingDraftUITestConfiguration.reducesMotion,

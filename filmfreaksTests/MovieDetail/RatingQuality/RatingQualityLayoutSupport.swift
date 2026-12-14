@@ -3,7 +3,7 @@ internal import SwiftUI
 import UIKit
 @testable import filmfreaks
 
-/// Each measurement owns its defaults and supplies image failures in memory.
+/// Each measurement has independent in-memory settings and local image failures.
 /// No app stores, productive paths, process locale or system settings are used.
 @MainActor
 enum RatingQualityLayoutSupport {
@@ -28,14 +28,12 @@ enum RatingQualityLayoutSupport {
         size: DynamicTypeSize = .large,
         opaque: Bool = false
     ) throws -> CGSize {
-        let defaults = try TestUserDefaultsSuite(prefix: "rating-quality-layout")
-        defer { defaults.clear() }
         let avatars = MemberAvatarImageClient(
             fileURL: { _, _ in URL(fileURLWithPath: "/rating-quality-no-file-access/avatar") },
             cache: MemberAvatarImageCache(read: { _ in throw URLError(.cancelled) })
         )
         let host = UIHostingController(rootView: content
-            .environmentObject(DisplaySettings(defaults: defaults.defaults))
+            .environmentObject(DisplaySettings.transient())
             .environment(\.locale, Locale(identifier: "de_DE"))
             .environment(\.calendar, Calendar(identifier: .gregorian))
             .environment(\.timeZone, TimeZone(secondsFromGMT: 0)!)

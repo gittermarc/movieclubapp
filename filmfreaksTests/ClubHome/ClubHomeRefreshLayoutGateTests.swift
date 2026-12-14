@@ -28,10 +28,7 @@ struct ClubHomeRefreshLayoutGateTests {
             now: fixture.now, calendar: fixture.calendar, timeZone: fixture.calendar.timeZone))
         try await dataSafetyEventually("The same-context refresh must be held before resizing.") { gate.isHolding }
 
-        let suite = "club-refresh-layout-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let display = DisplaySettings(defaults: defaults)
+        let display = DisplaySettings.transient()
         let snapshot = try #require(model.snapshot)
         let host = UIHostingController(rootView: ClubHomeDashboardView(snapshot: snapshot, onMembers: {})
             .environmentObject(display)

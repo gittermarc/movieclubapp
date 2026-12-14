@@ -1,0 +1,40 @@
+{
+  "configurations" : [
+    {
+      "id" : "C674F323-2E1B-4955-8786-B8B470D1437B",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "language" : "de",
+    "performanceAntipatternCheckerEnabled" : true,
+    "region" : "DE",
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:filmfreaks.xcodeproj",
+      "identifier" : "601135B92EDA0D19002C1CFD",
+      "name" : "filmfreaks"
+    }
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:filmfreaks.xcodeproj",
+        "identifier" : "601135C62EDA0D1C002C1CFD",
+        "name" : "filmfreaksTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:filmfreaks.xcodeproj",
+        "identifier" : "601135D02EDA0D1C002C1CFD",
+        "name" : "filmfreaksUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

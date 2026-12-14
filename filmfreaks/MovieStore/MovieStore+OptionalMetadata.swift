@@ -43,13 +43,28 @@ internal extension MovieStore {
     }
 
     func optionalMetadataTargetIsCurrent(source: Movie, isBacklog: Bool, sourceID: UUID) -> Bool {
+        optionalMetadataTargetIndex(source: source, isBacklog: isBacklog, sourceID: sourceID, positions: nil) != nil
+    }
+
+    func optionalMetadataTargetIndex(source: Movie, isBacklog: Bool, sourceID: UUID,
+                                     positions: OptionalMovieMetadataPositions?) -> Int? {
+        guard optionalMetadataSources.sourceID(movieID: source.id, isBacklog: isBacklog) == sourceID else { return nil }
         let list = isBacklog ? backlogMovies : movies
-        guard optionalMetadataSources.sourceID(movieID: source.id, isBacklog: isBacklog) == sourceID,
-              let current = list.first(where: { $0.id == source.id }),
-              current.tmdbId == source.tmdbId, current.groupId == source.groupId else { return false }
-        // A transient duplicate during a list transfer is not a surviving original source.
-        let otherList = isBacklog ? movies : backlogMovies
-        return !otherList.contains(where: { $0.id == source.id })
+        let index: Int?
+        if let positions {
+            index = positions.index(for: source.id, isBacklog: isBacklog)
+        } else {
+            index = list.firstIndex(where: { $0.id == source.id })
+        }
+        guard let index, list.indices.contains(index) else { return nil }
+        let current = list[index]
+        guard current.id == source.id, current.tmdbId == source.tmdbId,
+              current.groupId == source.groupId else { return nil }
+        if positions == nil {
+            let otherList = isBacklog ? movies : backlogMovies
+            guard !otherList.contains(where: { $0.id == source.id }) else { return nil }
+        }
+        return index
     }
 
     func ingestOptionalMetadataObservations(_ observations: [OptionalMovieMetadataService.Observation]) {

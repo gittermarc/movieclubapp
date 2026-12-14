@@ -1,0 +1,137 @@
+import Foundation
+import Testing
+@testable import filmfreaks
+
+@MainActor
+struct DisplaySettingsArchiveTests {
+    private typealias Keys = DisplaySettings.Keys
+
+    private func open(_ resources: DataSafetyResources) -> DisplaySettings {
+        DisplaySettings(defaults: resources.defaults, archive: DisplaySettingsArchive(root: resources.rootURL))
+    }
+
+    @Test func launchIsReadOnlyAndOnlyEditedKeysOverrideDefaults() throws {
+        let files = DataSafetyResources(component: "display-overlay")
+        defer { try? files.dispose() }
+        let url = files.rootURL.appendingPathComponent(DisplaySettingsArchive.fileName)
+        files.defaults.set("dark", forKey: Keys.colorScheme)
+        let settings = open(files)
+        #expect(settings.colorScheme == .dark)
+        #expect(settings.showMovieYearInLists)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        #expect(files.defaults.object(forKey: Keys.showMovieYearInLists) == nil)
+
+        settings.showMovieYearInLists = false
+        #expect(!settings.hasStorageError)
+        let saved = try Data(contentsOf: url)
+        #expect(files.defaults.object(forKey: Keys.showMovieYearInLists) as? Bool == false)
+        files.defaults.set(true, forKey: Keys.showMovieYearInLists)
+        files.defaults.set("light", forKey: Keys.colorScheme)
+        let restarted = open(files)
+        #expect(!restarted.showMovieYearInLists)
+        #expect(restarted.colorScheme == .light)
+        #expect(files.defaults.bool(forKey: Keys.showMovieYearInLists))
+        let afterLaunch = try Data(contentsOf: url)
+        #expect(afterLaunch == saved)
+        files.defaults.removeObject(forKey: Keys.showMovieYearInLists)
+        let third = open(files)
+        #expect(!third.showMovieYearInLists)
+        third.showMovieYearInLists = true
+        let fourth = open(files)
+        #expect(fourth.showMovieYearInLists)
+    }
+
+    @Test func presetRatingModeAndResetSurviveLossOfAllDisplayDefaults() {
+        let files = DataSafetyResources(component: "display-preset")
+        let empty = DataSafetyResources(component: "display-other")
+        defer {
+            try? files.dispose()
+            try? empty.dispose()
+        }
+        let settings = open(files)
+        settings.showGroupActivityCard = false
+        settings.ratingDisplayMode = .fazitAverage
+        settings.applyPreset(.filmNoir)
+        let restarted = DisplaySettings(defaults: empty.defaults, archive: DisplaySettingsArchive(root: files.rootURL))
+        #expect(restarted.currentPreset == .filmNoir)
+        #expect(restarted.ratingDisplayMode == .fazitAverage)
+        #expect(!restarted.showGroupActivityCard)
+        #expect(empty.defaults.object(forKey: Keys.colorScheme) == nil)
+        #expect(open(empty).colorScheme == .system)
+        restarted.resetToDefaults()
+        let reset = open(files)
+        #expect(reset.colorScheme == .system)
+        #expect(reset.showWatchedLocation)
+        #expect(reset.ratingDisplayMode == .ratingAverage)
+        #expect(reset.showGroupActivityCard)
+    }
+
+    @Test func failedBatchRetainsEditsForAnExplicitRetry() throws {
+        let files = DataSafetyResources(component: "display-retry")
+        defer { try? files.dispose() }
+        let disk = PersistenceCheckpointTestFileAccess()
+        let archive = DisplaySettingsArchive(root: files.rootURL, disk: disk)
+        let settings = DisplaySettings(defaults: files.defaults, archive: archive)
+        settings.applyPreset(.blockbuster)
+        let url = files.rootURL.appendingPathComponent(DisplaySettingsArchive.fileName)
+        let before = try Data(contentsOf: url)
+        disk.failWrites = true
+        settings.applyPreset(.filmNoir)
+        settings.ratingDisplayMode = .fazitAverage
+        #expect(settings.hasStorageError)
+        #expect(settings.currentPreset == .filmNoir)
+        let unchanged = try Data(contentsOf: url)
+        #expect(unchanged == before)
+        #expect(open(files).currentPreset == .blockbuster)
+        disk.failWrites = false
+        settings.retrySavingIfNeeded()
+        #expect(!settings.hasStorageError)
+        let recovered = open(files)
+        #expect(recovered.currentPreset == .filmNoir)
+        #expect(recovered.ratingDisplayMode == .fazitAverage)
+    }
+
+    @Test func deniedAccessDefersEditsAndRestoresUntouchedValuesOnUnlock() {
+        let files = DataSafetyResources(component: "display-access")
+        defer { try? files.dispose() }
+        let existing = open(files)
+        existing.showMovieYearInLists = false
+        files.defaults.removeObject(forKey: Keys.showMovieYearInLists)
+        let access = Access()
+        let archive = DisplaySettingsArchive(root: files.rootURL, allowsAccess: { access.allowed })
+        let settings = DisplaySettings(defaults: files.defaults, archive: archive)
+        #expect(settings.hasStorageError)
+        settings.showWatchedDate = false
+        #expect(files.defaults.object(forKey: Keys.showWatchedDate) == nil)
+        access.allowed = true
+        settings.retrySavingIfNeeded()
+        #expect(!settings.hasStorageError)
+        #expect(!settings.showMovieYearInLists)
+        #expect(!settings.showWatchedDate)
+        let reloaded = open(files)
+        #expect(!reloaded.showMovieYearInLists)
+        #expect(!reloaded.showWatchedDate)
+    }
+
+    private final class Access {
+        var allowed = false
+    }
+
+    @Test(arguments: ["invalid", #"{"version":2,"choices":{}}"#])
+    func unreadableOrNewerDocumentsAreNeverOverwritten(content: String) throws {
+        let files = DataSafetyResources(component: "display-preserve")
+        defer { try? files.dispose() }
+        let url = files.rootURL.appendingPathComponent(DisplaySettingsArchive.fileName)
+        let original = Data(content.utf8)
+        try original.write(to: url, options: .atomic)
+        let settings = open(files)
+        #expect(settings.hasStorageError)
+        settings.showMovieYearInLists = false
+        settings.retrySavingIfNeeded()
+        #expect(!settings.showMovieYearInLists)
+        #expect(settings.hasStorageError)
+        let result = try Data(contentsOf: url)
+        #expect(result == original)
+        #expect(files.defaults.object(forKey: Keys.showMovieYearInLists) == nil)
+    }
+}

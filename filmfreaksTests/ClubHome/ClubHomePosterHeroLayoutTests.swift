@@ -39,11 +39,8 @@ struct ClubHomePosterHeroLayoutTests {
             proposerName: base.proposerName, status: .scheduled,
             suggestedMovie: MovieNightMovieRef(movieId: UUID(), title: title, year: "2030", posterPath: path, tmdbId: nil))
         let snapshot = ClubHomeSnapshotBuilder.build(input: fixture.input(events: [event]))
-        let suite = "club-poster-layout-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
         let host = UIHostingController(rootView: ClubHomeNextMovieNightView(snapshot: snapshot)
-            .environmentObject(DisplaySettings(defaults: defaults))
+            .environmentObject(DisplaySettings.transient())
             .environment(\.dynamicTypeSize, textSize)
             .environment(\.cachedImageClient, CachedImageClient(load: { _, _ in
                 .data(ImageArtworkTestSupport.png)

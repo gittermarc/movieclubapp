@@ -25,6 +25,9 @@ extension RatingDraftCatalogModel {
         observe(movieStore.$currentGroupId.removeDuplicates(), retiresProfile: true)
         observe(movieStore.$movies)
         observe(movieStore.$backlogMovies)
+        // The first activation can follow binding without changing the group,
+        // users or selection. The new activation is part of the read scope.
+        observe(userStore.$groupActivationID.removeDuplicates())
         observe(userStore.$selectedUser.map { $0?.id }.removeDuplicates(), retiresProfile: true)
         observe(userStore.$users, retiresProfile: true)
         update(scope: scopeProvider?())

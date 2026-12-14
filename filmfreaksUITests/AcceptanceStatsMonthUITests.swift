@@ -12,6 +12,7 @@ final class AcceptanceStatsMonthUITests: AppShellUITestCase {
         let scroll = statsScroll(in: app)
         let section = app.buttons["stats.section.filmYear"]
         revealForMeasurement(section, scroll: scroll, below: header, in: app)
+        XCTAssertEqual(section.label, "Filmjahr & Entdeckungen")
         if section.value as? String != "Geöffnet" { section.tap() }
         XCTAssertEqual(section.value as? String, "Geöffnet")
 
@@ -20,6 +21,10 @@ final class AcceptanceStatsMonthUITests: AppShellUITestCase {
             ("Oktober 2025", "1 Film", [3], 0.95)
         ]
         var identifiers = Set<String>()
+        // The dashboard below the sheet also lists these titles in Highlights.
+        // Match only the title leaves in the real month list, including for exclusions.
+        let titles = app.staticTexts.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@", "stats.drilldown.month.title."))
         for item in cases {
             let label = "\(item.title), \(item.count)"
             let matches = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@",
@@ -32,19 +37,23 @@ final class AcceptanceStatsMonthUITests: AppShellUITestCase {
             XCTAssertTrue(month.isEnabled)
             XCTAssertGreaterThanOrEqual(month.frame.width, 44)
             XCTAssertGreaterThanOrEqual(month.frame.height, 44)
+            XCTAssertEqual(titles.count, 0)
             month.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: item.edge)).tap()
             let sheet = app.navigationBars[item.title]
             XCTAssertTrue(sheet.waitForExistence(timeout: 8))
             for index in [1, 2, 3, 4] {
-                let row = app.staticTexts["Lokaler Statistikfilm \(index)"]
+                let row = titles.matching(NSPredicate(format: "label == %@", "Lokaler Statistikfilm \(index)")).firstMatch
                 if item.included.contains(index) {
                     XCTAssertTrue(row.waitForExistence(timeout: 5))
+                    XCTAssertTrue(row.isHittable)
                 } else {
-                    XCTAssertFalse(row.exists)
+                    XCTAssertFalse(row.exists, "Unerwarteter Film \(index) im Monatsblatt \(item.title)")
                 }
             }
+            XCTAssertEqual(titles.count, item.included.count)
             sheet.buttons["Fertig"].tap()
             XCTAssertTrue(sheet.waitForNonExistence(timeout: 8))
+            XCTAssertTrue(titles.firstMatch.waitForNonExistence(timeout: 8))
             waitLabel("shell.fixture.activationID", equals: activation, in: app)
             waitLabel("shell.fixture.statsPathCount", equals: "0", in: app)
             XCTAssertEqual(section.value as? String, "Geöffnet")

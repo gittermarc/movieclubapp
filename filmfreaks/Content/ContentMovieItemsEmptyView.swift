@@ -38,6 +38,7 @@ struct ContentMovieItemsEmptyView: View {
         }
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("content.empty.\(identifier)")
     }
 

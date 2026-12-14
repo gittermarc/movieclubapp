@@ -9,6 +9,9 @@ final class ClubHomeModel: ObservableObject {
 
     @Published private var appliedSnapshot: ClubHomeSnapshot?
     @Published private(set) var isBuilding = false
+    #if DEBUG
+    var didPublishForMeasurement: ((ClubHomeSnapshot) -> Void)?
+    #endif
 
     private let builder: Builder
     let now: () -> Date
@@ -76,6 +79,9 @@ final class ClubHomeModel: ObservableObject {
                   (self.contextProvider?() ?? input.context) == input.context else { return }
             self.appliedSnapshot = result
             self.isBuilding = false
+            #if DEBUG
+            self.didPublishForMeasurement?(result)
+            #endif
             self.scheduleBoundary(result.nextRefreshAt, generation: buildGeneration, context: input.context)
         }
         buildTask = task

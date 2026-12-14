@@ -26,10 +26,11 @@ struct OptionalCastMetadataTarget {
         return targets(store.movies, isBacklog: false) + targets(store.backlogMovies, isBacklog: true)
     }
 
-    func isCurrent(store: MovieStore) -> Bool {
-        guard store.optionalMetadataTargetIsCurrent(source: source, isBacklog: isBacklog, sourceID: sourceID),
-              store.optionalMetadataSources.castID(movieID: source.id, isBacklog: isBacklog) == castID else { return false }
+    func currentIndex(store: MovieStore, positions: OptionalMovieMetadataPositions?) -> Int? {
+        guard store.optionalMetadataSources.castID(movieID: source.id, isBacklog: isBacklog) == castID,
+              let index = store.optionalMetadataTargetIndex(source: source, isBacklog: isBacklog,
+                  sourceID: sourceID, positions: positions) else { return nil }
         let list = isBacklog ? store.backlogMovies : store.movies
-        return list.first(where: { $0.id == source.id })?.cast == source.cast
+        return list[index].cast == source.cast ? index : nil
     }
 }

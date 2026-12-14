@@ -21,6 +21,7 @@ final class MovieNightAdaptiveUITests: AppShellLayoutUITestCase {
         XCTAssertTrue(element("movieNight.calendar.grid", in: app).waitForExistence(timeout: 5))
         planningAction("text", in: app)
         XCTAssertTrue(element("movieNight.calendar.agenda", in: app).exists)
+        assertCalendarSpace(in: app)
         seek(event, in: app, section: "calendar")
         event.tap()
         XCTAssertTrue(app.navigationBars["Filmabend"].waitForExistence(timeout: 5))
@@ -86,6 +87,9 @@ final class MovieNightAdaptiveUITests: AppShellLayoutUITestCase {
         let event = app.buttons["movieNight.calendar.event.\(firstEvent)"]
         seek(event, in: app, section: "calendar")
         XCTAssertTrue(event.exists)
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movieNight.calendar.event."))
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(Set(rows.allElementsBoundByIndex.map { $0.identifier }).count, 2)
         let picker = app.buttons["movieNight.calendar.dayPicker"]
         seek(picker, in: app, section: "calendar", upward: false)
         picker.tap()
@@ -127,34 +131,42 @@ final class MovieNightAdaptiveUITests: AppShellLayoutUITestCase {
     }
 
     @MainActor
+    private func assertCalendarSpace(in app: XCUIApplication) {
+        let picker = element("movieNight.planning.section", in: app)
+        let scroll = app.scrollViews["movieNight.calendar.scroll"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(picker.frame.height, 44)
+        let window = app.windows.firstMatch.frame
+        let bounds = scroll.frame.intersection(window)
+        var bottom = bounds.maxY
+        let tabs = app.tabBars.firstMatch
+        if tabs.exists, tabs.frame.minY > window.midY {
+            bottom = min(bottom, tabs.frame.minY)
+        }
+        let top = max(picker.frame.maxY, bounds.minY)
+        XCTAssertGreaterThan(bottom - top, 44, "Unter der Bereichswahl fehlt Platz für die Kalendergeste.")
+    }
+
+    @MainActor
     private func launchPlanning(arguments: [String] = []) -> XCUIApplication {
         launchShell(arguments: ["-shell-ui-planning"] + arguments)
     }
 
     @MainActor
     private func planningAction(_ name: String, in app: XCUIApplication) {
-        let button = app.buttons["shell.fixture.planning.\(name)"]
-        let controls = app.scrollViews["shell.fixture.planning.controls"]
-        for _ in 0..<6 {
-            if button.isHittable { button.tap(); return }
-            controls.swipeRight()
-        }
-        for _ in 0..<8 {
-            if button.isHittable { button.tap(); return }
-            controls.swipeLeft()
-        }
-        XCTFail("Lokale Planungsaktion nicht erreichbar: \(name)")
+        tapFixtureButton("shell.fixture.planning.\(name)", strip: "shell.fixture.planning.controls", in: app)
     }
 
     @MainActor
     private func seek(_ target: XCUIElement, in app: XCUIApplication, section: String, upward: Bool = true) {
-        let direct = app.scrollViews["movieNight.\(section).scroll"]
-        let scroll = direct.exists ? direct : app.scrollViews.allElementsBoundByIndex.filter(\.isHittable)
-            .max { $0.frame.height < $1.frame.height } ?? app
-        for _ in 0..<40 {
-            if target.exists && target.isHittable { return }
-            if upward { scroll.swipeUp() } else { scroll.swipeDown() }
+        let scroll = app.scrollViews["movieNight.\(section).scroll"]
+        guard scroll.waitForExistence(timeout: 5) else {
+            XCTFail("Planungsbereich fehlt: \(section)")
+            return
         }
-        XCTFail("Planungscontrol nicht erreichbar: \(target.identifier)")
+        let picker = element("movieNight.planning.section", in: app)
+        revealByScrolling(target, in: app, attempts: 40, initiallyForward: upward,
+                          scroll: scroll, inset: picker)
     }
 }

@@ -1,5 +1,121 @@
 # ARCHITECTURE_NOTES.md
 
+## TMC-Abschluss 5/5 · lokale Berechnungen und Übernahmegrenzen
+
+- Nach Zeit- und Ortsfilterung erzeugt der Snapshot einen `StatsReviewerIndex`.
+  Explizite UUIDs haben Vorrang. Ein alter Name trifft das erste passende Profil.
+  Die Schlüssel für die Mitgliederabdeckung bleiben von der Namensauflösung
+  getrennt. `StatsContributionSummary` sammelt Beiträge in Eingabereihenfolge.
+  Die Rezensenten jedes Films bilden eine Teilmenge der gesamten aktiven Menge.
+  Damit liefert das Histogramm bei Größe der endgültigen Menge genau die Filme
+  mit vollständiger aktiver Abdeckung. Leere Filme zählen dabei nie mit.
+  Gesamtwert und Monate gewichten pro Zahlenbeitrag. Filmrangfolgen verwenden
+  weiter `groupAverage`. Kriterien mutieren das Wertearray im Dictionary direkt.
+- Nach der Rückkehr des optionalen Transports bleiben Lauf und Kontext für die
+  Freigabe maßgeblich. Eine einzelne verwertbare Antwort verwendet die lineare
+  Suche. Ab zwei Credits-Antworten merkt sich `OptionalMovieMetadataPositions`
+  nur die ersten Positionen der dann aktuellen Listen. Bis zur Anwendung gibt
+  es keinen weiteren Suspendierungspunkt. Vorkommen in beiden Listen sperren
+  die Übernahme. Quellen- und Besetzungsrevision, UUID, Gruppe, TMDb-ID und
+  bisherige Besetzung bleiben erforderlich. Die Listen werden weiterhin über
+  die vorhandenen Store-Setter mit ihren Journalgrenzen geschrieben.
+- `entriesStrict` entscheidet vor jeder Abkürzung über Lesbarkeit. Nur alte
+  Saves ohne Payload brauchen einen Filmindex. Bei fehlender Zielangabe zählt
+  die ursprüngliche Backlogmitgliedschaft. Für bereits bestätigte Bewertungen
+  gilt weiterhin zuerst der Cache der Zielliste. Ein Fehler im Journal
+  erreicht auch bei leeren Caches den bestehenden Wiederherstellungspfad.
+
+Alle drei Hilfsstrukturen leben nur während der jeweiligen Berechnung.
+Der [native Vergleich vom 14.12.2026](PR_NOTES/TMC_ABSCHLUSS_PR5_MESSERGEBNIS.md)
+zeigt bei 5.000 Filmen für die lokale Statistik, beide Ausgänge der
+Besetzungsabfrage und den MovieStore getrennte Wertebereiche gegenüber FIX10.
+Der Anteil der Journalprüfung an der Storezeit bleibt unbekannt.
+
+Für die erste Bildprobe ist die Reihenfolge wichtig. `PerformanceRun.finish`
+wartet auf das Ende des Cast-Auftrags, schließt ausstehende Schreibvorgänge ab
+und startet anschließend die Bild- und Metadatenproben. Änderungen der
+Filmlisten können zu diesem Zeitpunkt noch Arbeit in der Oberfläche auslösen.
+Der Vergleich belegt die Wiederverwendung der dekodierten Bilder. Die Ursache
+der Streuung beim ersten Durchlauf ist offen. Vor Änderungen am Cache die
+erfolgreiche Listenübernahme und die erste Bildserie getrennt profilieren.
+
+## Testisolation nach dem Sprachwechsel · 13.12.2026
+
+`DisplaySettings.transient()` erzeugt pro Layoutmessung eine eigene Instanz
+mit denselben Startwerten und Property-Observern. Es gibt keinen Defaults-,
+Archiv- oder Prüfwertzugriff. Presets und Reset ändern ausschließlich die
+Instanz. Der reguläre Initialisierer setzt weiterhin die injizierten oder
+die von DataSafety gewählten Defaults ein. Die App verwendet unverändert
+ihre zusätzliche Darstellungsdatei.
+
+`TestUserDefaultsSuite` nutzt ihre eindeutige UUID ohne vorsorgliches
+Löschen einer frisch angelegten Domain. Explizites Leeren und die
+abschließende Bereinigung bleiben erhalten. Die beiden DEBUG-Fixtures
+setzen die SwiftUI-Umgebung lokal auf `de_DE`. Die Konfiguration in
+`TMC-Deutsch.xctestplan` enthält keine Sprach- oder Regionsoption. Die
+Parallelisierung ist im Testplan für beide Targets abgewählt.
+
+Der separate Simulatorstarter verwendet explizit ein Ziel aus der Schnittmenge
+von CoreSimulator und dem bestehenden Scheme. Er prüft die Sprachliste über
+einen rein lesenden Befehl im gewählten Simulator. Die Auswertung hinterlegt
+nur Sprachkategorien, Vergleichsstatus und Anzahl passender Logzeilen.
+Der bisherige PR-4-Messrunner, die Tests für echte Speichergrenzen und die
+Gerätewahl in Xcode bleiben eigenständig.
+
+## Persistenz nach PR 4 · 13.12.2026
+
+Das prozessweite `DisplaySettings` der Liveumgebung erhält ein
+`DisplaySettingsArchive` am Root des bisherigen PersistenceManager.
+`display-settings-v1.json` enthält nur bewusst gesetzte Schlüssel mit
+typisierten Werten. Pro Schlüssel gilt die Reihenfolge ausstehende Wahl,
+gesicherte Wahl, bisherige UserDefaults, Werkseinstellung. Das Einlesen löst
+keine Speicherung der Anzeigewerte aus. Ein Preset oder Reset schreibt den
+gesamten jeweiligen Änderungssatz in einem Dateivorgang. Die kleine Datei wird
+über `AtomicPersistenceFileAccess` synchron ersetzt und zurückgelesen.
+Erst anschließend werden die betreffenden Defaults gespiegelt. Bei Fehlern
+bleiben die Eingaben bis zum Prozessende im Speicher. Wiederholen liest die
+Datei neu und führt offene Änderungen mit dem lesbaren Bestand zusammen.
+Ein unbekanntes Format oder ein Lesefehler blockiert den Austausch.
+
+Im regulären Debug-Start vergleicht `DefaultsLaunchProbe` nach Runtime- und
+Datenschutzfreigabe den Marker der exakten App-Domain mit einer eigenen
+Prüfdatei. Eine neue Prozesskennung ist Voraussetzung. Protokolliert wird nur
+der Status. In Release bleibt die eigentliche Darstellungssicherung aktiv.
+Die explizite DEBUG-Test-Shell verwendet für diese Prüfung ausschließlich
+ihre eigene Suite und ihr Sitzungsverzeichnis.
+
+Die Messsitzung prüft die vorbereitete Suite nach dem Dateibesitz und vor
+`PerformanceRun`. Der externe Wert `launchToHittableMS` enthält den Vorabcheck.
+Die internen Messuhren beginnen danach und treffen bereits gelesene Einstellungen
+an. Die Filmdateien liest weiterhin der Store. Vergleiche nur Läufe mit
+gleichem Prüfstand. CloudKit, Startauswahl, Journale und Outboxes bleiben
+unverändert.
+
+## TMC-ABSCHLUSS – PR 4/5 · Messgrenzen der isolierten Shell · 13.12.2026
+
+Nur der explizite DEBUG-Pfad `-app-shell-ui-test -tmc-performance` akzeptiert
+eine Messsitzung. `PerformanceRequest` bindet die UUID an die DataSafety-Auswahl.
+`PerformanceOwnership` prüft Pfad, Sitzung, Rezeptversion, Größe, Cachezustand
+und Ausgang des Nachlaufs. Jede Stichprobe besitzt einen Vorbereitungsprozess,
+einen einmaligen Messstart und eine gesonderte Bereinigung derselben markierten
+Sitzung. Fehlende Dateien, ungültige Marker oder falsche Startauswahl beenden die
+Probe. Der Messpfad durchläuft keine Seed- oder Reparaturroutine der Fixture.
+
+`PerformanceRun` erhält die echten Stores aus `AppShellUITestFixture`.
+Die drei DEBUG-Beobachter melden die vollzogene Startfreigabe, das Übernehmen
+der aktuellen Clubprojektion und den Statistikverlauf. Der UI-Test prüft zusätzlich
+die bedienbare Planungsaktion. Das Ende des optionalen Personennachlaufs und
+die Übernahme durch den Cast-Owner des MovieStore werden getrennt beobachtet.
+Kontrollierte lokale Quellen bedienen die vorhandenen Dienste. Die Bildproben
+haben eigene Schlüssel, damit sichtbare Poster ihre Treffer nicht vorwegnehmen.
+Nur die Bildpipeline weist wiederverwendete dekodierte Objekte im RAM nach.
+
+Der Mac-Runner führt das bestehende Scheme in einer eigenen temporären Kopie
+mit einem Messplan aus. Er archiviert das xcresult außerhalb dieser Kopie
+und validiert die JSON-Anlagen unabhängig. Keine Änderung an Live-Umgebung,
+Refreshsteuerung, Statistikformeln, Produktivcaches, Signing oder Deployment.
+[Messpunkte, Grenzen und Rückgabe](PR_NOTES/TMC_ABSCHLUSS_PR4.md)
+
 ## TMC-ABSCHLUSS – PR 3/5 · Adaptive Gruppenkarten und Monatsaktionen · 13.12.2026
 
 `GroupSettingsView` bleibt der gemeinsame Host der Shell, der

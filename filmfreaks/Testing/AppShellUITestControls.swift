@@ -15,6 +15,8 @@ nonisolated struct AppShellUITestControlsActions: Sendable {
     let releasePushRefresh: @MainActor @Sendable () -> Void
     let removeMovie: @MainActor @Sendable () -> Void
     let reportMovieDetail: @MainActor @Sendable (UUID, Bool) -> Void
+    let acceptanceShell: AppShellState?
+    let detailCount: Int
 }
 
 private nonisolated struct AppShellUITestControlsKey: EnvironmentKey {
@@ -38,12 +40,17 @@ extension EnvironmentValues {
 }
 
 private struct AppShellUITestRatingControlsModifier: ViewModifier {
+    let request: MovieRatingFlowRequest
     @Environment(\.appShellUITestControls) private var controls
     @Environment(\.appShellUITestOpenSettings) private var openSettings
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom) {
-            if AppShellUITestConfiguration.isEnabled, let controls {
+            if let controls, let shell = controls.acceptanceShell {
+                AppShellUITestAcceptanceRatingStatus(shell: shell, request: request,
+                                                    detailCount: controls.detailCount)
+            } else if AppShellUITestConfiguration.isEnabled,
+                      !ClubRatingDraftUITestData.probesSubmission, let controls {
                 VStack(spacing: 4) {
                     HStack {
                         Button("Aktivität", action: controls.openActivity)
@@ -121,9 +128,9 @@ extension View {
 
     /// Identity in Release and in every ordinary launch, including Debug.
     @ViewBuilder
-    func appShellUITestRatingControls() -> some View {
+    func appShellUITestRatingControls(request: MovieRatingFlowRequest) -> some View {
         #if DEBUG
-        modifier(AppShellUITestRatingControlsModifier())
+        modifier(AppShellUITestRatingControlsModifier(request: request))
             .appShellUITestRefreshControls()
         #else
         self

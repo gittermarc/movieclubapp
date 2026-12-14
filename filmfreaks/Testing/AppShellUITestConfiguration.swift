@@ -10,6 +10,8 @@ enum AppShellUITestConfiguration {
     static var startsWithQuickstart: Bool { contains("-shell-ui-quickstart") }
     static var restoresLaunchSelection: Bool { isEnabled && contains("-shell-ui-launch-selection") }
     static var omitsLaunchPreferences: Bool { restoresLaunchSelection && contains("-shell-ui-missing-preferences") }
+    static var testsDisplayPersistence: Bool { isEnabled && contains("-shell-ui-display-persistence") }
+    static var suppliesStaleYear: Bool { testsDisplayPersistence && contains("-shell-ui-stale-year") }
     static var queuesEarlyPush: Bool { contains("-shell-ui-early-push") }
     static var usesReminderHandoff: Bool {
         AppShellUITestReminders.isEnabled && contains("-shell-ui-reminder-handoff")
@@ -35,9 +37,6 @@ enum AppShellUITestConfiguration {
     static var groupDiscoveryScenario: String? { argument(after: "-shell-ui-group-discovery") }
     static var usesAccessibleGroups: Bool { isEnabled && groupDiscoveryScenario == "accessible-groups" }
     static var usesMonthActions: Bool { AppShellUITestStatsProgress.isEnabled && contains("-shell-ui-month-actions") }
-    static var usesLocalGermanPresentation: Bool {
-        usesAccessibleGroups || usesMonthActions || AppShellUITestReminders.isEnabled
-    }
     static var appRefreshScenario: String? { argument(after: "-shell-ui-app-refresh") }
     static var pushScenario: String { argument(after: "-shell-ui-push-scenario") ?? "activity" }
     static var pushGroup: String { argument(after: "-shell-ui-push-group") ?? "current" }

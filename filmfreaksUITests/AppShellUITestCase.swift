@@ -1,7 +1,19 @@
+import UIKit
 import XCTest
 
 class AppShellUITestCase: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
+
+    override func setUp() async throws {
+        try await super.setUp()
+        await MainActor.run {
+            // A failed rotation test can leave the simulator in landscape.
+            // Set the baseline once, before tests choose their own orientation.
+            if XCUIDevice.shared.orientation.isLandscape {
+                XCUIDevice.shared.orientation = .portrait
+            }
+        }
+    }
 
     @MainActor
     func launchShell(arguments: [String] = []) -> XCUIApplication {
@@ -51,16 +63,56 @@ class AppShellUITestCase: XCTestCase {
 
     @MainActor
     func fixtureAction(_ identifier: String, in app: XCUIApplication) {
-        let button = app.buttons["shell.fixture.\(identifier)"]
-        let controls = app.scrollViews["shell.fixture.controls"]
-        if button.exists && button.isHittable { button.tap(); return }
-        for _ in 0..<6 {
-            if app.buttons["shell.fixture.ready"].isHittable { break }
-            controls.swipeRight()
+        tapFixtureButton("shell.fixture.\(identifier)", strip: "shell.fixture.controls", in: app)
+    }
+
+    @MainActor
+    func tapFixtureButton(_ identifier: String, strip: String, in app: XCUIApplication) {
+        let controls = app.scrollViews[strip]
+        XCTAssertTrue(controls.waitForExistence(timeout: 5))
+        let button = controls.buttons[identifier]
+        let viewport = controls.frame.intersection(app.windows.firstMatch.frame)
+        guard viewport.width > 44, viewport.height > 0 else {
+            XCTFail("Testleiste liegt außerhalb des Fensters.")
+            return
         }
-        for _ in 0..<18 {
-            if button.exists && button.isHittable { button.tap(); return }
-            controls.swipeLeft()
+        let origin = controls.coordinate(withNormalizedOffset: .zero)
+        let center = viewport.midX - controls.frame.minX
+        let y = viewport.midY - controls.frame.minY
+        // Off-screen buttons can have invalid activation points. Only ask
+        // XCTest about hittability once their center has entered the strip.
+        var forward = true
+        var maximumTravel = viewport.width * 0.60
+        var lastOffset: CGFloat?
+        for attempt in 0..<25 {
+            var travel = maximumTravel
+            if button.exists {
+                let frame = button.frame
+                if !frame.isEmpty {
+                    if viewport.contains(CGPoint(x: frame.midX, y: frame.midY)), button.isHittable {
+                        button.tap()
+                        return
+                    }
+                    let offset = frame.midX - viewport.midX
+                    // A fast flick can carry the button across both edges. A
+                    // shorter stroke on reversal converges even with momentum.
+                    if let previous = lastOffset, previous * offset < 0 {
+                        maximumTravel = max(viewport.width * 0.20, maximumTravel / 2)
+                    }
+                    lastOffset = offset
+                    forward = offset > 0
+                    travel = min(maximumTravel, max(24, abs(offset)))
+                }
+            } else if attempt == 12 {
+                // A lazy strip may omit the buttons to the left of the current selection.
+                forward = false
+            }
+            guard attempt < 24 else { break }
+            let half = (forward ? travel : -travel) / 2
+            let start = origin.withOffset(CGVector(dx: center + half, dy: y))
+            let end = origin.withOffset(CGVector(dx: center - half, dy: y))
+            start.press(forDuration: 0.1, thenDragTo: end,
+                        withVelocity: .slow, thenHoldForDuration: 0.30)
         }
         XCTFail("Fixture-Aktion nicht erreichbar: \(identifier)")
     }
@@ -86,11 +138,6 @@ class AppShellUITestCase: XCTestCase {
 
     @MainActor
     func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<12 {
-            if element.exists && element.isHittable { return }
-            app.swipeUp()
-        }
-        XCTAssertTrue(element.exists)
-        XCTAssertTrue(element.isHittable)
+        revealByScrolling(element, in: app, attempts: 12)
     }
 }

@@ -27,6 +27,7 @@ struct MovieNightCalendarAgendaView: View {
         }
         .padding(displaySettings.metrics.cardPadding)
         .movieNightCardSurface()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movieNight.calendar.agenda")
     }
 

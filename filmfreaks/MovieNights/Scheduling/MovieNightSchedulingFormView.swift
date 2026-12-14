@@ -27,6 +27,7 @@ struct MovieNightSchedulingFormView: View {
             .padding(16)
         }
         .background(Color(.systemGroupedBackground))
+        .accessibilityIdentifier("movieNight.scheduling.form")
         .safeAreaInset(edge: .bottom, spacing: 0) { confirmationBar }
         .navigationBarBackButtonHidden()
         .toolbar {
@@ -46,7 +47,6 @@ struct MovieNightSchedulingFormView: View {
         }
         .fontDesign(displaySettings.preferredFontDesign)
         .tint(displaySettings.tintColor)
-        .accessibilityIdentifier("movieNight.scheduling.form")
     }
 
     private var confirmationBar: some View {

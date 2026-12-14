@@ -77,6 +77,7 @@ struct DayEventListView: View {
         }
         .padding(m.cardPadding)
         .movieNightCardSurface()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movieNight.calendar.dayEvents")
     }
 

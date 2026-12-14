@@ -1,5 +1,75 @@
 # PROJECT_CONTEXT.md
 
+## TMC-Abschluss 5/5 · 14.12.2026
+
+Die drei Änderungen betreffen die Statistik pro gefiltertem Datenstand, die
+Übernahme optionaler Besetzungen und die Wiederherstellung des Filmjournals.
+Es gibt keine Migration, keine neue Einstellung und keine Änderung an
+Startpräsentation, Bildcache, Messgrenzen oder Datenversion 1.
+
+Der native Vergleich ist abgeschlossen. Beide Swift-Prüfsummen stimmen mit
+FIX10 und PR 5 überein. Beide Messmethoden bestanden auf beiden Ständen mit
+je 60 Matrixproben und separatem Scrolllauf. Bei 5.000 Filmen sank die
+Medianzeit bis zur ersten lokalen Statistik von 682,3 auf 547,5 ms. Die
+Übernahme der Besetzung dauerte nach Freigabe bei Erfolg 453,2 statt 719,9 ms,
+im Fehlerfall 148,5 statt 347,0 ms. Der [Messbericht](PR_NOTES/TMC_ABSCHLUSS_PR5_MESSERGEBNIS.md)
+trennt diese Debug-Werte von den offenen Fragen zu Bildern und Release.
+
+Die 14 UI-Methoden sind für FIX10 belegt. Der PR5-Messexport weist die
+gesonderten Unit- und UI-Läufe nicht aus. Den übrigen Stand dokumentiert die
+[gemeinsame Abnahme für 1–6 und 9](PR_NOTES/TMC_ABSCHLUSS_PR5_ABNAHME.md).
+Automatisierte Läufe weiterhin ausschließlich im isolierten Simulator
+durchführen. Der frühere Sprachwechsel auf dem iPhone ist ungeklärt.
+
+## Testisolation nach dem Sprachwechsel · 13.12.2026
+
+Die Darstellung blieb nach dem Neustart erhalten. Auf dem Test-iPhone rückte
+Englisch im Verlauf von Tests in den iOS-Einstellungen an die erste Stelle.
+Zeitgleich traten wieder Schreibfehler auf und der Prüfwert der App wich ab.
+Der Auslöser ist ungeklärt. Die vollständige Suite vorerst auf einem eigenen
+iOS-Simulator ausführen. Im Projekt dafür `Tools/TMCSimulator/TEST.command`
+öffnen und mit `quick` beginnen.
+
+Der Testplan behält seinen Namen und beide Targets. App-Sprache und Region
+folgen der Systemvorgabe. Die beiden isolierten SwiftUI-Testoberflächen
+erhalten die deutsche Locale lokal. Reine Darstellungsprüfungen in 13
+Testdateien verwenden unabhängige Werte im Arbeitsspeicher. Tests für
+Persistenz und Wiederanlauf behalten ihre echten isolierten Speicher.
+Der [Prüfweg](PR_NOTES/TMC_TESTISOLATION_FIX02.md) beschreibt die Grenzen
+des Simulatorergebnisses und die separate Prüfung auf dem iPhone.
+
+## Persistenz nach PR 4 · 13.12.2026
+
+Auf dem iPhone ging die Einstellung „Erscheinungsjahr anzeigen“ beim Neustart
+verloren. Die Startlogs vor und nach PR 4 zeigen fehlgeschlagene Schreibversuche
+für die App-Domain. Auch eine getrennte Test-Suite meldet „Path not accessible“.
+Die Ursache auf dem Gerät ist offen.
+
+Die App sichert ausdrücklich geänderte Darstellungswerte zusätzlich in einer
+eigenen Datei. Die bisherige Startauswahl für Gruppe und Profil bleibt erhalten.
+In Debug zeigt **Einstellungen → Darstellung → Lokaler Speicher**, ob der
+Prüfwert des vorherigen Prozesses wieder lesbar war. Die PR-4-Messung verlangt
+den Nachweis der vorbereiteten Testsitzung vor dem Laden der Sammlung.
+Siehe [Geräteprüfung und Testzuordnung](PR_NOTES/TMC_PERSISTENZ_FIX01.md).
+
+## TMC-ABSCHLUSS – PR 4/5 · Messbasis für große Sammlungen · 13.12.2026
+
+Die isolierte DEBUG-Shell kann dieselbe synthetische Sammlung mit 100, 1.000 oder
+5.000 Filmen über Prozessgrenzen laden. Ein eigener Start bereitet Dateien,
+Profile, Startauswahl und lokale Poster vor. Der Messstart verwendet die vorhandenen
+Stores, die Startpräsentation und die Club-, Statistik- und Filmeansicht.
+Der bisherige leere Testhost bleibt eine eigene Vergleichsmessung.
+
+Im Projekt startet `Tools/TMCPerformance/MEASURE.command` den kurzen Lauf
+mit sechs Stichproben oder auf ausdrückliche Auswahl `full` mit 60. Beide
+ergänzen eine getrennte XCTest-Scrollmessung. Für PR 5 bitte aus dem vollständigen
+Lauf `PR5-Messwerte.zip` aufheben. Details stehen in der
+[PR-Notiz](PR_NOTES/TMC_ABSCHLUSS_PR4.md) und der [Runneranleitung](Tools/TMCPerformance/README.md).
+
+Es liegen noch keine nativen Messwerte vor. Performanceentscheidungen, Release-
+Profilierung und Geräteabnahme bleiben offen. Die bisherigen Abnahmen aus PR 1–3
+und die Startauswahl der App gelten unverändert.
+
 ## TMC-ABSCHLUSS – PR 3/5 · Gruppenübersicht und Monatsaktionen · 13.12.2026
 
 Die aktive Gruppe sowie lokale, eigene und geteilte Gruppen nutzen einen

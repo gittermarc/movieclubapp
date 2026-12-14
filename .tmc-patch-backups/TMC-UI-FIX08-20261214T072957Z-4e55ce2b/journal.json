@@ -1,0 +1,219 @@
+{
+  "format": 1,
+  "patch_id": "TMC-UI-FIX08",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "project_file_sha256": "40ec34c78d94e2163c1cdb4db6b9a3e37687763a88641b918ac19840ca33e401",
+  "status": "installed",
+  "attempted": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25
+  ],
+  "files": [
+    {
+      "path": "Tools/TMCSimulator/tests/test_ui_report.py",
+      "before_sha256": "357c82213305cccd81694ca92007728c1aaeb8e1c0eb9d76c03d4c86f27ca3b2",
+      "after_sha256": "2d4a63bf1747b920e4ec95394b8b735b3c9d68af05bfe3d134cc137ed2451141",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "Tools/TMCSimulator/ui_report.py",
+      "before_sha256": "ea12ebc5d82035406797140637481c79aa0d410560ccd96da8103b1f01c165ec",
+      "after_sha256": "9b25313f9c8e136605b875ee713b60dd5807ad1800ac99e4f0a6f025e7bda0e4",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/Drafts/ClubHomeDraftsView.swift",
+      "before_sha256": "eb4660f3979d75fae7bc01eee01021ee597362bfc6bdc36991a9e20dc84bfb1b",
+      "after_sha256": "4c7796351df0629549daed62dd4ab67c8ece672044a2e342a0ab7f17756eaa7a",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/Drafts/ClubRatingDraftRow.swift",
+      "before_sha256": "d1a1566d0983763502d3e4850a00cb356207e1e5e9fb2c390b799f447faac834",
+      "after_sha256": "aa4dc3dbf3c2980dd601a9a7eb3bd9c1dde7f1c57a1173ae7dad216f7f22da4a",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/Planning/MovieNightPlanningSectionPicker.swift",
+      "before_sha256": "1f64c20eab7e72bf8610db31939ebeba1ad0dc63509690170f31a86f216c58c9",
+      "after_sha256": "4d50f7c8dac00dee968ac7da170c7862a7799a6e805e7c58134bf6ff623b9e47",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/MovieNights/Sheets/MovieNightDetailSheet/MovieNightDetailSheet.swift",
+      "before_sha256": "283188d6dd99a419c5513418cf1fa6e1e4c1fab77a1c8a84a502f6aeaa5300bc",
+      "after_sha256": "cbc28f5c83bc299c8646c1422e7b691a7d52e949284008f76b9cc2a7aa9b07db",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/RatingDrafts/Catalog/RatingDraftCatalogModel+Stores.swift",
+      "before_sha256": "84c599730f1fe61edfe72c64a0446d7f3176e89ee8ff3f513426173ccc19c224",
+      "after_sha256": "4a131ef54cca5fd85336a917f39fcf3d94bc4b4716f319e89bc62bfca0232f39",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsView+Drilldowns.swift",
+      "before_sha256": "2aa962202af3c82861af428893a6d80dd9b7a93310fd16290c041346519390ab",
+      "after_sha256": "b6d22c3ee02820c175ed11f56b5de3ab8c1333ba87430773d53ca584b0454fe6",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsView+Rows.swift",
+      "before_sha256": "2c044be84c2ea1f14e7e3d68aee72e7e4db5761bf8164b74bb3cf2a57308af05",
+      "after_sha256": "93b0bdb31d929e26cecc71252a4c9da81bdd47a0f22a5c100fd7c9b046ca2d45",
+      "mode": 420,
+      "before_mode": 384
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestPanel.swift",
+      "before_sha256": "d3046ab4e5bb6c7f460474f13ded7a4fd9d5ce6f0be724acf131133461a1df8a",
+      "after_sha256": "f244c408c3f6c90362c19f8f224438db569fe8dd63ce5004a78f77ae7bde0888",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestStatusView.swift",
+      "before_sha256": "b8035958dbade2e83967397842a91e98b8de79e91301993084184f8595a7a344",
+      "after_sha256": "b1e4ae8f9c9391fa86c553af55ec7691dc5c47659604f6cf9908aeba9bb88d15",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/ClubRatingDraftUITestControls.swift",
+      "before_sha256": "ab1b8dc15ae0eb124301d7696ba09028c741ba8bdffcaa9a1ac5539a81732527",
+      "after_sha256": "130677622312a9e34b4a8889db7210ac8a9c25f2fb210fd31f4301790e73a181",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksTests/MovieNights/Planning/MovieNightPlanningLayoutTests.swift",
+      "before_sha256": "40623a4a94c0bcb5d5e776eab114ab24d92a58aeb035c1b10480b68da87b3311",
+      "after_sha256": "2ec40ea792e04c8a3d0d7b7e6dc1bc451653c518fd1f364bf456910aa044c58e",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksTests/RatingDrafts/Catalog/RatingDraftCatalogStoreIntegrationTests.swift",
+      "before_sha256": "e94f1255347c4b941c77d179e8922cf8f19e20a9579406fcf6fc827b02c6e3c9",
+      "after_sha256": "638aee21f35cd12fe9a9bebe7338fde22d65f183081f266d56af22fa1a03d767",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AcceptanceCompletionRatingUITests.swift",
+      "before_sha256": "3e01d65e41078d2a5ef7e19a2133a32b4499351160e2209345bc5f31b6781358",
+      "after_sha256": "ff640da165b7f4ebaa4e66f488175d9fd941c16cb359b3d165ba1020b8fd3236",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AcceptanceGroupOverviewUITests.swift",
+      "before_sha256": "3da01c33c181cb2c52ac6dd344cbb48de702f8a704a62705c76573249071ecaa",
+      "after_sha256": "a9efb94ab8db986518c193eeea145c85f195e9f15e183bdf9e73158bb7e6150f",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AcceptanceJourneyUITestCase.swift",
+      "before_sha256": "a28b6eaf68a180fe318734062de8c951455cff5b90f3c4cdf104af24c31ae1ca",
+      "after_sha256": "fe9e922293f723a817ae51c03576174b3763ec07435c727f5300f5b8004995db",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AcceptanceStatsMonthUITests.swift",
+      "before_sha256": "a2d8c3fb66b58b0cd128e332e8f10c21335c6f1a656be9f5dabeb3e5448604f7",
+      "after_sha256": "c52d52020578ef2c5e7653577d74a1457d36ccc1cbaea44ded16352f7210e006",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AppShellUITestCase+MeasuredActions.swift",
+      "before_sha256": "8d8405a5f6144d72a0a4b9826512acde0617cfa53a255f20fdf1163683148887",
+      "after_sha256": "fe24e771c78ba8953812672216586b83424d5f17de6c9a535a1d4cba29608e2e",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/AppShellUITestCase.swift",
+      "before_sha256": "52b3ae30ca1a745f8256e0b583f224ee160589513b2ae52c63747e77e162937a",
+      "after_sha256": "954c678c1bf98a25020bff7d1521c8df51589465cdbf89a8973e9292ccbc0159",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/ClubHomeUITestCase.swift",
+      "before_sha256": "2e0a0e79d2bc7891dd743ab6d96bdcda2a800205c25f5c05bbea6ddcd49ec0bb",
+      "after_sha256": "d2d5af8f3d31be92f2fa760f328feaee05697e27a72e381075f17875a09a5dab",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/ClubRatingDraftPresentationUITests.swift",
+      "before_sha256": "11a17accf7a2d3e24901990d1b39c661abfda90dc8df08a88a85264ef8014978",
+      "after_sha256": "69b39549ebd2b4361e08a884f66076ae9a5939703e93094f9e2cf62c9597938c",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/MovieNightAdaptiveUITests.swift",
+      "before_sha256": "2a6ece6b6f8b6e1789ab853d79d6335acafd1008feee1ecea28ab5a102491ddc",
+      "after_sha256": "7633c0f7a1b1e35588f74aee6b6072a5d17eb57721435fc332ca51a875ca889b",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/MovieSearchRefinementUITests.swift",
+      "before_sha256": "54a02443e3211c2da6f8483896b44714f703694e3d24c997d8890830f9cf817d",
+      "after_sha256": "59d70008bce2218fec56b5a774b82e565646bf8c260d2434a40505cf8c35134a",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaksUITests/Performance/ShellScrollRoute+Viewport.swift",
+      "before_sha256": null,
+      "after_sha256": "babf39fc0c3844bfdfb9afa3405a3228993983bf91cfa6bf724fb3f897657550",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksUITests/Performance/ShellScrollRoute.swift",
+      "before_sha256": "126466b61c39a36806c9c1e238f87083d638a421f4aeae20a9415a684a4a9f55",
+      "after_sha256": "4416c2189fd576d695b8970e06c872eecfe57f9dc1cc2a788a17d2bd1202fe9a",
+      "mode": 420,
+      "before_mode": 420
+    }
+  ]
+}

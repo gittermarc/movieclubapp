@@ -38,6 +38,8 @@ extension DisplaySettings {
     }
 
     func applyDefaults() {
+        beginDisplayBatch()
+        defer { finishDisplayBatch() }
         colorScheme = Self.defaultColorScheme
         accentColor = Self.defaultAccentColor
         fontDesign = Self.defaultFontDesign

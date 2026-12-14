@@ -2,17 +2,23 @@
 import Combine
 internal import SwiftUI
 
-/// A manually released animation boundary; no live environment, timer or sleep.
+/// Most scenarios manually release the animation. Performance runs await SwiftUI.
 @MainActor
 final class AppShellUITestStartupControl: ObservableObject {
     let presentation: AppStartupPresentation
     private let boundary: AppShellUITestStartupBoundary
 
-    init() {
+    init(performance: PerformanceRun? = nil) {
         let boundary = AppShellUITestStartupBoundary(
             holdsCompletion: AppShellUITestConfiguration.holdsStartupCompletion
         )
         self.boundary = boundary
+        if let performance {
+            let native = AppStartupPresentation.live()
+            native.didReleaseForMeasurement = { [weak performance] in performance?.released() }
+            presentation = native
+            return
+        }
         presentation = AppStartupPresentation(animate: { changes, completion in
             changes()
             boundary.receive(completion)

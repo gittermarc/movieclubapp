@@ -4,9 +4,12 @@ internal extension MovieStore {
     /// Older save intentions may omit their payload. They are usable only while
     /// their exact film still exists in the captured group's readable cache.
     func resolvedMovieJournalEntries(groupId: String?, watched: [Movie], backlog: [Movie]) throws -> [MovieCloudDirtyJournalEntry] {
+        let entries = try movieDirtyJournal.entriesStrict(groupId: groupId)
+        guard entries.contains(where: { $0.operation == .save && $0.movie == nil }) else { return entries }
+
         let cached = Dictionary((watched + backlog).map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
         let backlogIDs = Set(backlog.map(\.id))
-        return try movieDirtyJournal.entriesStrict(groupId: groupId).map { entry in
+        return try entries.map { entry in
             guard entry.operation == .save, entry.movie == nil else { return entry }
             guard let movie = cached[entry.movieId],
                   movie.groupId == nil || GroupScopedStorage.syncGroupKey(for: movie.groupId) == GroupScopedStorage.syncGroupKey(for: groupId) else {
@@ -30,8 +33,12 @@ internal extension MovieStore {
         // Inspect the journal even when cloud writes are disabled. Corrupt retry
         // state must never be replaced with a new, apparently empty baseline.
         let entries = try resolvedMovieJournalEntries(groupId: groupId, watched: watched, backlog: backlog)
-        let cachedMovies = Dictionary((watched + backlog).map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
-        let cachedBacklogIDs = Set(backlog.map(\.id))
+        guard !entries.isEmpty else { return (watched, backlog) }
+
+        // The resolver supplies every save payload. A payload with no explicit
+        // destination still needs the original backlog membership during replay.
+        let needsMembership = entries.contains { $0.operation == .save && $0.isBacklog == nil }
+        let cachedBacklogIDs: Set<UUID> = needsMembership ? Set(backlog.map(\.id)) : []
         let cachedWatched = watched
         let cachedBacklog = backlog
         var watched = watched
@@ -40,7 +47,7 @@ internal extension MovieStore {
             watched.removeAll { $0.id == entry.movieId }
             backlog.removeAll { $0.id == entry.movieId }
             if entry.operation == .save {
-                guard var movie = entry.movie ?? cachedMovies[entry.movieId] else {
+                guard var movie = entry.movie else {
                     throw NSError(domain: "MovieCloudDirtyJournal", code: 2, userInfo: [
                         NSLocalizedDescriptionKey: "Eine ausstehende Filmänderung kann aus dem lokalen Cache nicht wiederhergestellt werden."
                     ])

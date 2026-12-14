@@ -17,8 +17,8 @@ enum AppShellUITestClubData {
         calendar.date(from: DateComponents(year: 2030, month: 10, day: 18, hour: 12))!
     }
 
-    static func makeModel() -> ClubHomeModel {
-        guard AppShellUITestConfiguration.usesClubHomeData else { return ClubHomeModel() }
+    static func makeModel(measuring: Bool = false) -> ClubHomeModel {
+        guard measuring || AppShellUITestConfiguration.usesClubHomeData else { return ClubHomeModel() }
         let clock = now
         let calendar = calendar
         return ClubHomeModel(now: { clock }, calendar: { calendar }, timeZone: { calendar.timeZone })
@@ -77,6 +77,8 @@ enum AppShellUITestClubData {
 
     static func responses() -> [MovieNightResponse] {
         let members = AppShellUITestFixture.members
+        // A proposal cannot have unanimous acceptance, including across midnight.
+        let proposed = ["proposed", "night-proposed"].contains(AppShellUITestConfiguration.clubScenario)
         let ownDecision: MovieNightResponse.Decision
         switch AppShellUITestConfiguration.clubScenario {
         case "pending": ownDecision = .pending
@@ -86,7 +88,7 @@ enum AppShellUITestClubData {
         return members.map { user in
             MovieNightResponse(eventId: nextNightID, userId: user.id, userName: user.name,
                 decision: user.id == members[0].id ? ownDecision
-                    : (AppShellUITestConfiguration.clubScenario == "proposed" && user.id == members[1].id ? .pending : .accepted),
+                    : (proposed && user.id == members[1].id ? .pending : .accepted),
                 respondedAt: now.addingTimeInterval(-600))
         } + pendingNightIDs.flatMap { id in
             let respondents = AppShellUITestConfiguration.clubScenario == "no-open-tasks" ? members : [members[1]]

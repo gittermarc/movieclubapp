@@ -1,0 +1,443 @@
+{
+  "format": 1,
+  "patch_id": "TMC-ABSCHLUSS-PR4",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "project_file_sha256": "40ec34c78d94e2163c1cdb4db6b9a3e37687763a88641b918ac19840ca33e401",
+  "status": "installed",
+  "attempted": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53
+  ],
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "88a2e326cb8195a34da05fd92ec93914c7d55be49472605eabd10016befddde1",
+      "after_sha256": "96c3c53c4485e0e52660ef7e145e3f09862f945d019d4167af0341b58c72ecda",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "9e07383ae0ceb4a0ddb1359f624a7567120cf7071c8457bd61526faa69351817",
+      "after_sha256": "9cb36b7dbb5c7aec41524f20f3647db1809892422808855f4bac0cb9259fbf55",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "PR_NOTES/TMC_ABSCHLUSS_PR4.md",
+      "before_sha256": null,
+      "after_sha256": "93dbeec12e1332f95efb3af807438a89c366c69d21a8e034ae742e55f7fb5e8e",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before_sha256": "02525e959250ce7d6aad55752d3e913efd187493410aba2e3aa50852d4014cae",
+      "after_sha256": "bc81b364eeca1c883022b0c00080d2d6635cf50147b88329f89f9d9916886d3a",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "Tools/TMCPerformance/MEASURE.command",
+      "before_sha256": null,
+      "after_sha256": "e44634ee8386241d48cf85a7f719c6df43963a722ac5096e49bfed864cd11f0b",
+      "mode": 493,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCPerformance/README.md",
+      "before_sha256": null,
+      "after_sha256": "f8b690063406133246b2f58bea7fef5a2acf8db783439ff92b99f5e23661d220",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCPerformance/measure.py",
+      "before_sha256": null,
+      "after_sha256": "5d5abe236a4eeb39e9e02fd587818fcd4f977c07d2288865e033a15385e91c28",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCPerformance/project.py",
+      "before_sha256": null,
+      "after_sha256": "6124fdd5d5530f1901485d80b7771c1e618400989e67a22fc81118c0a1e93431",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCPerformance/report.py",
+      "before_sha256": null,
+      "after_sha256": "37c220dcb85cfdc9f3bf1a88f85a08c8be9c9b8089b88814314b10fb2352aaab",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCPerformance/samples.py",
+      "before_sha256": null,
+      "after_sha256": "9a48b08003936148e325a62de5a46b19d880dd87faa03feaedbe2c67f4ab8b51",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCPerformance/scroll_metrics.py",
+      "before_sha256": null,
+      "after_sha256": "bf5099f64262fcd94661cc6cfc66583ba6595b4b433581d8b25d602087b28b4f",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCPerformance/tests/support.py",
+      "before_sha256": null,
+      "after_sha256": "7186e71ec94344dbc987d82dac9a4398c5cda810b2e3441a0a1339eab1bc597b",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCPerformance/tests/test_runner.py",
+      "before_sha256": null,
+      "after_sha256": "472cae0b91612f102358ebf41d344ef7926eba7c8ea55226f5888d88afeb2556",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCPerformance/tests/test_samples.py",
+      "before_sha256": null,
+      "after_sha256": "6964543f6a0533c5c05bf28a6e17a15a647c0b78a017c14121f46dbb8c447f79",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCPerformance/tests/test_scroll.py",
+      "before_sha256": null,
+      "after_sha256": "611978031ed1bd7fecc9fa3979793f45b4ff7a893a5dda3eca7608ece95a3409",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCPerformance/xcode.py",
+      "before_sha256": null,
+      "after_sha256": "52216205e294066823160f73f4adb81226253ebe643378df7f46ad7baf4ee926",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/AppShell/AppStartupPresentation.swift",
+      "before_sha256": "4f51042a133e84dbab49de9db2d84744fb81ce81fe347d9b151bc6f0116f3d3a",
+      "after_sha256": "e5625efc7ae5819d8637b8f62f318e9e3c334b2cf6b5e95af3ff9574336a04d5",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/ClubHome/ClubHomeModel.swift",
+      "before_sha256": "e99461c5569a0003afbdb95cb9e4876eb80878fe500ad9c4e260362b892b9137",
+      "after_sha256": "c87c424bc3d4bcc679357cc81253e7c5426d1a16b0aba3e342aa87d792e181b6",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Stats/StatsViewModel.swift",
+      "before_sha256": "0b52c70ca16958d178cf0985574b4552fe57d347124c726b525b4afd72fb5834",
+      "after_sha256": "3eb7bbbd576fb28f15e8a45517803fdd3607df4004a0cf9485a8eaffb7fe81ea",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestClubData.swift",
+      "before_sha256": "2c8a7bacd0577d04e249c4523e8584e4599bc5e7bcab15558e7a0880e5d4de85",
+      "after_sha256": "f5bc05c9f890d76fba1f664b24fd18b503f6ae95249b35b7c28b5a00276d55aa",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestClubPresentation.swift",
+      "before_sha256": "22e564c013857a76c0ec2cb5f0529a2c534c930b1a359666cc36939c07aeb044",
+      "after_sha256": "5e29feece4760b77db85739ed86dd16eb3bd0d64cf0553e5bbca8038a69e05f5",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixture.swift",
+      "before_sha256": "16f989701e255d2a2c6b29ef59b74c4a637232c14d5f4a1ef3da52ddf0c9ba70",
+      "after_sha256": "12cd8f528657d35b46bf18ee362933fd9332494228a0ef22a2ce4833b82588da",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixtureRoot.swift",
+      "before_sha256": "ed9565554643b5b95d449aa9fc07d1602555f76ac4910fc59525465808d99464",
+      "after_sha256": "f02d6ebf9d0f45d4d65e3f8aba09a3e73f171beeb6a7ebaced7a3dfa0bf4b2a8",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestGroupDiscoveryReader.swift",
+      "before_sha256": "8d0a4e7dc40399ab2af361260492d77f38849ff55689e9356a0b2b45fb8f9e80",
+      "after_sha256": "884aa68318dd0296e1297158682d7b065bbd2d953d241568f89529bf5273c13a",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestStartupControl.swift",
+      "before_sha256": "0bf0c436d787d4630cf1f26505614ed99aae03226abd762ea8dd0e46d667e07f",
+      "after_sha256": "b502f86a3361ea0770835a0ff39dae5120f858ce1717c15797a5cdb575c95a0e",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/Cache/PerformanceCacheSource.swift",
+      "before_sha256": null,
+      "after_sha256": "4d0f4b191b9971c6f4f1d03c377c37ab808b7e097e14c38820b14c852ce64dec",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/Cache/PerformanceCaches+Sample.swift",
+      "before_sha256": null,
+      "after_sha256": "78e992c6019a2af6766d1d11add8a13301b5c056f4bf5305fd5488cae7236e3e",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/Cache/PerformanceCaches.swift",
+      "before_sha256": null,
+      "after_sha256": "520eedcc82ac96c51fc58a5abb58bd5c96c584d704c0e56084ab503ed22efad0",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/Cache/PerformanceCastTail.swift",
+      "before_sha256": null,
+      "after_sha256": "0a4d3370c42ef341ab28f5b7ada7f5ceb3330ab5a44cf7c304108b5ad26971cc",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/Cache/PerformancePoster.swift",
+      "before_sha256": null,
+      "after_sha256": "30af582ed2b3a6928e3b32852f6689e80f0ef0311677f55eb83146272251a005",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/Data/PerformanceCollection+Generator.swift",
+      "before_sha256": null,
+      "after_sha256": "669e432080ab2184f5cdd1c52a6bd04fb7b279c80a835532bbdd13f4224e80e5",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/Data/PerformanceCollection+Manifest.swift",
+      "before_sha256": null,
+      "after_sha256": "2a5ff872c8470a1b39e01852a51a72b8e8397b876250639ddde4d500b9e67f73",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/Data/PerformanceCollection.swift",
+      "before_sha256": null,
+      "after_sha256": "89cad1d036f8b9f187f618de2527e1a43d42eb81210b4a4b0659f3c40411332d",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/PerformanceControls.swift",
+      "before_sha256": null,
+      "after_sha256": "66dc03479508db93e146b5c73fdb9393d399e2e6914b8caa164852705952c15e",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/PerformanceOwnership.swift",
+      "before_sha256": null,
+      "after_sha256": "6676ba6ca343b5ddf3918d4f6a209566fdd9f85d66798fe81de91539e67226c1",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/PerformanceReadings.swift",
+      "before_sha256": null,
+      "after_sha256": "009035462175033e7d1ea0cb3f3038dbb8a41bc46180a244d52431bc3ce330c1",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/PerformanceRequest.swift",
+      "before_sha256": null,
+      "after_sha256": "b04d6b9b1ebfe7175a711e9064ee2373acd8ad3ccc757ec13d96bff47e2265e0",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/PerformanceRun.swift",
+      "before_sha256": null,
+      "after_sha256": "8274f81f597d82d881df22a542c33e9d63b1cb1f95e6c5c88c10e983d4ff33ae",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/PerformanceSession.swift",
+      "before_sha256": null,
+      "after_sha256": "9e27cc1622f9f3bc55a647ee5c2126d80dbf4bcfa050dbec232d9dd8e35eeec0",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/Stats/PerformanceStatistics.swift",
+      "before_sha256": null,
+      "after_sha256": "79921beee6192a49a2ed8d34423c1125cc6772630279e13e91ea2d6b32a90917",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/Performance/Stats/PerformanceStatsExpectation.swift",
+      "before_sha256": null,
+      "after_sha256": "29fd8084d2e3b6e98d2c4bb4a7a0e53a26ca111078849843dadac114e1b555fb",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Performance/Cache/PerformanceCachesTests.swift",
+      "before_sha256": null,
+      "after_sha256": "9cb19733d3d98c2169398d745b39b31c1b37089d4372e051777cc2ec3260a949",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Performance/Cache/PerformanceCastTailTests.swift",
+      "before_sha256": null,
+      "after_sha256": "c8fe84dd1d9e8c48dcdd8956148a876d868dde90a0193ac380e49b6fe6e892ae",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Performance/Data/PerformanceCollectionInvalidationTests.swift",
+      "before_sha256": null,
+      "after_sha256": "4a66e514c2c48a699afd0d0bd44b1b429664aa735dd1a1ac8eca8ff62821c754",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Performance/Data/PerformanceCollectionTests.swift",
+      "before_sha256": null,
+      "after_sha256": "c97cdaf8a340b51aa5474b7961a3f3c59325657b607edfd6fd54bbd9a63933b1",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Performance/PerformanceSessionTests.swift",
+      "before_sha256": null,
+      "after_sha256": "d304248b2002a6c641106fa9628e6a733489e4641daec4dfb232951f93290467",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Performance/PerformanceStartTests.swift",
+      "before_sha256": null,
+      "after_sha256": "770cf49b104bdd4ea0731c0842bcaa91c9d4cb22185d96aef162f2a7187aeb00",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksTests/Performance/Stats/PerformanceStatisticsTests.swift",
+      "before_sha256": null,
+      "after_sha256": "a8dd6639ccca4b99591d909bf8a494798d326e8ea2daeec70f5c1508d4edfa1b",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksUITests/Performance/ShellMeasurementSession.swift",
+      "before_sha256": null,
+      "after_sha256": "4a0380aed86bf9e3c75ad907d9df78f026ca027ecda0e35519322b8e8a506fdd",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksUITests/Performance/ShellPerformanceMatrix.swift",
+      "before_sha256": null,
+      "after_sha256": "f9409b45452a9e90fdd5e3512db0faaf3380e547be79582f914609417cd568a3",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksUITests/Performance/ShellPerformanceSample.swift",
+      "before_sha256": null,
+      "after_sha256": "e4424307c9b16c8a01bc63d7ff5023ecd5a097a9d7332c394ee7dfe9dd4d70ae",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksUITests/Performance/ShellPerformanceUITests.swift",
+      "before_sha256": null,
+      "after_sha256": "9c1b339cb06816d4ca2752462238b9fb25cb5491872ffad040ca9863bb0bfbc7",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksUITests/Performance/ShellScrollRoute.swift",
+      "before_sha256": null,
+      "after_sha256": "26ac311ba31c74ce799b374210b67cc30f58a64e0e77a894e7241acb8a27784c",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksUITests/filmfreaksUITests.swift",
+      "before_sha256": "7947e66428ff1d4c22551f791aa323dc1021439041a426640e4aa76959754ff1",
+      "after_sha256": "b2a8f409af43cacbf8966094a819a158ad9846aeb6d7c0693de92df532c09b67",
+      "mode": 420,
+      "before_mode": 420
+    }
+  ]
+}

@@ -8,7 +8,18 @@ struct AppShellUITestStatusView: View {
     @ObservedObject var shellState: AppShellState
     @ObservedObject var pushInbox: AppPushInbox
 
+    private var openedAcceptanceEvent: String {
+        guard case let .movieNight(selection)? = shellState.clubPath.last,
+              selection.isCurrent(in: movieStore.ratingWriteContext) else { return "none" }
+        return selection.eventID.uuidString
+    }
+
     var body: some View {
+        if AppShellUITestConfiguration.usesAcceptanceData {
+            Text(verbatim: openedAcceptanceEvent)
+                .font(.system(size: 5))
+                .accessibilityIdentifier("shell.fixture.acceptance.openedEvent")
+        }
         HStack(spacing: 3) {
             Text(shellState.selectedTab.rawValue).accessibilityIdentifier("shell.fixture.selectedTab")
             Text(movieStore.currentGroupId ?? "local").accessibilityIdentifier("shell.fixture.groupID")

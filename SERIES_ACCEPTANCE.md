@@ -1,5 +1,67 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## TMC-Abschluss 5/5 · Abnahmestand am 14.12.2026
+
+Die [gemeinsame Abnahmematrix](PR_NOTES/TMC_ABSCHLUSS_PR5_ABNAHME.md)
+ordnet Planung, Filmabend, Sichtungsdatum, Bewertung, Reminder,
+Barrierefreiheit, Start und Performance ihren Tests und Gerätefällen zu.
+Für automatisierte Tests gilt ausschließlich der isolierte Simulatorweg.
+
+| Stand | Nachweis |
+|---|---|
+| FIX10 vor PR 5 | 14/14 UI-Methoden bestanden. Separat 60/60 Messproben und vier Scrollreihen zu je fünf Werten. |
+| PR 5 umgesetzt | `StatsSnapshotParityTests`, `OptionalCastBatchTests` und `MovieJournalBaselineTests` ergänzen die Regressionen. Bisherige Tests und Zeitgrenzen bleiben erhalten. |
+| PR 5 hier geprüft | Referenz und Quelldigest geprüft, Swift-Syntax mit externem Parser geprüft. Python-Tests der Runner und des Installers siehe Prüfprotokoll der Lieferung. |
+| PR 5 nativ belegt | Debug im iPhone-17-Pro-Simulator mit iOS 26.5. Beide Messmethoden bestanden, 60/60 Proben mit Datenversion 1 und vier Scrollreihen zu je fünf Werten. [472 Vergleichszeilen aus den Rohwerten bestätigt](PR_NOTES/TMC_ABSCHLUSS_PR5_MESSERGEBNIS.md). |
+| Weitere Nachweise | Die separaten PR5-Unit- und UI-Ergebnisse sind im Messarchiv nicht enthalten. Release, Instruments, VoiceOver und reale Gerätefälle separat dokumentieren. |
+
+## Testisolation nach dem Sprachwechsel · 13.12.2026
+
+Vorerst gilt der [Simulator-Prüfweg](PR_NOTES/TMC_TESTISOLATION_FIX02.md)
+für die nachfolgenden automatischen Abnahmen. Die native Ausführung ist offen.
+
+| Prüfbereich | Erwartung |
+|---|---|
+| `TransientDisplaySettingsTests` | Unabhängige Instanzen, Presetwechsel und Reset ohne Zugriff auf Defaults oder Archiv |
+| Gruppen, Statistik, Bewertungen, Filmabende, Timeline und Club | Gleiche Layoutprüfungen, Breiten, Schriftgrößen und Zeitgrenzen |
+| `quick` | Alle acht ausgewählten Testgruppen nachgewiesen. Der unabhängige Neustarttest prüft den Wert der Testsuite |
+| `unit` und `full` | Vollständiges Unit-Target bzw. beide Targets. Ergebnisbündel und Sprachvergleich je Lauf getrennt aufheben |
+| Sprachvergleich | Wechsel der Reihenfolge oder passende Fehlermeldung im Log kennzeichnen den Lauf als auffällig. Nicht lesbare Reihenfolge bleibt offen |
+| iPhone | Deutsch bleibt an erster Stelle. Nach normalen Starts stimmen Darstellung und Prüfwert. Weitere Gerätetests bleiben gesondert abzunehmen |
+
+## Persistenz nach PR 4 · 13.12.2026
+
+Die native Abnahme ist offen. Der [Prüfweg auf dem Gerät](PR_NOTES/TMC_PERSISTENZ_FIX01.md)
+trennt die Wiederherstellung der Darstellung von der Prüfung der iOS-Einstellungen.
+
+| Prüfung | Erwartung |
+|---|---|
+| `DisplaySettingsArchiveTests` | Fehlende oder alte Defaults, Presets, Reset, gesperrter Zugriff, Wiederholung und geschütztes Original |
+| `DefaultsLaunchProbeTests` | Erster Start, gleicher Prozess, passende, fehlende oder fremde Marke, beschädigte Prüfdatei und Erholung |
+| `DisplaySettingsRelaunchUITests` | Ausgeblendetes Jahr trotz alter Einstellung. Separater Nachweis eines echten Suite-Neustarts |
+| `PerformanceDefaultsCheckTests` | Nur eine vollständig vorbereitete Suite mit passender Sitzung, Gruppe und Profil darf zur Messung führen |
+| Settings und Laufzeit | `DisplaySettingsHydrationTests`, `AppearancePresetRatingModeTests`, `DataSafetyIsolationTests` und `AppLaunchSelectionUITests` unverändert ausführen |
+| Messung | Erst nach fehlerfreiem Speichercheck am jeweiligen Ziel den kurzen DEBUG-Lauf verwenden. Fehlerlauf und frühere Messstände getrennt halten |
+
+## TMC-ABSCHLUSS – PR 4/5 · Start, Statistik und Caches · 13.12.2026
+
+Die folgenden Abnahmen sind im Projekt angelegt. Ihre Ausführung auf Apple-Plattformen steht aus.
+
+| Bereich | Prüffall | Erwartung |
+|---|---|---|
+| Sammlung | `PerformanceCollectionTests`, `PerformanceCollectionInvalidationTests` | Reproduzierbare IDs, unbekannte Daten, Textbeiträge, echtes Neuladen und Ablehnung unvollständiger Daten |
+| Sitzung und Start | `PerformanceSessionTests`, `PerformanceStartTests` | Fremde Ordner und erneuten Messstart abweisen. Erst Animationsergebnis und aktuelle Clubprojektion zählen. |
+| Statistik | `PerformanceStatisticsTests` | Lokale Veröffentlichung vor optionalem Erfolg oder Fehler, Abbruch und Ablösung berücksichtigen |
+| Caches und Cast | `PerformanceCachesTests`, `PerformanceCastTailTests` | Quellenaufrufe und Bildidentitäten prüfen. Nur berechtigte Backlogfilme dürfen sich nach Freigabe ändern. |
+| DEBUG-Shell | `ShellPerformanceUITests/testCollectionPerformance` | Kontrollierter Relaunch, bedienbarer Club, Statistik und Scrollstrecke. 6 oder 60 vollständige Stichproben |
+| Scrollen | `ShellPerformanceUITests/testCollectionScrollMetrics` | Getrennter Zeit- und Speicherlauf im selben Appprozess |
+
+Zusätzlich die bisherigen Unit- und UI-Regressionen mit dem regulären Testplan
+auf dem Mac ausführen. Debug-Build, Release-Build und Release-Profilierung auf
+Hardware separat protokollieren. Es gibt keine gerätespezifischen Zeitgrenzen
+und keine aus Gesten abgeleiteten Bildraten. Die [PR-Notiz](PR_NOTES/TMC_ABSCHLUSS_PR4.md)
+beschreibt die Instruments-Strecke und die Ergebnisdateien für PR 5.
+
 ## TMC-ABSCHLUSS – PR 3/5 · Gruppenübersicht und Statistik · 13.12.2026
 
 Die folgenden Tests sind im Projekt ergänzt. Die Ausführung mit Xcode steht aus.

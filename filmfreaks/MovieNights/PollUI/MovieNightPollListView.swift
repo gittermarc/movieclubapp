@@ -46,7 +46,6 @@ struct MovieNightPollListView: View {
         }
         .fontDesign(displaySettings.preferredFontDesign)
         .tint(displaySettings.tintColor)
-        .accessibilityIdentifier("movieNight.polls")
     }
 
     private var listContent: some View {
@@ -54,6 +53,7 @@ struct MovieNightPollListView: View {
             VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
                 VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
                     Label("Gemeinsam planen", systemImage: "checklist").font(.headline)
+                        .accessibilityIdentifier("movieNight.polls")
                     Text("Vergleicht Termine oder wählt eure Filmfavoriten. Eine Antwort ist noch keine Zusage und legt keinen Film fest.")
                         .fixedSize(horizontal: false, vertical: true)
                     Button(action: openCreate) {

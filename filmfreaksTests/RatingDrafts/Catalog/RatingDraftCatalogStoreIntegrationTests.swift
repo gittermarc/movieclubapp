@@ -92,6 +92,49 @@ struct RatingDraftCatalogStoreIntegrationTests {
         #expect(fixture.drafts.files.removes == 0)
     }
 
+    @Test func lateActivationOfTheSameMemberGroupRestoresTheDraftUnderNewRights() async throws {
+        let fixture = try RatingDraftCatalogStoresFixture()
+        defer { fixture.dispose() }
+        let group = "other"
+        fixture.movies.activateGroup(id: group, name: group, refresh: false)
+        fixture.users.loadUsers(forGroupId: group, refresh: false)
+        fixture.users.selectedUser = fixture.member
+        let key = fixture.drafts.key(group: group, movie: fixture.untouched.id)
+        let draft = try fixture.drafts.seed(key)
+        let damaged = fixture.drafts.key(group: group, movie: fixture.watched.id)
+        try AtomicRatingDraftFileAccess().writeDataAtomically(Data("broken".utf8), to: fixture.drafts.url(damaged))
+        let bytes = try fixture.drafts.diskBytes()
+        fixture.bind()
+        try await dataSafetyEventually("Draft and read problem did not load") { fixture.model.snapshot.status == .partial }
+        let previous = fixture.model.snapshot
+        let readCount = fixture.drafts.files.reads.count
+        let context = fixture.movies.ratingWriteContext
+
+        fixture.users.activate(context: context)
+        #expect(previous.scope?.memberGroupActivationID != fixture.users.groupActivationID)
+        #expect(!fixture.model.isCurrent(previous))
+        #expect(fixture.model.snapshot.status == .unavailable)
+        try await dataSafetyEventually("Member activation did not renew the catalog") {
+            fixture.model.snapshot.status == .partial
+        }
+        let renewed = fixture.model.snapshot
+        #expect(fixture.model.isCurrent(renewed))
+        #expect(!fixture.model.isCurrent(previous))
+        #expect(renewed.requestID != previous.requestID)
+        #expect(renewed.scope?.memberGroupActivationID == fixture.users.groupActivationID)
+        #expect(renewed.scope?.writeContext == context)
+        let readable = try #require(renewed.summaries.first { $0.key == key })
+        #expect(readable.canResume)
+        #expect(readable.draftID == draft.id)
+        #expect(readable.revision == draft.revision)
+        #expect(renewed.summaries.first(where: { $0.key == damaged })?.canResume == false)
+        fixture.users.activate(context: context)
+        #expect(fixture.model.snapshot == renewed)
+        #expect(fixture.drafts.files.reads.count == readCount)
+        let after = try fixture.drafts.diskBytes()
+        #expect(after == bytes)
+    }
+
     @Test func profileAndGroupRoundtripsInvalidatePresentationSynchronouslyWithoutYield() async throws {
         let fixture = try RatingDraftCatalogStoresFixture()
         defer { fixture.dispose() }

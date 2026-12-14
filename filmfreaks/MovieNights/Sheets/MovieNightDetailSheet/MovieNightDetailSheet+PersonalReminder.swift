@@ -28,17 +28,17 @@ extension MovieNightDetailSheet {
             if let key, let member = userStore.selectedUser {
                 Text("Für \(member.name) auf diesem Gerät")
                     .font(.subheadline.weight(.semibold))
-                    .accessibilityIdentifier("movieNight.personalReminder.profile")
+                    .accessibilityIdentifier("movieNight.personalReminder.card.profile")
                 Text("Profil \(key.memberID.uuidString) · Gruppe \(movieStore.currentGroupName ?? key.groupID) (\(key.groupID))")
                     .font(.caption).foregroundStyle(.secondary)
                 if let row {
                     Label(row.status.title, systemImage: row.status.systemImage).font(.subheadline)
-                        .accessibilityIdentifier("movieNight.personalReminder.status")
+                        .accessibilityIdentifier("movieNight.personalReminder.card.status")
                     Text(row.status.detail).font(.callout).foregroundStyle(.secondary)
                 } else if hasLoaded, issue == nil {
                     Text("Aus. Für diesen Abend ist kein persönlicher Erinnerungswunsch gespeichert.")
                         .font(.callout).foregroundStyle(.secondary)
-                        .accessibilityIdentifier("movieNight.personalReminder.status")
+                        .accessibilityIdentifier("movieNight.personalReminder.card.status")
                 } else if reminderServices != nil, issue == nil {
                     Text("Der gespeicherte Erinnerungsstatus wird gelesen.")
                         .font(.callout).foregroundStyle(.secondary)

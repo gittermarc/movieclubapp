@@ -19,6 +19,9 @@ final class AppStartupPresentation: ObservableObject {
     @Published private(set) var phase: Phase = .visible
     @Published private(set) var opacity: Double = 1
     var isReleased: Bool { phase == .released }
+    #if DEBUG
+    var didReleaseForMeasurement: (() -> Void)?
+    #endif
 
     private let animate: Animation
     private let withoutAnimation: Immediate
@@ -83,6 +86,9 @@ final class AppStartupPresentation: ObservableObject {
             guard let self else { return }
             opacity = 0
             phase = .released
+            #if DEBUG
+            didReleaseForMeasurement?()
+            #endif
         }
     }
 }

@@ -47,11 +47,8 @@ struct ClubHomeSupportingLayoutTests {
     }
 
     private func height<V: View>(_ view: V, width: Double, textSize: DynamicTypeSize) -> CGFloat {
-        let suite = "club-supporting-layout-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
         let host = UIHostingController(rootView: view
-            .environmentObject(DisplaySettings(defaults: defaults))
+            .environmentObject(DisplaySettings.transient())
             .environment(\.dynamicTypeSize, textSize)
             .environment(\.cachedImageClient, CachedImageClient(load: { _, target in
                 let bitmap = try await ImagePreparationWorker.shared.prepare(ImageArtworkTestSupport.png,

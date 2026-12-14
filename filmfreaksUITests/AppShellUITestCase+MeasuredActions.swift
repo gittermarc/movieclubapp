@@ -21,10 +21,18 @@ extension AppShellUITestCase {
         XCTAssertGreaterThan(bottom - top, 44, file: file, line: line)
         let center = (top + bottom) / 2
         let distance = (bottom - top) * 0.22
-        let origin = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
-        let upper = origin.withOffset(CGVector(dx: 0, dy: center - distance - scroll.frame.minY))
-        let lower = origin.withOffset(CGVector(dx: 0, dy: center + distance - scroll.frame.minY))
+        // Group cards have at least 16 pt of outer padding. A drag through their
+        // center can begin on a full-width group switch or a destructive menu.
+        let isGroupSheet = scroll.identifier == "groups.scroll"
+        let x = isGroupSheet ? viewport.maxX - 14 : viewport.midX
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        let upper = origin.withOffset(CGVector(dx: x - window.minX, dy: center - distance - window.minY))
+        let lower = origin.withOffset(CGVector(dx: x - window.minX, dy: center + distance - window.minY))
         for _ in 0..<40 {
+            guard scroll.exists, header.exists else {
+                XCTFail("Ansicht vor Erreichen des Messziels geschlossen. \(element)", file: file, line: line)
+                return
+            }
             var above = false
             if element.exists, !element.frame.isEmpty {
                 let frame = element.frame

@@ -13,6 +13,7 @@ struct AppShellUITestClubPresentation: ViewModifier {
     }
 
     private var textSize: DynamicTypeSize {
+        if fixture.performance != nil { return .large }
         if AppShellUITestConfiguration.usesAccessibleGroups { return .accessibility5 }
         if AppShellUITestConfiguration.usesMonthActions { return .large }
         if AppShellUITestPlanningData.isEnabled { return fixture.planningUsesLargeText ? .accessibility5 : .large }

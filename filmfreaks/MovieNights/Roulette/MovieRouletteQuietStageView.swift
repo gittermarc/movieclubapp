@@ -28,6 +28,7 @@ struct MovieRouletteQuietStageView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(displaySettings.metrics.cardPadding + 2)
         .movieNightCardSurface()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movieNight.roulette.quietStage")
         .accessibilityValue(presentation.phase.rawValue)
     }

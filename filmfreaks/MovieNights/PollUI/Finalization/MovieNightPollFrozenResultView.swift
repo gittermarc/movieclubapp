@@ -39,6 +39,7 @@ struct MovieNightPollFrozenResultView: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14).movieNightCardSurface()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movieNight.poll.result.frozen")
     }
 }

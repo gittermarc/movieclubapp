@@ -33,7 +33,6 @@ struct StatsSectionHeaderView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(section.title)
         .accessibilityValue(isExpanded ? "Geöffnet" : "Geschlossen")
         .accessibilityHint(section.preview)

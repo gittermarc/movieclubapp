@@ -24,8 +24,7 @@ final class AppShellSettingsAccessUITests: AppShellSettingsUITestCase {
         let collectionSearch = app.textFields["In Gesehen suchen"]
         XCTAssertTrue(collectionSearch.waitForExistence(timeout: 5))
         collectionSearch.tap()
-        collectionSearch.typeText("Lokaler")
-        if app.buttons["Abbrechen"].exists { app.buttons["Abbrechen"].tap() }
+        collectionSearch.typeText("Lokaler\n")
         openDirectSettings(in: app)
         leaveSettings(in: app, returningTo: "movies")
         XCTAssertEqual(collectionSearch.value as? String, "Lokaler")

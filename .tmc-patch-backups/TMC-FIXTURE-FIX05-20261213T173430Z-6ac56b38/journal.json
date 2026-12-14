@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "patch_id": "TMC-FIXTURE-FIX05",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "project_file_sha256": "40ec34c78d94e2163c1cdb4db6b9a3e37687763a88641b918ac19840ca33e401",
+  "status": "installed",
+  "attempted": [
+    0,
+    1
+  ],
+  "files": [
+    {
+      "path": "filmfreaksTests/TestSupport/FixtureLoader.swift",
+      "before_sha256": "b604b7dae71c2807f0ce2e9a57778e853ace33a7d9d89c0b2d644a3e74ad4010",
+      "after_sha256": "95d4a2fca68033f50a31e4dc9fe3025d1de99ea689ca1487f7b14900426182a2",
+      "mode": 420,
+      "before_mode": 384
+    },
+    {
+      "path": "filmfreaksTests/TestSupport/FixtureLoaderTests.swift",
+      "before_sha256": null,
+      "after_sha256": "a6ccdc1ba497aff37cbfdb84515d38848eaf4605f3b57331d3ed785b1bbb253c",
+      "mode": 420,
+      "before_mode": null
+    }
+  ]
+}

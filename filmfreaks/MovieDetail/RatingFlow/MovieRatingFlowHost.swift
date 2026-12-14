@@ -25,10 +25,13 @@ struct MovieRatingFlowHost: View {
     }
 
     var body: some View {
+        // The continuation model can publish before the editor finishes cleanup.
+        // Pass the session's later feedback directly into both sheet variants.
+        let feedback = session.feedbackText
         Group {
             if let continuation {
                 MovieRatingContinuationScope(model: continuation.model, request: session.request) { presentation in
-                    ratingContent(presentation: presentation, onContinue: {
+                    ratingContent(feedback: feedback, presentation: presentation, onContinue: {
                         Task {
                             await continuation.model.saveAndContinue(session: session,
                                 openNext: continuation.openNext, feedback: notifySaveFeedback)
@@ -36,7 +39,7 @@ struct MovieRatingFlowHost: View {
                     })
                 }
             } else {
-                ratingContent(presentation: nil, onContinue: nil)
+                ratingContent(feedback: feedback, presentation: nil, onContinue: nil)
             }
         }
         .onAppear {
@@ -66,18 +69,18 @@ struct MovieRatingFlowHost: View {
                 )
             }
         }
-        .appShellUITestRatingControls()
-        .clubRatingDraftUITestEditorControls()
+        .appShellUITestRatingControls(request: session.request)
+        .clubRatingDraftUITestEditorControls(session: session)
     }
 
     @ViewBuilder
-    private func ratingContent(presentation: MovieRatingContinuationPresentation?,
+    private func ratingContent(feedback: String?, presentation: MovieRatingContinuationPresentation?,
                                onContinue: (() -> Void)?) -> some View {
             if let movie = session.movie(in: movieStore) {
                 MovieRatingsSheetView(
                     movie: .constant(movie), draftEditor: session.editor,
                     isEditorContextCurrent: session.editor.context == currentContext,
-                    saveFeedbackText: session.feedbackText,
+                    saveFeedbackText: feedback,
                     onClose: { await closeFromEditor() }, entry: session.request.entry,
                     onEdit: { session.setFeedback(nil) },
                     eligibleMembers: session.eligibleMembers(movieStore: movieStore, userStore: userStore),

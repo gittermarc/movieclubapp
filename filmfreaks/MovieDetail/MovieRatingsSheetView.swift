@@ -128,6 +128,8 @@ struct MovieRatingsSheetView: View {
         .frame(maxWidth: .infinity)
     }
 
+    // Keep identifiers on the two picker segments and on the individual controls.
+    // An identifier on either stack can replace the identifiers of its children.
     private var ownRatingContent: some View {
         VStack(alignment: .leading, spacing: 20) {
             MovieRatingCompactHeaderView(movie: movie)
@@ -143,11 +145,10 @@ struct MovieRatingsSheetView: View {
                 ProgressView("Bewertung wird geladen")
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
+                let input = MovieRatingInputBindings(editor: draftEditor, onEdit: onEdit)
                 MovieDetailRatingInputSection(
                     hasSelectedUser: draftEditor.context != nil,
-                    localScores: Binding(get: { draftEditor.content.scores }, set: { onEdit(); draftEditor.editScores($0) }),
-                    localComment: Binding(get: { draftEditor.content.comment }, set: { onEdit(); draftEditor.editComment($0) }),
-                    localFazitScore: Binding(get: { draftEditor.content.fazitScore }, set: { onEdit(); draftEditor.editFazit($0) }),
+                    localScores: input.scores, localComment: input.comment, localFazitScore: input.fazit,
                     uiDefaults: uiDefaults
                 )
                 .disabled(!draftEditor.canEdit || isClosing || isSelectingMember || isNavigationTransitioning)
@@ -155,7 +156,6 @@ struct MovieRatingsSheetView: View {
                     .disabled(isClosing || isSelectingMember || draftEditor.isSaving || isNavigationTransitioning)
             }
         }
-        .accessibilityIdentifier("rating.area.content.own")
     }
 
     private var groupRatingsContent: some View {
@@ -170,7 +170,6 @@ struct MovieRatingsSheetView: View {
                 reviewTransitionNamespace: reviewTransitionNamespace
             )
         }
-        .accessibilityIdentifier("rating.area.content.group")
     }
 
     private func close() {
@@ -182,5 +181,31 @@ struct MovieRatingsSheetView: View {
             isClosing = false
             if saved { dismiss() }
         }
+    }
+}
+
+/// A control can echo a value set by the editor during save cleanup. Only a
+/// change accepted by the editor may clear the current submission feedback.
+@MainActor
+struct MovieRatingInputBindings {
+    let editor: RatingDraftEditor
+    let onEdit: () -> Void
+
+    var scores: Binding<[RatingCriterion: Int]> {
+        Binding(get: { editor.content.scores }, set: { value in edit { editor.editScores(value) } })
+    }
+
+    var comment: Binding<String> {
+        Binding(get: { editor.content.comment }, set: { value in edit { editor.editComment(value) } })
+    }
+
+    var fazit: Binding<Int?> {
+        Binding(get: { editor.content.fazitScore }, set: { value in edit { editor.editFazit(value) } })
+    }
+
+    private func edit(_ update: () -> Void) {
+        let previous = editor.inputRevision
+        update()
+        if editor.inputRevision != previous { onEdit() }
     }
 }

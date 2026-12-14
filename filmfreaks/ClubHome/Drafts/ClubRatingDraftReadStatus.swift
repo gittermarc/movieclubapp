@@ -31,6 +31,7 @@ struct ClubRatingDraftReadStatus: View {
             }
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("shell.club.drafts.problems")
         }
     }

@@ -1,0 +1,115 @@
+{
+  "format": 1,
+  "patch_id": "TMC-UI-FIX07",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "project_file_sha256": "40ec34c78d94e2163c1cdb4db6b9a3e37687763a88641b918ac19840ca33e401",
+  "status": "installed",
+  "attempted": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "files": [
+    {
+      "path": "Tools/TMCSimulator/crash_report.py",
+      "before_sha256": null,
+      "after_sha256": "7b856c333c567a7ec6de7e6cfc1a75e46a6037749b238adc6d269a8ab62815dc",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCSimulator/run.py",
+      "before_sha256": "2707bf1944a11cdd77a8735a8cd32d4986b3a22491d286de65bb3f924164dbc0",
+      "after_sha256": "8e202b72c04359314871326513799ecef8c6f81c2f4f0d5882da0aacd109a61f",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "Tools/TMCSimulator/tests/test_simulator.py",
+      "before_sha256": "ceed901ab3cc353c6f5558dc3c8049031f3d49a09da22b58915f69935e09c331",
+      "after_sha256": "63fc0d99f2422baeddba4a0c86fdeec6d9e74597c45c8ab3cafc93f1ab190b88",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "Tools/TMCSimulator/tests/test_ui_mode.py",
+      "before_sha256": "8f4e73e37168d57c56f73252e046e7a4943216a5697fe6c3da7f9adb08b7a555",
+      "after_sha256": "e0a56527f24cad796194634db3509203066471da5b3fade747cfaadb1426b2b4",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "Tools/TMCSimulator/tests/test_ui_report.py",
+      "before_sha256": null,
+      "after_sha256": "357c82213305cccd81694ca92007728c1aaeb8e1c0eb9d76c03d4c86f27ca3b2",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCSimulator/ui_report.py",
+      "before_sha256": null,
+      "after_sha256": "ea12ebc5d82035406797140637481c79aa0d410560ccd96da8103b1f01c165ec",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/MovieDetail/RatingFlow/MovieRatingCriteriaSectionView.swift",
+      "before_sha256": "9e6c537c5940c0f194ab865fd17823a07545ae43d2c921b3e3b578a1b1cae780",
+      "after_sha256": "67343987024de16f43e8dad21e482258ca9dfe05579e3bb5414f4adad93bcf09",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestActionStrip.swift",
+      "before_sha256": null,
+      "after_sha256": "a1518a65601bf67cb4b0cb5dac6ae2dcead51593fe2748f4d09a7b527a65a160",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestFixtureRoot.swift",
+      "before_sha256": "c6c69a837d9f1ae3195574936efcd84d31bf1fa35a313b6ea0836c60ef20dd49",
+      "after_sha256": "1b65937e95ff9088230f31a2b2b9398a8426c6e84d53bce701b9b25e9eeefb47",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestMovieNightControls.swift",
+      "before_sha256": "e6c9f81790e2fabe90e9e41ce4f2973aaafc5c8dae21f4573c1fbee74ea4ccae",
+      "after_sha256": "c8262e215745bf543b148f9a03d1b99741853e206baccfb6520a0419997523ef",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestPanel.swift",
+      "before_sha256": null,
+      "after_sha256": "d3046ab4e5bb6c7f460474f13ded7a4fd9d5ce6f0be724acf131133461a1df8a",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaks/Testing/AppShellUITestStage.swift",
+      "before_sha256": null,
+      "after_sha256": "abe99015d30859541f6a6e577d35572bef0b26da776dcb825e2d3e97c9599bdc",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "filmfreaksUITests/RatingCompactEditorUITests.swift",
+      "before_sha256": "3011659b753e8eb089dab8e2fa5de9537bb2c47e6d27913cfa04cf1f250df68f",
+      "after_sha256": "84434d1d3b5b8dcc913003f3c9afb286562574e101fd52e41bcf2ce1534793cb",
+      "mode": 420,
+      "before_mode": 420
+    }
+  ]
+}

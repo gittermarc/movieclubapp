@@ -9,9 +9,7 @@
     }
   ],
   "defaultOptions" : {
-    "language" : "de",
     "performanceAntipatternCheckerEnabled" : true,
-    "region" : "DE",
     "targetForVariableExpansion" : {
       "containerPath" : "container:filmfreaks.xcodeproj",
       "identifier" : "601135B92EDA0D19002C1CFD",
@@ -20,7 +18,7 @@
   },
   "testTargets" : [
     {
-      "parallelizable" : true,
+      "parallelizable" : false,
       "target" : {
         "containerPath" : "container:filmfreaks.xcodeproj",
         "identifier" : "601135C62EDA0D1C002C1CFD",
@@ -28,7 +26,7 @@
       }
     },
     {
-      "parallelizable" : true,
+      "parallelizable" : false,
       "target" : {
         "containerPath" : "container:filmfreaks.xcodeproj",
         "identifier" : "601135D02EDA0D1C002C1CFD",

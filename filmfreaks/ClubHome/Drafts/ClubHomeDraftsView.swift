@@ -30,6 +30,6 @@ struct ClubHomeDraftsView: View {
                 .accessibilityIdentifier("shell.club.drafts.all")
             }
         }
-        .accessibilityIdentifier("shell.club.drafts")
+        .accessibilityElement(children: .contain)
     }
 }

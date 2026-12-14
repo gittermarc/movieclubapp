@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "patch_id": "TMC-PR5-Messbericht",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "project_file_sha256": "40ec34c78d94e2163c1cdb4db6b9a3e37687763a88641b918ac19840ca33e401",
+  "status": "installed",
+  "attempted": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "files": [
+    {
+      "path": "ARCHITECTURE_NOTES.md",
+      "before_sha256": "fd74f90a9e85f756da4b533c60c34981518324391f9a4783d59ad574b05cd734",
+      "after_sha256": "75d72f800f86d0188c6b6500c27280a26bc73faf6c9eed731feae17095215b99",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "before_sha256": "90beba084aea509769dccb1b6ab3387e396e4375714d37bda4b39265d09d4d5b",
+      "after_sha256": "99190ca2fdbf1bcfc4e2aa8fd231886a715acba6b6a452ab394026d50bc66e06",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "PR_NOTES/TMC_ABSCHLUSS_PR5.md",
+      "before_sha256": "440e39461d75fe4208cbcbe896b282864959f7428a0eb35e535b5d109dd39ad2",
+      "after_sha256": "a5a2e2569058244da50444f6650b93ac0e626ab14ce5ac68f167a2fe17b90ba6",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "PR_NOTES/TMC_ABSCHLUSS_PR5_ABNAHME.md",
+      "before_sha256": "218e803d6bf41dbc0f51d47b4b64e626b0bb7d6a49e87cb4b8c3faf18866807b",
+      "after_sha256": "8e9fb65668c2b27b1dcb3dfefc10116fb1ad974db19f8cbbabe2eb643d317ba2",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "PR_NOTES/TMC_ABSCHLUSS_PR5_MESSERGEBNIS.md",
+      "before_sha256": null,
+      "after_sha256": "79782995ddc3acba92218a406776b73534a11ae81435e15b97fecec5560522ec",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "SERIES_ACCEPTANCE.md",
+      "before_sha256": "3796f12be899bcb3c330aad90a233e8770ed1614863c5c2c3916774eed5969c1",
+      "after_sha256": "b7a7486fd79e8275aeb2a1a3a7c71b69de3ac8a46f9683b9623dd4c5b1d029d0",
+      "mode": 420,
+      "before_mode": 420
+    }
+  ]
+}

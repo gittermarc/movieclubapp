@@ -64,21 +64,32 @@ final class OptionalCastMetadataEnrichmentOwner {
         _ observations: [OptionalMovieMetadataService.Request: OptionalMovieMetadataService.Observation],
         targets: [OptionalCastMetadataTarget], store: MovieStore
     ) {
+        // Failed requests already have service receipts. Only successful credits,
+        // including empty cast with crew seeds, require live source validation.
+        var successes = 0
+        for observation in observations.values {
+            guard case .credits(_)? = observation.payload else { continue }
+            successes += 1
+            if successes == 2 { break }
+        }
+        guard successes > 0 else { return }
         var watched = store.movies
         var backlog = store.backlogMovies
+        let positions = successes > 1 ? OptionalMovieMetadataPositions(watched: watched, backlog: backlog) : nil
         var seedObservations: [OptionalMovieMetadataService.Request: OptionalMovieMetadataService.Observation] = [:]
         for target in targets {
-            guard target.isCurrent(store: store), let observation = observations[target.request],
-                  case .credits(let credits)? = observation.payload else { continue }
-            seedObservations[target.request] = observation
+            let request = target.request
+            guard let observation = observations[request], case .credits(let credits)? = observation.payload,
+                  let index = target.currentIndex(store: store, positions: positions) else { continue }
+            seedObservations[request] = observation
             // Successful empty credits are evidence for cooldown, never a command
             // to erase the useful legacy names already on the movie.
             guard !credits.cast.isEmpty else { continue }
             let cast = credits.cast.prefix(30).map { CastMember(personId: $0.id, name: $0.name) }
             if target.isBacklog {
-                if let index = backlog.firstIndex(where: { $0.id == target.source.id }) { backlog[index].cast = cast }
+                backlog[index].cast = cast
             } else {
-                if let index = watched.firstIndex(where: { $0.id == target.source.id }) { watched[index].cast = cast }
+                watched[index].cast = cast
             }
         }
         // Existing didSet/journal boundaries remain authoritative (including

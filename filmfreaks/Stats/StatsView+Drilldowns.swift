@@ -45,7 +45,8 @@ extension StatsView {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(movies) { movie in
-                        movieRow(movie)
+                        movieRow(movie, titleIdentifier: "stats.drilldown.month.title.\(movie.id.uuidString)")
+                            .accessibilityElement(children: .contain)
                     }
                 }
             }

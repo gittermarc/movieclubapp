@@ -8,9 +8,7 @@ import Testing
 struct MovieNightCalendarAgendaLayoutTests {
     @Test(arguments: [CGFloat(240), 260], [false, true])
     func dateControlFitsTheActualInnerWidth(width: CGFloat, large: Bool) throws {
-        let resources = DataSafetyResources(component: "calendar-day-picker-width")
-        defer { try? resources.dispose() }
-        let settings = DisplaySettings(defaults: resources.defaults)
+        let settings = DisplaySettings.transient()
         let calendar = makeCalendar("de_DE")
         let day = date(22, calendar: calendar)
         let month = MovieNightCalendarMonthPresentation(monthAnchor: day, events: [], calendar: calendar)
@@ -23,9 +21,7 @@ struct MovieNightCalendarAgendaLayoutTests {
 
     @Test(arguments: [CGFloat(280), 360], [false, true])
     func agendaFitsWithAllWeekdayNamesAndLongEventTitles(width: CGFloat, large: Bool) throws {
-        let resources = DataSafetyResources(component: "calendar-agenda-width")
-        defer { try? resources.dispose() }
-        let settings = DisplaySettings(defaults: resources.defaults)
+        let settings = DisplaySettings.transient()
         let calendar = makeCalendar("de_DE")
         let day = date(22, calendar: calendar)
         let events = (19...25).map { number in
@@ -50,9 +46,7 @@ struct MovieNightCalendarAgendaLayoutTests {
 
     @Test(arguments: ["de_DE", "en_US"])
     func resizingTheDateControlDoesNotChangeItsExistingDay(locale: String) throws {
-        let resources = DataSafetyResources(component: "calendar-day-picker-selection")
-        defer { try? resources.dispose() }
-        let settings = DisplaySettings(defaults: resources.defaults)
+        let settings = DisplaySettings.transient()
         let calendar = makeCalendar(locale)
         let day = date(22, calendar: calendar)
         let month = MovieNightCalendarMonthPresentation(monthAnchor: day, events: [], calendar: calendar)

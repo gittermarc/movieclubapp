@@ -44,7 +44,6 @@ extension AppShellView {
         NavigationStack {
             AppShellDiscoverView(viewModel: searchViewModel, movieStore: movieStore, userStore: userStore,
                                  focusRequestID: navigation.discoverFocusRequestID)
-                .accessibilityIdentifier("shell.tab.discover")
                 .appShellContextInset()
                 .toolbar { shellToolbar }
         }
@@ -55,6 +54,7 @@ extension AppShellView {
             StatsView(scrollRequest: navigation.statsScrollRequest,
                       onNavigate: { navigation.request(.statistics($0)) },
                       viewModel: statsViewModel, personDetails: statsPersonDetailsModel)
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("shell.tab.stats")
                 .appShellContextInset()
                 .navigationDestination(for: AppStatisticsDestination.self, destination: statsDestination)
@@ -65,7 +65,6 @@ extension AppShellView {
     var settingsStack: some View {
         NavigationStack(path: $navigation.settingsPath) {
             SettingsView()
-                .accessibilityIdentifier("shell.tab.settings")
                 .appShellContextInset()
                 .navigationDestination(for: SettingsDestination.self) { destination in
                     SettingsDestinationView(destination: destination)

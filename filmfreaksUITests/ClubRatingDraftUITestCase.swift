@@ -18,10 +18,6 @@ class ClubRatingDraftUITestCase: ClubHomeUITestCase {
     @MainActor
     func resume(_ id: String, in app: XCUIApplication) {
         let button = app.buttons["shell.club.draft.resume.\(id)"]
-        for _ in 0..<8 {
-            if button.exists && button.isHittable { break }
-            app.swipeDown()
-        }
         reveal(button, in: app)
         XCTAssertGreaterThanOrEqual(button.frame.height, 44)
         button.tap()

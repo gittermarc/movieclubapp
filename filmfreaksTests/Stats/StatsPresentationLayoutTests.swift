@@ -8,9 +8,7 @@ import Testing
 struct StatsPresentationLayoutTests {
     @Test(arguments: [CGFloat(280), 340, 540, 900], [false, true])
     func summaryHasNaturalHeightAtNarrowWidthsAndAccessibilityText(width: CGFloat, dark: Bool) throws {
-        let resources = DataSafetyResources(component: "stats-summary-layout")
-        defer { try? resources.dispose() }
-        let settings = DisplaySettings(defaults: resources.defaults)
+        let settings = DisplaySettings.transient()
         let snapshot = StatsIncrementalTestSupport.build(
             StatsIncrementalTestSupport.inputs(context: StatsIncrementalTestSupport.context()))
         let normal = size(summary: snapshot, width: width, settings: settings, dark: dark, text: .large)
@@ -21,9 +19,7 @@ struct StatsPresentationLayoutTests {
     }
 
     @Test func longSectionPreviewsAndPeriodLabelsWrapInsteadOfKeepingAOneLineHeight() throws {
-        let resources = DataSafetyResources(component: "stats-section-layout")
-        defer { try? resources.dispose() }
-        let settings = DisplaySettings(defaults: resources.defaults)
+        let settings = DisplaySettings.transient()
         let header = StatsSectionHeaderView(section: .filmYear, isExpanded: false, onToggle: {})
             .environmentObject(settings)
             .environment(\.dynamicTypeSize, .accessibility5)

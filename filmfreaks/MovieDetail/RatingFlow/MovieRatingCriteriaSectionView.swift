@@ -3,6 +3,7 @@ internal import SwiftUI
 /// Expanding never writes through the rating bindings or creates a draft.
 struct MovieRatingCriteriaSectionView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @MovieDetailAccessibility private var accessibility
     @Binding var scores: [RatingCriterion: Int]
     @AppStorage private var isExpanded: Bool
 
@@ -32,10 +33,9 @@ struct MovieRatingCriteriaSectionView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("rating.criteria.summary")
             }
-            .frame(minHeight: 44, alignment: .leading)
         }
         .tint(displaySettings.tintColor)
-        .accessibilityIdentifier("rating.criteria.toggle")
+        .disclosureGroupStyle(CriteriaDisclosureStyle(reduceMotion: accessibility.reduceMotion))
     }
 
     private var ratedCount: Int {
@@ -56,5 +56,37 @@ struct MovieRatingCriteriaSectionView: View {
             accentColor: { _ in displaySettings.tintColor },
             accessibilityIdentifier: "rating.criteria.\(criterion.id)"
         ) {}
+    }
+}
+
+/// Keep the toggle identifier on the button alone. The seven sliders are siblings
+/// of the button and must keep their own identifiers when the section expands.
+private struct CriteriaDisclosureStyle: DisclosureGroupStyle {
+    let reduceMotion: Bool
+
+    func makeBody(configuration: DisclosureGroupStyleConfiguration) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                    configuration.isExpanded.toggle()
+                }
+            } label: {
+                HStack {
+                    configuration.label
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Image(systemName: configuration.isExpanded ? "chevron.down" : "chevron.forward")
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("rating.criteria.toggle")
+            .accessibilityValue(configuration.isExpanded ? "Ausgeklappt" : "Eingeklappt")
+
+            if configuration.isExpanded { configuration.content }
+        }
     }
 }

@@ -31,10 +31,9 @@ extension AcceptanceReminderUITests {
             reveal(allow, in: app)
             XCTAssertTrue(allow.isEnabled)
             allow.tap()
-            for _ in 0..<4 {
-                if status.exists { break }
-                app.swipeDown()
-            }
+            XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
+            revealByScrolling(status, in: app, attempts: 40, initiallyForward: false)
+            XCTAssertEqual(app.staticTexts.matching(identifier: "movieNight.personalReminder.status").count, 1)
         }
         waitLabel("movieNight.personalReminder.status", equals: "Beim System hinterlegt", in: app)
         close.tap()

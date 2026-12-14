@@ -39,8 +39,8 @@ struct SettingsSyncSummaryView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(minHeight: 44, alignment: .leading)
+            .accessibilityElement(children: .combine)
         }
-        .accessibilityElement(children: .combine)
         .accessibilityHint("Öffnet den Status der Filme, Bewertungen und Mitglieder mit vollständigen Fehlertexten und Wiederherstellung.")
         .accessibilityIdentifier("settings.sync.details")
     }
@@ -60,8 +60,8 @@ struct SettingsSyncSummaryView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(minHeight: 44, alignment: .leading)
+            .accessibilityElement(children: .combine)
         }
-        .accessibilityElement(children: .combine)
         .accessibilityHint("Öffnet die getrennte Prüfung der eigenen und geteilten iCloud-Gruppen.")
         .accessibilityIdentifier("settings.discovery.details")
     }

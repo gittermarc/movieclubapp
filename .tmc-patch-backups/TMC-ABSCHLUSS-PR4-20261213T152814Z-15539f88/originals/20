@@ -1,0 +1,65 @@
+#if DEBUG
+internal import SwiftUI
+
+/// Writes only our existing override key; system accessibility values stay read-only.
+struct AppShellUITestClubPresentation: ViewModifier {
+    @ObservedObject var fixture: AppShellUITestFixture
+    @Environment(\.dynamicTypeSize) private var systemTextSize
+
+    func body(content: Content) -> some View {
+        content
+            .dynamicTypeSize(textSize)
+            .environment(\.movieDetailAccessibilityOverride, override)
+    }
+
+    private var textSize: DynamicTypeSize {
+        if AppShellUITestConfiguration.usesAccessibleGroups { return .accessibility5 }
+        if AppShellUITestConfiguration.usesMonthActions { return .large }
+        if AppShellUITestPlanningData.isEnabled { return fixture.planningUsesLargeText ? .accessibility5 : .large }
+        guard AppShellUITestConfiguration.probesClubLayout else { return systemTextSize }
+        return fixture.clubUsesLargeText ? .accessibility3 : .large
+    }
+
+    private var override: MovieDetailAccessibilitySettings? {
+        if AppShellUITestConfiguration.usesAccessibleGroups || AppShellUITestConfiguration.usesMonthActions {
+            return MovieDetailAccessibilitySettings(reduceMotion: true, reduceTransparency: true,
+                increasedContrast: true)
+        }
+        if AppShellUITestPlanningData.isEnabled {
+            return MovieDetailAccessibilitySettings(reduceMotion: fixture.planningReducesMotion,
+                reduceTransparency: fixture.planningReducesTransparency,
+                increasedContrast: fixture.planningIncreasesContrast)
+        }
+        guard AppShellUITestConfiguration.probesClubLayout else { return nil }
+        return MovieDetailAccessibilitySettings(reduceMotion: AppShellUITestConfiguration.clubReducesMotion,
+            reduceTransparency: AppShellUITestConfiguration.clubReducesTransparency,
+            increasedContrast: AppShellUITestConfiguration.clubIncreasesContrast)
+    }
+}
+
+extension AppShellUITestFixture {
+    func prepareClubPresentation() {
+        switch AppShellUITestConfiguration.clubDisplayStyle {
+        case "compact-plain":
+            displaySettings.uiDensity = .compact
+            displaySettings.cardStyle = .plain
+            displaySettings.cornerStyle = .square
+            displaySettings.fontDesign = .serif
+            displaySettings.accentColor = .orange
+            displaySettings.colorScheme = .light
+        case "cozy-dark":
+            displaySettings.uiDensity = .cozy
+            displaySettings.cardStyle = .cards
+            displaySettings.cornerStyle = .extraRounded
+            displaySettings.fontDesign = .rounded
+            displaySettings.accentColor = .mint
+            displaySettings.colorScheme = .dark
+        default: break
+        }
+    }
+
+    func toggleClubRefreshPresentation() {
+        movieNightStore.isLoaded.toggle()
+    }
+}
+#endif

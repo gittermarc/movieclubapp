@@ -98,7 +98,8 @@ extension StatsView {
     func movieRow(
         _ movie: Movie,
         trailingText: String? = nil,
-        trailingBackground: Color? = nil
+        trailingBackground: Color? = nil,
+        titleIdentifier: String? = nil
     ) -> some View {
         HStack(spacing: 12) {
             if let url = movie.posterURL {
@@ -127,8 +128,12 @@ extension StatsView {
             }
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(movie.title)
-                    .font(.subheadline.weight(.semibold))
+                let title = Text(movie.title).font(.subheadline.weight(.semibold))
+                if let titleIdentifier {
+                    title.accessibilityIdentifier(titleIdentifier)
+                } else {
+                    title
+                }
 
                 StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                     Text(movie.year).font(.caption).foregroundStyle(.secondary)

@@ -6,6 +6,9 @@ enum ClubRatingDraftUITestData {
     static var isEnabled: Bool {
         AppShellUITestConfiguration.isEnabled && ProcessInfo.processInfo.arguments.contains("-club-rating-drafts")
     }
+    static var probesSubmission: Bool {
+        isEnabled && ProcessInfo.processInfo.arguments.contains("-club-rating-save-check")
+    }
     static let newText = "  Meine angefangene Rezension.\n\nMit unverändertem zweitem Absatz.  "
     static let changeText = "  Meine noch nicht abgegebene Änderung.  "
     static let extraID = UUID(uuidString: "88888888-8888-4888-8888-000000000005")!

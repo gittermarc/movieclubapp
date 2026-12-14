@@ -16,9 +16,14 @@ nonisolated private enum StatsRatingDimensionsRules {
 
 nonisolated private struct StatsCriterionAggregate {
     let criterion: RatingCriterion
-    var totalScore: Double
-    var ratingsCount: Int
-    var values: [Double]
+    var totalScore: Double = 0
+    var values: [Double] = []
+    var ratingsCount: Int { values.count }
+
+    mutating func record(_ score: Double) {
+        totalScore += score
+        values.append(score)
+    }
 }
 
 nonisolated private struct StatsReviewerCriterionAggregate {
@@ -56,19 +61,9 @@ extension StatsSnapshotBuilder {
 
                     let scoreValue = Double(score)
 
-                    if var existing = criterionAggregates[criterion] {
-                        existing.totalScore += scoreValue
-                        existing.ratingsCount += 1
-                        existing.values.append(scoreValue)
-                        criterionAggregates[criterion] = existing
-                    } else {
-                        criterionAggregates[criterion] = StatsCriterionAggregate(
-                            criterion: criterion,
-                            totalScore: scoreValue,
-                            ratingsCount: 1,
-                            values: [scoreValue]
-                        )
-                    }
+                    // Mutate the growing array in place through Dictionary's modifying subscript.
+                    criterionAggregates[criterion, default: StatsCriterionAggregate(criterion: criterion)]
+                        .record(scoreValue)
 
                     let reviewerCriterionKey = "\(rating.reviewerKey)|\(criterion.rawValue)"
                     if var existing = reviewerCriterionAggregates[reviewerCriterionKey] {

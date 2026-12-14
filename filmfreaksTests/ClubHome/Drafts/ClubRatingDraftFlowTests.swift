@@ -1,9 +1,46 @@
 import Foundation
+internal import SwiftUI
 import Testing
 @testable import filmfreaks
 
 @MainActor
 struct ClubRatingDraftFlowTests {
+    @Test func resumedSaveKeepsFeedbackUntilTheNextActualEdit() async throws {
+        let fixture = try ClubRatingDraftIntegrationFixture()
+        defer { fixture.dispose() }
+        try await fixture.prepare()
+        let id = fixture.base.data.uuid(1)
+        let draft = try await fixture.stage(id, text: "  Ein Absatz.\n\nNoch ein Absatz.  ")
+        try await fixture.store.flush()
+        let session = try fixture.session(fixture.selection(id))
+        await session.activate(movieStore: fixture.base.movies, userStore: fixture.base.users)
+        let input = MovieRatingInputBindings(editor: session.editor, onEdit: { session.setFeedback(nil) })
+        #expect(input.comment.wrappedValue == draft.content.comment)
+        let result = await session.save(movieStore: fixture.base.movies, userStore: fixture.base.users)
+        #expect(result == .saved)
+        try await fixture.settled()
+        let accepted = session.editor.content
+        #expect(accepted.comment == "Ein Absatz.\n\nNoch ein Absatz.")
+        #expect(session.feedbackText == MovieRatingSaveResult.saved.feedbackText)
+        let revision = session.editor.inputRevision
+        input.comment.wrappedValue = accepted.comment
+        input.scores.wrappedValue = accepted.scores
+        input.fazit.wrappedValue = accepted.fazitScore
+        #expect(session.editor.inputRevision == revision)
+        #expect(session.feedbackText == MovieRatingSaveResult.saved.feedbackText)
+        #expect(fixture.store.latestDraft(key: draft.key) == nil)
+        input.comment.wrappedValue = "Neuer Entwurf"
+        #expect(session.editor.inputRevision != revision)
+        #expect(session.feedbackText == nil)
+        #expect(fixture.store.latestDraft(key: draft.key)?.content.comment == "Neuer Entwurf")
+        try await fixture.store.flush()
+        fixture.base.resources.persistence.flushPendingWritesForTesting()
+        let movies = try fixture.base.resources.persistence.loadMoviesStrict(groupId: draft.key.groupId)
+        let ratings = try #require(movies.first { $0.id == id }?.ratings)
+        #expect(ratings.count == 1)
+        #expect(ratings.first?.comment == accepted.comment)
+    }
+
     @Test func resumeUsesTheSameEditorAndPreservesExactRawContentWithoutSubmitting() async throws {
         let fixture = try ClubRatingDraftIntegrationFixture()
         defer { fixture.dispose() }

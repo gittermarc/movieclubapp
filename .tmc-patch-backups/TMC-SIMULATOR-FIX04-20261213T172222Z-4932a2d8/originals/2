@@ -1,0 +1,66 @@
+"""Accept only iOS simulators visible to both simctl and the Debug scheme."""
+import re
+import subprocess
+from toolchain import simulator_devices
+
+
+BASE = ["xcrun", "xcodebuild", "-project", "filmfreaks.xcodeproj", "-scheme", "filmfreaks",
+        "-configuration", "Debug"]
+UUID = re.compile(r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}")
+
+
+def eligible(runtimes, output):
+    available = {}
+    for runtime, devices in runtimes.items():
+        if not runtime.startswith("com.apple.CoreSimulator.SimRuntime.iOS-"):
+            continue
+        for device in devices:
+            identifier = device.get("udid", "")
+            if device.get("isAvailable") is True and UUID.fullmatch(identifier):
+                version = runtime.split("iOS-")[-1].replace("-", ".")
+                available[identifier.upper()] = f"{device['name']}  iOS {version}"
+    choices = {}
+    reading = False
+    for line in output.splitlines():
+        if "Ineligible destinations" in line:
+            break
+        if "Available destinations" in line:
+            reading = True
+            continue
+        if not reading or "{" not in line or "}" not in line:
+            continue
+        fields = {}
+        for item in line.split("{", 1)[1].split("}", 1)[0].split(","):
+            key, _, value = item.partition(":")
+            fields.setdefault(key.strip(), value.strip())
+        identifier = fields.get("id", "").upper()
+        if fields.get("platform") == "iOS Simulator" and "error" not in fields and identifier in available:
+            choices[identifier] = available[identifier]
+    if not choices:
+        raise ValueError("Kein passender iOS-Simulator für filmfreaks. In Xcode unter "
+                         "Settings → Components die iOS-Laufzeit und unter Window → "
+                         "Devices and Simulators das simulierte Gerät prüfen.")
+    return choices
+
+
+def choose(root, identifier, list_only):
+    runtimes = simulator_devices(root)
+    result = subprocess.run(BASE + ["-showdestinations"], cwd=root, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if result.returncode:
+        raise ValueError("Xcode konnte die Ziele des Schemes filmfreaks nicht laden.\n"
+                         + result.stdout.strip())
+    devices = eligible(runtimes, result.stdout)
+    if list_only or identifier is None:
+        for index, (key, name) in enumerate(devices.items(), 1):
+            print(f"{index:2}  {name}  {key}")
+        if list_only:
+            return None
+        index = int(input("Nummer des iOS-Simulators: "))
+        if not 1 <= index <= len(devices):
+            raise ValueError("Ungültige Nummer.")
+        identifier = list(devices)[index - 1]
+    if identifier.upper() not in devices:
+        raise ValueError("Nur eine Simulator-ID aus --list ist zulässig.")
+    print("Ziel im Simulator:", devices[identifier.upper()])
+    return identifier.upper()

@@ -78,6 +78,7 @@ struct MovieNightPollFinalizationView: View {
             .appSectionReadableWidth(maximum: 1200).padding(16)
         }
         .background(Color(.systemGroupedBackground))
+        .accessibilityIdentifier("movieNight.poll.finalize")
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
         .navigationBarBackButtonHidden()
         .toolbar {
@@ -114,7 +115,6 @@ struct MovieNightPollFinalizationView: View {
         .onChange(of: model.protectsDismissal) { _, value in onProtectionChange?(value) }
         .onDisappear { onProtectionChange?(false) }
         .fontDesign(displaySettings.preferredFontDesign).tint(displaySettings.tintColor)
-        .accessibilityIdentifier("movieNight.poll.finalize")
     }
 
     private var contextIsCurrent: Bool {

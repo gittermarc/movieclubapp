@@ -47,7 +47,7 @@ final class ClubHomeMovieNightLifecycleUITests: ClubHomeAdaptiveUITestCase {
         waitForCopy("Deine Antwort steht aus", in: action)
         XCTAssertFalse(action.label.contains("Beginn ist erreicht"))
         fixtureAction("club.execute", in: app)
-        assertUnavailable(in: app)
+        assertUnavailable(.movieNight, in: app)
         tapClub("calendar", in: app)
         XCTAssertTrue(app.navigationBars["Kalender"].waitForExistence(timeout: 5))
     }
@@ -83,7 +83,7 @@ final class ClubHomeMovieNightLifecycleUITests: ClubHomeAdaptiveUITestCase {
         fixtureAction("group", in: app)
         waitLabel("shell.fixture.groupID", equals: "shell-ui-group-a", in: app)
         fixtureAction("club.execute", in: app)
-        assertUnavailable(in: app)
+        assertUnavailable(.context, in: app)
         tapClub("next-night", in: app)
         XCTAssertTrue(app.navigationBars["Filmabend"].waitForExistence(timeout: 5))
     }

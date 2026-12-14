@@ -1,6 +1,15 @@
 import Foundation
 import Combine
 
+#if DEBUG
+@MainActor
+protocol StatsUpdateObserver: AnyObject {
+    func acceptedUpdate(generation: Int)
+    func publishedLocal(generation: Int)
+    func finishedUpdate(generation: Int)
+}
+#endif
+
 @MainActor
 final class StatsViewModel: ObservableObject {
     typealias UserStats = StatsUserStats
@@ -20,6 +29,10 @@ final class StatsViewModel: ObservableObject {
     @Published private(set) var snapshot: Snapshot = .empty
     @Published private(set) var snapshotContext: MovieRatingWriteContext?
     let actorsModel = StatsActorsModel()
+
+    #if DEBUG
+    weak var updateObserver: (any StatsUpdateObserver)?
+    #endif
 
     let debounceNanos: UInt64
     let actorsPopularitySortLimit: Int
@@ -65,6 +78,9 @@ final class StatsViewModel: ObservableObject {
         updateTask?.cancel()
         buildGeneration += 1
         let generation = buildGeneration
+        #if DEBUG
+        updateObserver?.acceptedUpdate(generation: generation)
+        #endif
         lastInputs = inputs
         requestIsCurrent = { contextIsCurrent() && inputsAreCurrent() }
         snapshotInputs = nil
@@ -99,12 +115,18 @@ final class StatsViewModel: ObservableObject {
         snapshotInputs = inputs
         snapshotContext = inputs.context
         self.snapshot = snapshot
+        #if DEBUG
+        updateObserver?.publishedLocal(generation: generation)
+        #endif
     }
 
     func finishUpdate(generation: Int) {
         guard buildGeneration == generation else { return }
         updateTask = nil
         actorsModel.finishLoading(generation: generation)
+        #if DEBUG
+        updateObserver?.finishedUpdate(generation: generation)
+        #endif
     }
 
     static func contextualUsers(_ users: [User], userGroupId: String?, context: MovieRatingWriteContext) -> [User] {

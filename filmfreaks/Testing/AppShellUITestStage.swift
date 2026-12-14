@@ -1,0 +1,84 @@
+#if DEBUG
+import Foundation
+internal import SwiftUI
+
+@MainActor
+struct AppShellUITestStage: View {
+    @ObservedObject var fixture: AppShellUITestFixture
+    let artwork: AppShellUITestArtwork
+    let avatars: AppShellUITestAvatars
+    let isReleased: Bool
+    let shellDidMount: AppStartupPresentation.Completion
+
+    var body: some View {
+        // Resolve the test clock once without conditionally wrapping the entire shell.
+        let usesClubTime = fixture.performance != nil || AppShellUITestReminders.isEnabled
+        let calendar = fixture.movieNightClock?.calendar ?? (usesClubTime ? AppShellUITestClubData.calendar : .current)
+        AppShellUITestMountedShell(fixture: fixture, isReleased: isReleased, shellDidMount: shellDidMount)
+            .environment(\.clubRatingDraftUITestActions, ClubRatingDraftUITestData.isEnabled
+                ? ClubRatingDraftUITestActions(fixture: fixture) : nil)
+            .environment(\.movieNightCompletion,
+                AppShellUITestCompletionControl.isEnabled || AppShellUITestReminders.isEnabled
+                    || AppShellUITestConfiguration.usesAcceptanceData
+                    ? fixture.movieNightCompletion : nil)
+            .environment(\.movieNightPlanningAccess, fixture.planningAccess)
+            .environment(\.movieNightReminderServices, fixture.personalReminders?.services)
+            .environment(\.movieNightReminderOpening, fixture.personalReminders?.owner)
+            .environment(\.locale, Locale(identifier: "de_DE"))
+            .environment(\.calendar, calendar)
+            .environment(\.timeZone, calendar.timeZone)
+            .modifier(AppShellUITestClubPresentation(fixture: fixture))
+            .environmentObject(NetworkMonitor.shared)
+            .environment(\.cachedImageClient, fixture.performance?.caches.imageClient ?? artwork.client)
+            .environment(\.memberAvatarImageClient, avatars.client)
+            .environment(\.appRefreshAction, { reason, context in
+                await fixture.requestRefresh(reason, context: context)
+            })
+            .environment(\.appShellUITestRefreshRelease, fixture.refreshGate.release)
+            .defaultAppStorage(AppShellUITestConfiguration.defaults)
+            .environment(\.appShellUITestControls, AppShellUITestControlsActions(
+                openActivity: fixture.openFixtureActivity,
+                openDiscover: { fixture.shellState.request(.discover(focusSearch: false)) },
+                enqueuePush: fixture.enqueueEditorPush,
+                toggleDraftFailure: fixture.toggleDraftFailure,
+                failsDraftWrites: fixture.failsDraftWrites,
+                draftWriteHeld: fixture.draftWriteHeld,
+                makeNarrow: { fixture.forcedWidth = 540 },
+                makeWide: { fixture.forcedWidth = nil },
+                releaseDraftOperations: fixture.releaseDraftOperations,
+                releasePushRefresh: fixture.releasePushRefresh,
+                removeMovie: fixture.removeClubMovie,
+                reportMovieDetail: fixture.reportDetailInstance,
+                acceptanceShell: AppShellUITestConfiguration.usesAcceptanceData ? fixture.shellState : nil,
+                detailCount: fixture.detailInstances.count
+            ))
+    }
+}
+
+/// Keep the domain stores and the production shell mounted while startup advances.
+@MainActor
+private struct AppShellUITestMountedShell: View {
+    @ObservedObject var fixture: AppShellUITestFixture
+    let isReleased: Bool
+    let shellDidMount: AppStartupPresentation.Completion
+
+    var body: some View {
+        AppShellView(shellState: fixture.shellState, draftStore: fixture.draftStore,
+                     pushInbox: fixture.pushInbox, isReady: fixture.isReady && isReleased,
+                     searchViewModel: fixture.searchViewModel, clubHomeModel: fixture.clubHomeModel,
+                     ratingDraftCatalog: ClubRatingDraftUITestData.isEnabled ? fixture.continuationCatalog : nil,
+                     statsViewModel: fixture.statsViewModel, statsPersonDetailsModel: fixture.statsPersonDetailsModel,
+                     pushServices: AppShellUITestReminders.isEnabled ? nil : fixture.pushServices,
+                     onLocalSetup: shellDidMount,
+                     onRefresh: fixture.refreshForTesting)
+            .frame(maxWidth: fixture.forcedWidth)
+            .frame(maxWidth: .infinity)
+            .environmentObject(fixture.movieStore)
+            .environmentObject(fixture.userStore)
+            .environmentObject(fixture.movieNightStore)
+            .environmentObject(fixture.goalsStore)
+            .environmentObject(fixture.groupStore)
+            .environmentObject(fixture.displaySettings)
+    }
+}
+#endif

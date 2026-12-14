@@ -228,6 +228,7 @@ struct MovieNightDetailSheet: View {
                         .padding(.horizontal, 16)
                         .padding(.vertical, 14)
                     }
+                    .accessibilityIdentifier("movieNight.detail.scroll")
                     .background(Color(.systemGroupedBackground))
                 } else {
                     ContentUnavailableView(

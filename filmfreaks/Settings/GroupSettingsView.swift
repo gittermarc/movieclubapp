@@ -206,6 +206,12 @@ struct GroupSettingsView: View {
             .padding(.horizontal, horizontalPadding)
             .padding(.vertical, 16)
         }
+        #if DEBUG
+        // Apply the fixture's text size inside the presented group screen, too.
+        .transformEnvironment(\.dynamicTypeSize) { [enabled = AppShellUITestConfiguration.usesAccessibleGroups] size in
+            if enabled { size = .accessibility5 }
+        }
+        #endif
         .accessibilityIdentifier("groups.scroll")
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
         .navigationTitle("Gruppen")

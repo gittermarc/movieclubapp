@@ -81,7 +81,6 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
             }, navigationRequest: navigation.libraryNavigationRequest
         )
         .navigationTitle("Filme")
-        .accessibilityIdentifier("shell.tab.movies")
     }
 
     @ViewBuilder

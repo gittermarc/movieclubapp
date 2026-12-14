@@ -76,35 +76,10 @@ enum StatsSnapshotBuilder {
             RatingCalculation.value(for: rating, displayMode: ratingDisplayMode)
         }
 
-        func reviewerKey(for rating: Rating) -> String {
-            if let rid = rating.reviewerId {
-                return "id:\(rid.uuidString.lowercased())"
-            }
-            let canon = rating.reviewerName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if !canon.isEmpty, let match = users.first(where: {
-                $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == canon
-            }) {
-                return "id:\(match.id.uuidString.lowercased())"
-            }
-            return "name:\(canon)"
-        }
-
-        var memberKeysSet: Set<String> = []
-        for u in users {
-            memberKeysSet.insert("id:\(u.id.uuidString.lowercased())")
-            let nameKey = u.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if !nameKey.isEmpty {
-                memberKeysSet.insert("name:\(nameKey)")
-            }
-        }
-
-        let activeReviewerKeysSet: Set<String> = Set(
-            filteredMovies.flatMap { $0.ratings.map { reviewerKey(for: $0) } }
-        )
-
-        let totalRatingsCount = filteredMovies.reduce(0) { $0 + $1.ratings.count }
-        let activeReviewersCount = Set(filteredMovies.flatMap { $0.ratings.map { reviewerKey(for: $0) } }).count
-        let ratedMoviesCount = filteredMovies.filter { !$0.ratings.isEmpty }.count
+        let reviewers = StatsReviewerIndex(users: users)
+        let contributions = StatsContributionSummary(movies: filteredMovies, users: users,
+            reviewers: reviewers, score: displayedScore(for:))
+        let ratedMoviesCount = contributions.ratedMovieCount
         let unratedMoviesCount = max(0, filteredMovies.count - ratedMoviesCount)
 
         let ratingCoveragePercentText: String = {
@@ -113,43 +88,21 @@ enum StatsSnapshotBuilder {
             return String(format: "%.0f%% bewertet", pct)
         }()
 
-        let moviesRatedByAllActiveMembersCount: Int = {
-            let active = activeReviewerKeysSet
-            guard !active.isEmpty else { return 0 }
-            return filteredMovies.filter { movie in
-                let reviewers = Set(movie.ratings.map { reviewerKey(for: $0) })
-                return active.isSubset(of: reviewers)
-            }.count
-        }()
-
-        let moviesRatedByAllMembersCount: Int = {
-            let members = memberKeysSet
-            guard !members.isEmpty else { return 0 }
-            return filteredMovies.filter { movie in
-                let reviewers = Set(movie.ratings.map { reviewerKey(for: $0) })
-                return members.isSubset(of: reviewers)
-            }.count
-        }()
-
-        // Overall and month trends intentionally weight each numeric contribution,
-        // unlike movie leaderboards, which weight each movie's group average.
-        let allScores = filteredMovies.flatMap { movie in
-            movie.ratings.compactMap { displayedScore(for: $0) }
-        }
+        // Overall and month trends weight each numeric contribution. Film
+        // leaderboards below retain their distinct group-level Fazit fallback.
+        let allScores = contributions.scoresByMovie.flatMap { $0 }
         let overallAverageRating = RatingCalculation.average(allScores)
 
         let mostRecentWatchedDate: Date? = filteredMovies.compactMap { $0.watchedDate }.max()
 
         let monthTrends: [StatsMonthTrend] = {
             var buckets: [Date: (movies: Int, scores: [Double])] = [:]
-            for movie in filteredMovies {
+            for (movie, scores) in zip(filteredMovies, contributions.scoresByMovie) {
                 guard let date = movie.watchedDate else { continue }
                 guard let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: date)) else { continue }
 
-                var entry = buckets[monthStart] ?? (movies: 0, scores: [])
-                entry.movies += 1
-                entry.scores.append(contentsOf: movie.ratings.compactMap { displayedScore(for: $0) })
-                buckets[monthStart] = entry
+                buckets[monthStart, default: (movies: 0, scores: [])].movies += 1
+                buckets[monthStart, default: (movies: 0, scores: [])].scores.append(contentsOf: scores)
             }
 
             let result = buckets.map { (monthStart, data) -> StatsMonthTrend in
@@ -181,8 +134,7 @@ enum StatsSnapshotBuilder {
         }
 
         let controversialHighlights: [MovieHighlight] = {
-            let base = filteredMovies.compactMap { movie -> MovieHighlight? in
-                let values = movie.ratings.compactMap { displayedScore(for: $0) }
+            let base = zip(filteredMovies, contributions.scoresByMovie).compactMap { movie, values -> MovieHighlight? in
                 guard values.count >= 2 else { return nil }
                 return MovieHighlight(movie: movie, value: standardDeviation(values))
             }
@@ -290,14 +242,14 @@ enum StatsSnapshotBuilder {
         let ratingDimensions = computeRatingDimensions(
             movies: filteredMovies,
             users: users,
-            reviewerKey: reviewerKey(for:)
+            reviewerKey: reviewers.key(for:)
         )
 
         let tasteDynamics = computeTasteDynamics(
             movies: filteredMovies,
             users: users,
             displayedScore: displayedScore(for:),
-            reviewerKey: reviewerKey(for:)
+            reviewerKey: reviewers.key(for:)
         )
 
         let pickInsights = computePickInsights(
@@ -311,48 +263,19 @@ enum StatsSnapshotBuilder {
             displayedScore: displayedScore(for:)
         )
 
-        var userStatsByUserId: [UUID: StatsUserStats] = [:]
-        for user in users {
-            var movieIds = Set<UUID>()
-            var scores: [Double] = []
-            var ratingsCount = 0
-
-            let idKey = "id:\(user.id.uuidString.lowercased())"
-            let nameKey = "name:\(user.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())"
-
-            for movie in filteredMovies {
-                let userRatings = movie.ratings.filter { r in
-                    let k = reviewerKey(for: r)
-                    return k == idKey || k == nameKey
-                }
-                if !userRatings.isEmpty {
-                    movieIds.insert(movie.id)
-                    ratingsCount += userRatings.count
-                    scores.append(contentsOf: userRatings.compactMap { displayedScore(for: $0) })
-                }
-            }
-
-            userStatsByUserId[user.id] = StatsUserStats(
-                movieCount: movieIds.count,
-                ratingsCount: ratingsCount,
-                averageRating: RatingCalculation.average(scores),
-                numericRatingsCount: scores.count
-            )
-        }
-
         return StatsSnapshot(
             moviesForCurrentTimeRange: moviesForCurrentTimeRange,
             filteredMovies: filteredMovies,
             availableLocations: availableLocations,
-            totalRatingsCount: totalRatingsCount,
-            activeReviewersCount: activeReviewersCount,
+            totalRatingsCount: contributions.totalCount,
+            activeReviewersCount: contributions.activeKeys.count,
             ratedMoviesCount: ratedMoviesCount,
             ratingCoveragePercentText: ratingCoveragePercentText,
-            memberKeysSet: memberKeysSet,
-            activeReviewerKeysSet: activeReviewerKeysSet,
+            memberKeysSet: reviewers.memberKeys,
+            activeReviewerKeysSet: contributions.activeKeys,
             unratedMoviesCount: unratedMoviesCount,
-            moviesRatedByAllActiveMembersCount: moviesRatedByAllActiveMembersCount,
-            moviesRatedByAllMembersCount: moviesRatedByAllMembersCount,
+            moviesRatedByAllActiveMembersCount: contributions.allActiveCount,
+            moviesRatedByAllMembersCount: contributions.allMembersCount,
             overallAverageRating: overallAverageRating,
             mostRecentWatchedDate: mostRecentWatchedDate,
             monthTrends: monthTrends,
@@ -382,7 +305,7 @@ enum StatsSnapshotBuilder {
             bestHitRateSuggester: suggestionQuality.bestHitRateSuggester,
             mostControversialSuggester: suggestionQuality.mostControversialSuggester,
             fastestToWatchSuggester: suggestionQuality.fastestToWatchSuggester,
-            userStatsByUserId: userStatsByUserId,
+            userStatsByUserId: contributions.userStats,
             numericRatingsCount: allScores.count
         )
     }

@@ -26,17 +26,4 @@ struct AppShellUITestMovieNightControls: View {
         refresh()
     }
 }
-
-struct AppShellUITestMovieNightEnvironment: ViewModifier {
-    let clock: AppShellUITestMovieNightClock?
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if let clock {
-            content.environment(\.calendar, clock.calendar).environment(\.timeZone, clock.calendar.timeZone)
-        } else {
-            content
-        }
-    }
-}
 #endif

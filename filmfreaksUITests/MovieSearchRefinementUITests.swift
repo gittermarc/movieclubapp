@@ -114,6 +114,10 @@ final class MovieSearchRefinementUITests: AppShellLayoutUITestCase {
         field.typeText("New York\n")
         let secondPage = app.buttons["search.result.910025.backlog"]
         reveal(secondPage, in: app)
+        // The LazyVStack can remove the last result when we return to the count.
+        XCTAssertTrue(secondPage.isHittable)
+        XCTAssertTrue(secondPage.isEnabled)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "discover.search.paginationLoading").firstMatch.exists)
         let scroll = app.scrollViews["discover.results.scroll"]
         let count = app.staticTexts["discover.search.count"]
         for _ in 0..<20 {
@@ -121,7 +125,7 @@ final class MovieSearchRefinementUITests: AppShellLayoutUITestCase {
             scroll.swipeDown()
         }
         waitLabel("discover.search.count", equals: "16 von 16 Treffer", in: app)
-        XCTAssertTrue(secondPage.isEnabled)
+        XCTAssertEqual(field.value as? String, "New York")
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "discover.search.loading").firstMatch.exists)
     }
 

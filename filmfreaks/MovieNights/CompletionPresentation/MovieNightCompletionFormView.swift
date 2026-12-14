@@ -27,6 +27,7 @@ struct MovieNightCompletionFormView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color(.systemGroupedBackground))
+        .accessibilityIdentifier("movieNight.completion.form")
         .safeAreaInset(edge: .bottom, spacing: 0) { actions }
         .navigationBarBackButtonHidden()
         .toolbar {
@@ -49,7 +50,6 @@ struct MovieNightCompletionFormView: View {
             }
         .fontDesign(displaySettings.preferredFontDesign)
         .tint(displaySettings.tintColor)
-        .accessibilityIdentifier("movieNight.completion.form")
     }
 
     private var actions: some View {

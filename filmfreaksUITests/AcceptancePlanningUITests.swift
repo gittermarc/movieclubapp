@@ -18,6 +18,7 @@ final class AcceptancePlanningUITests: AcceptanceJourneyUITestCase {
         option.tap()
         let confirm = app.buttons["movieNight.poll.finalize.confirm"]
         reveal(confirm, in: app)
+        XCTAssertEqual(app.buttons.matching(identifier: "movieNight.poll.finalize.confirm").count, 1)
         XCTAssertTrue(confirm.isEnabled)
         confirm.tap()
         let explicitChoice = app.buttons["Diesen Termin festlegen"]

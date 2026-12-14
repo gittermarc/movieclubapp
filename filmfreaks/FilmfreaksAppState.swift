@@ -42,6 +42,15 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
         // No domain dependency or productive persistence is touched first.
         guard DataSafetyRuntime.prepareForAppBootstrap().allowsLiveServices,
               UIApplication.shared.isProtectedDataAvailable else { return nil }
+        #if DEBUG
+        let probe = DefaultsLaunchProbe.check(
+            root: GroupScopedStorage.applicationSupportRootURL(),
+            defaults: DataSafetyRuntime.defaults, domain: Bundle.main.bundleIdentifier ?? "",
+            processID: DataSafetyRuntime.processID
+        )
+        #else
+        let probe: DefaultsLaunchProbe.Status? = nil
+        #endif
         GroupActivitySessionStateStore.registerAppLaunch()
         let dependencies = MovieStoreDependencies(automaticallyLoadInitialCloudData: false)
         let selection = AppLaunchSelection(persistence: dependencies.persistence,
@@ -63,7 +72,10 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
         }
         groupStore = groups
         networkMonitor = NetworkMonitor.shared
-        displaySettings = DisplaySettings()
+        let displayArchive = DisplaySettingsArchive(root: dependencies.persistence.rootURL, allowsAccess: {
+            DataSafetyRuntime.allowsLiveServices && UIApplication.shared.isProtectedDataAvailable
+        })
+        displaySettings = DisplaySettings(defaults: dependencies.defaults, archive: displayArchive, launchProbe: probe)
         appRefresh = AppRefreshCoordinator()
         planningMetadata = .processShared
         movieNightCompletion = MovieNightCompletionCoordinator(movieStore: movies, userStore: userStore,

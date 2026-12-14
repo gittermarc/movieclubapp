@@ -21,7 +21,14 @@ final class AppShellUITestGroupDiscoveryReader: GroupDiscoveryReading {
     func recover() { hasRecovered = true }
 
     var cachedContexts: [GroupContext] {
-        scenario == "empty" ? [] : [fixtureGroup(.private), fixtureGroup(.shared)]
+        if scenario == "measurement" { return [Self.measurementGroup] }
+        return scenario == "empty" ? [] : [fixtureGroup(.private), fixtureGroup(.shared)]
+    }
+
+    static var measurementGroup: GroupContext {
+        let id = AppShellUITestFixture.groupA
+        return GroupContext(id: id, name: "Messclub", scope: .private,
+                            zoneName: "group.\(id)", ownerName: "shell-fixture-owner")
     }
 
     /// Cache and verified reader agree on the same IDs and display names.
@@ -49,6 +56,10 @@ final class AppShellUITestGroupDiscoveryReader: GroupDiscoveryReading {
     }
 
     func zones(in scope: GroupScope) async throws -> [GroupDiscoveryZone] {
+        if scenario == "measurement" {
+            let group = Self.measurementGroup
+            return scope == .private ? [GroupDiscoveryZone(zoneName: group.zoneName, ownerName: group.ownerName)] : []
+        }
         if scenario == "shell-default" {
             return scope == .private ? [AppShellUITestFixture.groupA, AppShellUITestFixture.groupB].map {
                 GroupDiscoveryZone(zoneName: "group.\($0)", ownerName: "shell-fixture-owner")
@@ -68,6 +79,7 @@ final class AppShellUITestGroupDiscoveryReader: GroupDiscoveryReading {
     }
 
     func root(in zone: GroupDiscoveryZone, scope: GroupScope) async throws -> GroupContext {
+        if scenario == "measurement" { return Self.measurementGroup }
         if scenario == "shell-default", let groupID = GroupDiscoveryValidation.groupID(in: zone) {
             return GroupContext(id: groupID, name: groupID == AppShellUITestFixture.groupA ? "Shell-Gruppe A" : "Shell-Gruppe B",
                 scope: scope, zoneName: zone.zoneName, ownerName: zone.ownerName)

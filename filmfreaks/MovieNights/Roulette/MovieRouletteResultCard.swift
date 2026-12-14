@@ -116,6 +116,7 @@ struct MovieRouletteResultCard: View {
         }
         .padding(displaySettings.metrics.cardPadding + 2)
         .movieNightCardSurface()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movieNight.roulette.result")
         .accessibilityValue(candidate.id.uuidString)
     }

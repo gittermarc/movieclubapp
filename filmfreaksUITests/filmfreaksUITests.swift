@@ -34,7 +34,7 @@ final class filmfreaksUITests: XCTestCase {
 
     @MainActor
     func testLaunchPerformance() throws {
-        // This measures how long it takes to launch your application.
+        // Empty isolated host baseline only. ShellPerformanceUITests loads the prepared Club collection.
         measure(metrics: [XCTApplicationLaunchMetric()]) {
             let app = XCUIApplication()
             app.launchArguments += ["-tmc-isolated-test-host"]

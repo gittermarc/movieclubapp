@@ -69,6 +69,7 @@ struct MovieNightFilmPollFinalizationView: View {
                 .appSectionReadableWidth(maximum: 900).padding(16)
         }
         .background(Color(.systemGroupedBackground))
+        .accessibilityIdentifier("movieNight.filmPoll.finalize")
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
         .navigationTitle("Film übernehmen").navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -105,7 +106,6 @@ struct MovieNightFilmPollFinalizationView: View {
         .onChange(of: model.protectsDismissal) { _, value in onProtectionChange?(value) }
         .onDisappear { model.stopAnimation(); onProtectionChange?(false) }
         .fontDesign(displaySettings.preferredFontDesign).tint(displaySettings.tintColor)
-        .accessibilityIdentifier("movieNight.filmPoll.finalize")
     }
 
     private var contextIsCurrent: Bool { _ = groups.discovery; return model.isCurrent }

@@ -33,7 +33,8 @@ final class ClubRatingDraftPresentationUITests: ClubRatingDraftUITestCase {
 
     @MainActor
     func testNewDraftSurvivesResumeAndRelaunchThenExplicitSubmissionUpdatesHome() {
-        let app = launchDrafts()
+        let app = launchDrafts(arguments: ["-club-rating-save-check"])
+        waitLabel("shell.fixture.drafts.resumable", equals: "4/true", in: app)
         resume(missingMovieID, in: app)
         assertRaw(rawNew, in: app)
         XCTAssertFalse(app.buttons["rating.draft.continue"].exists)
@@ -41,23 +42,42 @@ final class ClubRatingDraftPresentationUITests: ClubRatingDraftUITestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.staticTexts["shell.fixture.ready"].waitForExistence(timeout: 10))
+        waitLabel("shell.fixture.drafts.resumable", equals: "4/true", in: app)
         checkMissingCount(3, in: app)
         resume(missingMovieID, in: app)
         assertRaw(rawNew, in: app)
         let save = app.buttons["rating.editor.save"]
         reveal(save, in: app)
+        XCTAssertEqual(app.buttons.matching(identifier: "rating.editor.save").count, 1)
+        XCTAssertTrue(save.isHittable)
         XCTAssertTrue(save.isEnabled)
+        let feedback = app.staticTexts["rating.flow.feedback"]
+        XCTAssertFalse(feedback.exists)
         save.tap()
-        XCTAssertTrue(app.staticTexts["rating.flow.feedback"].waitForExistence(timeout: 5))
+        XCTAssertTrue(feedback.waitForExistence(timeout: 5), saveDiagnostic(in: app))
+        XCTAssertEqual(feedback.label, "Bewertung gespeichert", saveDiagnostic(in: app))
+        XCTAssertFalse(save.isEnabled, saveDiagnostic(in: app))
         closeEditor(in: app)
         waitLabel("shell.fixture.submittedRatingCount", equals: "1", in: app)
+        waitLabel("shell.fixture.drafts.resumable", equals: "3/false", in: app)
         checkMissingCount(2, in: app)
         XCTAssertFalse(app.buttons["shell.club.draft.resume.\(missingMovieID)"].exists)
         app.terminate()
         app.launch()
         XCTAssertTrue(app.staticTexts["shell.fixture.ready"].waitForExistence(timeout: 10))
+        waitLabel("shell.fixture.submittedRatingCount", equals: "1", in: app)
+        waitLabel("shell.fixture.drafts.resumable", equals: "3/false", in: app)
         checkMissingCount(2, in: app)
         XCTAssertFalse(app.buttons["shell.club.draft.resume.\(missingMovieID)"].exists)
+    }
+
+    @MainActor
+    private func saveDiagnostic(in app: XCUIApplication) -> String {
+        let status = app.staticTexts["shell.fixture.drafts.saveStatus"]
+        if status.exists { return "Abgabe im Entwurfseditor. \(status.label)" }
+        let submitted = app.staticTexts["shell.fixture.submittedRatingCount"]
+        let count = submitted.exists ? submitted.label : "unbekannt"
+        return "Kein sichtbarer Entwurfsstatus. Beiträge \(count), Editor offen \(app.buttons["rating.editor.close"].exists)."
     }
 
     @MainActor

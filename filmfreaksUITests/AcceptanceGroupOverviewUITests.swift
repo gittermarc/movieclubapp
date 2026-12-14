@@ -42,6 +42,8 @@ final class AcceptanceGroupOverviewUITests: AppShellGroupDiscoveryUITestCase {
         XCTAssertEqual(sharedBadge.label, "Geteilte Gruppe")
         let change = app.buttons["groups.discovery.switch.\(sharedGroupID)"]
         revealForMeasurement(change, scroll: scroll, below: header, in: app)
+        XCTAssertTrue(header.exists)
+        XCTAssertEqual(change.label, "Wechseln")
         XCTAssertTrue(change.isEnabled)
         XCTAssertGreaterThanOrEqual(change.frame.height, 44)
         XCTAssertGreaterThanOrEqual(change.frame.width, 44)

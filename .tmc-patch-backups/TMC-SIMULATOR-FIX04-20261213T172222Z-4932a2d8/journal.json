@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "patch_id": "TMC-SIMULATOR-FIX04",
+  "target": "/Users/marcfechner/Documents/GitHub/filmfreaks/filmfreaks",
+  "project_file_sha256": "40ec34c78d94e2163c1cdb4db6b9a3e37687763a88641b918ac19840ca33e401",
+  "status": "installed",
+  "attempted": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "files": [
+    {
+      "path": "Tools/TMCSimulator/destination_check.py",
+      "before_sha256": null,
+      "after_sha256": "8bd4bb383fa8c912cf02cf0ce3016195ba769230c8a98e4a620cb62555cc6b46",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCSimulator/simulator_inventory.py",
+      "before_sha256": null,
+      "after_sha256": "7af918c085d592253abdbc2ce79cb37a97076924e7b70bbcbeeb0ca4723613a6",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCSimulator/simulators.py",
+      "before_sha256": "b93a1689fed4270d8f912ad05db87707015f031956fe067d8fc04ca12f9d11dc",
+      "after_sha256": "5e24f485e8a12f7494ce0ca1641b5d259b90c02fd1b0c97d2b9ff62e8d53956d",
+      "mode": 420,
+      "before_mode": 420
+    },
+    {
+      "path": "Tools/TMCSimulator/tests/test_destinations.py",
+      "before_sha256": null,
+      "after_sha256": "36378b11333ac8659362b39d57bd245ff6a1aebd2cd908721b00eac4f8dd4392",
+      "mode": 420,
+      "before_mode": null
+    },
+    {
+      "path": "Tools/TMCSimulator/tests/test_simulator.py",
+      "before_sha256": "ff21413a56d08e6a20f82e9277ee6dab7e8a6049757f07a4eb10b5da0e08e5a0",
+      "after_sha256": "ddde6e207fa4af3f3db76d484d9a37ffffa32c96173a430220a636147a05279f",
+      "mode": 420,
+      "before_mode": 420
+    }
+  ]
+}

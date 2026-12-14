@@ -46,10 +46,7 @@ struct ClubHomeDashboardLayoutTests {
 
     private func height<V: View>(_ view: V, width: CGFloat, textSize: DynamicTypeSize = .large,
                                  opaque: Bool = false, plain: Bool = false) -> CGFloat {
-        let suite = "club-dashboard-layout-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let display = DisplaySettings(defaults: defaults)
+        let display = DisplaySettings.transient()
         if plain { display.cardStyle = .plain; display.cornerStyle = .square }
         let root = ImageArtworkTestSupport.directory()
         let avatars = MemberAvatarImageClient(fileURL: { id, _ in root.appendingPathComponent(id.uuidString) },

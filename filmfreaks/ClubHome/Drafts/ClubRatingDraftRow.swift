@@ -44,6 +44,5 @@ struct ClubRatingDraftRow: View {
         }
         .padding(.vertical, displaySettings.metrics.compactRowVerticalPadding)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("shell.club.draft.row.\(row.id.uuidString)")
     }
 }

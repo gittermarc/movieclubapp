@@ -9,7 +9,7 @@ internal import SwiftUI
 import Combine
 import Foundation
 
-/// Zentrale Darstellungseinstellungen (lokal via UserDefaults gespeichert).
+/// Zentrale Darstellungseinstellungen mit optionaler lokaler Datei.
 ///
 /// Hinweis: Die Datei enthält bewusst nur "Kern + Stored Properties".
 /// Alles Weitere ist in `DisplaySettings+*.swift` Extensions gesplittet.
@@ -48,96 +48,137 @@ final class DisplaySettings: ObservableObject {
 
     /// Access-Level ist absichtlich nicht `private`, damit Split-Extensions in
     /// separaten Dateien darauf zugreifen können.
-    let defaults: UserDefaults
+    let defaults: UserDefaults?
 
     // loadFromDefaults() runs after initialization, so its assignments fire didSet.
     var isLoadingDefaults = false
-    private var writeTarget: UserDefaults? { isLoadingDefaults ? nil : defaults }
+    let archive: DisplaySettingsArchive?
+    let launchProbe: DefaultsLaunchProbe.Status?
+    @Published private(set) var hasStorageError = false
+    private var batchDepth = 0
+
+    func beginDisplayBatch() { batchDepth += 1 }
+
+    func finishDisplayBatch() {
+        batchDepth -= 1
+        if batchDepth == 0 { retrySavingIfNeeded() }
+    }
+
+    private func persist(_ value: DisplaySettingsArchive.Value, forKey key: String) {
+        guard !isLoadingDefaults, let defaults else { return }
+        guard let archive else {
+            value.mirror(to: defaults, key: key)
+            return
+        }
+        archive.stage(value, for: key)
+        if batchDepth == 0 { retrySavingIfNeeded() }
+    }
+
+    func retrySavingIfNeeded() {
+        guard let archive, let defaults, batchDepth == 0 else { return }
+        let wasUnavailable = archive.failed
+        archive.commit(mirroringTo: defaults)
+        if hasStorageError != archive.failed { hasStorageError = archive.failed }
+        if wasUnavailable && !archive.failed { loadFromDefaults() }
+    }
 
     // MARK: - Persisted Properties
 
     @Published var colorScheme: ColorSchemePreference {
-        didSet { writeTarget?.set(colorScheme.rawValue, forKey: Keys.colorScheme) }
+        didSet { persist(.text(colorScheme.rawValue), forKey: Keys.colorScheme) }
     }
 
     @Published var accentColor: AccentColorPreference {
-        didSet { writeTarget?.set(accentColor.rawValue, forKey: Keys.accentColor) }
+        didSet { persist(.text(accentColor.rawValue), forKey: Keys.accentColor) }
     }
 
     @Published var fontDesign: FontDesignPreference {
-        didSet { writeTarget?.set(fontDesign.rawValue, forKey: Keys.fontDesign) }
+        didSet { persist(.text(fontDesign.rawValue), forKey: Keys.fontDesign) }
     }
 
     @Published var uiDensity: UIDensity {
-        didSet { writeTarget?.set(uiDensity.rawValue, forKey: Keys.uiDensity) }
+        didSet { persist(.text(uiDensity.rawValue), forKey: Keys.uiDensity) }
     }
 
     /// Rundungs-Stil (Square / Rounded / Extra).
     @Published var cornerStyle: CornerStyle {
-        didSet { writeTarget?.set(cornerStyle.rawValue, forKey: Keys.cornerStyle) }
+        didSet { persist(.text(cornerStyle.rawValue), forKey: Keys.cornerStyle) }
     }
 
     /// Card-Style für Listen (Karten vs. Plain).
     @Published var cardStyle: CardStyle {
-        didSet { writeTarget?.set(cardStyle.rawValue, forKey: Keys.cardStyle) }
+        didSet { persist(.text(cardStyle.rawValue), forKey: Keys.cardStyle) }
     }
 
     /// Dichte für die Poster-Grid Ansicht.
     @Published var posterGridDensity: PosterGridDensity {
-        didSet { writeTarget?.set(posterGridDensity.rawValue, forKey: Keys.posterGridDensity) }
+        didSet { persist(.text(posterGridDensity.rawValue), forKey: Keys.posterGridDensity) }
     }
 
     // Liste: Sichtbarkeit
     @Published var showRatings: Bool {
-        didSet { writeTarget?.set(showRatings, forKey: Keys.showRatings) }
+        didSet { persist(.flag(showRatings), forKey: Keys.showRatings) }
     }
 
     /// Wenn aktiv, dürfen TMDb-Ratings als Fallback in Listen angezeigt werden
     /// (z.B. wenn die Gruppe noch keine Bewertung vergeben hat).
     @Published var showTMDbRatingsInLists: Bool {
-        didSet { writeTarget?.set(showTMDbRatingsInLists, forKey: Keys.showTMDbRatingsInLists) }
+        didSet { persist(.flag(showTMDbRatingsInLists), forKey: Keys.showTMDbRatingsInLists) }
     }
 
     /// Welche Kennzahl wird als "Ø" angezeigt? (Bewertung vs Fazit)
     @Published var ratingDisplayMode: RatingDisplayMode {
-        didSet { writeTarget?.set(ratingDisplayMode.rawValue, forKey: Keys.ratingDisplayMode) }
+        didSet { persist(.text(ratingDisplayMode.rawValue), forKey: Keys.ratingDisplayMode) }
     }
 
     /// Wie wird die Bewertungs-Kennzahl in Listen gerendert? (Pill / Compact / Star+Zahl / Ø)
     @Published var ratingBadgeStyle: RatingBadgeStyle {
-        didSet { writeTarget?.set(ratingBadgeStyle.rawValue, forKey: Keys.ratingBadgeStyle) }
+        didSet { persist(.text(ratingBadgeStyle.rawValue), forKey: Keys.ratingBadgeStyle) }
     }
 
     /// Wenn deaktiviert, wird in Listen das Erscheinungsjahr nicht angezeigt.
     @Published var showMovieYearInLists: Bool {
-        didSet { writeTarget?.set(showMovieYearInLists, forKey: Keys.showMovieYearInLists) }
+        didSet { persist(.flag(showMovieYearInLists), forKey: Keys.showMovieYearInLists) }
     }
 
     @Published var showWatchedDate: Bool {
-        didSet { writeTarget?.set(showWatchedDate, forKey: Keys.showWatchedDate) }
+        didSet { persist(.flag(showWatchedDate), forKey: Keys.showWatchedDate) }
     }
 
     @Published var showWatchedLocation: Bool {
-        didSet { writeTarget?.set(showWatchedLocation, forKey: Keys.showWatchedLocation) }
+        didSet { persist(.flag(showWatchedLocation), forKey: Keys.showWatchedLocation) }
     }
 
     @Published var showSuggestedBy: Bool {
-        didSet { writeTarget?.set(showSuggestedBy, forKey: Keys.showSuggestedBy) }
+        didSet { persist(.flag(showSuggestedBy), forKey: Keys.showSuggestedBy) }
     }
 
     @Published var showPosterInCompactList: Bool {
-        didSet { writeTarget?.set(showPosterInCompactList, forKey: Keys.showPosterInCompactList) }
+        didSet { persist(.flag(showPosterInCompactList), forKey: Keys.showPosterInCompactList) }
     }
 
     /// Wenn deaktiviert, wird der Aktivitätszugang in der Context-Bar ausgeblendet.
     @Published var showGroupActivityCard: Bool {
-        didSet { writeTarget?.set(showGroupActivityCard, forKey: Keys.showGroupActivityCard) }
+        didSet { persist(.flag(showGroupActivityCard), forKey: Keys.showGroupActivityCard) }
     }
 
     // MARK: - Init
 
-    init(defaults: UserDefaults = DataSafetyRuntime.defaults) {
-        self.defaults = defaults
+    convenience init(defaults: UserDefaults = DataSafetyRuntime.defaults,
+                     archive: DisplaySettingsArchive? = nil, launchProbe: DefaultsLaunchProbe.Status? = nil) {
+        self.init(backing: defaults, archive: archive, launchProbe: launchProbe)
+    }
+
+    /// Layout hosts get independent, editable factory values without opening a domain.
+    static func transient() -> DisplaySettings {
+        DisplaySettings(backing: nil, archive: nil, launchProbe: nil)
+    }
+
+    private init(backing: UserDefaults?, archive: DisplaySettingsArchive?,
+                 launchProbe: DefaultsLaunchProbe.Status?) {
+        self.defaults = backing
+        self.archive = archive
+        self.launchProbe = launchProbe
 
         // Erst die Startwerte setzen. Beim anschließenden Einlesen sind
         // die Schreibzugriffe der Property-Observer gesperrt.
@@ -159,6 +200,7 @@ final class DisplaySettings: ObservableObject {
         self.showPosterInCompactList = Self.defaultShowPosterInCompactList
         self.showGroupActivityCard = Self.defaultShowGroupActivityCard
 
+        hasStorageError = archive?.failed ?? false
         loadFromDefaults()
     }
 }

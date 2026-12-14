@@ -7,6 +7,8 @@ class AcceptanceJourneyUITestCase: ClubHomeUITestCase {
     let acceptanceDateOptionID = "0A110000-0000-4000-8000-000000000003"
     let acceptanceFilmPollID = "0A110000-0000-4000-8000-000000000020"
     let acceptanceFilmOptionID = "0A110000-0000-4000-8000-000000000021"
+    let acceptanceMovieID = "5AD68207-8C90-4690-BD61-14A741EC5DCB"
+    let acceptanceNextID = "A29D3723-EF99-4F96-BD93-A221C603A400"
     let acceptanceMovieTitle = "Lokaler Backlogfilm"
     let acceptanceNextTitle = "Lokaler Shell-Testfilm"
 
@@ -48,14 +50,22 @@ class AcceptanceJourneyUITestCase: ClubHomeUITestCase {
     }
 
     @MainActor
+    private func revealNightAction(_ button: XCUIElement, in app: XCUIApplication) {
+        let detail = app.scrollViews["movieNight.detail.scroll"]
+        XCTAssertTrue(app.navigationBars["Filmabend"].waitForExistence(timeout: 5))
+        positionNightAction(button, in: app, scroll: detail)
+        XCTAssertTrue(button.isHittable)
+    }
+
+    @MainActor
     func completeAcceptanceNight(in app: XCUIApplication) {
         let open = app.buttons["movieNight.completion.open"]
-        reveal(open, in: app)
+        revealNightAction(open, in: app)
         XCTAssertTrue(open.isEnabled)
         open.tap()
         let confirm = app.buttons["movieNight.completion.confirm"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        reveal(confirm, in: app)
+        assertPinnedAction(confirm, in: app)
         XCTAssertTrue(confirm.isEnabled)
         confirm.tap()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 8))
@@ -69,12 +79,15 @@ class AcceptanceJourneyUITestCase: ClubHomeUITestCase {
     @MainActor
     func openAcceptanceRating(in app: XCUIApplication) {
         let rate = app.buttons["movieNight.completion.rate"]
-        reveal(rate, in: app)
+        revealNightAction(rate, in: app)
+        XCTAssertEqual(app.buttons.matching(identifier: "movieNight.completion.rate").count, 1)
+        XCTAssertTrue(rate.isEnabled)
         rate.tap()
         XCTAssertTrue(app.buttons["rating.editor.close"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(identifier: "rating.editor.close").count, 1)
         waitLabel("rating.flow.movieTitle", equals: acceptanceMovieTitle, in: app)
-        acceptanceStatus("ratingCount", equals: "0", in: app)
+        waitLabel("shell.fixture.acceptance.sheet.movieID", equals: acceptanceMovieID, in: app)
+        waitLabel("shell.fixture.acceptance.sheet.ratingCount", equals: "0", in: app)
     }
 
     @MainActor
@@ -83,6 +96,7 @@ class AcceptanceJourneyUITestCase: ClubHomeUITestCase {
         reveal(comment, in: app)
         comment.tap()
         comment.typeText(text)
+        XCTAssertEqual(comment.value as? String, text)
     }
 
     @MainActor

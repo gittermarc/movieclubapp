@@ -89,8 +89,15 @@ final class AppShellLayoutInteractionUITests: AppShellLayoutUITestCase {
         let app = launchShell()
         openGlobalDestination("Timeline", navigationTitle: "Timeline", in: app)
         assertContext(in: app)
+        let date = DateFormatter()
+        date.locale = Locale(identifier: "de_DE")
+        date.calendar = .current
+        date.timeZone = .current
+        date.dateStyle = .medium
+        date.timeStyle = .none
+        let watched = date.string(from: Date(timeIntervalSince1970: 1_700_000_000))
         let movie = app.descendants(matching: .any).matching(NSPredicate(
-            format: "label == %@", "Lokaler Shell-Testfilm, 2026")).firstMatch
+            format: "label == %@", "Lokaler Shell-Testfilm, 2026, \(watched)")).firstMatch
         reveal(movie, in: app)
         movie.tap()
         XCTAssertTrue(app.navigationBars["Lokaler Shell-Testfilm"].waitForExistence(timeout: 5))

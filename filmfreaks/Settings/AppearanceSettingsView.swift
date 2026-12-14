@@ -26,6 +26,10 @@ struct AppearanceSettingsView: View {
     var body: some View {
         List {
 
+            if displaySettings.hasStorageError || displaySettings.launchProbe != nil {
+                DisplayStorageSection()
+            }
+
             // Presets
             Section {
                 AppearancePresetPickerRow()
@@ -160,6 +164,7 @@ struct AppearanceSettingsView: View {
                 }
 
                 Toggle("Erscheinungsjahr anzeigen", isOn: $displaySettings.showMovieYearInLists)
+                    .accessibilityIdentifier("appearance.showMovieYearInLists")
                 Toggle("Gesehen-Datum anzeigen", isOn: $displaySettings.showWatchedDate)
                 Toggle("Ort anzeigen", isOn: $displaySettings.showWatchedLocation)
                 Toggle("„Vorgeschlagen von“ anzeigen", isOn: $displaySettings.showSuggestedBy)

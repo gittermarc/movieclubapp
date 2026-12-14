@@ -44,6 +44,7 @@ struct MonthGridView: View {
         .frame(maxWidth: .infinity)
         .padding(displaySettings.metrics.cardPadding)
         .movieNightCardSurface()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movieNight.calendar.grid")
     }
 

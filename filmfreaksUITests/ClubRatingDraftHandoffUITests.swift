@@ -8,18 +8,18 @@ final class ClubRatingDraftHandoffUITests: ClubRatingDraftUITestCase {
         fixtureAction("drafts.capture", in: app)
         fixtureAction("drafts.profileRoundtrip", in: app)
         fixtureAction("drafts.execute", in: app)
-        assertUnavailable(in: app)
+        assertUnavailable(.context, in: app)
         reveal(app.buttons["shell.club.draft.resume.\(missingMovieID)"], in: app)
         fixtureAction("drafts.capture", in: app)
         fixtureAction("drafts.groupRoundtrip", in: app)
         fixtureAction("drafts.execute", in: app)
-        assertUnavailable(in: app)
+        assertUnavailable(.context, in: app)
         reveal(app.buttons["shell.club.draft.resume.\(missingMovieID)"], in: app)
         fixtureAction("drafts.capture", in: app)
         fixtureAction("drafts.remove", in: app)
         XCTAssertTrue(app.buttons["shell.club.draft.resume.\(missingMovieID)"].waitForNonExistence(timeout: 5))
         fixtureAction("drafts.execute", in: app)
-        assertUnavailable(in: app)
+        assertUnavailable(.draft, in: app)
         checkMissingCount(3, in: app)
     }
 
@@ -30,7 +30,7 @@ final class ClubRatingDraftHandoffUITests: ClubRatingDraftUITestCase {
         fixtureAction("drafts.capture", in: app)
         fixtureAction("club.remove-movie", in: app)
         fixtureAction("drafts.execute", in: app)
-        assertUnavailable(in: app)
+        assertUnavailable(.draftMovie, in: app)
         checkMissingCount(2, in: app)
         XCTAssertFalse(app.buttons["shell.club.draft.resume.\(missingMovieID)"].exists)
     }
@@ -76,7 +76,7 @@ final class ClubRatingDraftHandoffUITests: ClubRatingDraftUITestCase {
         draftEditorAction("profileRoundtrip", in: app)
         app.buttons["shell.fixture.rating.draftFailure"].tap()
         retry.tap()
-        assertUnavailable(in: app)
+        assertUnavailable(.context, in: app)
         waitLabel("shell.fixture.submittedRatingCount", equals: "0", in: app)
     }
 }

@@ -159,6 +159,8 @@ extension DisplaySettings {
     }
 
     func applyPreset(_ preset: AppearancePreset) {
+        beginDisplayBatch()
+        defer { finishDisplayBatch() }
         let c = preset.configuration
 
         colorScheme = c.colorScheme

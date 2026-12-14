@@ -7,14 +7,11 @@ class ClubHomeUITestCase: AppShellUITestCase {
 
     @MainActor
     override func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        // Full titles/dates at accessibility sizes make the dashboard naturally
-        // taller. Preserve the same existence/hit assertions over that distance.
-        for _ in 0..<40 {
-            if element.exists && element.isHittable { return }
-            app.swipeUp()
-        }
-        XCTAssertTrue(element.exists)
-        XCTAssertTrue(element.isHittable)
+        let scroll = app.scrollViews["shell.tab.club"]
+        let isDashboard = scroll.exists && app.navigationBars["Club"].exists
+            && !app.navigationBars["Filmabend"].exists
+            && !app.sheets.firstMatch.exists && !app.buttons["rating.editor.close"].exists
+        revealByScrolling(element, in: app, attempts: 40, scroll: isDashboard ? scroll : nil)
     }
 
     @MainActor
@@ -25,10 +22,6 @@ class ClubHomeUITestCase: AppShellUITestCase {
     @MainActor
     func tapClub(_ action: String, in app: XCUIApplication) {
         let button = app.buttons["shell.club.\(action)"]
-        for _ in 0..<8 {
-            if button.exists && button.isHittable { break }
-            app.swipeDown()
-        }
         reveal(button, in: app)
         button.tap()
     }
@@ -46,12 +39,17 @@ class ClubHomeUITestCase: AppShellUITestCase {
     }
 
     @MainActor
-    func assertUnavailable(in app: XCUIApplication) {
-        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["shell.navigation.unavailable"].exists)
+    func assertUnavailable(_ reason: ShellUnavailableAlert.Reason, in app: XCUIApplication,
+                           file: StaticString = #filePath, line: UInt = #line) {
+        let alert = ShellUnavailableAlert(in: app)
+        XCTAssertTrue(alert.dialog.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(alert.shows(reason), alert.mismatch(reason), file: file, line: line)
         XCTAssertFalse(app.buttons["rating.editor.close"].exists)
         XCTAssertFalse(app.navigationBars["Filmabend"].exists)
-        app.alerts.firstMatch.buttons.firstMatch.tap()
+        alert.acknowledge(file: file, line: line)
+        // While an alert is covering the app, XCTest may hide the background.
+        XCTAssertFalse(app.buttons["rating.editor.close"].exists, file: file, line: line)
+        XCTAssertFalse(app.navigationBars["Filmabend"].exists, file: file, line: line)
     }
 
     @MainActor

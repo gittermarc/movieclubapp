@@ -23,6 +23,7 @@ struct MovieNightEditFormView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color(.systemGroupedBackground))
+        .accessibilityIdentifier("movieNight.edit.form")
         .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
         .navigationBarBackButtonHidden()
         .toolbar {
@@ -43,7 +44,6 @@ struct MovieNightEditFormView: View {
         }
         .fontDesign(displaySettings.preferredFontDesign)
         .tint(displaySettings.tintColor)
-        .accessibilityIdentifier("movieNight.edit.form")
     }
 
     private var saveBar: some View {

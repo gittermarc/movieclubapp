@@ -52,8 +52,6 @@ extension TimelineQualityTestSupport {
         _ content: Content, viewport: CGSize, size: DynamicTypeSize,
         probe: TimelineQualityNativeProbe, imageFails: Bool = false, isSettled: @MainActor () -> Bool
     ) async throws -> TimelineQualityNativeSnapshot {
-        let defaults = try TestUserDefaultsSuite(prefix: "timeline-quality-native")
-        defer { defaults.clear() }
         let images = CachedImageClient(
             load: { _, _ in
                 if imageFails { throw URLError(.cancelled) }
@@ -66,7 +64,7 @@ extension TimelineQualityTestSupport {
         )
         let host = UIHostingController(rootView: content
             .frame(width: viewport.width, height: viewport.height)
-            .environmentObject(DisplaySettings(defaults: defaults.defaults))
+            .environmentObject(DisplaySettings.transient())
             .environment(\.locale, Locale(identifier: "de_DE"))
             .environment(\.calendar, Calendar(identifier: .gregorian))
             .environment(\.timeZone, TimeZone(secondsFromGMT: 0)!)

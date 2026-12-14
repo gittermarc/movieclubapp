@@ -95,6 +95,7 @@ struct StatsActorsCardView<Row: View>: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stats.actors.card")
         .onScrollVisibilityChange(threshold: 0.01) { model.setVisibility($0, for: inputs) }
         .onChange(of: inputs, initial: true) { _, _ in updateInteraction() }

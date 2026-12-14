@@ -8,8 +8,6 @@ import Testing
 struct MovieNightReminderOverviewLayoutTests {
     @Test(arguments: [CGFloat(280), 320, 540, 768], [false, true])
     func projectedRowFitsActualWidthAndGrowsForLargeType(width: CGFloat, large: Bool) throws {
-        let resources = DataSafetyResources(component: "reminder-overview-layout")
-        defer { try? resources.dispose() }
         let event = MovieNightReminderPlannerTestSupport.event()
         var choice = MovieNightReminderPlannerTestSupport.choice(event)
         choice.evidence = MovieNightReminderEvidence(state: .ready, term: try event.termIdentity(),
@@ -25,7 +23,7 @@ struct MovieNightReminderOverviewLayoutTests {
         calendar.locale = Locale(identifier: "de_DE")
         calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
         let content = MovieNightReminderOverviewRow(row: row, canOpen: true, onOpen: {})
-            .environmentObject(DisplaySettings(defaults: resources.defaults))
+            .environmentObject(DisplaySettings.transient())
             .environment(\.locale, calendar.locale!)
             .environment(\.calendar, calendar)
             .environment(\.timeZone, calendar.timeZone)
