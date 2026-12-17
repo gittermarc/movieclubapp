@@ -1,18 +1,102 @@
 # Empfehlungen für Filme
 
-Stand 17.12.2026 · Roadmap 7 · PR 04/11 auf PR03 einschließlich FIX15 · Profil 1 · Rangfolge 1
+Stand 17.12.2026 · Roadmap 7 · PR 05/11 FIX02 · Profil 1 · Rangfolge 1
 
 Dieser Vertrag trennt vorhandenes Discovery-Verhalten, implementierte Berechnung
 und spätere Anschlüsse. Änderungen an Profilwerten in `MovieTasteHeuristic`
 versionieren. Für Ranggewichte, Auswahlregeln und Grenzen die Version in
 `MovieRecommendationFormula` anheben. Beispiele und Tests jeweils mitführen.
 
+## PR05 · FIX02 · Bedienung bis zum Kartenende
+
+Bei großer Bedienungshilfenschrift müssen Abwechslung, Detail, Grund,
+Belege, Backlog und Menü nacheinander in der tatsächlich nutzbaren
+Fläche erreichbar bleiben. Backlog und Menü dürfen sich dabei nicht
+überdecken. Der sichtbare Teil eines hohen Ziels muss seinen Mittelpunkt
+und mindestens 44 Punkte Höhe umfassen. Für das 44 Punkte hohe Menü
+zählt die volle Höhe. Die Bedienbarkeit wird am gemessenen Element geprüft.
+
+Eine führende Clubreihe bleibt bei Bedienungshilfenschrift einschließlich
+ihrer Überschrift vermessen. Alle Folgeeinträge behalten ihre Reihenfolge
+und ihre bisherigen Ladebedingungen. Profil, Rangfolge, Menüaktionen und
+die Gültigkeit des aktiven Details bleiben unverändert.
+[Nachweis und offene Abnahme](../PR_NOTES/TMC_EMPFEHLUNGEN_PR05_FIX02.md).
+
+## PR05 · FIX01 · Eine ID je Detailöffnung
+
+Die gewöhnliche Suche und „Mehr wie dieser Film“ verwenden pro Suchansicht
+ein gemeinsames aktives Ziel. Maßgeblich ist der vom Sheet tatsächlich
+gehaltene Auftrag. Er muss beim ersten Aufbau und bei jeder späteren Aktion
+zur aktuellen Gruppen- und Profilaktivierung gehören. Nach Schließen,
+Kontextwechsel oder Freigabe der Suchansicht verliert er seine Gültigkeit.
+Auch die erneute Wahl desselben Films kann den alten Auftrag nicht reaktivieren.
+Nur der gezielte Einstieg besitzt den einmaligen Scrollauftrag.
+
+Die Testnavigation darf die schmale Clubkarte zum Prüfen selbst anfahren.
+Den Sprung zum Detailabschnitt muss die App ohne Hilfe des Tests ausführen.
+Rangwerte, Belegregeln, Auswahl und Cachefristen bleiben unverändert.
+[Nachweis und offene Abnahme](../PR_NOTES/TMC_EMPFEHLUNGEN_PR05_FIX01.md).
+
+## PR05 · Was die Karte sagen und auslösen darf
+
+Die aktuelle Clubreihe trägt den Untertitel „Filmvorschläge von TMDb für
+euren Club“. Der erste Ausgangsfilm steht für keinen anderen Treffer ein.
+Nur die Karte der konkreten Clubreihe erhält den Grund. Dafür müssen die
+Darstellung des Ergebnisses, die Film-ID, die Ursprünge des Reihenwerts,
+die Rangbelege und der aktuelle Plan zusammenpassen. Die lokalen Titel
+stammen aus genau diesem Plan und bleiben flüchtig.
+
+| Beleg | Zulässige Aussage |
+|---|---|
+| Eine Recommendations-Quelle | *TMDb empfiehlt den Film zu „A“*. Die Auswahl des Ausgangsfilms allein sagt nichts über seine Beliebtheit im Club. |
+| Zwei oder drei Quellen | *Vorgeschlagen zu „A“ und „B“* in Planreihenfolge. Weitere Angaben nennen die Originalplätze beider Seiten oder den dritten Ausgangsfilm. |
+| Similar für den ersten geplanten Ausgangsfilm | *Ähnlich wie „A“*. |
+| Ohne verlässliche Herkunft, auch bei unbekanntem oder doppeldeutigem Titel | „Ein Vorschlag von TMDb“. Keine zusätzlichen Behauptungen. |
+| Andere Reihe | Kein Clubgrund und kein entsprechender Menüpunkt, auch bei identischer Film-ID. |
+
+„Mehr dazu“ erscheint nur mit weiteren Belegen. Für eine Genreaussage
+muss die Karte die bekannte Genre-ID enthalten und der Merkmalsbeitrag
+positiv sein. Mindestens zwei Mitglieder müssen das Genre positiv stützen,
+keines darf ein negatives Signal dazu liefern. Nur das stärkste geeignete
+Genre wird genannt. Diese Anzeigeschwelle ändert keinen Rangwert. Nur
+ein tatsächlicher Vorteil bei der Platzvergabe erlaubt den Hinweis auf
+Abwechslung. Es gibt höchstens drei Zusatzhinweise. Mitgliedsnamen,
+Einzelurteile, Prozentwerte und vermutete Eigenschaften bleiben außen vor.
+Die öffentliche TMDb-Note bleibt eigenständig beschriftet.
+
+### Abwechslung und Gültigkeit
+
+`.standard` ist die Vorgabe. `.explore` verwendet dasselbe Profil, dieselben
+Punktwerte und denselben vollständigen gefilterten Pool. Beide Auswahlen
+greifen auf die Regeln aus PR03 zurück. Die Uhr und die Grenzen von PR02
+gelten weiter. Ein Wechsel erhält eine weiterhin sichtbare Film-ID als
+Anker, ersatzweise die bisherige Position oder den ersten Film. Ohne andere
+ID-Folge erklärt die aktive Wahl die fehlende Alternative. Auch bei Leere
+und Fehler bleibt der Schalter erreichbar. Ein erneuter Abruf erfordert
+weiterhin den regulären Ladeweg. Der Schalter löst ihn nicht aus.
+
+Die Wahl gehört zum Suchmodell des Fensters. Eine neue Gruppenaktivierung
+beginnt wieder im Standardmodus, auch nach Rückkehr zur selben Gruppe.
+Vor Aktionen müssen die aktuelle Darstellung und der Handlungskontext
+weiterhin passen. Eine bereits übernommene Karte darf kein zweites Mal
+wirken. Nur der veröffentlichte Bestand bestimmt, welche Karte nachrückt.
+
+### Mehr wie dieser Film
+
+Der Menüpunkt nutzt das bestehende Suchdetail und dessen bisherige
+Empfehlungsanfrage. Einmalig zum tatsächlich geladenen Abschnitt springen.
+Sind nur die Details verfügbar, das Ende der laufenden Aktualisierung
+abwarten. Ohne passende Vorschläge gilt „Derzeit keine weiteren Vorschläge
+verfügbar“. Spätere Änderungen rechtfertigen keinen weiteren Sprung.
+Anderes Ziel, manuelle Navigation und Schließen entwerten den Auftrag.
+Die Aktion erzeugt keinen neuen Bewertungsbeleg. Profilwahl und Ausblenden
+bleiben spätere Schritte.
+
 ## PR04 · Produktive Clubreihe in beiden Suchansichten
 
-Für „Für euch empfohlen“ gilt nun die Zielgruppe `.club` mit dem Modus
+Für „Für euch empfohlen“ gilt die Zielgruppe `.club` mit der Vorgabe
 `.standard`. Die Reihenfolge kommt aus der nachstehenden Rangfolge 1.
-Die bestehende Karte zeigt weiterhin Titel, Poster und die bisherigen
-Metadaten. Eine eigene Darstellung der Gründe folgt in einem späteren PR.
+PR05 ergänzt die bestehende Karte um die Darstellung der Gründe.
 
 ### Was eine Neuberechnung auslöst
 
@@ -407,10 +491,10 @@ Herkunft von Empfehlungen, die Cachepolitik oder eine spätere Rangfolge.
 | Gespeicherte Bewertung | Der bestehende MovieStore veröffentlicht den lokal angenommenen Stand einschließlich ausstehender Änderungen. |
 | Projektion und Auswertung | PR 01 liefert `MovieTasteSource`, `MovieTasteInput` und `MovieTasteCalculator`. Ergebnisse enthalten persönliche Filmbelege, direkte Ausgangsfilme und eine nach Merkmalen indizierte Auswertung für die Zielgruppe. |
 | Heutige Quellen | PR02 bewahrt für „Für euch empfohlen“ die tatsächlich beteiligten Ausgangsfilme, Endpunkte und Positionen. Anbieter, Trends, Kinofilme, Topliste und Popularität bleiben eigene Reihen. |
-| Heutige Anzeige | Der bisherige Bestandsfilter und das Kartenlimit gelten je Verbraucher. Der Reihenkopf kann bei eindeutigem Ursprung dessen lokalen Titel zeigen. Teilergebnisse erhalten einen eigenen Hinweis und eine Wiederholungsaktion. |
+| Heutige Anzeige | Bestandsfilter und Kartenlimit gelten je Verbraucher. Der Reihenkopf beschreibt die gesamte Reihe. Teilergebnisse erhalten einen eigenen Hinweis und eine Wiederholungsaktion. |
 | Spätere Quellenauswahl | Geeignete lokale Film-UUIDs des Profils auf tatsächlich verfügbare TMDb-IDs auflösen. Den öffentlichen Anfrageplan weiterverwenden. |
 | Lokale Rangfolge | Die Suche verwendet seit PR04 den vollständigen öffentlichen Bestand, die Sammlung und das aktuelle Clubprofil mit dem PR03-Rechner. |
-| Spätere Anzeige | Den passenden Beleg mit dem Treffer über die vorhandene Reihe zur Karte reichen. Der aktuelle Weg verläuft über `MovieSearchIdleContentView`, `MovieSearchDiscoveryShelfView`, `MovieSearchDiscoveryCardView` und `MovieSearchRecommendationCardView`. |
+| Beleg je Karte | Seit PR05 läuft der Treffer samt reihenbezogenem Beleg über `MovieSearchIdleContentView`, `MovieSearchDiscoveryShelfView`, `MovieSearchDiscoveryCardView` und `MovieSearchRecommendationCardView`. |
 
 Die Geschmacksberechnung aus PR01 bleibt getrennt. `match` berechnet die
 Übereinstimmung mit einer übergebenen Merkmalsmenge. PR02 führt weder
@@ -626,5 +710,6 @@ Spannung oder Humor aus unbekannten Kandidatendaten ableiten.
 Testzuordnung und Abnahme stehen in den Notizen zu
 [PR01](../PR_NOTES/TMC_EMPFEHLUNGEN_PR01.md),
 [PR02](../PR_NOTES/TMC_EMPFEHLUNGEN_PR02.md),
-[PR03](../PR_NOTES/TMC_EMPFEHLUNGEN_PR03.md) und
-[PR04](../PR_NOTES/TMC_EMPFEHLUNGEN_PR04.md).
+[PR03](../PR_NOTES/TMC_EMPFEHLUNGEN_PR03.md),
+[PR04](../PR_NOTES/TMC_EMPFEHLUNGEN_PR04.md) und
+[PR05](../PR_NOTES/TMC_EMPFEHLUNGEN_PR05.md).

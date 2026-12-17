@@ -38,6 +38,10 @@ final class MovieMetadataLoadCoordinator: ObservableObject {
     @Published private(set) var collectionDetails: TMDbCollectionDetails?
     @Published private(set) var recommendations: [TMDbMovieResult] = []
     @Published private(set) var recommendationsSource: MovieMetadataRecommendationSource?
+    // Missing recommendations in an otherwise usable detail cache are
+    // provisional until the existing background refresh has settled.
+    @Published private var revalidatingRequestID: UUID?
+    var isRevalidatingMetadata: Bool { revalidatingRequestID == fullLoadRequestID }
 
     let dependencies: Dependencies
     private(set) var fullLoadRequestID = UUID()
@@ -89,6 +93,7 @@ final class MovieMetadataLoadCoordinator: ObservableObject {
             )
 
             if cached.freshness.shouldRevalidate {
+                revalidatingRequestID = requestID
                 scheduleMetadataRefresh(
                     movieID: movieID, effectiveRegionCode: effectiveRegionCode,
                     requestID: requestID, providersID: providersID, isCurrent: isCurrent
@@ -190,6 +195,10 @@ final class MovieMetadataLoadCoordinator: ObservableObject {
 
     func canPublishFullLoad(_ requestID: UUID, isCurrent: @MainActor () -> Bool) -> Bool {
         fullLoadRequestID == requestID && !Task.isCancelled && isCurrent()
+    }
+
+    func finishMetadataRefresh(_ requestID: UUID) {
+        if revalidatingRequestID == requestID { revalidatingRequestID = nil }
     }
 
     func canPublishProviders(_ requestID: UUID, isCurrent: @MainActor () -> Bool) -> Bool {

@@ -47,7 +47,7 @@ class UserStore: ObservableObject {
             // An empty or incomplete member cache cannot revoke the UUID
             // awaiting an exact match on the next confirmed member read.
             if selectedUser == nil, resolvingLaunchMember {
-                CurrentUserIdentityStore.setCurrentUser(id: nil, name: nil, defaults: defaults)
+                notificationIdentity.update(id: nil, name: nil)
                 return
             }
             launchSelection?.recordMember(selectedUser?.id, groupID: currentGroupId)
@@ -61,7 +61,7 @@ class UserStore: ObservableObject {
 
             // P2 full: Persist current identity so we can suppress notifications for own actions.
             // (Global "best effort" identity — used by the notification layer.)
-            CurrentUserIdentityStore.setCurrentUser(id: selectedUser?.id, name: selectedUser?.name, defaults: defaults)
+            notificationIdentity.update(id: selectedUser?.id, name: selectedUser?.name)
         }
     }
 
@@ -115,6 +115,7 @@ class UserStore: ObservableObject {
     let useCloud: Bool
     let persistence: PersistenceManager
     let defaults: UserDefaults
+    let notificationIdentity: any UserStoreNotificationIdentity
     let launchSelection: AppLaunchSelection?
     var resolvingLaunchMember = false
     private let isolatedResources: DataSafetyResources?
@@ -163,13 +164,16 @@ class UserStore: ObservableObject {
         automaticallyLoadInitialCloudData: Bool = true,
         memberReader: (any MemberCloudReading)? = nil,
         launchSelection: AppLaunchSelection? = nil,
+        notificationIdentity: (any UserStoreNotificationIdentity)? = nil,
         contextProvider: (() -> MovieRatingWriteContext)? = nil
     ) {
         let needsFallback = persistence == nil || defaults == nil
         let resources = DataSafetyRuntime.requiresIsolation && needsFallback ? DataSafetyResources(component: "members") : nil
         isolatedResources = resources
         self.persistence = persistence ?? resources?.persistence ?? .shared
-        self.defaults = defaults ?? resources?.defaults ?? DataSafetyRuntime.defaults
+        let resolvedDefaults = defaults ?? resources?.defaults ?? DataSafetyRuntime.defaults
+        self.defaults = resolvedDefaults
+        self.notificationIdentity = notificationIdentity ?? DefaultsNotificationIdentity(defaults: resolvedDefaults)
         self.avatarStorage = MemberAvatarStorage(rootURL: self.persistence.rootURL)
         self.useCloud = useCloud && DataSafetyRuntime.allowsLiveServices
         self.injectedMemberReader = memberReader

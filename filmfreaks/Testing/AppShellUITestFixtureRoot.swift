@@ -31,6 +31,10 @@ struct AppShellUITestContent: View {
         VStack(spacing: 0) {
             if let run = fixture.performance {
                 PerformanceControls(run: run, shell: fixture.shellState)
+            } else if let recommendations = fixture.recommendations {
+                AppShellUITestSearchPanel(fixture: fixture)
+                AppShellUITestRecommendationControls(source: recommendations,
+                    search: fixture.searchViewModel, movies: fixture.movieStore)
             } else if AppShellUITestPlanningData.usesCalendarViewport {
                 AppShellUITestCalendarPanel(fixture: fixture, prepared: calendarPrepared)
             } else if usesSearchPanel {
@@ -70,7 +74,8 @@ struct AppShellUITestContent: View {
         }
         .onReceive(fixture.movieStore.$currentGroupId) { groupID in
             // The context observer activates members after the ID didSet.
-            guard fixture.performance == nil, !AppShellUITestConfiguration.restoresLaunchSelection,
+            guard fixture.performance == nil, fixture.recommendations == nil,
+                  !AppShellUITestConfiguration.restoresLaunchSelection,
                   !AppShellUITestReminders.isEnabled else { return }
             if fixture.userStore.currentGroupId != groupID {
                 if AppShellUITestConfiguration.usesAcceptanceData {

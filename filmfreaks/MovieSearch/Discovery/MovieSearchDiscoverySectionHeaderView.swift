@@ -12,6 +12,9 @@ struct MovieSearchDiscoverySectionHeaderView: View {
     let onRefresh: (MovieDiscoveryShelfKind) -> Void
 
     private var shelf: MovieDiscoveryShelf { state.shelf }
+    private var subtitle: String? {
+        state.kind == .personalizedRecommendations ? "Filmvorschläge von TMDb für euren Club" : shelf.subtitle
+    }
 
     var body: some View {
         let statusText = Self.statusText(for: state)
@@ -57,7 +60,7 @@ struct MovieSearchDiscoverySectionHeaderView: View {
                     .accessibilityIdentifier("discover.shelf.\(state.kind.rawValue).state")
                     .accessibilityValue(state.phase.rawValue)
             }
-            if let subtitle = shelf.subtitle, !subtitle.isEmpty {
+            if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)

@@ -9,15 +9,18 @@ nonisolated struct MovieDiscoveryShelfValue: Equatable, Sendable {
     /// Only the window's projection carries reasons. Neither the Codable shelf
     /// nor the shared response can encode them.
     let rankedRecommendations: [MovieRankedDiscovery]?
+    let exploration: MovieDiscoveryExploration?
 
     init(shelf: MovieDiscoveryShelf, freshUntil: Date, usableUntil: Date,
          unfilteredResponse: MovieDiscoveryResponse? = nil,
-         rankedRecommendations: [MovieRankedDiscovery]? = nil) {
+         rankedRecommendations: [MovieRankedDiscovery]? = nil,
+         exploration: MovieDiscoveryExploration? = nil) {
         self.shelf = shelf
         self.freshUntil = freshUntil
         self.usableUntil = usableUntil
         self.unfilteredResponse = unfilteredResponse
         self.rankedRecommendations = rankedRecommendations
+        self.exploration = exploration
     }
 
     func isUsable(at date: Date) -> Bool { date <= usableUntil && shelf.freshness != .expired }
@@ -27,7 +30,25 @@ nonisolated struct MovieDiscoveryShelfValue: Equatable, Sendable {
         guard date > freshUntil, shelf.freshness == .fresh else { return self }
         return Self(shelf: shelf.reporting(shelf.errorMessage, freshness: .stale),
                     freshUntil: freshUntil, usableUntil: usableUntil, unfilteredResponse: unfilteredResponse,
-                    rankedRecommendations: rankedRecommendations)
+                    rankedRecommendations: rankedRecommendations, exploration: exploration)
+    }
+}
+
+/// A second selection over the very same scores. Never part of the public
+/// response, and subject to the lifetime of the enclosing window value.
+nonisolated struct MovieDiscoveryExploration: Equatable, Sendable {
+    let shelf: MovieDiscoveryShelf
+    let ranked: [MovieRankedDiscovery]
+}
+
+nonisolated extension MovieDiscoveryShelfValue {
+    func presenting(_ mode: MovieRecommendationMode) -> Self {
+        guard mode == .explore, shelf.kind == .personalizedRecommendations,
+              let exploration else { return self }
+        let selected = exploration.shelf.reporting(shelf.errorMessage, freshness: shelf.freshness)
+        return Self(shelf: selected, freshUntil: freshUntil, usableUntil: usableUntil,
+                    unfilteredResponse: unfilteredResponse, rankedRecommendations: exploration.ranked,
+                    exploration: exploration)
     }
 }
 

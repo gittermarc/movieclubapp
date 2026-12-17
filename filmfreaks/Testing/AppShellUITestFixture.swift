@@ -16,6 +16,7 @@ final class AppShellUITestFixture: ObservableObject {
     let displaySettings: DisplaySettings
     let draftStore: RatingDraftStore
     let searchViewModel: MovieSearchViewModel
+    let recommendations: AppShellUITestRecommendations?
     let discoveryProgress: AppShellUITestDiscoveryProgress?
     let statsProgress: AppShellUITestStatsProgress?
     let statsViewModel: StatsViewModel?
@@ -78,6 +79,13 @@ final class AppShellUITestFixture: ObservableObject {
         movieNightClock = nightClock
         let defaults = AppShellUITestConfiguration.defaults
         let root = AppShellUITestConfiguration.rootURL
+        let scenario = performance == nil && AppShellUITestConfiguration.usesRecommendations
+            ? AppShellUITestRecommendations(root: root,
+                holdsFirst: AppShellUITestConfiguration.holdsRecommendationDetails) : nil
+        recommendations = scenario
+        if scenario != nil {
+            defaults.set("DE", forKey: WatchProvidersRegionSettings.storageKey)
+        }
         let discoveryReader = performance == nil ? AppShellUITestGroupDiscoveryReader.makeIfRequested()
             : AppShellUITestGroupDiscoveryReader(scenario: "measurement")
         self.discoveryReader = discoveryReader ?? AppShellUITestGroupDiscoveryReader(scenario: "shell-default")
@@ -141,7 +149,10 @@ final class AppShellUITestFixture: ObservableObject {
         performance?.readings.movieStarted()
         let movieStore = MovieStore(useCloud: false, dependencies: MovieStoreDependencies(
             persistence: persistence, defaults: defaults, networkIsAvailable: { false },
-            automaticallyStartCloudSync: false, optionalMetadataService: castService
+            automaticallyStartCloudSync: false,
+            quickAddEnrichmentQueue: scenario?.quickAddQueue(),
+            quickAddNow: { scenario == nil ? Date() : AppShellUITestRecommendationData.now },
+            optionalMetadataService: castService
         ), launchSelection: selection)
         performance?.readings.movieFinished()
         self.movieStore = movieStore
@@ -150,6 +161,7 @@ final class AppShellUITestFixture: ObservableObject {
             ? AppShellUITestReminderReader(persistence: persistence, nights: nightPersistence) : nil
         userStore = UserStore(useCloud: false, persistence: persistence, defaults: defaults,
             memberReader: reminderReader, launchSelection: selection)
+        if scenario != nil { userStore.activate(context: movieStore.ratingWriteContext) }
         movieNightStore = MovieNightStore(useCloud: false, persistence: nightPersistence,
             defaults: defaults, cloudReader: reminderReader, beforeInitialLoad: reminderRead.beforeInitialLoad)
         goalsStore = GoalsStore.appShellUITest(defaults: defaults, movieStore: movieStore)
@@ -190,7 +202,8 @@ final class AppShellUITestFixture: ObservableObject {
         }
         let progress = AppShellUITestDiscoveryProgress.isEnabled ? AppShellUITestDiscoveryProgress() : nil
         discoveryProgress = progress
-        searchViewModel = AppShellUITestSearch.makeModel(movies: movieStore.movies,
+        searchViewModel = scenario?.makeModel(movies: movieStore.movies, backlog: movieStore.backlogMovies)
+            ?? AppShellUITestSearch.makeModel(movies: movieStore.movies,
             backlog: movieStore.backlogMovies, discovery: progress?.client)
         let stats = AppShellUITestStatsProgress.isEnabled ? AppShellUITestStatsProgress() : nil
         statsProgress = stats
@@ -206,6 +219,7 @@ final class AppShellUITestFixture: ObservableObject {
         // This scenario seeds Fazit scores and no criterion scores.
         if stats != nil { displaySettings.ratingDisplayMode = .fazitAverage }
         prepareSettingsErrorData()
+        if AppShellUITestConfiguration.narrowRecommendations { forcedWidth = 320 }
         if AppShellUITestConfiguration.usesLongLayoutContext {
             movieStore.currentGroupName = "Unsere Filmgruppe mit einem besonders langen Gruppennamen"
         }
@@ -240,7 +254,7 @@ final class AppShellUITestFixture: ObservableObject {
 
     func synchronizeContext() {
         if performance == nil && !AppShellUITestConfiguration.usesAcceptanceData && !AppShellUITestConfiguration.restoresLaunchSelection
-            && !AppShellUITestReminders.isEnabled {
+            && !AppShellUITestReminders.isEnabled && recommendations == nil {
             userStore.currentGroupId = movieStore.currentGroupId
             userStore.users = Self.members
             userStore.selectedUser = Self.members[0]
@@ -299,6 +313,7 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     private static func fixtureBacklog(groupID: String) -> [Movie] {
+        if AppShellUITestConfiguration.usesRecommendations { return [] }
         if AppShellUITestConfiguration.usesAcceptanceData {
             return AppShellUITestAcceptanceData.backlog(groupID: groupID)
         }
@@ -309,6 +324,9 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     private static func movies(groupID: String) -> [Movie] {
+        if AppShellUITestConfiguration.usesRecommendations {
+            return AppShellUITestRecommendationData.movies(groupID: groupID)
+        }
         if AppShellUITestStatsProgress.isEnabled { return AppShellUITestStatsProgress.movies(groupID: groupID) }
         if AppShellUITestConfiguration.usesClubHomeData {
             return AppShellUITestClubData.movies(groupID: groupID)

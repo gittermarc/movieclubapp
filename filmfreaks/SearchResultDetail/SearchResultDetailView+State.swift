@@ -9,7 +9,9 @@ internal import SwiftUI
 
 extension SearchResultDetailView {
 
-    var isCurrentContext: Bool { collection.isCurrent(context) && collection.isCurrent(actionContext) }
+    var isCurrentContext: Bool {
+        isCurrentDestination() && collection.isCurrent(context) && collection.isCurrent(actionContext)
+    }
 
     var localWatchedMovies: [Movie] { isCurrentContext ? collection.watched : [] }
     var localBacklogMovies: [Movie] { isCurrentContext ? collection.backlog : [] }

@@ -11,6 +11,16 @@ enum AppShellUITestConfiguration {
     static var restoresLaunchSelection: Bool { isEnabled && contains("-shell-ui-launch-selection") }
     static var omitsLaunchPreferences: Bool { restoresLaunchSelection && contains("-shell-ui-missing-preferences") }
     static var testsDisplayPersistence: Bool { isEnabled && contains("-shell-ui-display-persistence") }
+    static var usesRecommendations: Bool {
+        isEnabled && DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices
+            && contains("-shell-ui-recommendations") && !contains("-tmc-performance")
+    }
+    static var narrowRecommendations: Bool {
+        usesRecommendations && contains("-shell-ui-recommendations-narrow")
+    }
+    static var holdsRecommendationDetails: Bool {
+        usesRecommendations && contains("-shell-ui-recommendations-hold")
+    }
     static var suppliesStaleYear: Bool { testsDisplayPersistence && contains("-shell-ui-stale-year") }
     static var queuesEarlyPush: Bool { contains("-shell-ui-early-push") }
     static var usesReminderHandoff: Bool {

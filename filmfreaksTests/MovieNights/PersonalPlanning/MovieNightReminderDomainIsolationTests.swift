@@ -39,6 +39,31 @@ struct MovieNightReminderDomainIsolationTests {
         ]
     }
 
+    @Test func workflowKeepsNotificationIdentityLocalAndPersistsTheGroupSelection() async throws {
+        try #require(DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices)
+        try await withPlanningFixture { f in
+            let defaults = f.resources.defaults
+            #expect(f.notificationIdentity.id == f.member.id)
+            #expect(f.notificationIdentity.name == f.member.name)
+            #expect(CurrentUserIdentityStore.currentUserId(defaults: defaults) == nil)
+            #expect(CurrentUserIdentityStore.currentUserName(defaults: defaults) == nil)
+
+            f.users.selectedUser = f.namesake
+            #expect(f.notificationIdentity.id == f.namesake.id)
+            #expect(SelectedUserSelectionStore.selectedUserId(groupId: f.group, defaults: defaults) == f.namesake.id)
+            // Same display name, different UUID. The unselected group needs the legacy fallback.
+            f.users.loadUsers(forGroupId: "completion-other", refresh: false)
+            #expect(f.users.selectedUser?.id == f.namesake.id)
+            f.users.selectedUser = nil
+            #expect(f.notificationIdentity.id == nil)
+            #expect(f.notificationIdentity.name == nil)
+            f.users.loadUsers(forGroupId: f.group, refresh: false)
+            #expect(f.users.selectedUser?.id == f.namesake.id)
+            #expect(CurrentUserIdentityStore.currentUserId(defaults: defaults) == nil)
+            #expect(CurrentUserIdentityStore.currentUserName(defaults: defaults) == nil)
+        }
+    }
+
     @Test func confirmedPreferenceWritesAndPlanningDoNotMutateAnySharedDomainOrQueue() async throws {
         try await withPlanningFixture { f in
             var event = f.event

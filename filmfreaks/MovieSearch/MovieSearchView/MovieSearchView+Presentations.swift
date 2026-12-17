@@ -3,15 +3,24 @@ internal import SwiftUI
 extension MovieSearchView {
     func applyingPresentations<Content: View>(to content: Content) -> some View {
         content
-            .sheet(item: $detailDestination) { destination in
+            .sheet(item: $detailPresentation.destination) { destination in
                 if accepts(destination.context) {
                     NavigationStack {
                         SearchResultDetailView(
                             result: destination.result,
                             collection: collection,
                             context: destination.context.writeContext,
-                            actionContext: destination.context
+                            actionContext: destination.context,
+                            loadCoordinator: destination.coordinator,
+                            focusRecommendations: destination.focusRecommendations,
+                            isCurrentDestination: detailPresentation.validity(for: destination.id)
                         )
+                        .id(destination.id)
+                        .overlay(alignment: .topTrailing) {
+                            #if DEBUG
+                            AppShellUITestRecommendationLoadProbe()
+                            #endif
+                        }
                     }
                 }
             }

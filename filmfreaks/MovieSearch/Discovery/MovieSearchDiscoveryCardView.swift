@@ -13,6 +13,8 @@ struct MovieSearchDiscoveryCardView: View {
     let onOpenDetail: () -> Void
     let onAddToWatched: () -> Void
     let onAddToBacklog: () -> Void
+    var explanation: MovieSearchClubExplanation? = nil
+    var onMoreLikeThis: (() -> Void)? = nil
 
     var body: some View {
         MovieSearchRecommendationCardView(
@@ -21,7 +23,8 @@ struct MovieSearchDiscoveryCardView: View {
             isInBacklog: isInBacklog,
             onOpenDetail: onOpenDetail,
             onAddToWatched: onAddToWatched,
-            onAddToBacklog: onAddToBacklog
+            onAddToBacklog: onAddToBacklog,
+            explanation: explanation, onMoreLikeThis: onMoreLikeThis
         )
     }
 }

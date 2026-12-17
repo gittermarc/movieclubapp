@@ -1,5 +1,46 @@
 # PROJECT_CONTEXT.md
 
+## Empfehlungen 05/11 · FIX02 · 17.12.2026
+
+Bei Bedienungshilfenschrift misst die Entdecken-Ansicht ihre Überschrift
+und die führende Clubreihe im äußeren Stapel. Weitere Reihen werden
+weiterhin erst bei Bedarf aufgebaut. Die Schmalprobe misst auch nach
+einer kurzen Bewegung am Rand erneut, ob sie das Ziel bedienen kann.
+Die Suchdetails aus FIX01 haben ihre drei offenen UI-Fälle bestanden.
+[Befund und offene Einzelprüfung](PR_NOTES/TMC_EMPFEHLUNGEN_PR05_FIX02.md).
+
+## Empfehlungen 05/11 · FIX01 · 17.12.2026
+
+Suchergebnis und Clubmenü öffnen denselben Detailhost. Eine fensterlokale
+Instanz hält das aktive Ziel und prüft seine ID auch für verspätete Antworten.
+Das reguläre Suchszenario erhält ebenfalls einen lokalen Detaildienst.
+Die Schmalprobe navigiert mit langsamen, nachgemessenen Gesten. Nur im
+Completion-Testszenario bleibt die Benachrichtigungsidentität im Speicher.
+Die echte Gruppenauswahl wird weiterhin gespeichert und gelesen.
+
+Der vorliegende PR05-Lauf bestätigt 2.495 Unit-Tests mit einer
+CFPreferences-Meldung und 12 von 16 UI-Tests. Die erneute Prüfung mit
+FIX01 steht aus. [Befunde und Nachlauf](PR_NOTES/TMC_EMPFEHLUNGEN_PR05_FIX01.md)
+
+## Empfehlungen 05/11 · Gründe und Abwechslung · 17.12.2026
+
+Im Entdecken-Tab und im Suchblatt erklärt jede Karte von „Für euch empfohlen“
+ihre eigene TMDb-Herkunft. „Mehr dazu“ öffnet weitere belegte Hinweise.
+Dieselbe Film-ID darf in einer anderen Reihe ohne diese Erklärung auftauchen.
+Die öffentliche Bewertung bleibt getrennt. „Diesmal etwas anderes“ wechselt
+lokal zwischen den beiden Auswahlen von PR03. Beim Rückwechsel gilt wieder
+die Standardfolge des aktuellen Bestands. Die Wahl endet mit dem Suchmodell
+oder einer neuen Gruppenaktivierung.
+
+„Mehr wie dieser Film“ im Kartenmenü führt einmalig zum vorhandenen
+Vorschlagsabschnitt im Suchdetail. Ein gewöhnlicher Aufruf beginnt oben.
+Die direkte Backlogaktion bleibt erhalten. Der Club bleibt die Zielgruppe.
+Profilwahl und Ausblenden sind offen. Die Eingabe enthält PR04 einschließlich
+der bisherigen Korrekturen. Die native Abnahme von PR05 steht aus.
+
+[Vertrag](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md) ·
+[Änderungen und Prüfschritte](PR_NOTES/TMC_EMPFEHLUNGEN_PR05.md)
+
 ## Empfehlungen 04/11 · Clubempfehlungen in der Suche · 17.12.2026
 
 „Für euch empfohlen“ verwendet im Entdecken-Tab und im Suchblatt die

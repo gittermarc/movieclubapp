@@ -8,12 +8,20 @@ struct MovieSearchCardActionsView: View {
     let onAddToWatched: () -> Void
     let onAddToBacklog: () -> Void
     var identifierPrefix = "discover.movie"
+    var onMoreLikeThis: (() -> Void)? = nil
 
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var direction
+    @ScaledMetric(relativeTo: .footnote) private var primaryWidth: CGFloat = 82
     @MovieDetailAccessibility private var accessibility
 
     var body: some View {
-        HStack(alignment: .center, spacing: 4) {
+        let layout = onMoreLikeThis == nil
+            ? AnyLayout(HStackLayout(alignment: .center, spacing: 4))
+            : AnyLayout(MovieSearchAdaptiveRow(primaryMinimum: primaryWidth, spacing: 4,
+                forceVertical: dynamicTypeSize.isAccessibilitySize, direction: direction))
+        layout {
             Button(action: onAddToBacklog) {
                 Label(backlogTitle, systemImage: membership.isKnown ? "checkmark.circle" : "text.badge.plus")
                     .font(.footnote.weight(.semibold))
@@ -53,6 +61,12 @@ struct MovieSearchCardActionsView: View {
         Menu {
             Button(action: onOpenDetail) {
                 Label("Details & Trailer", systemImage: "info.circle")
+            }
+            if let onMoreLikeThis {
+                Button(action: onMoreLikeThis) {
+                    Label("Mehr wie dieser Film", systemImage: "rectangle.stack")
+                }
+                .accessibilityIdentifier("discover.club.\(result.id).more")
             }
             Button(action: onAddToWatched) {
                 Label(membership.isInWatched ? "Schon in „Gesehen“" : "Zu „Gesehen“ hinzufügen",

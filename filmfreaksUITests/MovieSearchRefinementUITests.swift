@@ -63,7 +63,8 @@ final class MovieSearchRefinementUITests: AppShellLayoutUITestCase {
         XCTAssertFalse(backlog.isEnabled)
         menu.tap()
         app.buttons["Details & Trailer"].tap()
-        XCTAssertTrue(app.scrollViews["search.detail.scroll"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.scrollViews["search.detail.scroll"].waitForExistence(timeout: 5),
+                      searchDetailFailure(in: app))
     }
 
     @MainActor

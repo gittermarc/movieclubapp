@@ -7,18 +7,38 @@ nonisolated struct MovieRecommendationRanker: Sendable {
     let mode: MovieRecommendationMode
 
     func external(_ pool: MovieRecommendationPool) -> [MovieRankedDiscovery] {
-        // PR02 validates the whole attribution or drops it as a unit.
-        guard let seeds = pool.seeds else {
-            return pool.candidates.prefix(pool.limit).map {
-                MovieRankedDiscovery(result: $0.result, score: nil, reasons: [.general])
-            }
+        guard let scores = scores(for: pool) else { return general(pool) }
+        return MovieRecommendationDiversity.select(scores, mode: mode, limit: pool.limit)
+    }
+
+    /// One score per candidate. Only the bounded selection pass differs.
+    func clubChoices(_ pool: MovieRecommendationPool) -> MovieRecommendationChoices {
+        guard let scores = scores(for: pool) else {
+            return MovieRecommendationChoices(standard: general(pool), exploration: nil)
         }
+        let standard = MovieRecommendationDiversity.select(scores, mode: .standard, limit: pool.limit)
+        guard standard.count > 1 else {
+            return MovieRecommendationChoices(standard: standard, exploration: nil)
+        }
+        let varied = MovieRecommendationDiversity.select(scores, mode: .explore, limit: pool.limit)
+        let changed = !standard.elementsEqual(varied) { $0.result.id == $1.result.id }
+        return MovieRecommendationChoices(standard: standard, exploration: changed ? varied : nil)
+    }
+
+    private func general(_ pool: MovieRecommendationPool) -> [MovieRankedDiscovery] {
+        pool.candidates.prefix(pool.limit).map {
+            MovieRankedDiscovery(result: $0.result, score: nil, reasons: [.general])
+        }
+    }
+
+    private func scores(for pool: MovieRecommendationPool) -> [MovieScoredDiscovery]? {
+        // PR02 validates the whole attribution or drops it as a unit.
+        guard let seeds = pool.seeds else { return nil }
         let applicable: MovieTasteResult? = taste.flatMap { seeds.accepts($0) ? $0 : nil }
         let signals: [Int: MovieRecommendationSignal] = seeds.localIDs.compactMapValues { id in
             applicable.flatMap { MovieRecommendationFormula.seedSignal(id, taste: $0) }
         }
-        let scores = pool.candidates.map { score($0, signals: signals, profile: applicable) }
-        return MovieRecommendationDiversity.select(scores, mode: mode, limit: pool.limit)
+        return pool.candidates.map { score($0, signals: signals, profile: applicable) }
     }
 
     /// Eligibility and the input tie order belong to the local host.
@@ -61,4 +81,9 @@ nonisolated struct MovieScoredDiscovery: Sendable {
     let candidate: MovieDiscoveryCandidate
     let score: Double
     let reasons: [MovieRecommendationReason]
+}
+
+nonisolated struct MovieRecommendationChoices: Sendable {
+    let standard: [MovieRankedDiscovery]
+    let exploration: [MovieRankedDiscovery]?
 }

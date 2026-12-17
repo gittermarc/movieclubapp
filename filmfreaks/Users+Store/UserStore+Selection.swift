@@ -7,6 +7,27 @@
 
 import Foundation
 
+/// The legacy identity used for notification suppression is separate from the
+/// per-group selection and its revision. Both reads and writes share one owner.
+@MainActor
+protocol UserStoreNotificationIdentity {
+    var id: UUID? { get }
+    var name: String? { get }
+    func update(id: UUID?, name: String?)
+}
+
+@MainActor
+struct DefaultsNotificationIdentity: UserStoreNotificationIdentity {
+    let defaults: UserDefaults
+
+    var id: UUID? { CurrentUserIdentityStore.currentUserId(defaults: defaults) }
+    var name: String? { CurrentUserIdentityStore.currentUserName(defaults: defaults) }
+
+    func update(id: UUID?, name: String?) {
+        CurrentUserIdentityStore.setCurrentUser(id: id, name: name, defaults: defaults)
+    }
+}
+
 extension UserStore {
 
     // MARK: - Public selection / group loading API
@@ -152,13 +173,13 @@ extension UserStore {
 
         // 2) Legacy fallback: global "current user" (used by notifications). If it matches this group's users,
         // we treat it as the selection and automatically migrate it into the per-group store via didSet.
-        if let legacyId = CurrentUserIdentityStore.currentUserId(defaults: defaults),
+        if let legacyId = notificationIdentity.id,
            let match = users.first(where: { $0.id == legacyId }) {
             selectedUser = match
             return
         }
 
-        if let legacyName = CurrentUserIdentityStore.currentUserName(defaults: defaults) {
+        if let legacyName = notificationIdentity.name {
             let trimmed = legacyName.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty,
                let match = users.first(where: { $0.name.caseInsensitiveCompare(trimmed) == .orderedSame }) {

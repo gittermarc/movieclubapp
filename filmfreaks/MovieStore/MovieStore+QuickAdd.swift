@@ -37,7 +37,7 @@ extension MovieStore {
     ) -> MovieStoreAddResult? {
         var movieWithContext = movieWithGroupContext(newMovie, selectedUser: selectedUser)
         if destination == .watched, setsWatchedDateIfMissing, movieWithContext.watchedDate == nil {
-            movieWithContext.watchedDate = Date()
+            movieWithContext.watchedDate = quickAddNow()
         }
 
         let result: MovieStoreAddResult?
@@ -70,7 +70,13 @@ extension MovieStore {
         guard MovieQuickAddEnrichmentService.needsEnrichment(movie: movie) else {
             return
         }
-        let enrichmentQueue = queue ?? MovieQuickAddEnrichmentQueue.shared
+        let enrichmentQueue: MovieQuickAddEnrichmentQueue
+        if let local = queue ?? quickAddEnrichmentQueue {
+            enrichmentQueue = local
+        } else {
+            guard DataSafetyRuntime.allowsLiveServices else { return }
+            enrichmentQueue = .shared
+        }
         let context = ratingWriteContext
 
         Task { [weak self] in
@@ -123,7 +129,7 @@ extension MovieStore {
         movieWithContext.groupName = currentGroupName
 
         if movieWithContext.addedAt == nil {
-            movieWithContext.addedAt = Date()
+            movieWithContext.addedAt = quickAddNow()
         }
 
         if (movieWithContext.addedByName?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true),

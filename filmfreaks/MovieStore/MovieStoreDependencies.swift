@@ -17,6 +17,8 @@ struct MovieStoreDependencies {
     /// Only automatic reads are delegated to the app coordinator. Writers,
     /// restored outboxes and reconnect flushes keep their existing ownership.
     let automaticallyLoadInitialCloudData: Bool
+    let quickAddEnrichmentQueue: MovieQuickAddEnrichmentQueue?
+    let quickAddNow: @MainActor () -> Date
     let optionalMetadataService: OptionalMovieMetadataService?
     let automaticallyEnrichMovieMetadata: Bool
     let optionalMetadataIsAllowed: @MainActor () -> Bool
@@ -35,6 +37,8 @@ struct MovieStoreDependencies {
         networkIsAvailable: (() -> Bool)? = nil,
         automaticallyStartCloudSync: Bool = true,
         automaticallyLoadInitialCloudData: Bool = true,
+        quickAddEnrichmentQueue: MovieQuickAddEnrichmentQueue? = nil,
+        quickAddNow: @escaping @MainActor () -> Date = { Date() },
         optionalMetadataService: OptionalMovieMetadataService? = nil,
         automaticallyEnrichMovieMetadata: Bool = true,
         optionalMetadataIsAllowed: (@MainActor () -> Bool)? = nil,
@@ -57,6 +61,8 @@ struct MovieStoreDependencies {
         }
         self.automaticallyStartCloudSync = automaticallyStartCloudSync && DataSafetyRuntime.allowsLiveServices
         self.automaticallyLoadInitialCloudData = automaticallyLoadInitialCloudData
+        self.quickAddEnrichmentQueue = quickAddEnrichmentQueue
+        self.quickAddNow = quickAddNow
         self.optionalMetadataService = optionalMetadataService
         self.automaticallyEnrichMovieMetadata = automaticallyEnrichMovieMetadata
             && (optionalMetadataService != nil || DataSafetyRuntime.allowsLiveServices)

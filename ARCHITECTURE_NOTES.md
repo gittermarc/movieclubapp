@@ -1,5 +1,83 @@
 # ARCHITECTURE_NOTES.md
 
+## Empfehlungen 05/11 · FIX02 · Höhe der führenden Clubreihe
+
+`MovieSearchIdleContentView` belässt die vertikale Scrollposition am
+vorhandenen Fenster-Binding. Bei einer Bedienungshilfengröße und
+`personalizedRecommendations` an erster Stelle gehören Überschrift
+und diese Reihe unmittelbar zum äußeren `VStack`. Die hohe Karte bleibt
+auch dann vermessen, wenn eine Folgereihe erscheint. Der `LazyVStack`
+beginnt dann mit dem zweiten Eintrag und entfällt bei leerem Rest.
+In allen anderen Fällen enthält er wie bisher Überschrift und alle Reihen.
+Der Abstand der Reihen bleibt 18 Punkte, zum Verlauf bleiben es 16.
+
+Die gemeinsame Funktion `discoveryShelf` reicht dieselben Aktionen,
+die reihenspezifische horizontale Position und den bisherigen Clubkontext
+weiter. Reihen-ID und Film-IDs bleiben an den vorhandenen Views.
+Es gibt keinen zweiten Scrollhost, kein programmgesteuertes Nachführen
+und keine Messwerte im Suchmodell. Die erste Clubreihe bleibt bei
+Bedienungshilfenschrift auch außerhalb des Ausschnitts eingebunden.
+
+## Empfehlungen 05/11 · FIX01 · Gültigkeit des Suchdetails
+
+`MovieSearchView` hält `MovieSearchDetailPresentation` als `StateObject`.
+Das Sheet bindet direkt an dessen `destination`. Öffnen, systemseitiges
+Schließen und `resetPresentations` verwenden dieselbe Instanz. Der
+Detailhost erhält eine schwache Rückfrage mit der ID dieser Öffnung.
+Sie liest den Wert unmittelbar am Besitzer. Die Gruppen- und Profilprüfung
+von `MovieSearchCollection` bleibt zusätzlich erforderlich. Derselbe Film
+erhält bei erneutem Öffnen eine neue ID. Ein noch offenes Ziel blockiert
+eine zweite Öffnung bereits vor der Erzeugung eines Coordinators.
+
+`AppShellUITestSearch` erzeugt auch für gewöhnliche Suchergebnisse einen
+lokalen Coordinator. Der bisherige Detaildienst des Clubtests bleibt separat.
+Beide nutzen im Simulator ausschließlich lokale Daten.
+
+`UserStoreNotificationIdentity` kapselt den bestehenden Lese- und
+Schreibweg zum Benachrichtigungsprofil. Standardmäßig verwendet
+`DefaultsNotificationIdentity` den bisherigen `CurrentUserIdentityStore`
+mit denselben Defaults. Nur `CompletionWorkflowFixture` injiziert einen
+eigenen Speicher für alle ihre UserStores einschließlich Neustarts.
+`SelectedUserSelectionStore` und seine gruppenbezogenen Revisionen bleiben
+unverändert. Kein Eingriff in die Fehlererkennung des Teststarters.
+
+## Empfehlungen 05/11 · Von der Clubreihe zum Suchdetail
+
+1. Im bisherigen lokalen Auftrag berechnet `MovieRecommendationRanker.clubChoices`
+   die Kandidatenwerte einmal. Die Platzvergabe läuft mit den beiden bestehenden
+   PR03-Regeln. Der Standard bleibt in `discoveryStates`. Nur eine abweichende
+   ID-Folge belegt zusätzlich `MovieDiscoveryExploration`. Der öffentliche
+   Transport und das Dateiformat kennen beide lokalen Auswahlen nicht.
+2. `MovieSearchViewModel.discoveryRows` projiziert den flüchtigen `clubMode`
+   auf den gültigen Stand. Ergebnisse, Ursprünge und Belege wechseln gemeinsam.
+   Fristen, Teilergebnis, Fehler, Retry und die übrigen Reihen bleiben erhalten.
+   Ein Moduswechsel ändert keinen Eingabeschlüssel und startet keine Arbeit im Loader.
+3. `MovieSearchDiscoveryItem` bindet die Darstellung an die konkrete Reihe.
+   `MovieSearchClubCards` führt Auftragskennung, lokalen Plan und Modus.
+   `MovieSearchClubExplanation` gleicht die Quellen mit dem Plan ab.
+   Die Karte trennt Begründung und TMDb-Metadaten. Vor einer Aktion prüft
+   `acceptsCard` den aktuellen Kontext, die sichtbare Reihe, die Darstellung
+   und die Sammlung. Anschließend gelten die vorhandenen Schreibprüfungen.
+4. `MovieSearchDetailDestination` trägt den Einstieg und bei Bedarf den
+   injizierten Coordinator in das vorhandene Sheet. Der Besitzer prüft die
+   Zielidentität auch bei unveränderter Gruppe. `SearchResultRecommendationFocus`
+   trennt Ladeabschluss und einmaligen Sprung. Der Coordinator meldet die
+   bestehende Hintergrundaktualisierung mit ihrer Auftrags-ID. Bei bloßen
+   Detaildaten wartet der leere Abschnitt auf deren Ende. Eine alte Antwort
+   darf die Kennung einer neueren Aktualisierung nicht löschen.
+5. Erst die montierte Zielansicht verbraucht den Scrollauftrag. Manuelle
+   Bewegung, weitere Navigation und Schließen entwerten ihn. Die Transaktion
+   respektiert reduzierte Bewegung. Der normale Detailweg, Filmreihen und der
+   andere Detailhost erhalten keinen Auftrag.
+
+Das isolierte DEBUG-Szenario `-shell-ui-recommendations` setzt an denselben
+Grenzen an. Der echte Discovery-Dienst erhält lokale Seiten und ein eigenes
+Cacheverzeichnis. Eine Factory liefert pro Öffnung einen eigenen Detaildienst.
+Die injizierte Uhr und die lokale QuickAdd-Queue erreichen den gemeinsamen
+MovieStore. Wiederholte Starts derselben Sitzung beachten auch einen absichtlich
+geleerten Stand. Tests und offene Geräteprüfungen stehen in den
+[PR05-Notizen](PR_NOTES/TMC_EMPFEHLUNGEN_PR05.md).
+
 ## Empfehlungen 04/11 · Ein Clubranking pro Suchfenster
 
 `AppShellDiscoverView` und `MovieSearchSheetView` übergeben bereits

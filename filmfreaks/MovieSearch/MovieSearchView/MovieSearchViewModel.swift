@@ -15,6 +15,7 @@ final class MovieSearchViewModel: ObservableObject {
             async -> MovieDiscoveryShelfValue = { value, request, input in
                 value.ranked(for: request, input: input)
             }
+        var makeSearchMetadata: (@MainActor () -> MovieMetadataLoadCoordinator)? = nil
 
         nonisolated static var live: Dependencies {
             return Dependencies(
@@ -59,6 +60,7 @@ final class MovieSearchViewModel: ObservableObject {
     @Published var shelfScrollPositionIDs: [String: Int] = [:]
 
     @Published var discoveryStates: [MovieDiscoveryShelfKind: MovieDiscoveryShelfState] = [:]
+    @Published var clubMode: MovieRecommendationMode = .standard
 
     @Published var existingWatched: [Movie]
     @Published var existingBacklog: [Movie]

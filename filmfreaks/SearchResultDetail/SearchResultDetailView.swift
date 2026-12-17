@@ -14,8 +14,11 @@ struct SearchResultDetailView: View {
     @ObservedObject var collection: MovieSearchCollection
     let context: MovieRatingWriteContext
     @State var actionContext: MovieSearchActionContext
+    let isCurrentDestination: @MainActor () -> Bool
+    @State var recommendationFocus: SearchResultRecommendationFocus
+    @MovieDetailAccessibility var accessibility
 
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) var dismiss
     @Environment(\.movieDetailPresentationOverrides) private var presentationOverrides
 
     // ✅ NEU: User-Setting für Watch Providers Region (Land)
@@ -23,6 +26,7 @@ struct SearchResultDetailView: View {
     var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
     @StateObject var loadCoordinator: MovieMetadataLoadCoordinator
+    private let injectedMetadata: MovieMetadataLoadCoordinator.Dependencies?
 
     @State var showWatchProvidersRegionPicker: Bool = false
 
@@ -41,11 +45,18 @@ struct SearchResultDetailView: View {
         collection: MovieSearchCollection,
         context: MovieRatingWriteContext,
         actionContext: MovieSearchActionContext? = nil,
-        loadCoordinator: MovieMetadataLoadCoordinator? = nil
+        loadCoordinator: MovieMetadataLoadCoordinator? = nil,
+        focusRecommendations: Bool = false,
+        isCurrentDestination: @escaping @MainActor () -> Bool = { true }
     ) {
         self.result = result
         self.collection = collection
         self.context = context
+        self.isCurrentDestination = isCurrentDestination
+        injectedMetadata = loadCoordinator?.dependencies
+        _recommendationFocus = State(initialValue: SearchResultRecommendationFocus(
+            target: focusRecommendations ? result.id : nil
+        ))
         _actionContext = State(initialValue: actionContext ?? collection.actionContext)
         _loadCoordinator = StateObject(wrappedValue: loadCoordinator ?? MovieMetadataLoadCoordinator())
     }
@@ -65,13 +76,7 @@ struct SearchResultDetailView: View {
             .ignoresSafeArea()
 
             if isCurrentContext {
-                ScrollView {
-                    MovieDetailReadableContent {
-                        detailContent(onDone: { dismiss() })
-                    }
-                }
-                .accessibilityIdentifier("search.detail.scroll")
-                .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+                detailScroll
             } else {
                 ContentUnavailableView("Gruppe oder Profil gewechselt", systemImage: "person.2.slash")
             }
@@ -123,27 +128,40 @@ struct SearchResultDetailView: View {
                         result: result,
                         collection: collection,
                         context: context,
-                        actionContext: actionContext
+                        actionContext: actionContext,
+                        loadCoordinator: injectedMetadata.map { MovieMetadataLoadCoordinator(dependencies: $0) },
+                        isCurrentDestination: isCurrentDestination
                     )
                 }
             }
         }
         .task(id: loadIdentity) {
             await loadIfNeeded()
+            guard !Task.isCancelled, isCurrentContext, !isLoading,
+                  recommendationFocus.target == result.id else { return }
+            recommendationFocus.finishLoading(for: result.id)
         }
-        .onDisappear { loadCoordinator.suspendInFlightLoads() }
+        .onDisappear {
+            cancelRecommendationScroll()
+            loadCoordinator.suspendInFlightLoads()
+        }
+        .onChange(of: hasPresentedChild) { _, presented in
+            if presented { cancelRecommendationScroll() }
+        }
         .onChange(of: result.id) { _, _ in
+            recommendationFocus = SearchResultRecommendationFocus()
             isOverviewExpanded = false
             metadataDetailResult = nil
         }
         .onChange(of: collection.actionContext) { _, _ in
             guard !isCurrentContext else { return }
+            cancelRecommendationScroll()
             loadCoordinator.suspendInFlightLoads()
             metadataDetailResult = nil
             selectedPerson = nil
             isTrailerSafariShown = false
             showWatchProvidersRegionPicker = false
-            dismiss()
+            if isCurrentDestination() { dismiss() }
         }
     }
 }

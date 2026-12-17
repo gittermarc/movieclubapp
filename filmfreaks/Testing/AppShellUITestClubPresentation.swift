@@ -13,6 +13,9 @@ struct AppShellUITestClubPresentation: ViewModifier {
     }
 
     private var textSize: DynamicTypeSize {
+        if AppShellUITestConfiguration.usesRecommendations {
+            return AppShellUITestConfiguration.narrowRecommendations ? .accessibility5 : .large
+        }
         if fixture.performance != nil { return .large }
         if AppShellUITestConfiguration.usesAccessibleGroups { return .accessibility5 }
         if AppShellUITestConfiguration.usesMonthActions { return .large }
@@ -22,7 +25,8 @@ struct AppShellUITestClubPresentation: ViewModifier {
     }
 
     private var override: MovieDetailAccessibilitySettings? {
-        if AppShellUITestConfiguration.usesAccessibleGroups || AppShellUITestConfiguration.usesMonthActions {
+        if AppShellUITestConfiguration.usesAccessibleGroups || AppShellUITestConfiguration.usesMonthActions
+            || AppShellUITestConfiguration.narrowRecommendations {
             return MovieDetailAccessibilitySettings(reduceMotion: true, reduceTransparency: true,
                 increasedContrast: true)
         }

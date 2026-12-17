@@ -11,7 +11,8 @@ struct MovieNightPollStoreTests {
             #expect(result == .confirmed(create.id))
             let poll = try #require(f.nights.pollsByGroup[f.group]?.first)
             let secondUsers = UserStore(useCloud: false, persistence: f.persistence, defaults: f.resources.defaults,
-                automaticallyLoadInitialCloudData: false, contextProvider: { f.movies.ratingWriteContext })
+                automaticallyLoadInitialCloudData: false, notificationIdentity: f.notificationIdentity,
+                contextProvider: { f.movies.ratingWriteContext })
             secondUsers.activate(context: f.movies.ratingWriteContext)
             secondUsers.selectedUser = f.namesake
             let secondNights = MovieNightStore(useCloud: false, persistence: f.local, defaults: f.resources.defaults,

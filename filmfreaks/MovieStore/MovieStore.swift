@@ -87,6 +87,8 @@ class MovieStore: ObservableObject {
     let networkIsAvailable: () -> Bool
     let automaticallyStartCloudSync: Bool
     let automaticallyLoadInitialCloudData: Bool
+    let quickAddEnrichmentQueue: MovieQuickAddEnrichmentQueue?
+    let quickAddNow: @MainActor () -> Date
     let optionalMetadataService: OptionalMovieMetadataService
     let automaticallyEnrichMovieMetadata: Bool
     let optionalMetadataIsAllowed: @MainActor () -> Bool
@@ -183,6 +185,8 @@ class MovieStore: ObservableObject {
         self.networkIsAvailable = dependencies.networkIsAvailable
         self.automaticallyStartCloudSync = dependencies.automaticallyStartCloudSync && DataSafetyRuntime.allowsLiveServices
         self.automaticallyLoadInitialCloudData = dependencies.automaticallyLoadInitialCloudData
+        self.quickAddEnrichmentQueue = dependencies.quickAddEnrichmentQueue
+        self.quickAddNow = dependencies.quickAddNow
         self.optionalMetadataService = dependencies.optionalMetadataService
             ?? (DataSafetyRuntime.allowsLiveServices ? .shared : .disabled)
         self.automaticallyEnrichMovieMetadata = dependencies.automaticallyEnrichMovieMetadata

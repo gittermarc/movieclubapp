@@ -7,6 +7,7 @@ extension MovieMetadataLoadCoordinator {
         isCurrent: @escaping @MainActor () -> Bool
     ) {
         Task { [weak self] in
+            defer { self?.finishMetadataRefresh(requestID) }
             await self?.refreshMetadataIfStillCurrent(
                 movieID: movieID,
                 effectiveRegionCode: effectiveRegionCode,

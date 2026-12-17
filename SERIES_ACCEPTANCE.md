@@ -1,5 +1,56 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Empfehlungen 05/11 · FIX02 · Stand 17.12.2026
+
+Für FIX01 meldet Marc `unit` erfolgreich. Der erste Suchlauf ohne
+gestartete Testfälle bleibt getrennt. Nach dem Simulatorneustart liefen
+in `suche` alle 16 Fälle auf dem iPhone-17-Pro-Simulator mit iOS 26.5.
+15 bestanden, eine Schmalprobe scheiterte am Menü, keine Überspringung.
+Alle drei zuvor fehlgeschlagenen Detailwege bestanden. Deutsch blieb
+an erster Stelle, die Reihenfolge unverändert, null CFPreferences-Fehler.
+Eine Runnerneustartmeldung und Diagnosefehler 72 bleiben separat erfasst.
+
+Für FIX02 sind Xcode-Build und die isolierte Einzelprüfung `schmal`
+offen. Bei maximaler Schrift und 320 Punkten Breite müssen alle sechs
+Ziele erreichbar sein. Auch das Menü muss eine vollständig nutzbare
+Trefferhöhe von mindestens 44 Punkten bieten. Die 15 Ergebnisse gelten
+für FIX01. Ein gesamter Suchlauf auf FIX02 wurde bisher nicht belegt.
+[Testzuordnung und Nachlauf](PR_NOTES/TMC_EMPFEHLUNGEN_PR05_FIX02.md).
+
+## Empfehlungen 05/11 · FIX01 · Stand 17.12.2026
+
+Vom Nutzer gelieferte Debug-Ergebnisse vor FIX01 auf dem iPhone-17-Pro-
+Simulator mit iOS 26.5 und `TMC-Deutsch`
+
+| Lauf | Testergebnis | Umgebungsprüfung |
+|---|---|---|
+| `unit` | 2.495 bestanden, kein Fehler, keine Auslassung | Deutsch unverändert, ein gescheiterter Schreibzugriff in `filmfreaks.isolated.completion-workflow` |
+| `suche` | 12 von 16 bestanden, drei fehlende Detailansichten im Testbaum und eine fehlgeschlagene Scrollprobe | Deutsch unverändert, kein CFPreferences-Fehler, Xcode-Diagnose 72 |
+
+Die drei direkten Detailtests und beide Progress-Tests waren grün.
+Vier Neustartmeldungen belegen für sich keinen App-Absturz. FIX01 ergänzt
+vier Unit-Fälle. Native Abnahme, VoiceOver und Geräteprüfung bleiben offen.
+Für die gezielte Wiederholung siehe [FIX01](PR_NOTES/TMC_EMPFEHLUNGEN_PR05_FIX01.md).
+Die früheren Abnahmen einschließlich Abschluss-FIX10 und der Messmatrix
+bleiben in ihrem bisherigen Umfang erhalten.
+
+## Empfehlungen 05/11 · Stand 17.12.2026
+
+Alle 339 im PR04-Manifest geprüften Projektpfade stimmen in der Eingabe
+überein. Das bestätigt den integrierten Stand. Frühere Abnahmen einschließlich
+Abschluss-FIX10, Messnachtrag zu Abschluss-PR 5 und Empfehlungen-FIX15
+bleiben in ihrem bisherigen Umfang bestehen. Kein neuer Full- oder Messlauf.
+
+| Prüfpunkt | Stand |
+|---|---|
+| Erklärung und Herkunft | Einzelquelle, mehrere Quellen, Similar, unbekannte Herkunft, vorsichtige Genreaussage und gleiche ID in anderer Reihe sind als Fälle hinterlegt. |
+| Abwechslung | Identischer Datenstand, Rückkehr zur Standardfolge, Anker, Ablauf, Retry, zweites Fenster und neue Aktivierung sind abgedeckt. |
+| Details und Übernahme | Normaler Anfang, einmaliger Sprung, laufende Aktualisierung, leeres Ergebnis, Schließen und Nachrücken nach Backlogannahme sind Prüfziele. |
+| Lokal ausgeführt | 48 Tests des Simulatorwerkzeugs und 14 des Messwerkzeugs bestanden. Statische Swift-Syntaxprüfung und separate Kontrolle der Reihenfolgen durchgeführt. |
+| Native Abnahme offen | Xcode Debug und Release, isoliert `unit` mit 18 neuen Fällen sowie `SUCHE.command` mit fünf neuen und elf bestehenden UI-Fällen. Schmale Ansicht mit maximaler Schrift im neuen Szenario. VoiceOver und reale Geräte separat manuell prüfen. |
+
+[Testzuordnung, Sollwerte und Rückmeldungen](PR_NOTES/TMC_EMPFEHLUNGEN_PR05.md)
+
 ## Empfehlungen 04/11 · Stand 17.12.2026
 
 Das gelieferte Projekt enthält PR03. Alle 264 im PR03-Manifest erfassten

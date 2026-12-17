@@ -5,17 +5,24 @@ struct MovieSearchDiscoveryShelfView<Card: View>: View {
     let state: MovieDiscoveryShelfState
     var scrollPositionID: Binding<Int?> = .constant(nil)
     let onRefresh: (MovieDiscoveryShelfKind) -> Void
-    @ViewBuilder let cardContent: (TMDbMovieResult) -> Card
+    let clubCards: MovieSearchClubCards?
+    let onToggleMode: (MovieRecommendationMode) -> Void
+    @ViewBuilder let cardContent: (MovieSearchDiscoveryItem) -> Card
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             MovieSearchDiscoverySectionHeaderView(state: state, onRefresh: onRefresh)
+            if let clubCards, state.kind == .personalizedRecommendations {
+                MovieSearchClubModeButton(state: state, mode: clubCards.mode, onToggle: onToggleMode)
+            }
             if state.value?.shelf.results.isEmpty == false {
                 // The same scroll host and stable movie IDs remain present
                 // throughout refresh and recoverable cache-backed errors.
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: displaySettings.metrics.rowHStackSpacing) {
-                        ForEach(state.shelf.results) { result in cardContent(result) }
+                        ForEach(state.shelf.results) { result in
+                            cardContent(MovieSearchDiscoveryItem(result, row: state, club: clubCards))
+                        }
                     }
                     .scrollTargetLayout()
                     .padding(.horizontal)

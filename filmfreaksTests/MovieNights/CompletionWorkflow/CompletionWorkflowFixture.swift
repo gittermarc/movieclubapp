@@ -2,9 +2,24 @@ import Foundation
 import Testing
 @testable import filmfreaks
 
+/// Each workflow owns its notification mirror across store restarts.
+/// The canonical per-group selection still uses the real isolated suite.
+@MainActor
+final class CompletionNotificationIdentity: UserStoreNotificationIdentity {
+    private(set) var id: UUID?
+    private(set) var name: String?
+
+    func update(id: UUID?, name: String?) {
+        self.id = id
+        let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        self.name = trimmed.isEmpty ? nil : trimmed
+    }
+}
+
 @MainActor
 final class CompletionWorkflowFixture {
     let resources = DataSafetyResources(component: "completion-workflow")
+    let notificationIdentity = CompletionNotificationIdentity()
     let files = CompletionWorkflowFaultAccess()
     let control = CompletionWorkflowControl()
     let handoffs = AppWindowRatingHandoffs()
@@ -121,7 +136,8 @@ final class CompletionWorkflowFixture {
             automaticallyStartCloudSync: false, automaticallyLoadInitialCloudData: false))
         self.movies = movies
         users = UserStore(useCloud: false, persistence: persistence, defaults: resources.defaults,
-            automaticallyLoadInitialCloudData: false, contextProvider: { movies.ratingWriteContext })
+            automaticallyLoadInitialCloudData: false, notificationIdentity: notificationIdentity,
+            contextProvider: { movies.ratingWriteContext })
         users.activate(context: movies.ratingWriteContext)
         users.selectedUser = member
         local = MovieNightLocalPersistence(baseDirectory: resources.rootURL.appendingPathComponent("nights"), fileAccess: files.nightAccess)

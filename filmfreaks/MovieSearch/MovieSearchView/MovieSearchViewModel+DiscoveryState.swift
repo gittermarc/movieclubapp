@@ -22,6 +22,7 @@ extension MovieSearchViewModel {
                     row.phase = discoveryIsVisible && !isSuspended ? .loading : .idle
                     return row
                 }
+                row.value = row.value?.presenting(clubMode)
             }
             return row
         }

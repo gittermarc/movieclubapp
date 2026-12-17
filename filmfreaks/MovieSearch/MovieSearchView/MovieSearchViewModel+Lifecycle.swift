@@ -19,6 +19,7 @@ extension MovieSearchViewModel {
         if changedContext {
             cancelSearchWork()
             invalidateDiscovery()
+            clubMode = .standard
             query = ""
             results = []
             currentPage = 1

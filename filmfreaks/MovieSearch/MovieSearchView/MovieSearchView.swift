@@ -13,7 +13,7 @@ struct MovieSearchView: View {
     var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
     @State var resultsModel = MovieSearchResultsModel()
-    @State var detailDestination: MovieSearchDetailDestination?
+    @StateObject var detailPresentation = MovieSearchDetailPresentation()
     @State var toastMessage: String?
     @State var showToast = false
     @State var toastID = UUID()
@@ -132,15 +132,20 @@ struct MovieSearchView: View {
             MovieSearchIdleContentView(
                 viewState: viewState, recentQueries: viewModel.recentQueries,
                 discoveryRows: viewModel.discoveryRows,
+                clubCards: viewModel.clubCards,
                 scrollPositionID: $viewModel.discoveryScrollPositionID,
                 shelfScrollPositionIDs: $viewModel.shelfScrollPositionIDs,
                 membershipState: membershipState(for:),
                 onRecentQueryTap: { term in guard accepts(context) else { return }; handleRecentQueryTap(term) },
                 onClearHistory: handleClearHistory,
                 onRefreshDiscovery: { kind in guard accepts(context) else { return }; handleDiscoveryRefresh(kind: kind) },
-                onOpenDetail: { openDetail($0, context: context) },
-                onAddToWatched: { handleAdd($0, to: .watched, context: context) },
-                onAddToBacklog: { handleAdd($0, to: .backlog, context: context) }
+                onToggleMode: { mode in
+                    guard accepts(context) else { return }
+                    viewModel.toggleClubMode(from: mode, context: context)
+                },
+                onCardAction: { item, action in
+                    handleDiscoveryCard(item, action: action, context: context)
+                }
             )
         } else {
             MovieSearchResultsContentView(
@@ -168,10 +173,4 @@ struct MovieSearchView: View {
             onClear: clearSearch, onScanTap: handleScanTap
         )
     }
-}
-
-struct MovieSearchDetailDestination: Identifiable {
-    let id = UUID()
-    let result: TMDbMovieResult
-    let context: MovieSearchActionContext
 }

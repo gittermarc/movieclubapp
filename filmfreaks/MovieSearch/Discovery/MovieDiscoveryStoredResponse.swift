@@ -31,27 +31,40 @@ nonisolated struct MovieDiscoveryStoredResponse: Sendable {
     fileprivate func value(for request: MovieDiscoveryRequest, ranker: MovieRecommendationRanker?,
                            preserving previous: MovieDiscoveryShelf?) -> MovieDiscoveryShelfValue {
         let pool = response.validated(for: request.seedPlan.ids)
-        let ranked: [MovieRankedDiscovery]?
+        let choices: MovieRecommendationChoices?
         let cards: [TMDbMovieResult]
         if pool.kind == .personalizedRecommendations {
             // A neutral preview decides whether a fallback has usable cards.
             // It must observe the same title aliases without scoring anything.
             let eligible = MovieRecommendationPool(pool, request: request)
-            ranked = ranker?.external(eligible)
-            cards = ranked?.map(\.result) ?? eligible.candidates.prefix(eligible.limit).map(\.result)
+            choices = ranker?.clubChoices(eligible)
+            cards = choices?.standard.map(\.result) ?? eligible.candidates.prefix(eligible.limit).map(\.result)
         } else {
-            ranked = nil
+            choices = nil
             cards = MovieDiscoveryResultFilter.filteredResults(pool.results, request: request)
         }
+        let shelf = makeShelf(cards, pool: pool, request: request, previous: previous)
+        let exploration: MovieDiscoveryExploration?
+        if let ranked = choices?.exploration {
+            exploration = MovieDiscoveryExploration(
+                shelf: makeShelf(ranked.map(\.result), pool: pool, request: request, previous: previous),
+                ranked: ranked)
+        } else {
+            exploration = nil
+        }
+        return MovieDiscoveryShelfValue(shelf: shelf, freshUntil: freshUntil, usableUntil: usableUntil,
+            unfilteredResponse: pool, rankedRecommendations: choices?.standard, exploration: exploration)
+    }
+
+    private func makeShelf(_ cards: [TMDbMovieResult], pool: MovieDiscoveryResponse,
+                           request: MovieDiscoveryRequest, previous: MovieDiscoveryShelf?) -> MovieDiscoveryShelf {
         let visible = Set(cards.map(\.id))
         let origins = (pool.origins ?? []).filter { visible.contains($0.movieID) }
         let title = localTitle(for: origins, plan: request.seedPlan)
-        let shelf = MovieDiscoveryShelf(kind: pool.kind, title: previous?.title,
+        return MovieDiscoveryShelf(kind: pool.kind, title: previous?.title,
             subtitle: pool.kind.subtitle(regionCode: request.regionCode, seedTitle: title),
             results: cards, seedTitle: title, lastUpdated: pool.generatedAt, freshness: freshness,
             errorMessage: previous?.errorMessage, isPartial: isPartial, origins: origins)
-        return MovieDiscoveryShelfValue(shelf: shelf, freshUntil: freshUntil, usableUntil: usableUntil,
-                                        unfilteredResponse: pool, rankedRecommendations: ranked)
     }
 
     private func localTitle(for origins: [MovieDiscoveryOrigin], plan: MovieDiscoverySeedPlan) -> String? {

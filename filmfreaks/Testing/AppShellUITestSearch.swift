@@ -13,7 +13,28 @@ enum AppShellUITestSearch {
             addRecentQuery: { _ in },
             clearRecentQueries: {},
             discovery: discovery ?? discoveryClient(),
+            now: { Date(timeIntervalSince1970: 1_700_000_000) },
+            makeSearchMetadata: { localMetadata() }
+        ))
+    }
+
+    /// The ordinary results menu uses the same sheet as the club. Keep its
+    /// details and optional lookups inside this test session as well.
+    private static func localMetadata() -> MovieMetadataLoadCoordinator {
+        let hits = AppShellUITestDiscoveryData.isEnabled
+            ? [1, 2].flatMap { AppShellUITestDiscoveryData.search(page: $0).results }
+            : [result]
+        let repository = TMDbMetadataRepository(dependencies: .init(
+            fetchMovieDetails: { id in
+                guard let hit = hits.first(where: { $0.id == id }) else { throw TMDbError.requestFailed }
+                return TMDbMovieDetails(id: id, title: hit.title, release_date: hit.release_date,
+                                        vote_average: hit.vote_average, poster_path: hit.poster_path)
+            },
+            fetchMovieWatchProviders: { _, _ in nil },
             now: { Date(timeIntervalSince1970: 1_700_000_000) }
+        ))
+        return MovieMetadataLoadCoordinator(dependencies: .init(
+            repository: repository, ingestPopularityFromCredits: { _, _ in }
         ))
     }
 

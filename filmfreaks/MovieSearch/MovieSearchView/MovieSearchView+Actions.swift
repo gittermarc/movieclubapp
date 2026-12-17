@@ -34,9 +34,25 @@ extension MovieSearchView {
     func handleClearHistory() { viewModel.clearRecentQueries() }
     func handleDiscoveryRefresh(kind: MovieDiscoveryShelfKind? = nil) { requestDiscovery(force: true, kind: kind) }
 
-    func openDetail(_ result: TMDbMovieResult, context: MovieSearchActionContext) {
+    func handleDiscoveryCard(_ item: MovieSearchDiscoveryItem, action: MovieSearchDiscoveryAction,
+                             context: MovieSearchActionContext) {
+        guard isVisible, scenePhase == .active, shouldShowDiscovery, detailPresentation.destination == nil,
+              accepts(context), viewModel.acceptsCard(item, action: action, context: context) else { return }
+        switch action {
+        case .detail, .similar:
+            openDetail(item.result, context: context, focusRecommendations: action == .similar)
+        case .watched:
+            handleAdd(item.result, to: .watched, context: context)
+        case .backlog:
+            handleAdd(item.result, to: .backlog, context: context)
+        }
+    }
+
+    func openDetail(_ result: TMDbMovieResult, context: MovieSearchActionContext,
+                    focusRecommendations: Bool = false) {
         guard accepts(context) else { return }
-        detailDestination = MovieSearchDetailDestination(result: result, context: context)
+        detailPresentation.open(result, context: context, focusRecommendations: focusRecommendations,
+                                makeCoordinator: viewModel.dependencies.makeSearchMetadata)
     }
 
     func handleAdd(_ result: TMDbMovieResult, to destination: MovieStoreAddDestination, context: MovieSearchActionContext) {

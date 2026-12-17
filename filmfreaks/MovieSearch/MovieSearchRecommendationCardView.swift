@@ -7,6 +7,8 @@ struct MovieSearchRecommendationCardView: View {
     let onOpenDetail: () -> Void
     let onAddToWatched: () -> Void
     let onAddToBacklog: () -> Void
+    var explanation: MovieSearchClubExplanation? = nil
+    var onMoreLikeThis: (() -> Void)? = nil
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
@@ -27,9 +29,13 @@ struct MovieSearchRecommendationCardView: View {
             .buttonStyle(.plain)
             .accessibilityHint("Öffnet Filmdetails und Trailer")
             .accessibilityIdentifier("discover.movie.\(result.id).details")
+            if let explanation {
+                MovieSearchClubReasonView(movieID: result.id, explanation: explanation)
+            }
             MovieSearchCardActionsView(result: result,
                 membership: MovieSearchMembershipState(isInWatched: isInWatched, isInBacklog: isInBacklog),
-                onOpenDetail: onOpenDetail, onAddToWatched: onAddToWatched, onAddToBacklog: onAddToBacklog)
+                onOpenDetail: onOpenDetail, onAddToWatched: onAddToWatched, onAddToBacklog: onAddToBacklog,
+                onMoreLikeThis: onMoreLikeThis)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(MovieSearchSurface())

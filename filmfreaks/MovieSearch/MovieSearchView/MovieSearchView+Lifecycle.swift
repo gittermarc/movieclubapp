@@ -26,7 +26,7 @@ extension MovieSearchView {
     }
 
     func resetPresentations() {
-        detailDestination = nil
+        detailPresentation.destination = nil
         showScanner = false
         scannerContext = nil
         showCandidatePicker = false

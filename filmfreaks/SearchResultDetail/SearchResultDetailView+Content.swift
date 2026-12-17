@@ -84,14 +84,6 @@ extension SearchResultDetailView {
                 onAddToBacklog: addMetadataResultToBacklog
             )
         }
-
-        if let recommendationsPresentation {
-            MovieRecommendationsSectionView(
-                presentation: recommendationsPresentation,
-                onOpenDetail: openMetadataDetail,
-                onAddToBacklog: addMetadataResultToBacklog
-            )
-        }
     }
 
     @ViewBuilder
