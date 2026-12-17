@@ -11,6 +11,10 @@ final class MovieSearchViewModel: ObservableObject {
         var clearRecentQueries: () -> Void
         var discovery: MovieDiscoveryClient
         var now: () -> Date
+        var rankClub: @Sendable (MovieDiscoveryShelfValue, MovieDiscoveryRequest, MovieTasteInput?)
+            async -> MovieDiscoveryShelfValue = { value, request, input in
+                value.ranked(for: request, input: input)
+            }
 
         nonisolated static var live: Dependencies {
             return Dependencies(
@@ -66,10 +70,16 @@ final class MovieSearchViewModel: ObservableObject {
     var paginationTask: Task<Void, Never>?
     var discoveryTasks: [MovieDiscoveryShelfKind: Task<Void, Never>] = [:]
     var discoveryTokens: [MovieDiscoveryShelfKind: UUID] = [:]
+    var discoveryWaiters: [MovieDiscoveryShelfKind: UUID] = [:]
     var discoveryContext: MovieRatingWriteContext?
     var discoveryIsVisible = false
     var discoveryInputProvider: (() -> MovieSearchDiscoveryInput)?
     var discoveryVisibilityProvider: (() -> Bool)?
+    var discoveryBinding: MovieSearchDiscoveryBinding?
+    @Published var discoveryRead: MovieSearchDiscoveryRead?
+    let club = MovieSearchClubProjection()
+    var collectionMovieVersion: UUID?
+    var discoverySceneIsActive = true
     var activeSearchToken: UUID = UUID()
     var activePaginationToken: UUID = UUID()
     var activeDiscoveryToken: UUID = UUID()

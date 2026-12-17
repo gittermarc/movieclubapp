@@ -1,5 +1,25 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Empfehlungen 04/11 · Stand 17.12.2026
+
+Das gelieferte Projekt enthält PR03. Alle 264 im PR03-Manifest erfassten
+Projektstände stimmen überein. Für PR03 liegt hier keine separate native
+Erfolgsmeldung vor. Die gezielte Bestätigung von FIX15, das Ergebnis des
+früheren Gesamtlaufs, FIX10 der Abschlussserie und der Messnachtrag zu
+Abschluss-PR 5 bleiben unverändert. Die Messmatrix hat eigene Testdaten.
+
+| Prüfung | Abnahmekriterium |
+| --- | --- |
+| Club und lokale Speicherung | Gleicher Plan 11, 12, 13. Nach Änderung des Fazits von 9 auf 1 führt 202 vor 201. Gründe wechseln mit. Ein Abo für die Clubreihe, drei Quellaufrufe und zwei Rangberechnungen auch nach einer weiteren reinen Textänderung. |
+| Aktualisierung | Planwechsel betrifft die Clubreihe. Filteränderungen prüfen den Bestand neu. Ein abgelaufener Ersatz verschwindet. Ein Teilfehler bleibt bis zum gezielten Retry als solcher erkennbar. |
+| Fenster und Wechsel | Bei gemeinsamem Abruf gelten unterschiedliche Ausschlüsse je Fenster. Keine alte Veröffentlichung nach Aktivierungswechsel, Abbruch, Titelsuche, Fokuswechsel oder Suspend. Unabhängige Reihen und Scrollanker bleiben erhalten. |
+| Nachweis | 19 neue Testmethoden in sieben Suiten einschließlich sechs Unterbrechungsvarianten in einer Methode. Bestehende Tests und Timeouts bleiben erhalten. |
+
+Die [Testzuordnung](PR_NOTES/TMC_EMPFEHLUNGEN_PR04.md) beschreibt die
+Simulatorprüfung. Offen bleiben beide Builds, `unit` und die acht UI-Fälle
+der Suche. Ein gemeinsamer neuer `full`-Lauf bleibt separat offen.
+Ein Teillauf ändert den Status der Gesamtabnahme nicht.
+
 ## Empfehlungen 03/11 · Stand 17.12.2026
 
 Der Nutzer meldet `fix15` mit beiden zuvor fehlgeschlagenen UI-Methoden

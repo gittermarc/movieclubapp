@@ -16,7 +16,6 @@ extension MovieSearchViewModel {
         backlog: [Movie]
     ) -> Bool {
         let changedContext = currentContext != context
-        let previousRequest = discoveryRequest(regionCode: nil, preferredProviderIDs: [])
         if changedContext {
             cancelSearchWork()
             invalidateDiscovery()
@@ -32,17 +31,36 @@ extension MovieSearchViewModel {
             submittedSearchQuery = nil
         }
         currentContext = context
+        if let collection = discoveryBinding?.collection {
+            let version = collection.discoveryReader.movieVersion
+            if changedContext || version != collectionMovieVersion {
+                collectionMovieVersion = version
+                existingWatched = watched
+                existingBacklog = backlog
+            }
+            return changedContext
+        }
+        let previousRequest = discoveryRequest(regionCode: nil, preferredProviderIDs: [])
         if existingWatched != watched { existingWatched = watched }
         if existingBacklog != backlog { existingBacklog = backlog }
         let nextRequest = discoveryRequest(regionCode: nil, preferredProviderIDs: [])
-        if MovieSearchDiscoveryInput(request: previousRequest) != MovieSearchDiscoveryInput(request: nextRequest) {
+        let previous = MovieSearchDiscoveryInput(request: previousRequest)
+        let next = MovieSearchDiscoveryInput(request: nextRequest)
+        if previous != next && (!previous.hasSameFilters(as: next)
+            || !dependencies.discovery.kinds.contains(.personalizedRecommendations)) {
             invalidateDiscovery()
+        } else if previous.seedPlan != next.seedPlan {
+            retireClubRow()
         }
         return changedContext
     }
 
     func isCurrent(context: MovieRatingWriteContext?) -> Bool {
         guard currentContext == context else { return false }
+        if let binding = discoveryBinding {
+            guard let collection = binding.collection else { return false }
+            return collection.currentContext == context
+        }
         guard let contextProvider else { return true }
         return contextProvider() == context
     }
@@ -78,15 +96,19 @@ extension MovieSearchViewModel {
     }
 
     func cancelDiscoveryWork() {
+        club.interrupt()
         for task in discoveryTasks.values { task.cancel() }
         discoveryTasks = [:]
         discoveryTokens = [:]
+        discoveryWaiters = [:]
         activeDiscoveryToken = UUID()
         for kind in Array(discoveryStates.keys) { discoveryStates[kind]?.interrupt() }
     }
 
     func invalidateDiscovery() {
         cancelDiscoveryWork()
+        club.reset()
+        discoveryRead = nil
         currentDiscoveryInput = nil
         discoveryContext = nil
         discoveryStates = [:]
@@ -98,11 +120,15 @@ extension MovieSearchViewModel {
         regionCode: String?,
         preferredProviderIDs: Set<Int>
     ) -> MovieDiscoveryRequest {
-        MovieDiscoveryRequest(
+        if currentContext != nil {
+            return MovieSearchDiscoveryInput.request(watched: existingWatched, backlog: existingBacklog,
+                                                     region: regionCode, providers: preferredProviderIDs)
+        }
+        return MovieDiscoveryRequest(
             existingWatched: existingWatched,
             existingBacklog: existingBacklog,
-            localWatchedKeys: currentContext == nil ? localWatchedKeys : watchedKeys,
-            localBacklogKeys: currentContext == nil ? localBacklogKeys : backlogKeys,
+            localWatchedKeys: localWatchedKeys,
+            localBacklogKeys: localBacklogKeys,
             regionCode: regionCode,
             preferredProviderIDs: preferredProviderIDs
         )

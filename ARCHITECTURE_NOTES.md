@@ -1,5 +1,63 @@
 # ARCHITECTURE_NOTES.md
 
+## Empfehlungen 04/11 · Ein Clubranking pro Suchfenster
+
+`AppShellDiscoverView` und `MovieSearchSheetView` übergeben bereits
+dieselben Domain-Stores an `MovieSearchCollection`. Die Initialisierung
+in `MovieSearchCollection+Actions` verbindet nun auch den
+`MovieSearchDiscoveryReader` mit beiden Stores. Der vorhandene
+`MovieSearchProfileGuard` schützt weiterhin die Aktion des ausgewählten
+Mitglieds. Für die Clubauswertung zählt die gesamte aktuelle Mitgliederliste.
+
+### Lesen und Entwerten
+
+1. Die Combine-Abos wechseln bei der Veröffentlichung der beobachteten
+   Werte synchron die Film- oder Mitgliedergeneration. Sie lesen im
+   `willSet` keine alten Arrays zurück. Ein zusammengefasster Auftrag auf
+   dem MainActor meldet den abgeschlossenen Schreibvorgang. Ein schon
+   eingetroffenes Ereignis kann auf diesen Lesezeitpunkt warten.
+2. `MovieSearchDiscoveryBinding` referenziert die Collection schwach.
+   `latest(for:)` bindet ein unveränderliches Lesepaket an den vollständigen
+   Schreibkontext, beide Generationen, die Benutzeraktivierung und die
+   wirksamen Einstellungen. Ein laufender Aufbau pro Schlüssel wird
+   wiederverwendet. Der Aufbau von Filtern und Quellenplan läuft außerhalb
+   des MainActor. Die Prüfung zur Anzeige braucht keine Arrayvergleiche
+   und keine erneute Auflösung der Bewertungen.
+3. `bindDiscovery`, `loadBoundDiscoveryIfNeeded` und `synchronizeLiveRead`
+   verwenden dieselbe Quelle. Das Modell veröffentlicht auch den Wechsel
+   des geprüften Lesestands, wenn die Reihen selbst noch frisch sind.
+   `prepareDiscovery` unterscheidet veränderte Filter von einem Wechsel
+   der geplanten IDs. Eine laufende unabhängige Reihe darf bei gleichem
+   Filter auch nach dem Planwechsel fertig werden.
+
+### Verbraucher und Lebensdauer
+
+Die gemeinsame Abfrage besitzt nur den öffentlichen Transport. Der Loader
+gibt seinen Platz vor der abschließenden Projektion für die Abonnenten frei.
+`MovieDiscoveryStoredResponse` erzeugt die neutrale, bereits auf
+Zulässigkeit geprüfte Vorschau außerhalb des Loader-Actors. Nur die
+Clubreihe nutzt dabei `MovieRecommendationPool` einschließlich der
+Titelvarianten. Die anderen Reihen behalten `MovieDiscoveryResultFilter`.
+Cache, Netzwerk, Teillieferung und Ersatzantwort verwenden denselben Pfad.
+
+`MovieSearchClubProjection` hält für dieses Fenster einen privaten
+`MovieDiscoveryShelfState`. Dessen Phasen, Fehler und Fristen bestimmen
+Abruf und Retry. Ein getrennter Auftrag berechnet aus dem vollständigen
+Bestand die gemeinsame Kartenfolge mit den Belegen. Das Modell übernimmt
+den Wert erst nach der letzten Gültigkeitsprüfung in `discoveryStates`.
+Bei gleichem Schlüssel darf während des Austauschs der bisherige
+gerankte Wert höchstens bis zu seiner eigenen Frist sichtbar bleiben.
+
+Der Reihentoken kontrolliert den Stream. Für die Zeit nach Streamende
+bleibt die Kennung dieses Versuchs zusätzlich beim Auftrag. Eine eigene
+Auftragskennung schützt gegen überholte Neuberechnungen. Bei gemeinsam
+erwarteten Streams darf nur der aktuelle Aufrufer den Stream abbrechen.
+Suspend entwertet die Epoche und unterbricht laufende Arbeit. Bei Rückkehr
+genügt für einen abgeschlossenen frischen Bestand die lokale Projektion.
+Erzwungene, unterbrochene Aktualisierungen folgen dem bisherigen Reducer.
+Die [fachlichen Grenzen](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md)
+gelten auch für die spätere Anzeige von Gründen.
+
 ## Empfehlungen 03/11 · Rangfolge und Auswahl im Verbraucher
 
 `MovieDiscoveryRecommendationPages` sichert vor dem Entfernen doppelter

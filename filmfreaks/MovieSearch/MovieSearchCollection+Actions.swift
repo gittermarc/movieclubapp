@@ -5,6 +5,7 @@ extension MovieSearchCollection {
         self.init(store: store, selectedUser: { userStore.selectedUser },
                   setsWatchedDateIfMissing: setsWatchedDateIfMissing)
         profileGuard.observe(userStore) { [weak self] in self?.refresh() }
+        discoveryReader.observe(movies: store, users: userStore) { [weak self] in self?.refresh() }
     }
 
     var actionContext: MovieSearchActionContext {

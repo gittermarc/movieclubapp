@@ -1,7 +1,6 @@
 import Foundation
 
-/// Only inputs that change existing membership filtering or discovery seeds.
-/// Rating edits invalidate discovery when they change the existing seed order.
+/// Only public plans and collection filters. Club evidence has its own generation.
 nonisolated struct MovieSearchDiscoveryInput: Equatable, Sendable {
     let watchedKeys: Set<String>
     let backlogKeys: Set<String>
@@ -13,6 +12,24 @@ nonisolated struct MovieSearchDiscoveryInput: Equatable, Sendable {
     let regionCode: String?
     let providerIDs: Set<Int>
     let limitPerShelf: Int
+
+    static func request(watched: [Movie], backlog: [Movie], region: String?,
+                        providers: Set<Int>) -> MovieDiscoveryRequest {
+        MovieDiscoveryRequest(existingWatched: watched, existingBacklog: backlog,
+            localWatchedKeys: Set(watched.map(MovieSearchMapper.key(for:))),
+            localBacklogKeys: Set(backlog.map(MovieSearchMapper.key(for:))),
+            regionCode: region, preferredProviderIDs: providers)
+    }
+
+    func hasSameFilters(as other: Self) -> Bool {
+        regionCode == other.regionCode && providerIDs == other.providerIDs && limitPerShelf == other.limitPerShelf
+            && watchedIDs == other.watchedIDs && backlogIDs == other.backlogIDs
+            && watchedKeys == other.watchedKeys && backlogKeys == other.backlogKeys
+    }
+
+    func accepts(_ other: Self, for kind: MovieDiscoveryShelfKind) -> Bool {
+        hasSameFilters(as: other) && (kind != .personalizedRecommendations || seedIDs == other.seedIDs)
+    }
 
     init(request: MovieDiscoveryRequest) {
         watchedKeys = request.localWatchedKeys.union(request.existingWatched.map(MovieSearchMapper.key(for:)))

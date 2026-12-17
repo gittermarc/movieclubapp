@@ -3,13 +3,28 @@ import Foundation
 extension MovieSearchViewModel {
     var discoveryPresentationIsCurrent: Bool {
         guard currentDiscoveryInput != nil, isCurrent(context: discoveryContext) else { return false }
+        if let binding = discoveryBinding {
+            guard let read = discoveryRead else { return false }
+            return binding.filtersAreCurrent(read.key)
+        }
         return discoveryInputProvider.map { $0() == currentDiscoveryInput } ?? true
     }
 
     var discoveryRows: [MovieDiscoveryShelfState] {
         guard discoveryPresentationIsCurrent else { return [] }
         let date = dependencies.now()
-        return dependencies.discovery.kinds.compactMap { discoveryStates[$0]?.visible(at: date) }
+        return dependencies.discovery.kinds.compactMap { kind in
+            guard var row = discoveryStates[kind]?.visible(at: date) else { return nil }
+            if kind == .personalizedRecommendations, let binding = discoveryBinding {
+                guard let read = discoveryRead, binding.permitsClub(read.key) else { return nil }
+                if club.displayed?.job.key != read.key && row.value?.unfilteredResponse != nil {
+                    row.value = nil
+                    row.phase = discoveryIsVisible && !isSuspended ? .loading : .idle
+                    return row
+                }
+            }
+            return row
+        }
     }
 
     var discoveryShelves: [MovieDiscoveryShelf] {
@@ -29,12 +44,18 @@ extension MovieSearchViewModel {
     }
 
     func setDiscoveryVisible(_ visible: Bool) {
-        if !visible, discoveryIsVisible || !discoveryTasks.isEmpty { cancelDiscoveryWork() }
+        if !visible, discoveryIsVisible || !discoveryTasks.isEmpty || club.task != nil { cancelDiscoveryWork() }
         discoveryIsVisible = visible
     }
 
     func prepareDiscovery(input: MovieSearchDiscoveryInput, request: MovieDiscoveryRequest) {
         guard currentDiscoveryInput != input else { return }
+        if let previous = currentDiscoveryInput, previous.hasSameFilters(as: input),
+           dependencies.discovery.kinds.contains(.personalizedRecommendations) {
+            if previous.seedIDs != input.seedIDs { retireClubRow() }
+            currentDiscoveryInput = input
+            return
+        }
         invalidateDiscovery()
         currentDiscoveryInput = input
         discoveryContext = currentContext
@@ -44,19 +65,41 @@ extension MovieSearchViewModel {
         })
     }
 
+    func retireClubRow() {
+        let kind = MovieDiscoveryShelfKind.personalizedRecommendations
+        discoveryTasks.removeValue(forKey: kind)?.cancel()
+        discoveryTokens[kind] = nil
+        discoveryWaiters[kind] = nil
+        club.reset()
+        discoveryStates[kind] = MovieDiscoveryShelfState(kind: kind, subtitle: kind.subtitle(
+            regionCode: currentDiscoveryInput?.regionCode, seedTitle: nil))
+    }
+
+    var acceptsVisibleDiscovery: Bool {
+        discoveryIsVisible && !isSuspended && discoverySceneIsActive
+            && shouldShowDiscovery(query: query, isSearchFieldFocused: false)
+            && (discoveryVisibilityProvider?() ?? true)
+    }
+
     func acceptsDiscovery(kind: MovieDiscoveryShelfKind, token: UUID, epoch: UUID,
                           input: MovieSearchDiscoveryInput, context: MovieRatingWriteContext?) -> Bool {
-        activeDiscoveryToken == epoch && discoveryTokens[kind] == token
-            && currentDiscoveryInput == input && isCurrent(context: context)
-            && discoveryPresentationIsCurrent && discoveryIsVisible && !isSuspended
-            && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && results.isEmpty && !isLoading && (discoveryVisibilityProvider?() ?? true)
+        if kind == .personalizedRecommendations, let binding = discoveryBinding {
+            guard let read = discoveryRead, binding.permitsClub(read.key) else { return false }
+        }
+        return activeDiscoveryToken == epoch && discoveryTokens[kind] == token
+            && currentDiscoveryInput?.accepts(input, for: kind) == true && isCurrent(context: context)
+            && discoveryPresentationIsCurrent && acceptsVisibleDiscovery && !Task.isCancelled
     }
 
     func finishDiscovery(kind: MovieDiscoveryShelfKind, token: UUID) {
         guard discoveryTokens[kind] == token else { return }
         discoveryTasks[kind] = nil
         discoveryTokens[kind] = nil
-        discoveryStates[kind]?.interrupt()
+        if kind == .personalizedRecommendations, discoveryBinding != nil {
+            club.row?.interrupt()
+            if club.task == nil { discoveryStates[kind]?.interrupt() }
+        } else {
+            discoveryStates[kind]?.interrupt()
+        }
     }
 }

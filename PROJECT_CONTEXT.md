@@ -1,5 +1,24 @@
 # PROJECT_CONTEXT.md
 
+## Empfehlungen 04/11 · Clubempfehlungen in der Suche · 17.12.2026
+
+„Für euch empfohlen“ verwendet im Entdecken-Tab und im Suchblatt die
+gespeicherten Bewertungen der aktuellen Clubmitglieder. Auch eine lokal
+gesicherte, noch ausstehende Synchronisierung zählt. Bei denselben drei
+Ausgangsfilmen kann sich die Reihenfolge ändern, ohne dass TMDb noch
+einmal angefragt wird. Wechselt nur der öffentliche Plan, lädt die Suche
+gezielt diese Reihe. Die übrigen fünf Reihen, die Titelsuche, der Scanner
+und die Detailvorschläge behalten ihre Aufgaben.
+
+Für den jeweiligen Suchzustand gelten der [Empfehlungsvertrag](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md)
+und die [Nachweise zu PR04](PR_NOTES/TMC_EMPFEHLUNGEN_PR04.md). Die Karte
+behält ihre Darstellung. Die typisierten Gründe liegen bereits lokal bei
+den geordneten Treffern. Der nächste Schritt kann sie dort abholen.
+
+Grundlage ist der eingereichte PR03-Stand einschließlich FIX15. Die
+native Prüfung bleibt offen. Frühere Ergebnisse gelten jeweils für den
+dokumentierten Stand.
+
 ## Empfehlungen 03/11 · Treffer gewichten und Vielfalt steuern · 17.12.2026
 
 Der Nutzer bestätigt beide gezielten UI-Nachprüfungen von FIX15.

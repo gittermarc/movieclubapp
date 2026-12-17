@@ -12,6 +12,7 @@ final class MovieSearchCollection: ObservableObject {
     private let mutation: (Movie, MovieStoreAddDestination) -> MovieStoreAddResult?
     private var observation: AnyCancellable?
     let profileGuard = MovieSearchProfileGuard()
+    let discoveryReader = MovieSearchDiscoveryReader()
 
     var currentContext: MovieRatingWriteContext { contextProvider() }
     var watched: [Movie] { watchedProvider() }
@@ -30,7 +31,11 @@ final class MovieSearchCollection: ObservableObject {
         // objectWillChange precedes the assignment. Notify readers on the next
         // actor turn; guards and computed reads always consult the store itself.
         observation = store.objectWillChange.sink { [weak self] _ in
-            Task { @MainActor [weak self] in self?.refresh() }
+            Task { @MainActor [weak self] in
+                // A tracked change already has its own post-commit notification.
+                guard let self, self.discoveryReader.posted == nil else { return }
+                self.refresh()
+            }
         }
     }
 

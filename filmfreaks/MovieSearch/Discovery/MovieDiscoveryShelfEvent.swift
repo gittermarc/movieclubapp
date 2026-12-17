@@ -6,13 +6,18 @@ nonisolated struct MovieDiscoveryShelfValue: Equatable, Sendable {
     let freshUntil: Date
     let usableUntil: Date
     let unfilteredResponse: MovieDiscoveryResponse?
+    /// Only the window's projection carries reasons. Neither the Codable shelf
+    /// nor the shared response can encode them.
+    let rankedRecommendations: [MovieRankedDiscovery]?
 
     init(shelf: MovieDiscoveryShelf, freshUntil: Date, usableUntil: Date,
-         unfilteredResponse: MovieDiscoveryResponse? = nil) {
+         unfilteredResponse: MovieDiscoveryResponse? = nil,
+         rankedRecommendations: [MovieRankedDiscovery]? = nil) {
         self.shelf = shelf
         self.freshUntil = freshUntil
         self.usableUntil = usableUntil
         self.unfilteredResponse = unfilteredResponse
+        self.rankedRecommendations = rankedRecommendations
     }
 
     func isUsable(at date: Date) -> Bool { date <= usableUntil && shelf.freshness != .expired }
@@ -21,7 +26,8 @@ nonisolated struct MovieDiscoveryShelfValue: Equatable, Sendable {
         guard isUsable(at: date) else { return nil }
         guard date > freshUntil, shelf.freshness == .fresh else { return self }
         return Self(shelf: shelf.reporting(shelf.errorMessage, freshness: .stale),
-                    freshUntil: freshUntil, usableUntil: usableUntil, unfilteredResponse: unfilteredResponse)
+                    freshUntil: freshUntil, usableUntil: usableUntil, unfilteredResponse: unfilteredResponse,
+                    rankedRecommendations: rankedRecommendations)
     }
 }
 

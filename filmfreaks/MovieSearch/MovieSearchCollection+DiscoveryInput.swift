@@ -1,20 +1,23 @@
 import Foundation
 
 extension MovieSearchCollection {
-    /// Reads the existing owners before delayed SwiftUI preference/collection
-    /// observers run. This closure does not capture a retained search view/model.
-    var liveDiscoveryInput: MovieSearchDiscoveryInput {
-        discoveryInput(defaults: DataSafetyRuntime.defaults)
+    func discoveryInput(defaults: UserDefaults) -> MovieSearchDiscoveryInput {
+        let preferences = discoveryPreferences(defaults: defaults)
+        let request = MovieSearchDiscoveryInput.request(watched: watched, backlog: backlog,
+            region: preferences.region, providers: preferences.providers)
+        return MovieSearchDiscoveryInput(request: request)
     }
 
-    func discoveryInput(defaults: UserDefaults) -> MovieSearchDiscoveryInput {
+    func discoveryPreferences(defaults: UserDefaults) -> MovieSearchDiscoveryPreferences {
         let stored = defaults.string(forKey: WatchProvidersRegionSettings.storageKey) ?? ""
         let region = WatchProvidersRegionSettings.effectiveRegionCode(from: stored)
             ?? WatchProvidersRegionSettings.deviceRegionCode()
-        return MovieSearchDiscoveryInput(request: MovieDiscoveryRequest(
-            existingWatched: watched, existingBacklog: backlog,
-            localWatchedKeys: Set(watched.map(MovieSearchMapper.key(for:))),
-            localBacklogKeys: Set(backlog.map(MovieSearchMapper.key(for:))), regionCode: region,
-            preferredProviderIDs: WatchProviderPreferencesStore(defaults: defaults).preferredProviderIDs(regionCode: region)))
+        let providers = WatchProviderPreferencesStore(defaults: defaults).preferredProviderIDs(regionCode: region)
+        return MovieSearchDiscoveryPreferences(region: region, providers: providers)
     }
+}
+
+nonisolated struct MovieSearchDiscoveryPreferences: Equatable, Sendable {
+    let region: String?
+    let providers: Set<Int>
 }

@@ -5,10 +5,13 @@ nonisolated extension MovieDiscoveryShelfLoader.Subscription {
     /// since have expired or been evicted. A negative hit cannot hide new cards.
     func delivery(for kind: MovieDiscoveryShelfKind,
                   result: Result<MovieDiscoveryStoredResponse, MovieDiscoveryShelfFailure>,
-                  fallback: MovieDiscoveryStoredResponse?, at date: Date) -> MovieDiscoveryShelfEvent {
+                  fallback: MovieDiscoveryStoredResponse?,
+                  now: @Sendable () async -> Date) async -> MovieDiscoveryShelfEvent {
         switch result {
         case .success(let stored):
-            guard stored.response.kind == kind, let value = stored.value(for: request).at(date) else {
+            let projected = await stored.neutralValue(for: request)
+            let date = await now()
+            guard stored.response.kind == kind, let value = projected.at(date) else {
                 return .failed(kind, message: "Diese Reihe ist nicht mehr verfügbar.", fallback: previous[kind]?.at(date))
             }
             if stored.isPartial {
@@ -17,17 +20,24 @@ nonisolated extension MovieDiscoveryShelfLoader.Subscription {
             return .loaded(value)
         case .failure(let failure):
             if failure.isCancellation { return .cancelled(kind) }
-            let cached = fallback.flatMap { stored -> MovieDiscoveryShelfValue? in
-                guard stored.response.kind == kind, !stored.isPartial else { return nil }
-                return stored.value(for: request).at(date)
+            var projected: MovieDiscoveryShelfValue?
+            if let fallback, fallback.response.kind == kind, !fallback.isPartial {
+                projected = await fallback.neutralValue(for: request)
             }
+            let date = await now()
+            let cached = projected?.at(date)
             let positive = cached?.shelf.hasVisibleContent == true ? cached : previous[kind]?.at(date)
             if let positive {
                 return .failed(kind, message: failure.message, fallback: positive)
             }
             if let partial = failure.partial, partial.isPartial, partial.response.kind == kind,
-               !partial.response.results.isEmpty, let value = partial.value(for: request).at(date) {
-                return .partial(value, message: failure.message)
+               !partial.response.results.isEmpty {
+                let temporary = await partial.neutralValue(for: request)
+                let deliveryDate = await now()
+                if let value = temporary.at(deliveryDate) {
+                    return .partial(value, message: failure.message)
+                }
+                return .failed(kind, message: failure.message, fallback: cached?.at(deliveryDate))
             }
             return .failed(kind, message: failure.message, fallback: cached)
         }

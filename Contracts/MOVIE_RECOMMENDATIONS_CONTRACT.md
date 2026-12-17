@@ -1,11 +1,94 @@
 # Empfehlungen für Filme
 
-Stand 17.12.2026 · Roadmap 7 · PR 03/11 auf FIX15 · Profil 1 · Rangfolge 1
+Stand 17.12.2026 · Roadmap 7 · PR 04/11 auf PR03 einschließlich FIX15 · Profil 1 · Rangfolge 1
 
 Dieser Vertrag trennt vorhandenes Discovery-Verhalten, implementierte Berechnung
 und spätere Anschlüsse. Änderungen an Profilwerten in `MovieTasteHeuristic`
 versionieren. Für Ranggewichte, Auswahlregeln und Grenzen die Version in
 `MovieRecommendationFormula` anheben. Beispiele und Tests jeweils mitführen.
+
+## PR04 · Produktive Clubreihe in beiden Suchansichten
+
+Für „Für euch empfohlen“ gilt nun die Zielgruppe `.club` mit dem Modus
+`.standard`. Die Reihenfolge kommt aus der nachstehenden Rangfolge 1.
+Die bestehende Karte zeigt weiterhin Titel, Poster und die bisherigen
+Metadaten. Eine eigene Darstellung der Gründe folgt in einem späteren PR.
+
+### Was eine Neuberechnung auslöst
+
+| Abhängigkeit | Inhalt | Folge |
+| --- | --- | --- |
+| Öffentliche Quelle | Geordnete, tatsächlich angefragte TMDb-IDs gemäß PR02 | Bei einem Wechsel den alten Clubbestand verwerfen und genau diese Reihe mit dem neuen Plan anfordern. Bei den anderen fünf Reihen gelten weiter ihre jeweiligen öffentlichen Schlüssel. |
+| Sammlung und Einstellungen | Gesehen- und Backlog-IDs, Titel/Jahr-Schlüssel, Region, Anbieter und Limit | Bisherige Bestandsprüfung erneuern. Ausgeschlossene Varianten zählen auch dann, wenn nur ihre erste Darstellung sichtbar wäre. Die Fristen des gemeinsamen Caches gelten weiter. |
+| Lokale Auswertung | Schreibkontext samt Aktivierung, Benutzeraktivierung, aktuelle Mitglieder, aufgelöste Zahlen je Film und Mitglied, gewonnene Beitrags-ID, Fazit oder Kriterienwert, Sichtungsdaten, Merkmale und Zuordnung der lokalen Ausgangsfilme | Bei unveränderten Quellen und gültigem Bestand im Fenster neu rechnen. Lokale Titel gehören zum Verbraucher. Die öffentlichen Schlüssel und die anderen Reihen bleiben unberührt. |
+
+Der Eingabestand stammt aus den publizierten Werten derselben Stores wie
+die Suchaktionen. Die synchrone Entwertung erfolgt schon bei der
+Ankündigung einer Änderung. Gelesen wird nach der Zuweisung. Bei
+versetzten Aktivierungen, laufender Filmreparatur oder fehlgeschlagener
+Wiederherstellung gibt es keine freigegebene Clubreihe. Eine gültige
+leere Mitgliedschaft dagegen liefert keine persönliche Stimme. Dann
+gelten die vorhandenen Regeln für öffentliche Quellen.
+
+`updatedAt` entscheidet mit den Regeln aus PR01, welcher Beitrag zählt.
+Ein neuer Text kann eine ältere Zahl verdrängen. Bleibt die wirksame
+Zahl desselben Beitrags unverändert, führen Kommentartext und dessen
+neuer Zeitstempel allein zu keiner weiteren Wertung. Bei Änderung der
+Mitgliedschaft wird auch die Eindeutigkeit alter Namen erneut ermittelt.
+Der Anzeigename des aktuell ausgewählten Profils bestimmt das Clubvotum
+nicht. Auswahl und Aktivierung bleiben für Schreibaktionen erforderlich.
+
+### Weg eines Treffers
+
+1. Netzwerk, Datei, gültiger Ersatz und befristete Teilantwort erreichen
+   `MovieDiscoveryStoredResponse.value(for:)`. Die Vorschau prüft den
+   Bestand ohne Rangberechnung. Sie entscheidet beispielsweise darüber,
+   ob ein alter vollständiger Treffer als Ersatz brauchbar ist.
+2. Der private Reihenzustand im Fenster hält die öffentliche Antwort vor
+   Filter und Limit. Derselbe Projektionsweg verwendet bei der Wertung die
+   aktuellen Ausschlüsse, das einmal erstellte Clubprofil und den
+   `MovieRecommendationRanker`. Die ersten zwölf Vorschaukarten sind
+   kein Eingabefilter. Treffer dreizehn kann auf Platz eins gelangen.
+3. Für eine unveränderte Antwort und gleiche wirksame Belege kann der
+   letzte gültige Rang übernommen werden. Bei fehlender oder ungültiger
+   Herkunft bleibt die zulässige Quellreihenfolge mit `.general` erhalten.
+   Weder ein lokaler Ausgangsfilm noch ein persönlicher Grund wird ergänzt.
+4. `MovieDiscoveryShelfValue` enthält in der Suche die sortierte Reihe,
+   zugehörige Ursprünge, unveränderte Fristen und `rankedRecommendations`
+   in derselben ID-Reihenfolge. Das Modell veröffentlicht sie zusammen.
+   Die Gründe bleiben flüchtig und fensterbezogen. Weder Antwortdatei noch
+   öffentlicher Auftrag noch Logging erhalten lokale Belege.
+
+### Zeit und Wechsel
+
+Die Cachefristen aus PR02 bleiben absolut. Lokales Umordnen verschiebt
+keinen Zeitstempel. Ein frischer Bestand kann bis einschließlich
+`freshUntil` ohne neuen Abruf verwendet werden. Danach folgt bei der
+nächsten regulären Prüfung die Revalidierung. Währenddessen kann eine
+passende alte Wertung bis einschließlich `usableUntil` sichtbar bleiben.
+Der letzte gültige vollständige Treffer hat bei Fehlern Vorrang. Ein
+Teilergebnis behält seinen Hinweis, die ursprünglichen 15 Minuten und die
+Wiederholungsaktion. Auch nach Ablauf startet kein automatischer Fehlerloop.
+
+Ein neues neutrales Ereignis liest bei Bedarf den jüngsten freigegebenen
+Stand vor dem SwiftUI-Beobachter. Nur ein noch passender Plan kann die
+Clubreihe bedienen. Alte Aufträge werden abgebrochen. Zusätzlich schützen
+Aktivierungen, beide Generationen, Epoche, Versuch und Auftragskennung vor
+späten Ergebnissen und verspätetem Aufräumen. Vor der Übernahme werden
+Gültigkeit, Sichtbarkeit, Szene, Query, Fokus, Titelsuche, Suspend und
+Abbruch erneut geprüft. Bei Rückkehr kann ein noch gültiger vollständiger
+Bestand erneut ausgewertet werden. Nur ein tatsächlicher Kontextwechsel
+setzt auch die bisherigen Navigations- und Scrollzustände zurück.
+
+### Kontrollrechnung für denselben öffentlichen Plan
+
+Jan bewertet 11 mit 9 und 12 mit 3. Noa gibt keine Zahl ab. Die persönliche
+Mitte ist 6. Für 201 auf Position 1 von 11 mit Genre 28 ergibt sich
+`1 + 1/12 + 1/80 = 263/240`. Nach dem lokalen Speichern einer 1 für 11
+liegt die Mitte bei 2. Die Abweichung beträgt −1. Damit sind es
+`1 − 1/36 − 1/240 = 697/720`. 202 von 12 mit Genre 18 rückt auf Platz
+eins. Beide Belege zu 201 wechseln ihr Vorzeichen. 13 liefert eine leere
+Seite. Die drei Quellen wurden jeweils genau einmal abgefragt.
 
 ## PR03 · Rangfolge 1
 
@@ -13,8 +96,7 @@ versionieren. Für Ranggewichte, Auswahlregeln und Grenzen die Version in
 
 Der Aufrufer wählt das PR01-Profil der gewünschten Zielgruppe und den
 Modus. Liegt kein Profil vor, sind weiterhin die öffentlichen Quellen
-verwendbar. Die bestehende Suche zeigt bis zum Anschluss in PR04 die
-bisherige Reihenfolge. Die folgenden Regeln sind im Rechner implementiert.
+verwendbar. Die Suche verwendet seit PR04 die folgenden Regeln.
 
 1. Ausgangspunkt ist `MovieDiscoveryShelfValue.unfilteredResponse` aus
    `MovieDiscoveryStoredResponse.value(for:)`. Dazu zählen im Rohbudget
@@ -327,7 +409,7 @@ Herkunft von Empfehlungen, die Cachepolitik oder eine spätere Rangfolge.
 | Heutige Quellen | PR02 bewahrt für „Für euch empfohlen“ die tatsächlich beteiligten Ausgangsfilme, Endpunkte und Positionen. Anbieter, Trends, Kinofilme, Topliste und Popularität bleiben eigene Reihen. |
 | Heutige Anzeige | Der bisherige Bestandsfilter und das Kartenlimit gelten je Verbraucher. Der Reihenkopf kann bei eindeutigem Ursprung dessen lokalen Titel zeigen. Teilergebnisse erhalten einen eigenen Hinweis und eine Wiederholungsaktion. |
 | Spätere Quellenauswahl | Geeignete lokale Film-UUIDs des Profils auf tatsächlich verfügbare TMDb-IDs auflösen. Den öffentlichen Anfrageplan weiterverwenden. |
-| Lokale Rangfolge | PR03 verbindet den vollständigen öffentlichen Bestand mit der Sammlung und dem lokalen Profil. PR04 übernimmt den Rechner in die Suche. |
+| Lokale Rangfolge | Die Suche verwendet seit PR04 den vollständigen öffentlichen Bestand, die Sammlung und das aktuelle Clubprofil mit dem PR03-Rechner. |
 | Spätere Anzeige | Den passenden Beleg mit dem Treffer über die vorhandene Reihe zur Karte reichen. Der aktuelle Weg verläuft über `MovieSearchIdleContentView`, `MovieSearchDiscoveryShelfView`, `MovieSearchDiscoveryCardView` und `MovieSearchRecommendationCardView`. |
 
 Die Geschmacksberechnung aus PR01 bleibt getrennt. `match` berechnet die
@@ -543,5 +625,6 @@ Spannung oder Humor aus unbekannten Kandidatendaten ableiten.
 
 Testzuordnung und Abnahme stehen in den Notizen zu
 [PR01](../PR_NOTES/TMC_EMPFEHLUNGEN_PR01.md),
-[PR02](../PR_NOTES/TMC_EMPFEHLUNGEN_PR02.md) und
-[PR03](../PR_NOTES/TMC_EMPFEHLUNGEN_PR03.md).
+[PR02](../PR_NOTES/TMC_EMPFEHLUNGEN_PR02.md),
+[PR03](../PR_NOTES/TMC_EMPFEHLUNGEN_PR03.md) und
+[PR04](../PR_NOTES/TMC_EMPFEHLUNGEN_PR04.md).

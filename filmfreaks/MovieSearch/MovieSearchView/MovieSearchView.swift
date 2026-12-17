@@ -87,6 +87,7 @@ struct MovieSearchView: View {
         .onDisappear {
             isVisible = false
             viewModel.suspend()
+            viewModel.discoveryVisibilityProvider = nil
         }
         .onChange(of: collection.revision) { _, _ in collectionChanged() }
         .onChange(of: collection.actionContext) { old, new in
@@ -113,6 +114,7 @@ struct MovieSearchView: View {
             requestDiscovery()
         }
         .onChange(of: scenePhase) { _, phase in
+            viewModel.discoverySceneIsActive = phase == .active
             if phase == .active, isVisible {
                 collectionChanged()
                 viewModel.resume()

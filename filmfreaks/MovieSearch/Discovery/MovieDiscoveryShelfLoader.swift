@@ -49,17 +49,20 @@ actor MovieDiscoveryShelfLoader {
             emit(.loading(kind), to: id)
             // Cache reads never wait for any shelf's network response.
             let cached = await source.read(kind, transport)
-            let date = await source.now()
-            guard let subscription = subscriptions[id] else { return }
-            if let cached, cached.response.kind == kind, !cached.isPartial,
-               let value = cached.value(for: subscription.request).at(date) {
-                let refresh = force || (revalidateStale && value.shelf.freshness == .stale)
-                emit(.cached(value, revalidating: refresh), to: id)
-                if !refresh {
-                    finish(kind: kind, consumer: id)
-                    continue
+            guard let request = subscriptions[id]?.request else { return }
+            if let cached, cached.response.kind == kind, !cached.isPartial {
+                let projected = await cached.neutralValue(for: request)
+                let date = await source.now()
+                guard subscriptions[id]?.pending.contains(kind) == true else { return }
+                if let value = projected.at(date) {
+                    let refresh = force || (revalidateStale && value.shelf.freshness == .stale)
+                    emit(.cached(value, revalidating: refresh), to: id)
+                    if !refresh {
+                        finish(kind: kind, consumer: id)
+                        continue
+                    }
+                    if value.shelf.hasVisibleContent { subscriptions[id]?.previous[kind] = value }
                 }
-                if value.shelf.hasVisibleContent { subscriptions[id]?.previous[kind] = value }
             }
             enqueue(kind: kind, transport: transport, consumer: id)
         }
@@ -94,25 +97,30 @@ actor MovieDiscoveryShelfLoader {
                 } else {
                     fallback = nil
                 }
-                let date = await source.now()
-                complete(key: key, flightID: started.id, result: result, fallback: fallback, at: date)
+                complete(key: key, flightID: started.id, result: result, fallback: fallback)
             }
         }
     }
 
     private func complete(key: TMDbMetadataCacheKey, flightID: UUID,
                           result: Result<MovieDiscoveryStoredResponse, MovieDiscoveryShelfFailure>,
-                          fallback: MovieDiscoveryStoredResponse?, at date: Date) {
+                          fallback: MovieDiscoveryStoredResponse?) {
         guard let flight = flights[key], flight.id == flightID else { return }
         flights[key] = nil
         running -= 1
-        for id in flight.consumers {
-            guard let subscription = subscriptions[id], subscription.pending.contains(flight.kind) else { continue }
-            let event = subscription.delivery(for: flight.kind, result: result, fallback: fallback, at: date)
-            emit(event, to: id)
-            finish(kind: flight.kind, consumer: id)
-        }
         startNext()
+        // A subscriber's local projection holds neither a transport slot nor
+        // the loader actor. Termination during this work retires only its ID.
+        let kind = flight.kind
+        for id in flight.consumers {
+            Task {
+                guard let subscription = subscriptions[id], subscription.pending.contains(kind) else { return }
+                let event = await subscription.delivery(for: kind, result: result, fallback: fallback, now: source.now)
+                guard subscriptions[id]?.pending.contains(kind) == true else { return }
+                emit(event, to: id)
+                finish(kind: kind, consumer: id)
+            }
+        }
     }
 
     private func emit(_ event: MovieDiscoveryShelfEvent, to id: UUID) {

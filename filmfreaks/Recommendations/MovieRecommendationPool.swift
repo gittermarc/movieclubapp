@@ -17,7 +17,7 @@ nonisolated struct MovieLocalCandidate: Sendable {
 }
 
 /// Only an unambiguous watched UUID may lend its evidence to a public seed.
-nonisolated struct MovieRecommendationSeeds: Sendable {
+nonisolated struct MovieRecommendationSeeds: Equatable, Sendable {
     let localIDs: [Int: UUID]
     private let groups: Set<String>
 
