@@ -1,10 +1,148 @@
 # Empfehlungen für Filme
 
-Stand 17.12.2026 · Roadmap 7 · PR 02/11 · FIX15 · Heuristik 1
+Stand 17.12.2026 · Roadmap 7 · PR 03/11 auf FIX15 · Profil 1 · Rangfolge 1
 
 Dieser Vertrag trennt vorhandenes Discovery-Verhalten, implementierte Berechnung
-und spätere Anschlüsse. Bei einer Änderung der Formel, Grenzen oder Gewichtung
-die Version in `MovieTasteHeuristic` anheben und Beispiel sowie Tests fortschreiben.
+und spätere Anschlüsse. Änderungen an Profilwerten in `MovieTasteHeuristic`
+versionieren. Für Ranggewichte, Auswahlregeln und Grenzen die Version in
+`MovieRecommendationFormula` anheben. Beispiele und Tests jeweils mitführen.
+
+## PR03 · Rangfolge 1
+
+### Eingaben und Zulassung
+
+Der Aufrufer wählt das PR01-Profil der gewünschten Zielgruppe und den
+Modus. Liegt kein Profil vor, sind weiterhin die öffentlichen Quellen
+verwendbar. Die bestehende Suche zeigt bis zum Anschluss in PR04 die
+bisherige Reihenfolge. Die folgenden Regeln sind im Rechner implementiert.
+
+1. Ausgangspunkt ist `MovieDiscoveryShelfValue.unfilteredResponse` aus
+   `MovieDiscoveryStoredResponse.value(for:)`. Dazu zählen im Rohbudget
+   auch die Treffer später abgefragter Ausgangsfilme, jeweils von Seite 1.
+   Die sichtbaren Karten können bereits gekürzt sein. Beim Aufbau des
+   `MovieRecommendationPool` wird der ganze Herkunftsnachweis gegen die
+   aktuellen Plan-IDs geprüft. PR02 lässt pro Kandidat und unabhängiger
+   Quelle nur die beste gültige Position zu. Reihenfolge bei Gleichstand
+   ist das erste gültige Vorkommen nach Planindex und Seitenposition. Deren
+   Kombination bezeichnet höchstens einen Film.
+2. Der erste gültige Treffer bestimmt die Darstellung. PR03 ergänzt das
+   öffentliche Antwortformat um optionale `titleVariants` für abweichende
+   Titel/Jahr-Schlüssel derselben ID, auch innerhalb einer Seite.
+   Nur gültige Kandidaten aus der Antwort kommen infrage. Die Anzahl ist
+   auf 80 abzüglich der Kartenanzahl begrenzt. Die Varianten belegen weder
+   eine Quelle noch ein Merkmal. Alte Dateien bleiben lesbar. Was bei
+   früheren Abrufen verworfen wurde, bleibt bis zum nächsten Abruf unbekannt.
+3. Gesehen, Backlog und die beiden lokalen Schlüsselmengen bilden einen
+   Index. Ein Treffer wird als Ganzes ausgeschlossen, wenn seine ID oder
+   einer seiner Schlüssel bekannt ist. Es gilt `MovieSearchMapper.key` mit
+   kleingeschriebenem Titel und Jahr, bei fehlendem TMDb-Jahr `n/a`.
+   Ein übergebener Ausgangsfilm zählt ebenfalls mit ID und Schlüssel. Bei
+   alleiniger ID kann nur diese geprüft werden. Positive Ausblendungs-IDs
+   gelten in der Empfehlungsreihe vor Auswahl und Limit. Standard ist die
+   leere Menge. Für die fünf allgemeinen Reihen bleiben bisheriger Filter,
+   erste Darstellung und Reihenfolge maßgeblich.
+4. Bei fehlender oder widersprüchlicher Herkunft bleiben zulässige Treffer
+   in Lieferreihenfolge mit `.general` und leerem Rang. Weder ein Genre
+   noch ein gespeicherter Alt-Titel ersetzt den Herkunftsnachweis.
+5. Für die Stärke einer Quelle muss ihre TMDb-ID genau einer eindeutigen
+   Gesehen-UUID zugeordnet sein. Mehrfache Film-UUIDs und Überschneidungen
+   mit Backlog sperren die Zuordnung. Bei einem expliziten Gruppenkonflikt
+   im Plan entfällt das gesamte Profil einschließlich Genreabgleich. Auch
+   ohne persönlichen Beleg bleibt die geprüfte TMDb-Beziehung erhalten.
+
+### Punkte vor der Auswahl
+
+Sei `m` die Zahl der Mitglieder mit einem Zahlenbeleg für das betreffende
+Signal, `u` deren gleichgewichteter Mittelwert und `c` der Konfliktfaktor.
+Bei mindestens einer positiven und einer negativen Stimme gilt `c = 1/2`,
+sonst `c = 1`. Die verwendete Stärke lautet
+
+`S = clamp(u, −1, 1) × m / (m + 1) × c`.
+
+Ein einzelnes Urteil erhält damit halbes Gewicht. Gleichgerichtete weitere
+Stimmen stärken den Befund. Fehlende Stimmen ändern nur die Abdeckung.
+Bei `m = 0` fehlt das Signal, für den jeweiligen Summanden wird null
+eingesetzt. Bei gemessener Neutralität gibt es ein Signal mit Wert null.
+Auch bei exakter Aufhebung bleibt der Widerspruch erkennbar.
+
+| Größe | Regel der Version 1 |
+|---|---|
+| Ausgangsfilm | Für jedes Mitglied die PR01-Abweichung von der persönlichen Vergleichsnote durch 9 teilen und auf [−1, 1] begrenzen. Bei explizitem Fazit ab 8 und nichtnegativer Abweichung vor dem Teilen mindestens einen Punkt ansetzen. So ist ein einzelnes hohes Fazit für genau diesen Film nutzbar. Eine negative Abweichung bleibt negativ. Text hat keine Zahl. |
+| Quelle | `P = 10 / (9 + p) × (1 + 0,5 × S_Quelle)` für ursprüngliche Position `p` ab 1. Platz 1 hat das Grundgewicht 1. Der Offset mildert kleine Positionsunterschiede. Der persönliche Faktor bleibt zwischen 0,5 und 1,5. Similar behält den eigenen Endpunkt und dieselbe Positionsregel. |
+| Merkmale | `MovieTasteResult.match` mittelt die bereits gedämpften PR01-Werte erst je Rolle, dann je Mitglied. Daraus wird einmal `S_Merkmale` gebildet. Bei TMDb nur tatsächlich gelieferte, positive, eindeutige Genre-IDs der Karte verwenden. Widersprüchliche Genrelisten bleiben unbekannt. |
+| Externer Rang | `R = Summe(P) + 0,3 × S_Merkmale`. Höchstens drei Quellen und höchstens 0,3 Punkte absolut aus Merkmalen. Die zweite und dritte unabhängige Quelle liefern eigene Summanden. Der Mehrfachbeleg erklärt genau diese zusätzlichen Punkte. |
+| Lokaler Rang | `R = S_Merkmale` aus eigenen Genres, Regie, Besetzung und Keywords nach PR01. Ohne Beleg bleibt der Rang leer. Für die stabile Sortierung zählt er wie null. Negative Passung liegt darunter. |
+
+Die Kriterien, Personen, Genres und Keywords der Quelle beschreiben keinen
+neuen TMDb-Treffer. Auch Streamingpräferenzen, TMDb-Punktzahl, Beliebtheit,
+Datum, Listenlänge oder Suchverlauf geben keine Punkte. Die bekannten
+Kriterien können weiterhin in die persönliche Note aus PR01 eingehen.
+
+### Vielfalt, Limit und Belege
+
+Nur der begrenzte externe Pool mit gültiger Herkunft durchläuft die
+Platzvergabe. Für jeden freien Platz wird aus den verbliebenen Treffern
+der größte Wert `R − a × Q − b × G` gewählt. Die Zähler beziehen sich
+ausschließlich auf bereits vergebene Plätze dieser Auswertung.
+
+- Für `k` bisherige Vorkommen gilt `h(k) = k / (k + 1)`. Für `Q` ist
+  der kleinste Zähler unter den Ausgangsfilmen maßgeblich. Eine bisher
+  ungenutzte Quelle genügt auch bei einem Mehrfachtreffer.
+- `G` ist der Mittelwert von `h(k)` über die eindeutigen Genre-IDs der
+  Karte, bei fehlenden Genres null. Jede Wahl zählt einmal je beteiligter
+  Quelle und Genre-ID. Der Abzug bleibt begrenzt, auch bei langen Listen.
+- Normal (`.standard`) verwendet `a = 0,06` und `b = 0,04`. „Diesmal
+  etwas anderes“ (`.explore`) verwendet `a = 0,26` und `b = 0,18`.
+  Der erste Platz bleibt unverändert. Später beträgt der gesamte Abzug
+  weniger als 0,10 bzw. 0,44. Ein Gleichstand bevorzugt den höheren
+  Grundrang, danach die validierte Eingangsreihenfolge. Der Rechner beendet
+  die Platzvergabe am Requestlimit, gewöhnlich zwölf, oder bei leerem Pool.
+- Lokale Hosts liefern ihre zulässigen Filme selbst. Jede `Movie.id`
+  zählt einmal, bei Wiederholung gilt das erste Vorkommen. Verschiedene
+  UUIDs bleiben selbst bei gleicher oder fehlender TMDb-ID eigenständig.
+  Beide Modi behalten lokal den gleichen Wert und die Eingangsreihenfolge
+  bei Gleichstand. Es gibt weder externe Platzvergabe noch Kartenlimit.
+
+`MovieRecommendationReason` trennt `.source` mit Endpunkt, Position,
+Signal und Punkten, `.multipleSources` mit IDs und zusätzlichen Summanden,
+`.features` mit belegten Rollen und gemeinsamem Beitrag, `.diversity`
+bei tatsächlicher Verdrängung und `.general` für allgemeine Karten.
+Die Abwechslung weist die Differenzen der Abzüge gegenüber dem sonst
+führenden Film aus. Die angegebenen Wiederholungen betreffen diesen
+verdrängten Film. Aus fehlenden Genres darf kein neues Genre abgeleitet
+werden. Ein lokaler Film ohne Passung hat keine Gründe. Für Karten nur
+belegte positive Aussagen auswählen. Keine Mitglieds-IDs, Einzelurteile
+oder Erklärtexte im Ergebnis. Die Rangpunkte sind keine Wahrscheinlichkeit.
+
+### Feste Gegenproben
+
+`MovieRecommendationFixture` verwendet die IDs 11, 12, 13 für A, B,
+C und 201, 202, 203, 204 für X, Y, Z, W. A liefert X, Y, Z, Y.
+B liefert Y, W und C liefert W. Alle Quellen seien gleich stark ohne
+persönliche Gewichtung. Der zweite Y-Auftritt auf A zählt nicht erneut.
+
+| Film | Ursprüngliche Positionen | Punkte |
+|---|---|---:|
+| X | A1 | 1 |
+| Y | A2 und B1 | 10/11 + 1 = 21/11 |
+| Z | A3 | 10/12 = 5/6 |
+| W | B2 und C1 | 10/11 + 1 = 21/11 |
+
+Mit Limit zwei liefert der bisherige Filter X, Y. Der Rechner wählt Y,
+W. Ist Y unter einem zweiten Titel bekannt und W ausgeblendet, rücken
+X und Z nach. Ein Treffer an A13 und B1 erreicht noch 16/11 Punkte.
+
+Mit der Clubhistorie aus PR01 ergeben sich für Film 11 die Abweichungen
+2, −1 und 3. Die vierte Person hat nur Text.
+`S_Quelle = 4/27 × 3/4 × 1/2 = 1/18`. Action erhält aus `5/108`
+die Stärke `5/288`. Ein Treffer
+auf Platz 1 mit Genre 28 ergibt `37/36 + 1/192 = 595/576`. Die Gegenprobe
+mit Film 12 und Genre 18 ergibt `35/36 − 1/192 = 557/576`.
+
+Für drei Karten einer Quelle mit Genres 28, 28, 18 ist der Abstand
+zwischen Platz 2 und 3 gleich `5/66`. Nach der ersten Karte kostet das
+wiederholte Genre normal 0,02 und im zweiten Modus 0,09. Der Quellenabzug
+ist gleich. Nur im zweiten Modus zieht die dritte Karte vor die zweite.
 
 ## PR02 · FIX15 · Gesamtabnahme
 
@@ -189,7 +327,7 @@ Herkunft von Empfehlungen, die Cachepolitik oder eine spätere Rangfolge.
 | Heutige Quellen | PR02 bewahrt für „Für euch empfohlen“ die tatsächlich beteiligten Ausgangsfilme, Endpunkte und Positionen. Anbieter, Trends, Kinofilme, Topliste und Popularität bleiben eigene Reihen. |
 | Heutige Anzeige | Der bisherige Bestandsfilter und das Kartenlimit gelten je Verbraucher. Der Reihenkopf kann bei eindeutigem Ursprung dessen lokalen Titel zeigen. Teilergebnisse erhalten einen eigenen Hinweis und eine Wiederholungsaktion. |
 | Spätere Quellenauswahl | Geeignete lokale Film-UUIDs des Profils auf tatsächlich verfügbare TMDb-IDs auflösen. Den öffentlichen Anfrageplan weiterverwenden. |
-| Spätere lokale Rangfolge | Echte Kandidatenmerkmale mit dem lokalen Profil abgleichen. Treffermengen, Deduplizierung, aktuelle Bestandsausschlüsse und Limit koordinieren. Quellenherkunft, lokale Passung, Abdeckung und Widerspruch getrennt halten. Für fehlende Evidenz eine neutrale Alternative vorsehen. |
+| Lokale Rangfolge | PR03 verbindet den vollständigen öffentlichen Bestand mit der Sammlung und dem lokalen Profil. PR04 übernimmt den Rechner in die Suche. |
 | Spätere Anzeige | Den passenden Beleg mit dem Treffer über die vorhandene Reihe zur Karte reichen. Der aktuelle Weg verläuft über `MovieSearchIdleContentView`, `MovieSearchDiscoveryShelfView`, `MovieSearchDiscoveryCardView` und `MovieSearchRecommendationCardView`. |
 
 Die Geschmacksberechnung aus PR01 bleibt getrennt. `match` berechnet die
@@ -404,5 +542,6 @@ Profilwerte in öffentliche Antwortcaches aufnehmen. Keine Aussagen zu
 Spannung oder Humor aus unbekannten Kandidatendaten ableiten.
 
 Testzuordnung und Abnahme stehen in den Notizen zu
-[PR01](../PR_NOTES/TMC_EMPFEHLUNGEN_PR01.md) und
-[PR02](../PR_NOTES/TMC_EMPFEHLUNGEN_PR02.md).
+[PR01](../PR_NOTES/TMC_EMPFEHLUNGEN_PR01.md),
+[PR02](../PR_NOTES/TMC_EMPFEHLUNGEN_PR02.md) und
+[PR03](../PR_NOTES/TMC_EMPFEHLUNGEN_PR03.md).

@@ -24,8 +24,12 @@ nonisolated enum MovieSearchMapper {
     }
 
     static func key(for result: TMDbMovieResult) -> String {
-        let year = releaseYear(from: result.release_date) ?? "n/a"
-        return result.title.lowercased() + "|" + year
+        key(title: result.title, releaseDate: result.release_date)
+    }
+
+    static func key(title: String, releaseDate: String?) -> String {
+        let year = releaseYear(from: releaseDate) ?? "n/a"
+        return title.lowercased() + "|" + year
     }
 
     static func convertToMovie(_ result: TMDbMovieResult) -> Movie {

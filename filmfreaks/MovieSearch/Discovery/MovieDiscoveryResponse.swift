@@ -12,6 +12,30 @@ nonisolated struct MovieDiscoveryOrigin: Codable, Hashable, Sendable {
     let position: Int
 }
 
+/// Public fields from a second presentation of the same TMDb film.
+/// Only used for exclusion by title and year. Never an extra origin.
+nonisolated struct MovieDiscoveryTitleVariant: Codable, Hashable, Sendable {
+    let movieID: Int
+    let title: String
+    let releaseDate: String?
+
+    var key: String { MovieSearchMapper.key(title: title, releaseDate: releaseDate) }
+
+    fileprivate static func distinct(_ variants: [Self]?, in results: [TMDbMovieResult]) -> [Self]? {
+        guard let variants, !variants.isEmpty,
+              variants.count <= MovieDiscoveryResponse.recommendationBudget - results.count else { return nil }
+        var keys: [Int: Set<String>] = [:]
+        for result in results where result.isValidDiscoveryCandidate {
+            keys[result.id, default: []].insert(MovieSearchMapper.key(for: result))
+        }
+        let unique = variants.filter { variant in
+            guard !variant.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+            return keys[variant.movieID]?.insert(variant.key).inserted == true
+        }
+        return unique.isEmpty ? nil : unique
+    }
+}
+
 /// Public TMDb data only. Older payloads may contain a local title. Neither
 /// CodingKeys nor the stored properties include it, even on a decode/encode round trip.
 nonisolated struct MovieDiscoveryResponse: Codable, Equatable, Sendable {
@@ -22,15 +46,19 @@ nonisolated struct MovieDiscoveryResponse: Codable, Equatable, Sendable {
     let generatedAt: Date
     let seedIDs: [Int]?
     let origins: [MovieDiscoveryOrigin]?
+    let titleVariants: [MovieDiscoveryTitleVariant]?
 
     init(kind: MovieDiscoveryShelfKind, results: [TMDbMovieResult],
          seedTitle _: String? = nil, generatedAt: Date,
-         seedIDs: [Int]? = nil, origins: [MovieDiscoveryOrigin]? = nil) {
+         seedIDs: [Int]? = nil, origins: [MovieDiscoveryOrigin]? = nil,
+         titleVariants: [MovieDiscoveryTitleVariant]? = nil) {
         self.kind = kind
         self.results = results
         self.generatedAt = generatedAt
         self.seedIDs = seedIDs
         self.origins = origins
+        self.titleVariants = kind == .personalizedRecommendations
+            ? MovieDiscoveryTitleVariant.distinct(titleVariants, in: results) : nil
     }
 
     init(from decoder: Decoder) throws {
@@ -39,7 +67,8 @@ nonisolated struct MovieDiscoveryResponse: Codable, Equatable, Sendable {
                   results: try fields.decode([TMDbMovieResult].self, forKey: .results),
                   generatedAt: try fields.decode(Date.self, forKey: .generatedAt),
                   seedIDs: try? fields.decode([Int].self, forKey: .seedIDs),
-                  origins: try? fields.decode([MovieDiscoveryOrigin].self, forKey: .origins))
+                  origins: try? fields.decode([MovieDiscoveryOrigin].self, forKey: .origins),
+                  titleVariants: try? fields.decode([MovieDiscoveryTitleVariant].self, forKey: .titleVariants))
     }
 
     /// The cache key alone cannot vouch for a payload. Discard inconsistent
@@ -49,10 +78,13 @@ nonisolated struct MovieDiscoveryResponse: Codable, Equatable, Sendable {
               !plan.isEmpty, plan.count <= 3, plan.allSatisfy({ $0 > 0 }),
               Set(plan).count == plan.count, let origins,
               let best = checkedOrigins(origins, plan: plan) else {
-            return Self(kind: kind, results: results, generatedAt: generatedAt)
+            // A public title can still exclude a known film without
+            // establishing any relationship to a particular seed.
+            return Self(kind: kind, results: results, generatedAt: generatedAt,
+                        titleVariants: titleVariants)
         }
         return Self(kind: kind, results: results, generatedAt: generatedAt,
-                    seedIDs: plan, origins: best)
+                    seedIDs: plan, origins: best, titleVariants: titleVariants)
     }
 
     private func checkedOrigins(_ evidence: [MovieDiscoveryOrigin], plan: [Int]) -> [MovieDiscoveryOrigin]? {

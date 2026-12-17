@@ -13,6 +13,7 @@ nonisolated struct MovieDiscoveryRecommendationPages {
     private var indices: [Int: Int] = [:]
     private var results: [TMDbMovieResult] = []
     private var origins: [MovieDiscoveryOrigin] = []
+    private var repeatedTitles: [MovieDiscoveryTitleVariant] = []
     private(set) var incomplete = false
 
     var hasBudget: Bool { rawCount < MovieDiscoveryResponse.recommendationBudget }
@@ -35,6 +36,10 @@ nonisolated struct MovieDiscoveryRecommendationPages {
         for (offset, candidate) in page.results.prefix(remaining).enumerated() {
             guard candidate.isValidDiscoveryCandidate, candidate.id != seed else { continue }
             if let index = indices[candidate.id] {
+                // A repeat on the same page can reveal a different membership
+                // key even though it does not contribute another origin.
+                repeatedTitles.append(MovieDiscoveryTitleVariant(movieID: candidate.id,
+                    title: candidate.title, releaseDate: candidate.release_date))
                 discardConflictingGenres(at: index, other: candidate)
             } else {
                 indices[candidate.id] = results.count
@@ -59,6 +64,6 @@ nonisolated struct MovieDiscoveryRecommendationPages {
     func response(seedIDs: [Int], at date: Date) throws -> MovieDiscoveryResponse {
         if incomplete && results.isEmpty { throw TMDbError.requestFailed }
         return MovieDiscoveryResponse(kind: .personalizedRecommendations, results: results,
-            generatedAt: date, seedIDs: seedIDs, origins: origins)
+            generatedAt: date, seedIDs: seedIDs, origins: origins, titleVariants: repeatedTitles)
     }
 }

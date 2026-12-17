@@ -1,5 +1,27 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Empfehlungen 03/11 · Stand 17.12.2026
+
+Der Nutzer meldet `fix15` mit beiden zuvor fehlgeschlagenen UI-Methoden
+als bestanden. Das ergänzt die Ergebnisse auf FIX14 und die 13 separat
+bestätigten iPad-Fälle. Für FIX15 liegt kein erneuter grüner Gesamtlauf
+vor. Dieser Nachtrag erhält die bisherigen Abnahmen einschließlich FIX10
+und der [Messmatrix von Abschluss-PR 5](PR_NOTES/TMC_ABSCHLUSS_PR5_MESSERGEBNIS.md).
+
+| Prüfbereich | Soll im isolierten Simulator für PR03 |
+|---|---|
+| Gemeinsame Antwort und Bestand | Abweichende öffentliche Schlüssel bleiben über den Dateineustart erhalten. Bekannte Varianten und ausgeblendete IDs verbrauchen keinen Platz. Alte Karten ohne Herkunft bleiben allgemein. |
+| Reihenfolge | Dieselben Daten liefern mit Limit zwei bisher X und Y, im Rechner Y und W mit jeweils 21/11. Auch Treffer hinter Platz zwölf können aufrücken. |
+| Persönliche Evidenz | Clubwerte 595/576 und 557/576. Eine andere Zielgruppe kann die Reihenfolge umkehren. Reiner Text stützt nur die Herkunft. |
+| Auswahl | Bei den Genres 28, 28, 18 bleibt Normal stabil. „Diesmal etwas anderes“ zieht den dritten Treffer vor. Nur eine tatsächliche Verdrängung bekommt den zusätzlichen Beleg. |
+| Lokale Filme | Unbekannt, neutral und negativ unterscheiden. Lokale UUIDs erhalten. Alle 20 gleichrangigen Filme bleiben in ihrer Eingangsreihenfolge. |
+
+Die 31 zusätzlichen Methoden in sieben Suiten sind im [PR-Nachweis](PR_NOTES/TMC_EMPFEHLUNGEN_PR03.md)
+aufgeschlüsselt. Nächster gezielter Schritt ist `unit` mit DataSafety im
+bestehenden Simulatorstarter. Native Builds und Tests von PR03 sind offen.
+Ein späterer gemeinsamer `full`-Lauf bleibt separat nachzuweisen. Suche
+und Karten bleiben in diesem Schritt unverändert.
+
 ## Empfehlungen 02/11 · PR02-FIX15 · Stand 17.12.2026
 
 Der Nutzer bestätigt `fix14` auf dem iPad. Zusammen mit den elf

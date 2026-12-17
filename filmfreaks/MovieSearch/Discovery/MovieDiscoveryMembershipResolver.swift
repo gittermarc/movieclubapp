@@ -30,3 +30,32 @@ nonisolated enum MovieDiscoveryMembershipResolver {
         return MovieSearchMapper.key(for: result) == MovieSearchMapper.key(for: movie)
     }
 }
+
+/// One local snapshot for the whole candidate pool. As in matches(_:movie:),
+/// a different positive TMDb ID does not rule out a title/year match.
+nonisolated struct MovieDiscoveryMembershipIndex: Sendable {
+    private let ids: Set<Int>
+    private let keys: Set<String>
+
+    init(_ request: MovieDiscoveryRequest, currentMovie: Movie? = nil) {
+        var ids = Set<Int>()
+        var keys = request.localWatchedKeys.union(request.localBacklogKeys)
+        func include(_ movie: Movie) {
+            if let id = movie.tmdbId { ids.insert(id) }
+            keys.insert(MovieSearchMapper.key(for: movie))
+        }
+        request.existingWatched.forEach(include)
+        request.existingBacklog.forEach(include)
+        if let currentMovie { include(currentMovie) }
+        self.ids = ids
+        self.keys = keys
+    }
+
+    func isKnown(_ result: TMDbMovieResult) -> Bool {
+        ids.contains(result.id) || keys.contains(MovieSearchMapper.key(for: result))
+    }
+
+    func isKnown(_ variant: MovieDiscoveryTitleVariant) -> Bool {
+        keys.contains(variant.key)
+    }
+}

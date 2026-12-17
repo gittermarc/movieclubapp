@@ -1,5 +1,24 @@
 # PROJECT_CONTEXT.md
 
+## Empfehlungen 03/11 · Treffer gewichten und Vielfalt steuern · 17.12.2026
+
+Der Nutzer bestätigt beide gezielten UI-Nachprüfungen von FIX15.
+Die frühere Gesamtmessung und der letzte vollständige Testlauf bleiben
+mit ihren ursprünglichen Ergebnissen dokumentiert.
+
+`MovieRecommendationRanker` berechnet aus dem PR01-Profil und den
+PR02-Quellen eine lokale Reihenfolge mit strukturierten Belegen. Zwei
+Modi steuern die Wiederholung von Ausgangsfilmen und Genres. Der Bestand
+und ausgeblendete IDs werden vor der Platzvergabe berücksichtigt. Bei
+der Übergabe doppelter TMDb-Treffer bleiben auch abweichende öffentliche
+Titel/Jahr-Schlüssel für die Bestandsprüfung erhalten. Für lokale Filme
+zählen eigene Merkmale und die lokale UUID, ohne Kartenlimit.
+
+In der App sind Suche, Reihenfolge und Darstellung unverändert. PR04
+schließt die Berechnung an die Suche an. Die [Rangformel und Beispiele](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md)
+und die [Zuordnung der 31 zusätzlichen Unit-Testmethoden](PR_NOTES/TMC_EMPFEHLUNGEN_PR03.md)
+gelten für diesen Stand. Die native Abnahme von PR03 steht aus.
+
 ## Empfehlungen 02/11 · PR02-FIX15 · 17.12.2026
 
 Der Nutzer bestätigt beide iPad-Methoden von `fix14`. Im anschließenden

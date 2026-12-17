@@ -49,6 +49,70 @@ struct MovieDiscoveryResultFilterTests {
         #expect(filtered.map(\.id) == [1, 2])
     }
 
+    @Test func sameRawPagesKeepOldXYButRankYWBeforeLimiting() throws {
+        let pages = MovieRecommendationFixture.pages
+        let request = MovieDiscoveryOriginFixture.request(limit: 2)
+        #expect(request.seedPlan.ids == [11, 12, 13])
+        let old = MovieDiscoveryResultFilter.filteredResults(pages.flatMap { $0 }, request: request)
+        #expect(old.map(\.id) == [201, 202])
+
+        let response = try MovieRecommendationFixture.response(pages)
+        let stored = MovieDiscoveryStoredResponse(response: response, freshness: .fresh,
+            freshUntil: MovieDiscoveryOriginFixture.now, usableUntil: MovieDiscoveryOriginFixture.now)
+        let value = stored.value(for: request)
+        #expect(value.shelf.results == old)
+        let publicPool = try #require(value.unfilteredResponse)
+        #expect(publicPool.results.map(\.id) == [201, 202, 203, 204])
+        let pool = MovieRecommendationPool(publicPool, request: request)
+        let ranked = MovieRecommendationRanker(taste: nil, mode: .standard).external(pool)
+        #expect(ranked.map(\.result.id) == [202, 204])
+        let y = try #require(ranked.first)
+        #expect(y.result.poster_path == "/first")
+        #expect(y.testedSources.map(\.origin.seedID) == [11, 12])
+        #expect(y.testedSources.map(\.origin.position) == [2, 1])
+        #expect(y.reasons.last == .multipleSources(seedIDs: [11, 12], additionalPoints: 1))
+        for row in ranked {
+            let points = try #require(row.score)
+            #expect(abs(points - 21.0 / 11.0) < 1e-12)
+            #expect(row.reasons.count == 3)
+        }
+    }
+
+    @Test func laterPageCanPromoteAHitBeyondTheFirstTwelve() throws {
+        let first = (201..<214).map { MovieDiscoveryOriginFixture.hit($0) }
+        let response = try MovieRecommendationFixture.response([first, [MovieDiscoveryOriginFixture.hit(213)]])
+        let request = MovieDiscoveryOriginFixture.request()
+        let old = MovieDiscoveryResultFilter.filteredResults(response.results, request: request)
+        #expect(old.count == 12)
+        #expect(!old.contains { $0.id == 213 })
+        let pool = MovieRecommendationPool(response, request: request)
+        let rows = MovieRecommendationRanker(taste: nil, mode: .standard).external(pool)
+        #expect(rows.count == 12)
+        #expect(rows.first?.result.id == 213)
+        #expect(rows.first?.testedSources.map(\.origin.position) == [13, 1])
+        let points = try #require(rows.first?.score)
+        #expect(abs(points - 16.0 / 11.0) < 1e-12)
+    }
+
+    @Test func generalShelvesKeepFirstOccurrenceOrderAndIgnorePersonalInputs() throws {
+        let raw = [result(id: 11, title: "Known ID"), result(id: 203, title: "New"),
+                   result(id: 203, title: "Other"), result(id: 201, title: "Next"),
+                   result(id: 202, title: "After limit")]
+        let request = MovieDiscoveryOriginFixture.request(limit: 2)
+        let old = MovieDiscoveryResultFilter.filteredResults(raw, request: request)
+        let taste = try MovieRecommendationFixture.taste(.club)
+        let ranker = MovieRecommendationRanker(taste: taste, mode: .explore)
+        let kinds: [MovieDiscoveryShelfKind] = [.preferredProviders, .trending, .topRated, .nowPlaying, .popular]
+        for kind in kinds {
+            let response = MovieDiscoveryResponse(kind: kind, results: raw, generatedAt: MovieDiscoveryOriginFixture.now)
+            let pool = MovieRecommendationPool(response, request: request, hiddenIDs: [203])
+            let rows = ranker.external(pool)
+            #expect(rows.map(\.result) == old)
+            #expect(rows.map(\.result.id) == [203, 201])
+            #expect(rows.allSatisfy { $0.score == nil && $0.reasons == [.general] })
+        }
+    }
+
     private func result(id: Int, title: String) -> TMDbMovieResult {
         TMDbMovieResult(
             id: id,

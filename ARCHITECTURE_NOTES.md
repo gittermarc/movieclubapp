@@ -1,5 +1,53 @@
 # ARCHITECTURE_NOTES.md
 
+## Empfehlungen 03/11 · Rangfolge und Auswahl im Verbraucher
+
+`MovieDiscoveryRecommendationPages` sichert vor dem Entfernen doppelter
+Treffer abweichende öffentliche Titel mit Datum. `MovieDiscoveryResponse`
+liest und schreibt diese als optionale `titleVariants`. Die Aufbereitung
+verwendet denselben Schlüssel wie `MovieSearchMapper.key(for:)`.
+Abweichende Titel dürfen eine bekannte ID ausschließen. Sie begründen
+keinen persönlichen Bezug. Loader, gemeinsame Aufträge, Cachefristen,
+Anfrageplan und öffentlicher Schlüssel bleiben unverändert.
+
+Der produktive Weg durch `MovieDiscoveryStoredResponse.value(for:)`
+verwendet weiterhin `MovieDiscoveryResultFilter`. Daneben steht im
+Ereignis der ungekürzte Bestand für die Berechnung je Verbraucher bereit.
+Die Tests betreten diesen zweiten Weg mit echten PR01- und PR02-Werten.
+
+1. `MovieRecommendationPool` prüft die Herkunft erneut gegen den Plan.
+   `MovieDiscoveryMembershipIndex` erfasst Bestands-IDs und Schlüssel in
+   Mengen. `MovieRecommendationSeeds` löst geplante IDs unabhängig davon
+   auf eindeutige lokale UUIDs auf. Der Pool behält nur die zulässigen
+   Kandidaten, die aufgelösten Quellinformationen und das Limit. Die
+   Eingabemenge ausgeblendeter IDs wird nicht gespeichert.
+2. `MovieRecommendationRanker(taste:mode:)` arbeitet synchron mit
+   unveränderlichen Werten ohne Actorbindung. `external(_:)` ermittelt
+   die Stärke einmal pro Quelle. `MovieRecommendationFormula` verwendet
+   `MovieTasteResult.match` mit den Merkmalen des Kandidaten.
+   `MovieRecommendationDiversity` vergibt nur die benötigten Plätze im
+   validierten Pool von höchstens 80 Rohplätzen. Sie führt Häufigkeiten
+   für Quellen und Genres. Die Zahl der betrachteten Kandidaten je Platz
+   ist höchstens die Größe des Pools. Ein ungesicherter Bestand bleibt
+   ohne Rang und durchläuft keine Auswahl nach Vielfalt.
+3. `local(_:)` nimmt `MovieLocalCandidate` aus der späteren lokalen
+   Auswahl entgegen. Es gibt je eindeutiger Film-UUID einen indizierten
+   Abgleich der eigenen Merkmale vor dem stabilen Sortieren. Beim
+   Sortiervergleich werden nur Zahlen gelesen. Kein Paarvergleich von
+   Merkmalslisten und keine Kürzung der Bibliothek.
+4. `MovieRankedDiscovery` und `MovieRankedLocal` liefern lokale
+   `MovieRecommendationReason`-Werte. Es gibt keine neue Persistenz,
+   keinen Modellbeobachter und keine Rückgabe von Mitgliedsurteilen
+   an öffentliche Transport-, Cache- oder Protokollwege.
+
+Beim produktiven Anschluss in PR04 muss der Verbraucher vor Übernahme
+den gültigen Stand von Gruppe, Aktivierungen, Zielgruppe, Profil,
+Sammlung, Plan, Fristen und Fensterauftrag bestätigen. Der Rechner kann
+einen expliziten Gruppenkonflikt erkennen. Eine zwischenzeitliche
+Neukonfiguration derselben Gruppe kann nur der Besitzer erkennen.
+UI-Aktionen, Lokalisierung, Entwürfe, Journal, Refresh und Synchronisierung
+bleiben in ihren bisherigen Zuständigkeiten.
+
 ## Empfehlungen 02/11 · PR02-FIX15 · Scrollen bei maximaler Schrift
 
 Im Gesamtlauf wechselte die Scrollrichtung bei gleichbleibender
