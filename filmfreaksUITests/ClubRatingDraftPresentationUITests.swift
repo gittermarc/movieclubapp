@@ -106,7 +106,8 @@ final class ClubRatingDraftPresentationUITests: ClubRatingDraftUITestCase {
 
     @MainActor
     func testLargeTextKeepsFullTitleExplicitResumeAndListReachable() {
-        let app = launchDrafts(arguments: ["-shell-ui-start-narrow", "-UIPreferredContentSizeCategoryName",
+        let app = launchDrafts(arguments: ["-club-rating-save-check", "-shell-ui-scroll-viewport",
+            "-shell-ui-start-narrow", "-UIPreferredContentSizeCategoryName",
             "UICTContentSizeCategoryAccessibilityXXXL"])
         resume(missingMovieID, in: app)
         assertRaw(rawNew, in: app)
@@ -128,7 +129,7 @@ final class ClubRatingDraftPresentationUITests: ClubRatingDraftUITestCase {
 
     @MainActor
     func testOrdinaryEditorStagingAppearsAsResumeWithoutFulfillingTheOpenContribution() {
-        let app = launchDrafts()
+        let app = launchDrafts(arguments: ["-club-rating-staging-history"])
         resume(missingMovieID, in: app)
         let discard = app.buttons["rating.draft.discard"]
         reveal(discard, in: app)
@@ -143,6 +144,7 @@ final class ClubRatingDraftPresentationUITests: ClubRatingDraftUITestCase {
         comment.tap()
         comment.typeText("Neu begonnen und noch nicht abgegeben.")
         closeEditor(in: app)
+        waitLabel("shell.fixture.drafts.resumable", equals: "4/true", in: app)
         checkMissingCount(3, in: app)
         XCTAssertFalse(start.exists)
         waitLabel("shell.fixture.submittedRatingCount", equals: "0", in: app)

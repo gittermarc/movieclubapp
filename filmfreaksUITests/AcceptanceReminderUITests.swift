@@ -42,7 +42,8 @@ final class AcceptanceReminderUITests: ClubHomeUITestCase {
         enterRatingDraft(text, failingWrites: true, in: app)
         app.buttons["shell.fixture.rating.push"].tap()
         let retry = app.buttons["shell.rating.retryNavigation"]
-        XCTAssertTrue(retry.waitForExistence(timeout: 8))
+        XCTAssertTrue(retry.waitForExistence(timeout: 8), heldRatingEvidence(in: app))
+        assertHeldRatingControls(in: app)
         assertRatingDraft(text, in: app)
         XCTAssertFalse(app.navigationBars["Filmabend"].exists)
         app.buttons["shell.fixture.rating.draftFailure"].tap()

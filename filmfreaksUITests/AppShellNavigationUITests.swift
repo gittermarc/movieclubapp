@@ -13,7 +13,15 @@ final class AppShellNavigationUITests: AppShellUITestCase {
         XCTAssertEqual(app.buttons.matching(identifier: "content.context.group").count, 1)
         fixtureAction("movie", in: app)
         waitLabel("shell.fixture.moviePathCount", equals: "1", in: app)
-        XCTAssertTrue(app.buttons["rating.editor.open"].waitForExistence(timeout: 5))
+        let ownRating = app.buttons["rating.editor.open"]
+        if app.staticTexts["shell.movies.layout"].label == "compact" {
+            XCTAssertTrue(app.buttons["shell.movies.back"].waitForExistence(timeout: 5), backDiagnostic(in: app))
+        }
+        waitLabel("shell.fixture.detailInstanceCount", equals: "1", in: app)
+        if !ownRating.exists { print(backDiagnostic(in: app)) }
+        reveal(ownRating, in: app)
+        XCTAssertTrue(ownRating.waitForExistence(timeout: 5))
+        XCTAssertTrue(ownRating.isHittable)
 
         selectTab("Entdecken", rawValue: "discover", in: app)
         let search = app.textFields["Filmtitel suchen…"]
@@ -29,7 +37,9 @@ final class AppShellNavigationUITests: AppShellUITestCase {
             XCTAssertTrue(app.navigationBars["Statistiken"].waitForExistence(timeout: 5))
             selectTab("Club", rawValue: "club", in: app)
             selectTab("Filme", rawValue: "movies", in: app)
-            XCTAssertTrue(app.buttons["rating.editor.open"].waitForExistence(timeout: 5))
+            reveal(ownRating, in: app)
+            XCTAssertTrue(ownRating.waitForExistence(timeout: 5))
+            XCTAssertTrue(ownRating.isHittable)
             waitLabel("shell.fixture.moviePathCount", equals: "1", in: app)
             selectTab("Entdecken", rawValue: "discover", in: app)
             XCTAssertEqual(search.value as? String, "Shell Suche")

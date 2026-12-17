@@ -35,7 +35,7 @@ struct AppShellView: View {
     let draftStore: RatingDraftStore
     let isReady: Bool
     let onLocalSetup: AppStartupPresentation.Completion
-    let onRefresh: () async -> Void
+    let onRefresh: @MainActor () async -> Void
     let pushServices: AppPushNavigationServices?
     let statsViewModel: StatsViewModel?
     let statsPersonDetailsModel: StatsPersonDetailsModel?
@@ -49,7 +49,7 @@ struct AppShellView: View {
          statsPersonDetailsModel: StatsPersonDetailsModel? = nil,
          pushServices: AppPushNavigationServices? = nil,
          onLocalSetup: @escaping AppStartupPresentation.Completion = {},
-         onRefresh: @escaping () async -> Void = {}) {
+         onRefresh: @escaping @MainActor () async -> Void = {}) {
         // Resolve the existing live fallback once, at this ownership boundary.
         let resolvedDraftStore = draftStore ?? ratingDraftCatalog?.store ?? .shared
         precondition(ratingDraftCatalog == nil || ratingDraftCatalog?.store === resolvedDraftStore,

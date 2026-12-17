@@ -1,3 +1,4 @@
+import CoreGraphics
 import XCTest
 
 final class CompactMovieListsAccessibilityUITests: CompactMovieListsUITestCase {
@@ -38,7 +39,7 @@ final class CompactMovieListsAccessibilityUITests: CompactMovieListsUITestCase {
         assertResultCount("2 von 2 Filmen", in: app)
         chooseView("compactList", in: app)
         let rate = app.buttons["rating.movie.open.\(primaryMovieID)"]
-        reveal(rate, in: app)
+        revealRatingInList(rate, in: app)
         rate.tap()
         XCTAssertTrue(app.buttons["rating.editor.close"].waitForExistence(timeout: 5))
         closeFlow(in: app)
@@ -46,6 +47,36 @@ final class CompactMovieListsAccessibilityUITests: CompactMovieListsUITestCase {
         reveal(activity, in: app)
         activity.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "rating.fixture.activity").firstMatch.waitForExistence(timeout: 5))
+    }
+
+    /// At large text the middle of the window can be inside the fixed header.
+    /// Keep the original eight forward and twelve return attempts as a ceiling.
+    @MainActor
+    private func revealRatingInList(_ button: XCUIElement, in app: XCUIApplication) {
+        let window = app.windows.firstMatch
+        let list = app.descendants(matching: .any).matching(identifier: "content.movies.scroll").firstMatch
+        let field = app.textFields["Filme durchsuchen"]
+        var gesture = ShellViewportGesture()
+        for attempt in 0..<20 {
+            if button.exists && button.isHittable { return }
+            guard list.exists, field.exists else { break }
+            let bounds = window.frame
+            let visible = bounds.intersection(list.frame)
+            let bottom = min(visible.maxY, field.frame.minY - 4)
+            let area = CGRect(x: visible.minX, y: visible.minY,
+                              width: visible.width, height: bottom - visible.minY)
+            guard !visible.isEmpty, bottom - visible.minY > 44 else { break }
+            let target = button.exists ? button.frame : nil
+            let step = gesture.next(in: area, target: target, passedTarget: attempt >= 8)
+            let origin = window.coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: step.start.x - bounds.minX, dy: step.start.y - bounds.minY))
+            let end = origin.withOffset(CGVector(dx: step.end.x - bounds.minX, dy: step.end.y - bounds.minY))
+            print("TMC-FIX08 Kompaktliste Geste=\(attempt + 1) Fläche=\(area) Ziel=\(String(describing: target))")
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: step.fast ? .fast : .slow,
+                        thenHoldForDuration: 0.15)
+        }
+        XCTAssertTrue(button.exists)
+        XCTAssertTrue(button.isHittable)
     }
 
     @MainActor

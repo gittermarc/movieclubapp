@@ -12,7 +12,8 @@ class AppShellGroupDiscoveryUITestCase: AppShellSettingsUITestCase {
 
     @MainActor
     func launchDiscovery(_ scenario: String, arguments: [String] = []) -> XCUIApplication {
-        launchShell(arguments: ["-shell-ui-group-discovery", scenario] + arguments)
+        print("TMC-PR02-FIX05 Gruppen Szenario=\(scenario)")
+        return launchShell(arguments: ["-shell-ui-group-discovery", scenario] + arguments)
     }
 
     @MainActor
@@ -30,8 +31,20 @@ class AppShellGroupDiscoveryUITestCase: AppShellSettingsUITestCase {
                      file: StaticString = #filePath, line: UInt = #line) {
         let done = app.navigationBars["Gruppen"].buttons["Fertig"]
         XCTAssertTrue(done.waitForExistence(timeout: 5), file: file, line: line)
+        print("TMC-PR02-FIX05 Gruppen Fertig vor Tap")
         done.tap()
+        print("TMC-PR02-FIX05 Gruppen Fertig nach Tap")
         XCTAssertTrue(app.navigationBars["Gruppen"].waitForNonExistence(timeout: 8), file: file, line: line)
+    }
+
+    @MainActor
+    func revealGroupItem(_ element: XCUIElement, in app: XCUIApplication,
+                         file: StaticString = #filePath, line: UInt = #line) {
+        // Use the same clear margin as AcceptanceGroupOverviewUITests. Keep
+        // the original twelve-gesture budget for the discovery scenarios.
+        revealForMeasurement(element, scroll: app.scrollViews["groups.scroll"],
+                             below: app.navigationBars["Gruppen"], in: app,
+                             attempts: 12, file: file, line: line)
     }
 
     @MainActor
@@ -39,7 +52,11 @@ class AppShellGroupDiscoveryUITestCase: AppShellSettingsUITestCase {
                                in app: XCUIApplication,
                                file: StaticString = #filePath, line: UInt = #line) {
         let status = app.staticTexts["\(prefix).status"]
-        reveal(status, in: app)
+        if prefix == "groups.discovery" {
+            revealGroupItem(status, in: app, file: file, line: line)
+        } else {
+            reveal(status, in: app)
+        }
         waitLabel("\(prefix).status", equals: title, in: app, file: file, line: line)
     }
 
@@ -48,7 +65,7 @@ class AppShellGroupDiscoveryUITestCase: AppShellSettingsUITestCase {
                            in app: XCUIApplication,
                            file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons["groups.discovery.\(action).\(groupID)"]
-        reveal(button, in: app)
+        revealGroupItem(button, in: app, file: file, line: line)
         XCTAssertEqual(button.isEnabled, enabled, file: file, line: line)
     }
 }

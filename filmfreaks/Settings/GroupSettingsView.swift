@@ -121,7 +121,10 @@ struct GroupSettingsView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 24) {
+            // These are three sections, not lazy rows. The middle section
+            // already lays out all groups together. Keep the summary and the
+            // creation field mounted as discovery changes the section heights.
+            VStack(alignment: .leading, spacing: 24) {
                 GroupSettingsHeroCardView(
                     currentGroupName: movieStore.currentGroupName ?? "Standard",
                     activeGroupBadgeText: activeGroupBadgeText,

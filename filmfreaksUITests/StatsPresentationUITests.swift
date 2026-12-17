@@ -49,22 +49,23 @@ final class StatsPresentationUITests: AppShellUITestCase {
         seek(genre, in: app)
         genre.tap()
         XCTAssertTrue(app.navigationBars["Drama"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Lokaler Statistikfilm 1"].exists)
-        app.buttons["Fertig"].tap()
+        XCTAssertTrue(filmTitle(1, in: "genre", app: app).exists)
+        app.navigationBars["Drama"].buttons["Fertig"].tap()
         let location = app.buttons["stats.location.Kino"]
         seek(location, in: app)
         location.tap()
         XCTAssertTrue(app.navigationBars["Kino"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Lokaler Statistikfilm 1"].exists)
-        XCTAssertFalse(app.staticTexts["Lokaler Statistikfilm 2"].exists)
-        app.buttons["Fertig"].tap()
+        XCTAssertTrue(filmTitle(1, in: "location", app: app).exists)
+        XCTAssertTrue(filmTitle(3, in: "location", app: app).exists)
+        XCTAssertFalse(filmTitle(2, in: "location", app: app).exists)
+        app.navigationBars["Kino"].buttons["Fertig"].tap()
         openSection("members", in: app)
         let suggester = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "stats.suggester.")).firstMatch
         seek(suggester, in: app)
         suggester.tap()
         XCTAssertTrue(app.navigationBars["Vorgeschlagen von"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Lokaler Statistikfilm 2"].exists)
-        app.buttons["Fertig"].tap()
+        XCTAssertTrue(filmTitle(2, in: "suggester", app: app).exists)
+        app.navigationBars["Vorgeschlagen von"].buttons["Fertig"].tap()
         for section in ["members", "filmYear"] {
             overview(in: app)
             let header = app.buttons["stats.section.\(section)"]
@@ -82,21 +83,31 @@ final class StatsPresentationUITests: AppShellUITestCase {
 
     @MainActor
     func testMaximumTextKeepsFiltersAndSummaryReadableInTheOfferedWindow() {
-        let app = launchStats(arguments: ["-UIPreferredContentSizeCategoryName",
+        let app = launchStats(arguments: ["-shell-ui-scroll-viewport", "-UIPreferredContentSizeCategoryName",
             "UICTContentSizeCategoryAccessibilityXXXL"])
         fixtureAction("resize.compact", in: app)
         let period = app.buttons["stats.range.last30"]
-        overview(in: app)
-        seek(period, in: app)
+        overview(in: app, measureWrappedFilters: true)
+        measure(period, in: app)
         XCTAssertGreaterThanOrEqual(period.frame.height, 44)
         let average = app.staticTexts["8.0"].firstMatch
-        seek(average, in: app)
+        measure(average, in: app)
         let viewport = statsScroll(in: app).frame
         XCTAssertGreaterThan(average.frame.height, 0)
         XCTAssertGreaterThanOrEqual(average.frame.minX, viewport.minX - 1)
         XCTAssertLessThanOrEqual(average.frame.maxX, viewport.maxX + 1)
-        seek(app.staticTexts["Bewertungsabdeckung"].firstMatch, in: app)
+        measure(app.staticTexts["Bewertungsabdeckung"].firstMatch, in: app)
         XCTAssertEqual(app.staticTexts["shell.fixture.stats.loads"].label, "1")
+    }
+
+    @MainActor
+    private func filmTitle(_ index: Int, in sheet: String, app: XCUIApplication) -> XCUIElement {
+        // Highlights behind the sheet also expose these labels. Match the
+        // actual title leaves as in the month-list acceptance test.
+        app.staticTexts.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label == %@",
+            "stats.drilldown.\(sheet).title.", "Lokaler Statistikfilm \(index)"
+        )).firstMatch
     }
 
     @MainActor
@@ -108,11 +119,21 @@ final class StatsPresentationUITests: AppShellUITestCase {
     }
 
     @MainActor
-    private func overview(in app: XCUIApplication) {
+    private func overview(in app: XCUIApplication, measureWrappedFilters: Bool = false) {
         openGlobalDestination("Statistikübersicht", navigationTitle: "Statistiken", in: app)
         let filter = app.buttons["stats.range.all"]
+        if measureWrappedFilters { measure(filter, in: app) }
         let reached = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: filter)
         XCTAssertEqual(XCTWaiter.wait(for: [reached], timeout: 8), .completed)
+    }
+
+    @MainActor
+    private func measure(_ element: XCUIElement, in app: XCUIApplication) {
+        // At maximum text “Gesamte Zeit” can wrap below “Letzte 30 Tage”.
+        // Reach both directions within the exposed statistics scroll view.
+        let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch
+        revealForMeasurement(element, scroll: statsScroll(in: app), below: header, in: app,
+                             centerWrappedStats: true)
     }
 
     @MainActor

@@ -34,7 +34,7 @@ struct AppShellUITestStage: View {
             .environment(\.appRefreshAction, { reason, context in
                 await fixture.requestRefresh(reason, context: context)
             })
-            .environment(\.appShellUITestRefreshRelease, fixture.refreshGate.release)
+            .environment(\.appShellUITestRefreshGate, fixture.refreshGate)
             .defaultAppStorage(AppShellUITestConfiguration.defaults)
             .environment(\.appShellUITestControls, AppShellUITestControlsActions(
                 openActivity: fixture.openFixtureActivity,

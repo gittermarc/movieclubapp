@@ -29,6 +29,7 @@ struct MovieNightCompletionDatePicker: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(accessibilityPrefix)
     }
 

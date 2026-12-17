@@ -1,50 +1,60 @@
 import Foundation
 
-/// Transient delivery values. Persisted response payloads and keys are unchanged.
+/// Consumer-local, transient. The public pool precedes membership filtering and the card limit.
 nonisolated struct MovieDiscoveryShelfValue: Equatable, Sendable {
     let shelf: MovieDiscoveryShelf
     let freshUntil: Date
     let usableUntil: Date
+    let unfilteredResponse: MovieDiscoveryResponse?
 
-    func isUsable(at date: Date) -> Bool { date <= usableUntil }
+    init(shelf: MovieDiscoveryShelf, freshUntil: Date, usableUntil: Date,
+         unfilteredResponse: MovieDiscoveryResponse? = nil) {
+        self.shelf = shelf
+        self.freshUntil = freshUntil
+        self.usableUntil = usableUntil
+        self.unfilteredResponse = unfilteredResponse
+    }
+
+    func isUsable(at date: Date) -> Bool { date <= usableUntil && shelf.freshness != .expired }
+
+    func at(_ date: Date) -> Self? {
+        guard isUsable(at: date) else { return nil }
+        guard date > freshUntil, shelf.freshness == .fresh else { return self }
+        return Self(shelf: shelf.reporting(shelf.errorMessage, freshness: .stale),
+                    freshUntil: freshUntil, usableUntil: usableUntil, unfilteredResponse: unfilteredResponse)
+    }
 }
 
 nonisolated enum MovieDiscoveryShelfEvent: Equatable, Sendable {
     case loading(MovieDiscoveryShelfKind)
     case cached(MovieDiscoveryShelfValue, revalidating: Bool)
     case loaded(MovieDiscoveryShelfValue)
+    case partial(MovieDiscoveryShelfValue, message: String)
     case failed(MovieDiscoveryShelfKind, message: String, fallback: MovieDiscoveryShelfValue?)
+    case cancelled(MovieDiscoveryShelfKind)
 
     var kind: MovieDiscoveryShelfKind {
         switch self {
-        case .loading(let kind), .failed(let kind, _, _): return kind
-        case .cached(let value, _), .loaded(let value): return value.shelf.kind
+        case .loading(let kind), .failed(let kind, _, _), .cancelled(let kind): return kind
+        case .cached(let value, _), .loaded(let value), .partial(let value, _): return value.shelf.kind
         }
-    }
-}
-
-/// Unfiltered public response shared by a flight; each consumer is filtered
-/// against its own complete request before receiving a presentation value.
-nonisolated struct MovieDiscoveryStoredResponse: Sendable {
-    let response: MovieDiscoveryResponse
-    let freshness: TMDbMetadataCacheFreshness
-    let freshUntil: Date
-    let usableUntil: Date
-
-    func value(for request: MovieDiscoveryRequest) -> MovieDiscoveryShelfValue {
-        let shelf = MovieDiscoveryShelf(kind: response.kind,
-            subtitle: response.kind.subtitle(regionCode: request.regionCode, seedTitle: response.seedTitle),
-            results: MovieDiscoveryResultFilter.filteredResults(response.results, request: request),
-            seedTitle: response.seedTitle, lastUpdated: response.generatedAt, freshness: freshness)
-        return MovieDiscoveryShelfValue(shelf: shelf, freshUntil: freshUntil, usableUntil: usableUntil)
     }
 }
 
 nonisolated struct MovieDiscoveryShelfFailure: Error, Sendable {
     let message: String
+    let isCancellation: Bool
+    let partial: MovieDiscoveryStoredResponse?
+
+    init(message: String, isCancellation: Bool = false, partial: MovieDiscoveryStoredResponse? = nil) {
+        self.message = message
+        self.isCancellation = isCancellation
+        self.partial = partial
+    }
 }
 
 nonisolated struct MovieDiscoveryShelfSource: Sendable {
-    let read: @Sendable (MovieDiscoveryShelfKind, MovieDiscoveryRequest) async -> MovieDiscoveryStoredResponse?
-    let fetch: @Sendable (MovieDiscoveryShelfKind, MovieDiscoveryRequest) async -> Result<MovieDiscoveryStoredResponse, MovieDiscoveryShelfFailure>
+    let read: @Sendable (MovieDiscoveryShelfKind, MovieDiscoveryTransport) async -> MovieDiscoveryStoredResponse?
+    let fetch: @Sendable (MovieDiscoveryShelfKind, MovieDiscoveryTransport) async -> Result<MovieDiscoveryStoredResponse, MovieDiscoveryShelfFailure>
+    let now: @Sendable () async -> Date
 }

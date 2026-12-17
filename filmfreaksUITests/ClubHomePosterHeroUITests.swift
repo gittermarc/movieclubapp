@@ -25,13 +25,27 @@ final class ClubHomePosterHeroUITests: ClubHomeUITestCase {
 
     @MainActor
     func testOwnResponseCopyRemainsIndependentOfTheScheduledStatus() {
-        for (scenario, copy) in [("pending", "Deine Antwort steht aus"),
-                                 ("declined", "Du hast abgesagt"),
-                                 ("no-profile", "Wähle dein Profil")] {
+        // Both answers determine automatic scheduling. The personal message
+        // follows the selected member even when only the other answer changes.
+        let cases = [
+            ("pending", "Deine Antwort steht aus", false, "1 dabei · 0 abgesagt · 1 offen"),
+            ("declined", "Du hast abgesagt", false, "1 dabei · 1 abgesagt · 0 offen"),
+            ("no-profile", "Wähle dein Profil", true, "2 dabei · 0 abgesagt · 0 offen"),
+            ("full", "Du hast zugesagt", true, "2 dabei · 0 abgesagt · 0 offen"),
+            ("proposed", "Du hast zugesagt", false, "1 dabei · 0 abgesagt · 1 offen")
+        ]
+        for (scenario, copy, scheduled, counts) in cases {
             let app = launchClub(scenario: scenario)
             let action = app.buttons["shell.club.next-night"]
             XCTAssertTrue(action.waitForExistence(timeout: 8))
-            XCTAssertTrue(action.label.contains("Geplant"))
+            if scheduled {
+                XCTAssertTrue(action.label.contains("Geplant"))
+                XCTAssertFalse(action.label.contains("Vorschlag"))
+            } else {
+                XCTAssertTrue(action.label.contains("Vorschlag"))
+                XCTAssertFalse(action.label.contains("Geplant"))
+            }
+            XCTAssertTrue(action.label.contains(counts), "\(scenario) · \(action.label)")
             XCTAssertTrue(action.label.contains(copy))
             app.terminate()
         }
@@ -57,7 +71,7 @@ final class ClubHomePosterHeroUITests: ClubHomeUITestCase {
 
     @MainActor
     func testLargeTypeProposedNightAndMissingFilmKeepTheirRealDestinations() {
-        let arguments = ["-club-home-artwork", "success", "-UIPreferredContentSizeCategoryName",
+        let arguments = ["-shell-ui-scroll-viewport", "-club-home-artwork", "success", "-UIPreferredContentSizeCategoryName",
                          "UICTContentSizeCategoryAccessibilityXXXL"]
         let proposed = launchClub(scenario: "proposed", arguments: arguments)
         let action = proposed.buttons["shell.club.next-night"]

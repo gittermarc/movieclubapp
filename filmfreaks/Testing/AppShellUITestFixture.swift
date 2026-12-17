@@ -1,6 +1,7 @@
 #if DEBUG
 import Foundation
 import Combine
+import Dispatch
 
 /// One owner for the same stores injected into the real shell.
 @MainActor
@@ -167,9 +168,26 @@ final class AppShellUITestFixture: ObservableObject {
         } else {
             displaySettings = DisplaySettings(defaults: defaults)
         }
-        draftStore = RatingDraftStore(rootURL: root, fileAccess: draftAccess,
-            debounce: AppShellUITestConfiguration.usesReminderHandoff ? 60 : 0.3)
-        if AppShellUITestConfiguration.holdsDraftCleanup { draftAccess.holdCleanup() }
+        let observeRefresh = AppShellUITestConfiguration.appRefreshScenario == "online"
+            && ProcessInfo.processInfo.arguments.contains("-shell-ui-refresh-editor-viewport")
+        let observeCleanup = AppShellUITestConfiguration.holdsDraftCleanup
+        if AppShellUITestConfiguration.isEnabled, observeRefresh || observeCleanup {
+            // Exercise the same isolated root as the seeded collection. The
+            // observer must confirm the bytes in the actual group hierarchy.
+            let gate = refreshGate
+            gate.draftCheckpoint = "pending"
+            let access = AppShellUITestDraftCheckpoint(base: draftAccess, checkingRebase: observeCleanup) { status in
+                DispatchQueue.main.async {
+                    // Retain the first failed phase even if a later debounce succeeds.
+                    if observeCleanup, gate.draftCheckpoint?.contains("/") == true { return }
+                    gate.draftCheckpoint = status
+                }
+            }
+            draftStore = RatingDraftStore(rootURL: root, fileAccess: access, debounce: 0.3)
+        } else {
+            draftStore = RatingDraftStore(rootURL: root, fileAccess: draftAccess,
+                debounce: AppShellUITestConfiguration.usesReminderHandoff ? 60 : 0.3)
+        }
         let progress = AppShellUITestDiscoveryProgress.isEnabled ? AppShellUITestDiscoveryProgress() : nil
         discoveryProgress = progress
         searchViewModel = AppShellUITestSearch.makeModel(movies: movieStore.movies,
@@ -180,6 +198,11 @@ final class AppShellUITestFixture: ObservableObject {
         statsViewModel = performance?.makeStatsModel(context: movieStore.ratingWriteContext,
             count: movieStore.movies.count) ?? StatsViewModel(debounceNanos: 0, popularityClient: statsClient)
         statsPersonDetailsModel = AppShellUITestStatsProgress.makeDetailsModel()
+        if AppShellUITestConfiguration.holdsDraftCleanup {
+            draftAccess.holdCleanup { [weak self] in
+                Task { @MainActor [weak self] in self?.draftWriteHeld = true }
+            }
+        }
         // This scenario seeds Fazit scores and no criterion scores.
         if stats != nil { displaySettings.ratingDisplayMode = .fazitAverage }
         prepareSettingsErrorData()
@@ -242,6 +265,9 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     func releaseDraftOperations() {
+        if AppShellUITestConfiguration.holdsDraftCleanup, refreshGate.draftCheckpoint?.contains("/") != true {
+            refreshGate.draftCheckpoint = "released"
+        }
         draftWriteHeld = false
         draftAccess.releaseOperations()
     }

@@ -14,6 +14,7 @@ struct RatingDraftUITestMovieList: View {
     @State var viewStyle = MovieViewStyle.cards
     @FocusState var listSearchIsFocused: Bool
     @State private var ratingRequest: MovieRatingFlowRequest?
+    @State private var pendingDelete: ContentMovieDeleteRequest?
 
     var body: some View {
         NavigationStack {
@@ -181,10 +182,11 @@ struct RatingDraftUITestMovieList: View {
                 ContentMoviesListSection(
                     items: visibleItems, movies: sourceMovies, isBacklog: fixture.showsBacklog,
                     selectedViewStyle: viewStyle, query: fixture.searchText,
-                    draftStore: fixture.draftStore, onRateMovie: openRating
+                    draftStore: fixture.draftStore, onRateMovie: openRating, pendingDelete: $pendingDelete
                 )
             }
             .listStyle(.plain)
+            .modifier(ContentMovieDeleteAlert(pending: $pendingDelete))
         }
     }
 

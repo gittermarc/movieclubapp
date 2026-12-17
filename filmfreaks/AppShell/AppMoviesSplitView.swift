@@ -19,19 +19,23 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
     let globalToolbar: GlobalToolbar
 
     var body: some View {
-        GeometryReader { geometry in
+        let context = movieStore.ratingWriteContext
+        let column = navigation.movieSplitColumnBinding(context: context)
+        return GeometryReader { geometry in
             let showsColumns = AppShellLayoutPolicy.supportsMovieColumns(
                 availableWidth: geometry.size.width,
                 collectionMinimumWidth: collectionMinimumWidth,
                 detailMinimumWidth: detailMinimumWidth,
                 usesAccessibilityText: dynamicTypeSize.isAccessibilitySize
             )
+            let destination = navigation.movieSplitDestinationBinding(context: context, showsColumns: showsColumns)
+            let hasDestination = destination.wrappedValue != nil
             NavigationSplitView(columnVisibility: $columnVisibility,
-                                preferredCompactColumn: compactColumn) {
+                                preferredCompactColumn: column) {
                 collection
-                    .appShellContextInset(isEnabled: !showsColumns && navigation.isMovieCollectionPresented)
+                    .appShellContextInset(isEnabled: !showsColumns && !hasDestination)
                     .toolbar {
-                        if !showsColumns, navigation.isMovieCollectionPresented {
+                        if !showsColumns, !hasDestination {
                             globalToolbar
                         }
                     }
@@ -40,25 +44,21 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
                         ideal: max(collectionMinimumWidth, geometry.size.width * 0.38),
                         max: max(collectionMinimumWidth, geometry.size.width * 0.48)
                     )
+                    // Register once outside all three lazy library layouts.
+                    // The same item replaces the wide placeholder or opens
+                    // the compact destination in an already visible Films tab.
+                    .navigationDestination(item: destination) { selection in
+                        movieDetail(selection, showsColumns: showsColumns)
+                    }
             } detail: {
-                NavigationStack {
-                    detail
-                        .appShellContextInset(isEnabled: showsColumns || !navigation.isMovieCollectionPresented)
-                        .navigationBarBackButtonHidden(!showsColumns)
-                        .toolbar {
-                            if showsColumns || !navigation.isMovieCollectionPresented {
-                                globalToolbar
-                            }
-                            if !showsColumns, !navigation.isMovieCollectionPresented,
-                               let selection = navigation.movieSelection {
-                                ToolbarItem(placement: .topBarLeading) {
-                                    Button("Filme", systemImage: "chevron.left") {
-                                        returnToCollection(selection: selection)
-                                    }
-                                    .accessibilityIdentifier("shell.movies.back")
-                                }
-                            }
-                        }
+                ContentUnavailableView(
+                    "Film auswählen", systemImage: "film",
+                    description: Text("Wähle einen Film aus deiner Sammlung.")
+                )
+                .accessibilityIdentifier("shell.movies.emptySelection")
+                .appShellContextInset(isEnabled: showsColumns && !hasDestination)
+                .toolbar {
+                    if showsColumns, !hasDestination { globalToolbar }
                 }
             }
             .navigationSplitViewStyle(.balanced)
@@ -83,25 +83,29 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
         .navigationTitle("Filme")
     }
 
-    @ViewBuilder
-    private var detail: some View {
-        if let selection = navigation.movieSelection {
-            MovieLibraryDetailDestination(selection: selection, draftStore: draftStore,
-                                          onRatingRequest: { navigation.request(.rating($0)) },
-                                          ratingStatusRevision: ratingStatusRevision)
-                // A different film gets its own local detail state; resizing keeps this ID.
-                .id(selection)
-        } else {
-            ContentUnavailableView(
-                "Film auswählen", systemImage: "film",
-                description: Text("Wähle einen Film aus deiner Sammlung.")
-            )
-            .accessibilityIdentifier("shell.movies.emptySelection")
-        }
-    }
-
-    private var compactColumn: Binding<NavigationSplitViewColumn> {
-        navigation.movieCompactColumnBinding(context: movieStore.ratingWriteContext)
+    private func movieDetail(_ selection: AppMovieSelection, showsColumns: Bool) -> some View {
+        MovieLibraryDetailDestination(selection: selection, draftStore: draftStore,
+                                      onRatingRequest: { navigation.request(.rating($0)) },
+                                      ratingStatusRevision: ratingStatusRevision)
+            .id(selection)
+            .appShellContextInset()
+            .navigationBarBackButtonHidden(!showsColumns)
+            .toolbar {
+                if !showsColumns {
+                    ToolbarItem(id: "shell.movies.back", placement: .topBarLeading) {
+                        Button {
+                            returnToCollection(selection: selection)
+                        } label: {
+                            Image(systemName: "chevron.backward")
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Filme")
+                        .accessibilityIdentifier("shell.movies.back")
+                    }
+                }
+                globalToolbar
+            }
     }
 
     private func returnToCollection(selection: AppMovieSelection) {

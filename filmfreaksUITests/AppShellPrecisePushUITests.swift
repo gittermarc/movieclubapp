@@ -69,7 +69,16 @@ final class AppShellPrecisePushUITests: AppShellUITestCase {
             selectTab("Filme", rawValue: "movies", in: app)
             fixtureAction("push", in: app)
             waitLabel("shell.fixture.selectedTab", equals: "club", in: app)
-            if app.alerts.firstMatch.waitForExistence(timeout: 1) { app.alerts.firstMatch.buttons.firstMatch.tap() }
+            if scenario == "removed-movie" || scenario == "removed-event" {
+                let alert = ShellUnavailableAlert(in: app)
+                let reason: ShellUnavailableAlert.Reason = scenario == "removed-movie"
+                    ? .removedPushMovie : .removedPushEvent
+                XCTAssertTrue(alert.dialog.waitForExistence(timeout: 8), scenario)
+                XCTAssertTrue(alert.shows(reason), alert.mismatch(reason))
+                alert.acknowledge()
+            } else {
+                XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 1), scenario)
+            }
             XCTAssertTrue(app.navigationBars["Aktivität"].waitForExistence(timeout: 8), scenario)
             waitLabel("shell.fixture.pendingPushCount", equals: "0", in: app)
             waitLabel("shell.fixture.clubPathCount", equals: "1", in: app)

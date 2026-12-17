@@ -1,6 +1,12 @@
 import Foundation
 
 extension AppShellState {
+    struct ActivityFeedback {
+        let requestID: UUID
+        let context: MovieRatingWriteContext
+        let message: String
+    }
+
     /// Only the coordinator's verified group activation can rebase an opening.
     /// Use the same routing store and notification center as discovery.
     func activatePushGroup(_ group: GroupContext, movies: MovieStore, users: UserStore,
@@ -30,6 +36,7 @@ extension AppShellState {
         var failure = message
         if target != nil, let origin = request.personalReminder {
             guard let session, session.origin == origin else {
+                pendingActivityFeedback = nil
                 feedbackMessage = message ?? "Diese persönliche Erinnerung muss erneut geöffnet werden."
                 return nil
             }
@@ -37,6 +44,7 @@ extension AppShellState {
             failure = message ?? issue
         }
         if let failure {
+            pendingActivityFeedback = nil
             feedbackMessage = failure
             return session?.needsProfileSelection == true ? request.personalReminder : nil
         }
@@ -45,9 +53,31 @@ extension AppShellState {
             watchedIDs: Set(movies.movies.map(\.id)), backlogIDs: Set(movies.backlogMovies.map(\.id)),
             eventIDs: Set(nights.events(for: request.groupID).map(\.id)),
             personalReminderVerified: request.personalReminder != nil)
+        applyPushResolution(resolution, requestID: request.id, context: target)
+        return nil
+    }
+
+    func applyPushResolution(_ resolution: AppPushTargetResolver.Resolution, requestID: UUID,
+                             context target: MovieRatingWriteContext) {
+        guard context == target else { return }
         if let destination = resolution.destination { apply(destination, context: target) }
         if let rating = resolution.rating { apply(.rating(rating), context: target) }
-        feedbackMessage = resolution.feedback
-        return nil
+        // Opening the feed and presenting the root alert in the same update
+        // can interrupt the navigation. Only the mounted feed releases this notice.
+        if resolution.destination == .activity, let message = resolution.feedback {
+            feedbackMessage = nil
+            pendingActivityFeedback = ActivityFeedback(requestID: requestID, context: target, message: message)
+        } else {
+            pendingActivityFeedback = nil
+            feedbackMessage = resolution.feedback
+        }
+    }
+
+    func showActivityFeedback(requestID: UUID, current: MovieRatingWriteContext) {
+        guard let notice = pendingActivityFeedback, notice.requestID == requestID else { return }
+        pendingActivityFeedback = nil
+        guard notice.context == current, context == current, selectedTab == .club,
+              clubPath == [.activity], feedbackMessage == nil else { return }
+        feedbackMessage = notice.message
     }
 }

@@ -1,11 +1,47 @@
 import Foundation
 internal import SwiftUI
 
-/// Selection keeps the detail host alive; column feedback describes what is visible.
+/// Selection belongs to the window. Column feedback describes what is visible.
 /// A retained selection must never itself issue another presentation request.
 extension AppShellState {
     var isMovieCollectionPresented: Bool {
         movieSelection == nil || movieCompactColumn != .detail
+    }
+
+    /// Read the preferred column during body evaluation. Two consecutive
+    /// split presentations must not both read the newest value from a live
+    /// closure. Native writes still enter the activation-checked binding.
+    func movieSplitColumnBinding(context: MovieRatingWriteContext)
+        -> Binding<NavigationSplitViewColumn> {
+        let feedback = movieCompactColumnBinding(context: context)
+        let preferred = feedback.wrappedValue
+        return Binding(
+            get: { self.context == context ? preferred : .sidebar },
+            set: { feedback.wrappedValue = $0 }
+        )
+    }
+
+    /// A button in the library needs an actual destination in the split.
+    /// A hidden compact detail can still be the selected film in a wide window.
+    func movieSplitDestinationBinding(context: MovieRatingWriteContext,
+                                      showsColumns: Bool) -> Binding<AppMovieSelection?> {
+        let revision = movieNavigationRevision
+        let selection = movieSelection
+        let feedback = movieCompactColumnBinding(context: context)
+        return Binding(
+            get: {
+                guard let selection, selection.isCurrent(in: context), self.context == context,
+                      self.movieNavigationRevision == revision, self.movieSelection == selection,
+                      showsColumns || !self.isMovieCollectionPresented else { return nil }
+                return selection
+            },
+            set: { item in
+                // Only a compact pop is presentation feedback. A new film
+                // must enter through the shell's activation-checked handoff.
+                guard item == nil, !showsColumns, let selection, self.movieSelection == selection else { return }
+                feedback.wrappedValue = .sidebar
+            }
+        )
     }
 
     func movieCompactColumnBinding(context capturedContext: MovieRatingWriteContext)
@@ -17,7 +53,7 @@ extension AppShellState {
                 return self.movieCompactColumn
             },
             set: { column in
-                guard self.context == capturedContext,
+                guard self.selectedTab == .movies, self.context == capturedContext,
                       self.movieNavigationRevision == revision,
                       column == .sidebar || column == .detail else { return }
                 let next: NavigationSplitViewColumn = self.movieSelection == nil ? .sidebar : column

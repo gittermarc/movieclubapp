@@ -1,5 +1,385 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Empfehlungen 02/11 · PR02-FIX15 · Stand 17.12.2026
+
+Der Nutzer bestätigt `fix14` auf dem iPad. Zusammen mit den elf
+unveränderten erfolgreichen Fällen aus dem vorherigen iPad-Lauf liegen
+damit für alle 13 iPad-Methoden Erfolge aus Teilläufen vor.
+
+| Gesamtlauf auf FIX14, iPhone 17 Pro im Simulator 26.5 | Bestanden | Fehlgeschlagen | Übersprungen |
+|---|---:|---:|---:|
+| filmfreaksTests | 2.427 | 0 | 0 |
+| filmfreaksUITests | 239 | 2 | 13 |
+| Gesamt | 2.666 | 2 | 13 |
+
+Die Auslassungen decken sich namentlich mit `ipad`. Die zwei
+Fehler betrafen die Navigation zum langen Diagnosetext und zum ersten
+Agendatermin. Im UI-Log stehen zwei Neustartmeldungen. Beim späteren
+Sammeln der Diagnose meldete Xcode Fehler 72. Deutsch blieb an erster
+Stelle, die Reihenfolge unverändert. Keine CFPreferences-Zugriffsfehler.
+
+Offen sind die beiden Methoden in `fix15` sowie die Bestätigung in
+einem grünen `full`-Lauf. Ein kurzer Nachlauf allein ändert den
+Status des vorliegenden Gesamtlaufs nicht. Frühere Abnahmen bis
+Abschluss-FIX10 und der Messnachtrag zu Abschluss-PR 5 bleiben erhalten.
+
+## Empfehlungen 02/11 · PR02-FIX14 · Stand 17.12.2026
+
+| Lauf | Ergebnis vor FIX14 | Nachweis |
+|---|---|---|
+| `unit` auf FIX12 | bestanden | Nutzerangabe. App- und Unit-Quellen seitdem unverändert. |
+| `fix13`, `kontrolle13` auf FIX13 | 3 und 44 bestanden | Nutzerangabe. Die Teilmengen sind disjunkt. |
+| `ipad` auf FIX13 | 12 bestanden, 1 fehlgeschlagen, 0 übersprungen | Testbaum, Zusammenfassung und Log auf iPad Pro 13 Zoll (M5) im Simulator 26.5 |
+| `full` | offen | Laut Nutzer noch nicht gestartet. |
+
+Der Fehler betraf im schmalen Fenster den Wechsel zu „Statistik“ bei
+maximaler Schrift. Der zweite adaptive Einstellungstest bestand. Die
+Sprachreihenfolge blieb gleich, keine CFPreferences-Zugriffsfehler.
+Ein Runnerneustart ohne zugeordneten Absturzbericht und einmal
+Diagnosefehler 72 sind getrennt dokumentiert.
+
+Für FIX14 zuerst `fix14` auf demselben iPad-Simulator mit zwei Erfolgen
+ohne Auslassung und unauffälliger Umgebungsprüfung bestätigen. Die
+elf weiteren iPad-Methoden sind unverändert. Ein erneuter gemeinsamer
+`ipad`-Lauf ist möglich. Der kurze Nachlauf ist ein separater Nachweis.
+Danach `full` auf dem iPhone-Simulator prüfen. Die breiten iPad-Fälle
+können dort wegen der Mindestbreite übersprungen werden. Andere
+Auslassungen und Fehler einzeln bewerten. Alle bisherigen Abnahmen
+bis Abschluss-FIX10 und der Messnachtrag zu Abschluss-PR 5 bleiben erhalten.
+
+## Empfehlungen 02/11 · PR02-FIX13 · Stand 17.12.2026
+
+| Lauf auf PR02-FIX12 | Ergebnis | Beleg |
+|---|---|---|
+| `unit` | laut Nutzer bestanden | Kein neuer Unit-Export zur gesonderten Umgebungsprüfung |
+| `fix12` | 2 bestanden, 3 fehlgeschlagen, 0 übersprungen | Auswahl, Testbaum und Zusammenfassung stimmen überein |
+
+Bestanden haben der Wechsel durch die fünf Tabs mit erhaltenem
+Filmdetail und die Bewertungsfolge bei maximaler Schrift. In den zwei
+weiteren Filmtests blieb die eigentliche Aktualisierung ungeprüft. Der
+verbleibende Entwurfstest scheiterte beim Scrollen zum vierten Eintrag.
+Sprachreihenfolge unverändert, null CFPreferences-Zugriffsfehler im
+UI-Log. Drei Runnerneustarts ohne zugeordneten Absturzbericht. Einmal
+Fehler 72 bei der Diagnosesammlung. Keine Animations- oder Ruhezeitwarnung.
+
+Für FIX13 sind `fix13` (3) und `kontrolle13` (44) offen. Die Kontrolle
+umfasst die bisher in Teilläufen erfolgreichen 41 Methoden und drei
+Geometrieprüfungen. Zusammen werden 47 verschiedene Methoden geprüft.
+Die App- und Unit-Quellen sind unverändert. `unit` bleibt verfügbar.
+Die getrennte iPad-Abnahme und der Gesamtlauf `full` bleiben offen.
+Abschluss-FIX10 und Messnachtrag zu Abschluss-PR 5 gelten unverändert.
+
+## Empfehlungen 02/11 · PR02-FIX12 · Stand 16.12.2026
+
+| Lauf auf PR02-FIX11 | Ergebnis | Beleg |
+|---|---|---|
+| `unit` | laut Nutzer bestanden | Kein neuer Unit-Export zur separaten Umgebungsprüfung |
+| `fix11` | 5 bestanden, 5 fehlgeschlagen, 0 übersprungen | Testbaum, Fehlerliste und Xcode-Auswahl stimmen überein |
+
+Grün waren die Übergaben zu Push und Einstellungen beim Speichern, der
+interaktive Schließschutz im Kalender, die Clubdarstellung mit Jahresziel
+und der Statistikfilter bei maximaler Schrift. Die UI-Beobachtung zeigt
+unveränderte Sprachreihenfolge und null CFPreferences-Zugriffsfehler.
+Fünf Runnerneustarts ohne zugeordneten Absturzbericht, keine
+Animations- oder Ruhezeitüberschreitung. Fehler 72 betrifft die
+Diagnosesammlung. Der Export enthält für alle fünf Fehlschläge konkrete
+Testfehler.
+
+Auf PR02-FIX12 stehen `unit`, `fix12` (5) und `kontrolle12` (42) aus.
+Die Auswahlen `detail` (3) und `text12` (2) zerlegen `fix12` vollständig.
+Die Kontrolle umfasst die 39 bisher in den Teilläufen erfolgreichen
+Methoden sowie drei Geometrieprüfungen. Diese Resultate verschiedener
+Stände ersetzen keinen gemeinsamen Lauf. Weiter offen bleiben die
+iPad-Prüfung mit Größenwechsel, die übrigen Formularwege und `full`.
+Die Abnahmen bis Abschluss-FIX10 und die Messmatrix bleiben unverändert.
+
+## Empfehlungen 02/11 · PR02-FIX11 · Stand 16.12.2026
+
+| Lauf auf PR02-FIX10 | Ergebnis | Nachweis |
+|---|---|---|
+| `unit` | laut Nutzer vollständig bestanden | Kein neuer Unit-Export für die separate Umgebungsprüfung |
+| `fix10` | 3 bestanden, 10 fehlgeschlagen, 0 übersprungen | Testbaum, Zusammenfassung und Auswahl aus dem Buildlog stimmen überein |
+
+Der UI-Lauf meldet unveränderte Sprachreihenfolge und null
+CFPreferences-Zugriffsfehler. Beide Animationswarnungen stehen beim
+bestandenen Pull-Test. Die zehn Runnerneustarts sind ohne zugeordneten
+Absturzbericht geblieben. Fehler 72 betrifft das Einsammeln der Diagnose.
+Für jede rote Methode liegt ein konkreter Testfehler vor.
+
+Auf PR02-FIX11 stehen `unit`, `fix11` (10) und `kontrolle11` (37) aus.
+Die kürzeren Auswahlen `detail` (3), `sichern` (3) und `gross` (4) zerlegen
+`fix11` vollständig. Die Kontrolle enthält die auf FIX09 bestandenen
+31 Methoden, die drei auf FIX10 bestandenen Methoden und drei
+Geometriemethoden. Zusammen ergeben beide UI-Läufe 47 verschiedene
+Methoden. Diese Auswahl deckt einen Teil der Gesamtabnahme ab.
+Breite und schmale iPad-Darstellungen, weitere Formularwege und
+`full` bleiben offen. Frühere Abnahmen einschließlich Abschluss-FIX10,
+Messnachtrag und Messmatrix gelten unverändert.
+
+## Empfehlungen 02/11 · PR02-FIX10 · Stand 16.12.2026
+
+| Lauf auf FIX09 | Ergebnis | Beobachtung |
+|---|---|---|
+| `unit` | 2.417/2.417 bestanden | 1 CFPreferences-Zugriffsfehler, Ursache ohne Buildlog offen |
+| `probe` | 4/6 bestanden | Club-Jahresziel und Warten auf Refresh fehlgeschlagen |
+| `folge` | 27/38 bestanden | 11 Fehler, darunter ein Timeout beim Ausführen einer Geste |
+
+Alle drei Sprachvergleiche waren unverändert. Kein Test wurde übersprungen.
+Die UI-Läufe melden keine CFPreferences-Zugriffsfehler. Beide enthalten
+Diagnosefehler 72. Die 2 und 11 Runnerneustarts sind keine bestätigten
+App-Abstürze. Die einzelne fehlende Ruhemeldung gehört zu einem
+bestandenen Statistikfall.
+
+Auf PR02-FIX10 offen, jeweils einzeln im isolierten iOS-Simulator
+
+1. `unit` einschließlich der sieben zusätzlichen Unit-Methoden.
+   Testergebnis und Umgebungsprüfung getrennt auswerten.
+2. `fix10` mit allen 13 zuvor fehlgeschlagenen Methoden. Alternativ
+   `wege` mit 7 und `gesten` mit 6 disjunkten Fällen.
+3. `kontrolle` mit den 31 zuvor bestandenen UI-Methoden und den
+   3 Methoden aus `ShellViewportGestureTests`. Erwartet werden 34/34.
+4. Breiter iPad-Simulator und Gesamtlauf bleiben für die Abnahme offen.
+
+Die frühere Abschlussabnahme einschließlich Abschluss-FIX10 und Messnachtrag
+zu Abschluss-PR 5 bleibt unverändert. Keine neue Leistungsmessung.
+
+## Empfehlungen 02/11 · FIX09 · Stand 16.12.2026
+
+| Auswahl auf FIX08 | Von Xcode ausgeführt | Ergebnis |
+|---|---:|---|
+| `unit` · gesamtes Unit-Target | 0 | Buildabbruch |
+| `probe` · 6 UI-Methoden | 0 | Buildabbruch |
+| `folge` · 38 weitere UI-Methoden | 0 | Buildabbruch |
+
+Alle drei Exporte melden `unknown` und einen leeren Testbaum. Der
+Compiler verweist jeweils auf `AppShellUITestFixture.swift:186:45` im
+Stand FIX08. Die Sprachreihenfolge blieb in allen drei Läufen gleich.
+
+Nach FIX09 sind im isolierten Simulator nacheinander `unit`, `probe`
+(6/6) und `folge` (38/38) offen. Die letzte Auswahl enthält beide
+Szenarien mit angehaltenem Entfernen eines Entwurfs. Bei erneutem
+Buildabbruch genügt das erste Buildlog. Der breite iPad-Lauf und die
+Gesamtabnahme bleiben offen. Frühere Abnahmen einschließlich Abschluss-
+FIX10 und Messnachtrag zu Abschluss-PR 5 bleiben erhalten.
+
+## Empfehlungen 02/11 · FIX08 · Stand 15.12.2026
+
+| Auswahl auf FIX07 | Nachweis |
+|---|---|
+| `unit`, `editor` | Von Marc als bestanden gemeldet. |
+| `entwurf` | 0 von 8 bestanden. Alle warten auf die Wiederholung der Navigation. |
+| `dialog` | 0 von 4 bestanden. Die Aktion „Weiter bearbeiten“ fehlt in der Abfrage. |
+| `scrollen` | Zehn ausgewählt. Ein bestätigter Fehler in der Timeline, ein angefangener Clubfall, für acht weitere fehlt ein aktuelles Ergebnis. |
+| `rest` | 0 von 22 bestanden. 13 fehlgeschlagene Prüfungen und neun Einträge mit `signal kill`. |
+
+Die drei vollständigen Archive melden Deutsch vor und nach dem Test,
+keine Änderung der Sprachfolge und null Preferences-Zugriffsfehler.
+Fehler 72 betrifft jeweils die Diagnosesammlung. Der Scrollauszug hat
+weder Schlussmeldung noch Sprachvergleich. Die Zeitfenster von
+`scrollen` und `rest` überschneiden sich auf demselben Simulator.
+Der konkrete Grund der Prozessabbrüche ist offen.
+
+Für FIX08 zuerst `unit`, dann `probe` (6) und `folge` (38) einzeln im
+isolierten Simulator prüfen. Alternativ deckt `fix08` alle 44 gemeinsam
+ab. Die Methodennamen bleiben erhalten. Für diese UI-Auswahlen sind
+null Fehler, null Auslassungen und ein vollständiger Testbaum erforderlich.
+Die 13 breiten iPad-Fälle und der Gesamtlauf bleiben gesondert offen.
+Alle früheren Abnahmen einschließlich Abschluss-FIX10 und der Messnachtrag
+zu Abschluss-PR 5 bleiben erhalten. Keine neue Performancemessung.
+
+## Empfehlungen 02/11 · FIX07 · Stand 15.12.2026
+
+| Auswahl auf FIX06 | Befund | Quelle |
+|---|---|---|
+| `unit` | 2.407 bestanden, ein Fehler, null übersprungen | Testbaum, Ergebnisübersicht, Buildlog und vollständiges Unit-Bundle |
+| `drehung`, `suche` | beide bestanden gemeldet | Rückmeldung von Marc. Die Drehung ist in der vollständigen Suche enthalten. |
+| `zwei` | Filmabendbearbeitung bestanden, Wiederholung mit offenem Editor fehlgeschlagen | UI-Ergebnisarchiv mit zwei Methoden |
+
+Die beiden vollständigen Protokolle zeigen Cocoa 516 und POSIX 17
+beim Schreiben. Der Unit-Test erreichte den Flush. Beim UI-Test blieb
+der Editor mit dem ungesicherten Kommentar offen. Die beiden neuen
+Dateitests aus FIX06 bestanden. Im Unit-Bundle sind 2.928 Ausführungen
+einschließlich der Parametervarianten erfasst. Maßgeblich für die Zahl
+der Testfälle sind die 2.408 Einträge des Testbaums.
+
+Beide Beobachtungen zeigen Deutsch an erster Stelle, eine unveränderte
+Sprachreihenfolge und null CFPreferences-Zugriffsfehler. Xcode meldete
+beim anschließenden Sammeln der Diagnose jeweils Fehler 72.
+
+Auf FIX07 stehen der vollständige Unit-Lauf und die Editorprüfung im
+isolierten Simulator aus. Der einzelne Modus `editor` und die Auswahl
+`zwei` enthalten denselben Editorfall. Die früheren Gruppen- und
+Suchergebnisse bleiben erhalten. Die übrigen Auswahlen des früheren
+Gesamtlaufs bleiben gesondert offen. Die Abnahmen bis FIX10 und der
+Messnachtrag zu Abschluss-PR 5 bleiben unverändert.
+
+## Empfehlungen 02/11 · FIX06 · Stand 15.12.2026
+
+| Lauf auf FIX05 | Ergebnis | Beleg |
+|---|---|---|
+| `unit` | 2.405 bestanden, ein Fehler, keine Auslassung | Testbaum und Zusammenfassung. Betroffen ist nur die gemeinsame Ablage in `RatingDraftPersistenceTests`. |
+| `suchprobe` | als fehlgeschlagen gemeldet | Kein auswertbarer eigener Testbaum. Das zusätzliche Log gehört zum Build von `gruppenprobe`. |
+| `suche` | 12 bestanden, ein Fehler, keine Auslassung | Nur die Drehung mit Tastatur scheitert. Person, Trailer, Land und Streaming-Link sind wieder erfolgreich. |
+| `gruppenprobe`, `gruppen` | erfolgreich gemeldet, 10 von 10 in der Gesamtauswahl | Rückmeldung von Marc. Die Probe ist in den zehn enthalten. |
+
+Die beiden vollständigen Protokolle stammen vom iPhone-17-Pro-Simulator
+mit iOS 26.5. Beide Beobachtungen zeigen Deutsch an erster Stelle, eine
+unveränderte Sprachreihenfolge und null CFPreferences-Zugriffsfehler.
+Fehler 72 folgt jeweils bei der Diagnosesammlung nach dem Testfehler.
+
+Auf FIX06 sind die Unit-Auswahl einschließlich zweier zusätzlicher
+Dateifälle, die einzelne `drehung`, die Wiederholungsprüfung über `zwei`
+und die komplette `suche` offen. Der Editor in `zwei` arbeitet jetzt
+wieder neben der isolierten Filmsammlung. Die bisherigen Gesamtläufe,
+die Abnahmen bis FIX10 und der Messnachtrag zu Abschluss-PR 5 bleiben
+gesondert dokumentiert. Keine neuen Performance-Messwerte für FIX06.
+
+## Empfehlungen 02/11 · FIX05 · Stand 15.12.2026
+
+| Nachweis auf FIX04 | Ergebnis | Beleg |
+|---|---|---|
+| `zwei`, `start` | beide erfolgreich gemeldet | Rückmeldung von Marc. Die zwei Fälle sind in den sieben enthalten. |
+| `unit` | offen | Im alten Menü des UI-Nachlaufs fehlte diese Auswahl. |
+| `suche` | 11 bestanden, 2 fehlgeschlagen, 0 übersprungen | Clubkopf im Querformat, Personenbutton im Suchdetail |
+| `gruppen` | 4 bestanden, 6 fehlgeschlagen, 0 übersprungen | Fünf Gesten und einmal „Fertig“ ohne anschließende Ruhemeldung |
+
+Beide ZIPs stammen vom iPhone-17-Pro-Simulator mit iOS 26.5 (23F77).
+Deutsch blieb jeweils an erster Stelle, die Sprachreihenfolge war
+unverändert und die Beobachtungen enthalten null CFPreferences-Fehler.
+Die Runner meldeten einen bzw. sechs Neustarts. Keinem ist ein
+Absturzbericht zugeordnet. Xcodes Diagnosefehler 72 trat in beiden
+Läufen zusätzlich auf. Maßgeblich sind Testbaum und jeweilige Assertion.
+
+Auf FIX05 sind `unit`, `suchprobe` (2) und `gruppenprobe` (1) offen.
+Erst die vollständigen Auswahlen `suche` (13) und `gruppen` (10)
+bestätigen die beiden Bereiche. Die Proben zählen dabei nur einmal.
+Die übrigen Fälle aus dem früheren Gesamtprotokoll, die Prüfung auf
+breitem iPad, die Abnahme bis FIX10 und der Messnachtrag zu Abschluss-PR 5
+bleiben separat. Für FIX05 liegt keine neue Laufzeitmessung vor.
+
+## Empfehlungen 02/11 · FIX04 · Stand 15.12.2026
+
+Im Debug-Lauf `20261215T113440Z-pr02-start-24f1b0181430` auf **FIX03**
+bestanden fünf von sieben Methoden, zwei scheiterten, keine wurde
+ausgelassen. iPhone-17-Pro-Simulator mit iOS 26.5. Die beiden
+Sprachmessungen ergaben Deutsch bei unveränderter Reihenfolge.
+Keine CFPreferences-Zugriffsfehler. Zwei Meldungen zum Neustart des
+Testrunners, kein zugeordneter Absturzbericht. Die Diagnose scheiterte
+erst nach den Testfehlern mit Code 72.
+
+| Prüfbereich | Stand vor FIX04 |
+|---|---|
+| Festlegen bei großer Schrift | erstmals im Nachlauf erfolgreich |
+| Einstellungen und drei Erinnerungswege | alle vier erneut bestanden |
+| Bearbeiten bei großer Schrift | Aktion zur Filmauswahl im Formular nicht erreichbar |
+| Wiederholung mit offenem Editor | zweite Aktualisierung bestätigt, anschließender Schließversuch bei sichtbarem Editorfehler erfolglos |
+
+Auf FIX04 sind die beiden Fälle in `zwei` einzeln nachzuvollziehen.
+Die Auswahl `start` deckt dieselben zwei und fünf Kontrollen ab.
+`geometrie` prüft die Rechenregeln. Der getrennte Unit-Lauf enthält
+die Persistenzprüfungen einschließlich des gemeinsamen Gruppenordners.
+Anschließend bleiben `suche` mit 13 und `gruppen` mit zehn Methoden offen.
+Ein grüner Lauf in der getrennten Testablage allein klärt die Ursache
+im ursprünglichen Verzeichnis nicht. Die übrigen 44 offenen Fehler und
+13 iPad-Fälle aus dem früheren UI-Gesamtlauf bleiben getrennt erfasst.
+Keine Änderung an FIX10 oder der Messmatrix aus Abschluss-PR 5.
+
+## Empfehlungen 02/11 · FIX03 · Stand 15.12.2026
+
+Der vorliegende Export gehört zu **FIX02**. Im Debug-Lauf `start`
+auf dem iPhone-17-Pro-Simulator mit iOS 26.5 bestanden vier von sieben
+Methoden, drei scheiterten, keine wurde ausgelassen.
+
+| Bereich | Ergebnis auf FIX02 |
+|---|---|
+| Einstellungen und Erinnerungen | Wiederholung bis zum Ende des Lesens sowie alle drei Erinnerungsfälle bestanden |
+| Filmabend bearbeiten | Profil und Breitenwahl bestätigt, Detail und Bearbeitung geöffnet, Filmauswahl nicht bedienbar |
+| Termin festlegen | Profil und Breitenwahl bestätigt, der nächste Filmabend im Club nicht bedienbar |
+| Bewertung während der Aktualisierung | Freigabe und Kommentarprüfung erfolgreich, Schließen nach acht Sekunden nicht bestätigt |
+| Umgebung | Sprache vorher und nachher Deutsch, Reihenfolge unverändert, null CFPreferences-Zugriffsfehler |
+
+Die drei Neustartmeldungen folgten jeweils auf eine fehlgeschlagene
+Methode. Kein zugeordneter Absturzbericht. Erst nach der letzten
+fehlgeschlagenen Prüfung meldete die Simulatordiagnose Fehler 72.
+
+**Offen auf FIX03** bleiben `start` mit sieben, danach `suche` mit 13
+und `gruppen` mit zehn Methoden im neuen Nachlauf. Alle sieben Fälle
+bleiben in der ersten Auswahl. Die ergänzten Geometrieprüfungen in
+`NightActionScrollTests` gehören zur separaten UI-Abnahme. Die übrigen
+44 Fehler außerhalb dieser drei Auswahlen und die 13 breiten iPad-Fälle
+des früheren Gesamtlaufs behalten ihren bisherigen Status. Der Nachweis
+für die Abschlussserie einschließlich FIX10 und die Messmatrix bleibt
+unverändert. Kein Gesamturteil aus einem Teillauf.
+
+## Empfehlungen 02/11 · FIX02 · Stand 15.12.2026
+
+Die Rückmeldung zum getrennten Suchlauf und der vorliegende Export aus
+`alle-ui` schließen den offenen Großschriftfall aus FIX01 ab. Auf dem
+iPhone-17-Pro-Simulator mit iOS 26.5 bestanden am 15.12. alle acht
+Suchmethoden und alle drei `ShellViewportGestureTests`. Der lange Titel
+war nach zwei Gesten erreichbar, die Backlog-Aktion nach drei weiteren.
+XCTest bestätigte den Tap und die Rückmeldung „Im Backlog“.
+
+| Befund auf PR02-FIX01 | Nachweis |
+|---|---|
+| UI-Target | 254 verschiedene Methoden, 182 bestanden, 59 Fehler in 32 Testklassen, 13 wegen fehlender iPad-Breite übersprungen |
+| Neustart | 55 Meldungen nach jeweils einem anderen fehlgeschlagenen Test. Vier weitere Fehler ohne Neustarthinweis. Kein expliziter App-Absturz im Export. |
+| Gruppentests | Sechs fehlende Ruhemeldungen, davon fünf mit zusätzlicher Animationswarnung. Die bisherige Diagnose erkennt die im Log verwendete Formulierung nicht. |
+| Fehler 72 | Die Xcode-Simulatordiagnose findet `simctl` nach dem letzten Test nicht. |
+| Beobachtungen | Sowohl das separate Unit-Protokoll als auch `alle-ui` melden Deutsch vor und nach dem Test, unveränderte Reihenfolge und null CFPreferences-Zugriffsfehler. |
+
+Die 2.774 CFPreferences-Fehler und der nicht lesbare abschließende
+Sprachvergleich des älteren kombinierten Laufs bleiben ein getrennter
+Befund. Die beiden neuen Beobachtungen klären dessen Ursache nicht.
+
+**Offen nach FIX02.** Zuerst die sieben Fälle aus `start` prüfen, danach
+die ergänzte Auswahl `suche` und die Gruppe `gruppen` getrennt ausführen.
+Weitere 44 Fehler müssen gesondert abgeklärt werden. Die 13 ausgelassenen
+Fälle erfordern den iPad-Simulator. Die gesamte UI- und kombinierte Abnahme
+bleibt offen. FIX10, der Messnachtrag zu Abschluss-PR 5 und alle bisherigen
+Messwerte behalten ihren dokumentierten Stand.
+
+## Empfehlungen 02/11 · FIX01 · Nachtrag vom 14.12.2026
+
+| Lauf auf PR02 vor FIX01 | Ergebnis |
+|---|---|
+| `quick`, `unit` und `ui` | Laut Rückmeldung einzeln bestanden. `ui` ist die bestehende Auswahl von 14 Methoden. |
+| `full` | 2.403 Unit-Methoden bestanden, darunter die 33 neuen aus PR02. Beim UI-Start blieb die Accessibility-Initialisierung aus. 2.774 CFPreferences-Meldungen und offener Sprachvergleich gehören zu diesem Lauf. |
+| `suche` | iPhone 17 Pro im Simulator, iOS 26.5. Beide Fortschrittstests und fünf der sechs Suchtests bestanden. Der Großschrifttest scheiterte beim Scrollen vor dem Antippen. Keine übersprungenen Tests, keine CFPreferences-Fehler, Sprache vorher und nachher Deutsch, Reihenfolge unverändert. |
+| `alle-ui` | Noch nicht gestartet. |
+
+Die Diagnosemeldung 72 folgte im Suchlauf auf die fehlgeschlagene Assertion.
+Der Runner startete einmal neu. Die anschließende Pagination bestand.
+Ein App-Absturz ist im Export nicht belegt.
+
+**Nach FIX01 offen** sind der erneute isolierte Suchlauf mit acht bestandenen
+Tests und der isolierte Lauf des ganzen UI-Targets einschließlich der
+erweiterten `ShellViewportGestureTests`. Ausgelassene Fälle einzeln prüfen.
+Auch die betroffenen Unit-Suiten und die kombinierte Abnahme bleiben offen.
+Vor deren Wiederholung die Preferences-Beobachtung des getrennten Unit-Laufs
+auswerten. Der Nachweis der Messmatrix aus Abschluss-PR 5 und FIX10 bleibt
+bestehen. Frühere Abschnitte dokumentieren den damaligen Stand.
+
+## Empfehlungen 02/11 · Abnahmestand 14.12.2026
+
+Der Nutzer meldet alle Tests auf dem Stand von PR01 einschließlich FIX03
+als bestanden. Diese Rückmeldung schließt die offene Wiederholung des
+Vorgängerstands ab. Für PR02 liegen noch keine nativen Ergebnisse vor.
+
+| Prüfbereich | Abnahmekriterium für PR02 |
+|---|---|
+| Ausgangsfilme und Abrufe | Schlüssel, Eingabe und Transport verwenden denselben Plan. Kein ungültiger Abruf, höchstens drei serielle Quellen und ein begrenzter Similar-Versuch. |
+| Überlappungen | Acht Rohplätze liefern vier Filme mit sechs Belegen. Reihenfolge und Belege stimmen nach Neustart von Dateistore und Service überein. Alte Fremdtitel erscheinen nie. |
+| Gemeinsame Arbeit | Zwei Verbraucher mit gleichen öffentlichen IDs teilen den Abruf, behalten eigene Titel, Filter und Limits. Zwei Slots, FIFO, Einzelabbruch und Schutz anderer Reihen bleiben wirksam. |
+| Fehler | Ein gültiger vollständiger Inhalt hat Vorrang. Teilergebnisse ohne Frischestatus sind befristet und gezielt wiederholbar. Keine negative Speicherung nach Fehler oder Abbruch. |
+| Regression | Die 33 zusätzlichen Testmethoden unter `filmfreaksTests/MovieSearch/Discovery`, die bisherigen Unit- und UI-Prüfungen und DataSafety im isolierten Simulator ausführen. |
+
+Die [PR02-Notiz](PR_NOTES/TMC_EMPFEHLUNGEN_PR02.md) enthält die Testzuordnung.
+Die 14 UI-Fälle von FIX10 und der [Messnachtrag zu Abschluss-PR 5](PR_NOTES/TMC_ABSCHLUSS_PR5_MESSERGEBNIS.md)
+bleiben ihren jeweiligen Quellständen zugeordnet. Die Datenversion 1, je
+60 Messproben und der getrennte Scrolllauf bleiben unverändert. PR02 enthält
+keine neue Performance-Messung oder Änderung der damaligen Aussagegrenzen.
+
 ## Empfehlungen 01/11 · FIX03 · 14.12.2026
 
 Der eingesandte Lauf auf dem Stand **FIX02** enthält zwei ausgeführte

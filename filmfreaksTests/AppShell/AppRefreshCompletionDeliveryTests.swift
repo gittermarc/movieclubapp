@@ -4,6 +4,59 @@ import Testing
 
 @MainActor
 struct AppRefreshCompletionDeliveryTests {
+    @Test func acceptedShellPullWaitsForTheReadWhenItsControlIsCancelled() async throws {
+        let probe = AppRefreshIntegrationProbe(), gate = SnapshotBuildTestGate()
+        probe.configureKnownGroup()
+        probe.gate = gate
+        probe.heldStage = "movies"
+        let coordinator = AppRefreshCoordinator(services: probe.services(), maxAutomaticRetries: 0)
+        defer { gate.release(); coordinator.cancelAll(); try? probe.cleanup() }
+        let context = probe.context
+        let control = Task { @MainActor in
+            await AppShellView.awaitUserPull(isCurrent: { probe.context == context }) {
+                let result = await coordinator.request(reason: .pullToRefresh, context: context)
+                #expect(gate.hasFinished)
+                #expect(result.status == .succeeded)
+                #expect(result.domains.count == 4)
+            }
+        }
+        try await dataSafetyEventually("The accepted pull never reached the movie read.") { gate.isHolding }
+        control.cancel()
+        #expect(coordinator.lastResult == nil)
+        #expect(probe.activeStages == 1)
+        gate.release()
+        let current = await control.value
+        #expect(current)
+        #expect(probe.discoveryCalls == 1)
+        #expect(probe.stages == ["movies", "members", "movieNights", "goals"])
+    }
+
+    @Test func shellPullRejectsPrecancelledAndChangedActivations() async throws {
+        let probe = AppRefreshIntegrationProbe(), gate = SnapshotBuildTestGate()
+        defer { gate.release(); try? probe.cleanup() }
+        let context = probe.context
+        let cancelled = Task { @MainActor in
+            await AppShellView.awaitUserPull(isCurrent: { true }) {
+                Issue.record("A cancelled gesture started a read.")
+            }
+        }
+        cancelled.cancel()
+        let started = await cancelled.value
+        #expect(!started)
+
+        let active = Task { @MainActor in
+            await AppShellView.awaitUserPull(isCurrent: { probe.context == context }) {
+                await gate.wait()
+            }
+        }
+        try await dataSafetyEventually("The accepted pull never entered its gate.") { gate.isHolding }
+        probe.activate("22222222-2222-4222-8222-222222222222")
+        probe.activate(context.groupId)
+        gate.release()
+        let current = await active.value
+        #expect(!current)
+    }
+
     @Test func completionIsDeliveredOnlyAfterEveryRequiredDomainHasFinished() async throws {
         let probe = AppRefreshIntegrationProbe(), gate = SnapshotBuildTestGate()
         probe.configureKnownGroup()

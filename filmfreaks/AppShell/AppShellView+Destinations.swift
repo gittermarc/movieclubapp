@@ -11,7 +11,14 @@ extension AppShellView {
                 case .calendar: MovieNightPlanningView(initialSection: .calendar)
                 case .roulette: MovieNightPlanningView(initialSection: .roulette)
                 case .polls: MovieNightPlanningView(initialSection: .polls)
-                case .activity: GroupActivityListView().appShellContextInset()
+                case .activity:
+                    let requestID = navigation.pendingActivityFeedback?.requestID
+                    GroupActivityListView()
+                        .appShellContextInset()
+                        .task(id: requestID) {
+                            guard let requestID, !Task.isCancelled else { return }
+                            navigation.showActivityFeedback(requestID: requestID, current: movieStore.ratingWriteContext)
+                        }
                 case .pendingMovieNightResponses: ClubPendingResponsesView().appShellContextInset()
                 case .ratingDrafts: ClubRatingDraftListView().appShellContextInset()
                 case .movieNight(let selection):

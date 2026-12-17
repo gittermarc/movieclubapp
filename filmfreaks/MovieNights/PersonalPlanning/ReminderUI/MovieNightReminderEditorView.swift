@@ -94,8 +94,7 @@ struct MovieNightReminderEditorView: View {
             .background(MovieNightReminderMountProbe(didMount: onMount).frame(width: 0, height: 0).accessibilityHidden(true))
         }
         .interactiveDismissDisabled(model.isDirty || model.isSaving)
-        .confirmationDialog("Ungespeicherte Auswahl verwerfen?", isPresented: $model.showsDiscardConfirmation,
-                            titleVisibility: .visible) {
+        .alert("Ungespeicherte Auswahl verwerfen?", isPresented: $model.showsDiscardConfirmation) {
             Button("Auswahl verwerfen und schließen", role: .destructive) { model.discardAndClose() }
             Button("Weiter bearbeiten", role: .cancel) { model.keepEditing() }
         } message: { Text("Deine zuletzt dauerhaft gespeicherte Wahl bleibt erhalten.") }

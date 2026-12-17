@@ -45,6 +45,7 @@ struct MovieNightDetailSheet: View {
     @State var showDeleteConfirm: Bool = false
     @State var openingContext: MovieRatingWriteContext?
     @State var completionForm: MovieNightCompletionFormModel?
+    @State private var protectedCompletionID: UUID?
     @State var completionFeedback: String?
     @State var pendingCompletion: MovieNightCompletionIntent?
     @State var planningIdentity: MovieNightPresentationIdentity?
@@ -96,16 +97,25 @@ struct MovieNightDetailSheet: View {
     }
 
     var actionsDisabled: Bool {
-        !isOpeningContextCurrent
-            || planningIdentity?.isCurrent != true || planningIsSaving || hasPersonalPresentation
-            || event?.planningIssue != nil
+        detailContextBlocked || planningIdentity?.isCurrent != true
             || (pendingCompletion.map { $0.stage != .finished } ?? false)
+    }
+
+    var detailContextBlocked: Bool {
+        !isOpeningContextCurrent || planningIsSaving || hasPersonalPresentation
+            || event?.planningIssue != nil
             || (userStore.currentGroupId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 != groupId.trimmingCharacters(in: .whitespacesAndNewlines)
             || (requiresGroupContext && !isGroupContextReady)
     }
 
     var hasPersonalPresentation: Bool { personalCalendar.isBusy || personalReminder.isBusy }
+
+    private var protectedCompletion: MovieNightCompletionFormModel? {
+        guard !isEmbedded, filmPollPresentation == nil, schedulingForm == nil, editForm == nil,
+              let form = completionForm, protectedCompletionID == form.id else { return nil }
+        return form
+    }
 
     var body: some View {
         Group {
@@ -150,7 +160,14 @@ struct MovieNightDetailSheet: View {
             observePersonalCalendarHistory()
             observePersonalReminders()
         }
-        .interactiveDismissDisabled(hasPersonalPresentation)
+        // The modal host owns the swipe decision, including for its inline form.
+        // A pushed club destination must never take over an enclosing sheet.
+        .interactiveDismissDisabled(hasPersonalPresentation || protectedCompletion != nil)
+        .background {
+            if let form = protectedCompletion {
+                MovieNightDismissalGuard(blocked: true, onAttempt: form.requestDiscardConfirmation)
+            }
+        }
         .sheet(item: Binding(get: { personalCalendar.presentation },
                             set: { if $0 == nil { personalCalendar.requestDismissal() } }),
                onDismiss: { [token = personalCalendar.dismissalToken] in
@@ -202,7 +219,15 @@ struct MovieNightDetailSheet: View {
                         })
                 } else if let form = completionForm {
                     MovieNightCompletionFormView(model: form,
-                        onClose: { completionForm = nil; readCompletionPresentation() },
+                        onProtectionChange: { blocked in
+                            guard !isEmbedded, completionForm?.id == form.id else { return }
+                            protectedCompletionID = blocked ? form.id : nil
+                        },
+                        onClose: {
+                            guard completionForm?.id == form.id else { return }
+                            completionForm = nil
+                            readCompletionPresentation()
+                        },
                         onSuccess: { result in
                             guard completionForm?.id == form.id, form.identity.isCurrent else { return }
                             completionFeedback = result.message

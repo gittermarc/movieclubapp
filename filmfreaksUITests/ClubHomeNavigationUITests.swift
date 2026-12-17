@@ -67,7 +67,10 @@ final class ClubHomeNavigationUITests: ClubHomeUITestCase {
         XCTAssertTrue(app.navigationBars["Aktivität"].waitForExistence(timeout: 8))
         waitLabel("shell.fixture.submittedRatingCount", equals: "0", in: app)
         returnToClubHome(in: app)
-        tapClub("rating.\(missingMovieID)", in: app)
+        // A staged draft replaces its ordinary entry in the missing preview.
+        tapClub("draft.resume.\(missingMovieID)", in: app)
+        XCTAssertTrue(app.buttons["rating.editor.close"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textViews.matching(identifier: "rating.editor.comment").count, 1)
         reveal(comment, in: app)
         XCTAssertEqual(comment.value as? String, "Persönlicher Club-Entwurf ohne Abgabe.")
     }

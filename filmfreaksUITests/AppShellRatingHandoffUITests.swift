@@ -33,7 +33,8 @@ final class AppShellRatingHandoffUITests: AppShellUITestCase {
         enterDraft("Trotz Schreibfehler bleibt dieser Entwurf erhalten.", in: app)
         app.buttons["shell.fixture.rating.activity"].tap()
         let retry = app.buttons["shell.rating.retryNavigation"]
-        XCTAssertTrue(retry.waitForExistence(timeout: 8))
+        XCTAssertTrue(retry.waitForExistence(timeout: 8), heldRatingEvidence(in: app))
+        assertHeldRatingControls(in: app)
         XCTAssertTrue(close.exists)
         XCTAssertEqual(app.textViews.matching(identifier: "rating.editor.comment").count, 1)
         assertDraft("Trotz Schreibfehler bleibt dieser Entwurf erhalten.", in: app)
@@ -60,7 +61,8 @@ final class AppShellRatingHandoffUITests: AppShellUITestCase {
         enterDraft("Entwurf aus dem echten Filmdetail.", in: app)
         app.buttons["shell.fixture.rating.push"].tap()
         let retry = app.buttons["shell.rating.retryNavigation"]
-        XCTAssertTrue(retry.waitForExistence(timeout: 8))
+        XCTAssertTrue(retry.waitForExistence(timeout: 8), heldRatingEvidence(in: app))
+        assertHeldRatingControls(in: app)
         XCTAssertTrue(close.exists)
         assertDraft("Entwurf aus dem echten Filmdetail.", in: app)
         app.buttons["shell.fixture.rating.draftFailure"].tap()

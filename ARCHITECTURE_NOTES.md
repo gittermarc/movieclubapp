@@ -1,5 +1,438 @@
 # ARCHITECTURE_NOTES.md
 
+## Empfehlungen 02/11 · PR02-FIX15 · Scrollen bei maximaler Schrift
+
+Im Gesamtlauf wechselte die Scrollrichtung bei gleichbleibender
+Zuglänge unmittelbar nach jedem Überschießen. Die zwei betroffenen
+Testmethoden verwenden jetzt `AppShellUITestCase.revealInViewport`.
+Dieser Helfer misst Fenster, Scrollfläche, Navigationsleiste, Kontext
+und Tableiste vor jedem Zug. `ShellViewportGesture` verkürzt den Zug
+bei Richtungswechsel. Erfolg verlangt ein bedienbares Ziel mit
+Mittelpunkt im freien Ausschnitt. Die letzte Geste wird noch ausgewertet.
+
+- Die Diagnose-Liste in `SettingsSyncDetailsView` hat keine eigene Kennung.
+  `AppShellSettingsRefinementUITests` übergibt das Fenster als Grenze.
+  Gruppen-ID und Retry-Taste können bei noch fehlender Zielzeile die
+  Scrollrichtung anzeigen. Beide bleiben unbetätigt.
+- `MovieNightAdaptiveUITests` verwendet dieselbe Kalender-Fixture wie
+  der bestehende Querformattest. Das kompakte Testpanel bleibt über der
+  echten Shell. `AppShellUITestPlanningData` und der lokale
+  Completion-Koordinator beziehen den Ausgangszeitpunkt von
+  `AppShellUITestClubData.now`. Die Agenda bleibt bei großer Schrift im
+  schmalen Rahmen. Die Bereichswahl begrenzt die freie Fläche zusätzlich.
+- Für den Rückweg zur Datumsauswahl darf die erste Suche ohne
+  messbares Ziel nach oben führen. Sobald ein Rahmen messbar ist,
+  bestimmt seine Lage die Richtung. Der neue Parameter
+  `initiallyForward` hat für bisherige Aufrufer den Standardwert `true`.
+  Der allgemein verwendete Helfer `revealByScrolling` und die
+  Gestenberechnung selbst bleiben unverändert.
+
+## Empfehlungen 02/11 · PR02-FIX14 · Tabwechsel im iPad-Test
+
+`AppShellView.shellTabs` verwendet weiterhin `.sidebarAdaptable`.
+Die Bindung `tabSelection` führt unverändert über den Bewertungsübergang
+und den Fensterzustand. Die Testanzeige `shell.fixture.selectedTab` liest
+den tatsächlichen Wert aus `AppShellUITestStatusView`.
+
+Nur `AppShellSettingsAdaptiveUITests` überschreibt `selectTab`. Dadurch
+verwenden auch die geerbten Aufrufe in `openDirectSettings` und
+`leaveSettings` denselben Weg. Bei bedienbarer Tableiste gilt die Taste
+innerhalb der Leiste. Sonst sucht der Test die Zelle mit dem Titel des
+Ziels. Fehlt eine bedienbare Zelle, öffnet er einmal die Seitenleiste
+und ermittelt die Zelle erneut. Eine freie Suche nach einer Taste mit
+dem Zieltitel entfällt. Der Test prüft Existenz und Bedienbarkeit,
+tippt das Ziel einmal an und prüft dann die Auswahl der Shell.
+
+Die Prüfung mit maximaler Schrift liest vor jeder Runde den Wert von
+`shell.fixture.width`. `window` steht für die verfügbare Breite und
+`540` für die per Fixture gesetzte Obergrenze des Shell-Rahmens.
+Der Test verändert weder den ausgewählten Tab per Fixture noch die
+Systemsprache. `AppShellUITestCase` und seine übrigen Unterklassen
+behalten ihren bisherigen Auswahlweg.
+
+## Empfehlungen 02/11 · PR02-FIX13 · Sichtbare Ziele der UI-Tests
+
+- `MovieLibraryNavigationUITestCase` prüft weiterhin die Existenz von
+  `content.movies.scroll`. Das erste beliebige Element mit dieser
+  Kennung hatte auf FIX12 keinen eigenen Trefferpunkt. Wie beim
+  bestehenden Messweg sucht der Test einen Scrollbereich, der den
+  erwarteten Film enthält. Die Filmtaste muss aktiviert und bedienbar
+  sein. Dieselbe Kennung dient zum Öffnen und zur Zuordnung nach dem
+  Zurückkehren. Die Messwerkzeuge bleiben unverändert.
+- `MovieLibraryPull` berechnet die Koordinaten im Fenster. Die Geste
+  beginnt in der sichtbaren Schnittfläche von Film und Liste und bleibt
+  in derselben Spalte. Die Endposition richtet sich nach dem freien
+  Listenbereich unter dem Kopf und vor Suche, Tastatur und Tableiste.
+  Es gibt pro Aktualisierung eine echte Geste. Der Test lässt den
+  gemeinsamen Refresh weiter über die lokale Fixture warten und prüft
+  Lesevorgang, Freigabe und Abschlusszähler.
+- `ClubScrollViewport` erlaubt auch in der Entwurfsliste Schwung bei
+  einem gemessenen Abstand über vier sichtbare Höhen. Nach einem Sprung
+  um mehr als eine Höhe in Gegenrichtung wechseln die restlichen Züge
+  für dieses Ziel ins Innere der Liste. Nicht sichtbare, noch nicht
+  erzeugte Ziele werden ohne Schwung gesucht. Die Editor- und
+  Abschlussformularregeln bleiben erhalten.
+
+## Empfehlungen 02/11 · PR02-FIX12 · Filmziel der Sammlung
+
+Die bevorzugte Spalte und die Auswahl allein reichten im bereits
+geöffneten Filme-Tab auf FIX11 nicht aus. Dieser Abschnitt ersetzt die
+dort beschriebene Übergabe des Films als Inhalt der Standarddetailspalte.
+
+- `AppMoviesSplitView` registriert `navigationDestination(item:)`
+  einmal an der Sammlung außerhalb der lazy aufgebauten Zeilen und
+  Raster. Die Standarddetailspalte enthält nur den Platzhalter.
+  `MovieLibraryDetailDestination` existiert an einer Stelle und löst den
+  Film weiterhin aus dem aktuellen Store. Die Detail-ID bleibt die
+  `AppMovieSelection`. Das Layout bestimmt den Besitzer von Kontextleiste
+  und Toolbar. Das Fenster behält denselben Split und dieselbe Sammlung.
+- `AppShellState.movieSplitDestinationBinding` leitet das Ziel aus
+  Aktivierung, Navigationsrevision, Auswahl und Darstellung ab. Die
+  breite Darstellung kann einen in der Sammlung behaltenen Film zeigen.
+  In der kompakten Darstellung fordert nur die Detailspalte ein Ziel an.
+  Ein Rückweg des Systems darf die Sammlung zeigen und die Film-ID
+  behalten. Die Zuweisung eines fremden Ziels startet keine Navigation.
+- Die Bindungen für Spalte und Ziel verwenden für Rückmeldungen dieselbe
+  Prüfung auf aktiven Filme-Tab, Kontext und Revision. Der ausdrückliche
+  Zurückweg läuft weiterhin über den Bewertungscheckpoint. Veraltete
+  Rückmeldungen nach einem erneuten Öffnen derselben ID oder einer
+  Gruppenreaktivierung werden verworfen. Es gibt keinen zweiten Pfad,
+  keinen zeitversetzten Navigationsversuch und keine neue Domainabfrage.
+- Die alternative Geste in `ClubScrollViewport` gilt ausschließlich
+  für die isolierte Editorprüfung. Bei großem Abstand zum Ziel darf ein
+  kurzer Zug auf der Gegenseite eine festgefahrene Folge auflösen.
+  Nach Bewegung beginnt die Messung erneut auf der linken Seite.
+  Bedienbarkeit, Textvergleich und die drei anderen Scrollbereiche
+  behalten ihre bisherigen Regeln.
+
+## Empfehlungen 02/11 · PR02-FIX11 · Sichtbares Detail und geschütztes Formular
+
+- `AppMoviesSplitView` verwendet den permanenten nativen Split auch als
+  Navigationshost der Detailspalte. Der zusätzliche Stack in dieser Spalte
+  entfällt. Kompakt folgen Spaltensichtbarkeit und bevorzugte Spalte im
+  selben View-Aufbau dem geprüften Fensterzustand. Breit bleibt die
+  Sichtbarkeit der Spalten separat bedienbar. Eine native Rückmeldung kann
+  die Sammlung zeigen und die Filmauswahl erhalten. Die explizite Rückkehr
+  prüft weiterhin Aktivierung, Auswahl, Revision und Bewertungsübergabe.
+  Der Reader im Bewertungsblatt behält seine eigene Navigation.
+- `MovieNightCompletionFormModel` entscheidet bei Änderungen, laufendem
+  Speichern und fortzusetzenden Aufträgen über den Schließschutz. Das
+  Formular meldet Änderungen der geschützten Formular-ID. Die modale
+  `MovieNightDetailSheet` schützt ihr sichtbares Formular und berücksichtigt
+  weiterhin persönliche Präsentationen. Das eingebettete Clubdetail
+  übernimmt keinen fremden Sheet-Delegate. Die Rückfrage gehört zum
+  Formular. Beim Speichern ist auch die Verwerfen-Aktion gesperrt.
+- `MovieNightDismissalGuard` sucht in der Elternkette den tatsächlich
+  präsentierten Controller. Er gleicht die Zuordnung nach dem SwiftUI-Update
+  einmal ab, verwirft den Callback beim Abbau und gibt den vorherigen
+  Delegate nur bei unveränderter eigener Zuständigkeit zurück. Bearbeitung,
+  Terminplanung und Abstimmungen verwenden denselben Helfer.
+- Nur im Debug-Szenario mit angehaltener Entwurfsbereinigung bietet der
+  Editor die beiden Übergaben und die Freigabe ohne Schreibfehlerschalter
+  an. Serielle Dateiarbeit, erneutes Lesen und Fehlerbehandlung bleiben
+  aktiv. Der UI-Test prüft die Eingabe vor und nach der Ergänzung.
+  Die Diagnose der Scrollziele enthält Maße und Bedienbarkeit.
+
+## Empfehlungen 02/11 · PR02-FIX10 · Navigation bei gleichzeitigen Änderungen
+
+- `AppMoviesSplitView` liest die bevorzugte kompakte Spalte im View-Body.
+  `movieSplitColumnBinding` hält diesen Wert pro Darstellung fest. So sehen
+  der vorige und der nächste Renderdurchlauf ihre jeweiligen Spaltenwerte.
+  Rückmeldungen des Systems verwenden weiterhin den Setter mit Kontext
+  und Navigationsrevision. Filmauswahl, expliziter Zurückweg, Split,
+  Detailhost und Toolbar bleiben an ihren bisherigen Stellen.
+- `AppShellView.awaitUserPull` weist bereits abgebrochene oder veraltete
+  Gesten ab. Nach Annahme wartet die Shell auf genau einen Aufruf derselben
+  Refresh-Closure, auch wenn SwiftUI das Steuerelement inzwischen abbricht.
+  Die Aktivierung wird vor dem Start und nach Rückgabe geprüft. Der bestehende
+  Koordinator entscheidet weiterhin über Zusammenführung, Abbruch einzelner
+  Wartender, Accountwechsel und Übernahme der Ergebnisse.
+- Bei einem entfernten Film oder Termin setzt `AppShellState` zuerst den
+  Pfad zur Aktivität. Erst die zugehörige Ansicht gibt die vorgemerkte
+  Nachricht für das bestehende Fenster-Alert frei. Zustell-ID, Kontext,
+  Club-Tab und Ziel müssen passen. Tabwechsel, Pfadverlust, neue Zustellung
+  und Aktivierungswechsel entwerten alte Meldungen. Die exklusive Inbox
+  und ihre Quittierung warten auf keine zweite Zustellung.
+- `RatingDraftEditor` weckt wartende Navigationsvorgänge nach Abschluss
+  der laufenden Abgabe oder beim Aktivierungswechsel. Ein einzelner
+  abgebrochener Wartevorgang kann andere Wartende nicht freigeben.
+  `MovieRatingFlowSession.checkpointForNavigation` sichert anschließend
+  den aktuellen Entwurf. Nach dem Flush müssen Abgabe-ID und
+  Entwurfsrevision weiterhin passen. Eine Texteingabe während der
+  Bereinigung kann dieselbe Revision behalten, wenn nur ihre Basis
+  auf die tatsächlich übernommene Bewertung wechselt.
+
+Keine weiteren Stores, Timer, parallelen Refreshkaskaden oder Persistenzformate.
+Die zusätzlichen Messungen für die Entwurfsdatei laufen nur in der isolierten
+Debug-Fixture. Die Produktionsoberfläche bleibt frei von Teststeuerung.
+
+## Empfehlungen 02/11 · FIX09 · Initialisierung der Shell-Testumgebung
+
+`AppShellUITestFixture.init(performance:)` richtet zuerst die lokalen
+Stores, die Discovery-Suche und alle Statistikmodelle ein. Erst nach
+`statsPersonDetailsModel` darf die bei `holdCleanup` gespeicherte Closure
+die Instanz schwach erfassen. Auch ein schwacher Verweis setzt eine
+vollständig initialisierte Instanz voraus. Die Registrierung erfolgt
+weiterhin vor Szenariovorbereitung, frühen Pushes und Entwurfsdaten.
+
+`RatingDraftUITestDraftFileAccess` meldet die angehaltene Entfernung
+außerhalb seines Locks. Der Rückruf setzt `draftWriteHeld` weiterhin
+auf dem MainActor. Die Wartezeit und die separate Sperre für das
+Schreiben eines Checkpoints bleiben unverändert.
+
+## Empfehlungen 02/11 · FIX08 · Ziel und Lebensdauer der Bedienaktionen
+
+`MovieRatingNavigationHandoffStatusView` kennzeichnet ausschließlich
+den Hinweistext mit `shell.rating.navigationHeld`. Wiederholen und
+Abbrechen bleiben getrennte Tasten des registrierten Editors.
+`AppRatingHandoffCoordinator` und der bestehende Flush entscheiden
+weiterhin über die Freigabe. Die isolierte Dateiablage meldet das
+Erreichen der angehaltenen Entfernung nach dem Lösen ihres Locks
+an die Testansicht. Die Sperrfrist bleibt bei 25 Sekunden.
+
+Die drei Verwerfrückfragen verwenden `alert`. Die Formulare behalten
+ihre Bindungen, ihre Schließregeln und den Schutz beim Herunterziehen.
+`MovieNightDetailSheet` prüft den gemeinsamen Kontext vor jeder Aktion.
+Eine angefangene Abschlussoperation sperrt die Planung. Zur Fortsetzung
+müssen Ereignis, Gruppe, Mitglied und die beim erneuten Lesen angetroffene
+Vorgangs-ID zusammenpassen. Der Abgleich greift auch, wenn zwischen
+Kartenanzeige und Öffnen ein anderes Fenster eine Operation annimmt.
+
+`MovieNightPresentationIdentity` entwertet die alte Sitzung weiterhin
+beim ersten Profilwechsel. Nur die unmittelbare Abwahl erlaubt bei
+unveränderten Aktivierungen einen neuen `MovieNightRatingRoute` für
+den weiterhin vorhandenen Gesehen-Film. Die Auswahl erfolgt im bestehenden
+Bewertungshost. Jeder weitere Profil-, Gruppen- oder Mitgliedschaftswechsel
+verwirft diese Möglichkeit. Frühere Routen bleiben ungültig.
+
+`ContentMainAreaView` hält die Löschanfrage über den wiederverwendeten
+Zeilen. `ContentMovieDeleteRequest` bindet die gewählten IDs und die
+Quellliste an den vollständigen Schreibkontext. Die Bestätigung prüft
+ihn erneut. Die kompakte Zurückaktion verwendet weiterhin den aktuellen
+Auswahlwert und den bestehenden Navigationsbesitzer. Sortierzustand und
+Filmtitel der Statistikblätter haben eigene Bedienmerkmale.
+
+Die neuen Scrollmessungen gelten nur für bestimmte Testwege. Nur die
+angebotene DEBUG-Testleiste erhält dort eine eigene Schriftgröße.
+Die Ansichten behalten die verlangte Systemschriftgröße. Weder der
+Discovery-Transport noch Poster-, Detail- oder Cloud-Caches ändern sich.
+
+## Empfehlungen 02/11 · FIX07 · Speicherort eines Bewertungsentwurfs
+
+`RatingDraftKey` behält seine kanonische Gruppen-UUID. Der Gruppenstore
+erzeugt neue Gruppen mit `UUID().uuidString`. Im Simulator konnte die
+Prüfung der kleingeschriebenen Form negativ ausfallen, obwohl der
+Sammlungsordner die Anlage unter dieser Schreibweise blockierte.
+Der Annahme aus FIX06, das Dateisystem werde diese Unterscheidung beim
+Anlegen allein treffen, fehlt damit die Grundlage.
+
+`RatingDraftPathResolver` prüft auf der bestehenden seriellen Disk-Queue
+gezielt die beiden vom Projekt gebildeten UUID-Pfade. Die Metadaten
+kommen über `RatingDraftFileAccess`. Nur ein bestätigter fehlender Pfad
+gilt als abwesend. Geräte- und Dateinummer können eine gemeinsame
+Verzeichnisidentität belegen. Zwei physisch getrennte Ordner erfordern
+eine Entscheidung je Film und Mitglied. Doppelte Entwurfsdateien führen
+zu einem sichtbaren Konflikt. Die Entscheidungstabelle steht in
+[RATING_CONTINUATION_CONTRACT](Contracts/RATING_CONTINUATION_CONTRACT.md).
+
+Ein Katalogauftrag merkt sich die Verzeichnisauskunft pro Gruppe nur bis
+zum Ende des Auftrags. Vor jeder Mutation wird erneut aufgelöst. Die
+Validierung des vorhandenen Inhalts und die Mutation verwenden dieselbe
+URL. Zwischen Laden und Schreiben darf der Sammlungsordner entstehen.
+`GroupScopedStorage` bildet die URLs weiterhin ohne I/O. Die Anlage
+fehlender Komponenten aus FIX06, die atomare Speicherung, der gemeinsame
+isolierte Testordner und der Prüfzugriff nach dem Schreiben bleiben bestehen.
+
+## Empfehlungen 02/11 · FIX06 · Gruppenordner und Tastaturfläche
+
+`AtomicRatingDraftFileAccess` läuft weiterhin auf der seriellen Queue
+von `RatingDraftDiskStorage`. Erst ein Schreibauftrag sucht vom Zielordner
+aufwärts das nächste vorhandene Verzeichnis. Fehlende Komponenten werden
+von oben nach unten einzeln angelegt. Bei zeitgleicher Anlage durch einen
+anderen Store gilt „bereits vorhanden“ nur nach erneuter Bestätigung eines
+Verzeichnisses als Erfolg. Blockierende Dateien bleiben erhalten. Der
+bestehende Store meldet den Fehler und hält den Entwurf zur Wiederholung vor.
+
+Es gibt keine Ordnerinventur und keine Änderung an der kanonischen
+Schlüsselbildung. Das Dateisystem entscheidet, ob die Schreibweisen
+der UUID denselben Ordner bezeichnen. Die Filmdatei bleibt am bisherigen
+Ort. Das Lesen erzeugt keine Verzeichnisse. Schema, atomarer Austausch,
+Generationen, Vergleich der Revision vor dem Löschen und Journal bleiben
+unverändert. Der isolierte Wiederholungsfall in `AppShellUITestFixture`
+verwendet wieder die gemeinsame Testwurzel und prüft den gelesenen Inhalt
+nach dem Schreiben. Der separate Unterordner aus FIX04 entfällt dort.
+
+Nur der NavigationStack von „Entdecken“ ignoriert als ganzer Host die
+untere Tastaturfläche. Innerhalb des bestehenden Kontext-Inset nimmt die
+gesamte Suchansicht die angebotene Höhe an und bleibt oben ausgerichtet.
+Das schließt die angeheftete Suchzeile ein. Die Ergebnisse behalten ihre
+Tastaturreserve. Die übrigen Stacks, die obere Safe Area, Fenster- und
+Tab-Identitäten sowie der Abstandstest bleiben unverändert.
+
+## Empfehlungen 02/11 · FIX05 · Bedienung von Suche und Gruppen
+
+Der Entdecken-Stack nimmt den unteren Tastaturbereich jetzt auch um
+den Kontextkopf herum von der automatischen Höhenanpassung aus. Die
+Navigationsleiste und der obere Safe-Area-Inset bleiben zuständig für
+die Position des Kopfes. Der Inhalt unter der angehefteten Suchzeile
+darf auf null Höhe schrumpfen. Die leere Ergebnisansicht kann scrollen
+und reserviert die gemeldete Tastaturhöhe im Inhalt. Vorhandene Ergebnis-
+und Discovery-Listen behalten ihre Scrollziele und Ladeaufträge.
+
+`MovieMetadataCastSectionView` hält nur den lokalen Aufklappzustand.
+Der Schalter besitzt den bisherigen Identifier und meldet seinen Zustand.
+Das adaptive Raster ist ein Geschwisterelement. Jeder Personenbutton
+übergibt weiterhin ID, Name und Rolle an das Ziel des aktuellen Hosts.
+Andere Detailabschnitte behalten ihre bisherige Disclosure-Komponente.
+
+`GroupSettingsView` behält einen Scrollbereich mit drei festen
+Abschnitten. Die Gruppenkarten im mittleren Abschnitt waren bereits
+in einem gewöhnlichen VStack. Auch die äußere Anordnung hat jetzt
+konkrete Abschnittshöhen. Die Kopfkarte und das Erstellungsfeld bleiben
+beim Scrollen montiert. Der zusätzliche Anfangsaufwand beschränkt sich
+auf die bisher aufgeschobenen Abschnitte. Refresh, Berechtigungsprüfung,
+Scope-Auswertung und das Modell der aktiven Gruppe bleiben unverändert.
+
+## Empfehlungen 02/11 · FIX04 · Formular und Entwurfsprüfung
+
+Die Scrollfläche von `MovieNightEditFormView` hat 16 Punkte horizontalen
+Abstand zum Inhalt. Nur auf der Route `.edit` legt `MovieNightFormGesture`
+die Geste in diesen rechten Rand. Bleibt die Zielhöhe relativ zur
+sichtbaren Fläche gleich, ändern sich Spur und Startpunkt. Richtung und
+Verkürzung bei Richtungswechsel liefert weiterhin `NightActionScroll`.
+Club, Detail, Filmauswahl und feststehende Aktionen behalten ihre Wege.
+
+Für den isolierten Online-Wiederholungsfall mit
+`-shell-ui-refresh-editor-viewport` verwendet dieselbe Test-Shell
+einen Unterordner `RefreshDrafts` ihrer Sitzung. Die Testdaten der
+Gruppensuche verwenden Großbuchstaben in der Gruppen-UUID. Der
+Entwurfsschlüssel normalisiert sie auf Kleinbuchstaben. Die getrennte
+Ablage isoliert diesen möglichen Einfluss. Ein zusätzlicher Unit-Test
+prüft weiterhin den gemeinsamen Ordner mit beiden Schreibweisen.
+Ein ursächlicher Zusammenhang ist offen.
+
+`AppShellUITestDraftCheckpoint` leitet die Dateioperationen an den
+bisherigen Testzugriff weiter. Auf der seriellen Entwurfsqueue vergleicht
+er nach atomarem Schreiben die zurückgelesenen Bytes. Bei Fehlern
+bleibt die Ausnahme wirksam. An die Oberfläche gehen nur Phase und
+numerische Fehlercodes aus bekannten Domänen oder ein neutraler Code.
+Erst nach erfolgreichem Vergleich erscheint `verified`. Es gibt keinen
+zweiten Store in der App, keinen zusätzlichen Schreibversuch und keine
+Änderung an `RatingDraftEditor.flush` oder am Schließverhalten.
+
+## Empfehlungen 02/11 · FIX03 · Bedienung im tatsächlich sichtbaren Bereich
+
+Die beiden Großschriftfälle aktivieren über `-shell-ui-night-viewport`
+die verkürzte DEBUG-Leiste der isolierten Club-Ansicht. Profilwechsel
+und Breitenwahl laufen über die bisherige Aktionsleiste. Die Shell
+bleibt montiert. Der Wert 540 begrenzt die Breite, das Simulatorfenster
+kann schmaler sein. Die Großschrift bleibt auf `.accessibility3`.
+
+`MovieNightViewport` wählt für Club, Filmabenddetail, Bearbeitungsformular
+und Filmauswahl jeweils die zugehörige Scrollfläche. Fenster, Kopfzeile,
+Navigation, Tabs und im Formular die Speichern-Taste begrenzen die Geste.
+`NightActionScroll` verkürzt den Weg beim Richtungswechsel. Eine Aktion
+erfordert einen erreichbaren Mittelpunkt und die Bestätigung von XCTest.
+Feststehende Aktionen werden ohne Scrollen auf Bedienbarkeit geprüft.
+
+Im isolierten Wiederholungsfall beobachtet die präsentierte Freigabetaste
+dasselbe `AppShellUITestRefreshGate` wie der angehaltene lokale Lesevorgang.
+Die Rückkehr aus `.settingsRetry` im aktuellen Kontext veröffentlicht
+Ergebnis, abgeschlossene Domänendurchläufe und aktive Lesevorgänge.
+Die Startaktualisierung kann dieses Signal nicht setzen. Der Schalter
+`-shell-ui-refresh-editor-viewport` lässt hier die zwei ungenutzten
+Reihen zusätzlicher Testaktionen weg. Freigabe und reguläre Schließaktion
+bleiben getrennt. Das Speichern und Wiederöffnen des Entwurfs läuft
+über den bestehenden Editor und den lokalen Store der Testsitzung.
+
+## Empfehlungen 02/11 · FIX02 · Getrennte Prüfläufe
+
+Die Änderungen im App-Target liegen in den isolierten DEBUG-Testansichten.
+Die horizontale Testleiste behält `shell.fixture.refresh.release`.
+Für die Freigabe innerhalb der dargestellten Ansicht verwendet der
+Testmodifier `shell.fixture.refresh.releasePresented`. Beide Aktionen
+erreichen weiterhin denselben angehaltenen Lesevorgang. Der Test für
+die Tastaturrotation erhält mit `-shell-ui-keyboard-viewport` die kurze
+Testleiste aus FIX01 und seine bisherigen Suchdaten.
+
+Die Gruppenprüfung misst `groups.scroll` unter der Navigationsleiste
+„Gruppen“ und nutzt den freien Rand der Gruppenkarten wie der vorhandene
+Abnahmetest. Die Einstellungsansicht behält ihre eigene Bedienung.
+Der Suchdetailtest misst `search.detail.scroll` und das tatsächliche
+Ziel nach jeder Geste. Die Eingaben laufen weiterhin über die echten
+Schaltflächen. Die Messdaten enthalten Geometrie, keine eingegebenen
+Texte. Lokale XCTest-Anhänge bleiben im Ergebnisbundle.
+
+Der separate Starter prüft die Projektbasis und die Methodenliste, bevor
+er genau eine Auswahl an den vorhandenen Simulatorstarter weitergibt.
+Nur in diesem Prozess berücksichtigt die Auswertung zusätzlich fehlende
+Rückmeldungen der Ereignisschleife und der Animationen. Alle bestehenden
+Testmodi, der Testplan und die Dateien unter Tools bleiben unverändert.
+
+## Empfehlungen 02/11 · FIX01 · Suchtest bei größter Schrift
+
+Nur der isolierte Debug-Suchtest setzt `-shell-ui-search-viewport`.
+`AppShellUITestContent` zeigt in diesem Fall eine 26 Punkte hohe Zeile mit
+Bereitschaft und dem bestehenden Status der Shell. Die Schriftvorgaben
+der Zeile bleiben auf diesen Teilbaum beschränkt. Der echte Kontext,
+Suchkopf, die Ergebnisliste und die Tabnavigation bleiben ihre Geschwister
+im bestehenden Shell-Aufbau. Die Messmatrix behält ihren eigenen Zweig.
+
+`SearchResultViewport` nutzt `ShellViewportGesture` im UI-Target. Eine
+Geste bleibt innerhalb von Fenster und Trefferliste, unterhalb von
+Navigation, Kontext und festem Suchkopf und oberhalb der Tabbar und einer
+eventuellen Tastatur. Trefferzahl und Sortierung scrollen mit der Liste.
+Verschwindet der erste Treffer nach einem Vorwärtsschritt, korrigiert
+der Helfer die Richtung. Sortierung und Folgetreffer dienen bei fehlendem
+Zielrahmen als Orientierung. Der gemeinsame Scrollhelfer bleibt unverändert.
+
+Der lokale Unit-Testclient bindet seine schwache Referenz beim Wechsel auf
+den MainActor erneut. Sein unveränderliches Referenzdatum ist auch außerhalb
+des MainActor lesbar. Die Testuhr bleibt injizierbar.
+
+## Empfehlungen 02/11 · Öffentliche Antworten und lokale Darstellung
+
+Dieser Abschnitt schreibt „Inkrementelle Discovery mit geschützten Reihen“
+für die Herkunft, das Antwortformat und Teilergebnisse fort. Der Weg der
+größenbewussten Browsingposter, die Scrollbindungen und der Schutz vor
+verspäteten Aktionen bleiben erhalten.
+
+1. `MovieDiscoveryRequest` hält einen `MovieDiscoverySeedPlan` für die
+   Lebensdauer der Anfrage. `MovieSearchDiscoveryInput` übernimmt ihn für
+   die Gültigkeitsprüfung einschließlich lokaler Titeländerungen.
+   `transport(for:)` gibt nur die für die konkrete Reihe benötigten
+   Parameter frei. Die beiden Zugänge von `MovieDiscoveryCacheKey` laufen
+   auf dieselbe Variantenbildung hinaus.
+2. Der gemeinsame Loader übergibt für Dateilesen und Abruf denselben
+   `MovieDiscoveryTransport`. Ein `Flight` kennt Art, öffentliche Parameter,
+   Laufkennung, Status und Abonnentenkennungen. Nur die `Subscription` hält
+   die jeweilige Sammlung und bei Bedarf deren bisherige Karten. Sie gibt
+   diese beim Abschluss oder Abmelden frei. Ein aktiver Abruf behält seinen
+   Slot bis zum Ende. Die Grenze bleibt bei zwei Reihen mit FIFO-Warteschlange.
+3. `MovieDiscoveryService+Requests` nutzt die vorhandenen injizierten
+   Endpunkte. `MovieDiscoveryRecommendationPages` zählt Rohplätze,
+   sammelt Karten und führt Herkunft je Quelle. `+Cache` schreibt nur
+   vollständige Ergebnisse nach `TMDbMetadataCachePolicy`. Das additive
+   Format von `MovieDiscoveryResponse` braucht keinen neuen Schlüssel.
+   Der ältere, unbenutzte `RecommendationsCacheManager` bleibt unbeteiligt.
+4. Bei einem Fehler liest der Loader den Cache nochmals für den gemeinsamen
+   Auftrag. `MovieDiscoverySubscription.swift` entscheidet pro Verbraucher
+   über seine brauchbare Rückfalloption. `MovieDiscoveryStoredResponse.value(for:)`
+   validiert Herkunft, filtert gegen die lokale Sammlung und begrenzt erst
+   dann die Karten. `MovieDiscoveryShelfValue.unfilteredResponse` bewahrt
+   zusätzlich den geprüften öffentlichen Bestand für diese Eingabe.
+5. `MovieDiscoveryShelfState` verarbeitet den Ereignisstrom im Fenster und im
+   endlichen Sammelzugang. Beim Lesen prüft `at(_:)` die ursprünglichen
+   Fristen erneut. `loadShelves` behält Meldungen bei vorhandenem Inhalt,
+   führt abgebrochene Reihen in `cancelledKinds` und revalidiert einen
+   brauchbaren veralteten Stand nur bei expliziter Anforderung.
+   Das ViewModel prüft Eingabe, Kontext, Epoche und Reihentoken weiterhin
+   vor der Übernahme. Ein Abbruch beendet die aktuelle Ereignisverarbeitung.
+
+Details und Beispiel stehen im [Empfehlungsvertrag](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md).
+Das Profil bleibt lokal. Domain-Stores, App-Refresh, Journal, Entwürfe,
+Aktivierung, CloudKit und die Bildpipeline haben keine neuen Aufgaben.
+
 ## Empfehlungen 01/11 · FIX03 · Bereichswahl neben dem Kontext
 
 Diese Platzierung ersetzt für die kompakte Höhe mit

@@ -9,11 +9,11 @@ final class AppShellPrecisePushHandoffUITests: AppShellUITestCase {
         let open = app.buttons["rating.editor.open"]
         reveal(open, in: app)
         open.tap()
-        enterDraft("Ein präziser Push darf diesen Entwurf nicht verlieren.", in: app)
-        app.buttons["shell.fixture.rating.draftFailure"].tap()
+        enterDraft("Ein präziser Push darf diesen Entwurf nicht verlieren.", failingWrites: true, in: app)
         app.buttons["shell.fixture.rating.push"].tap()
         let retry = app.buttons["shell.rating.retryNavigation"]
-        XCTAssertTrue(retry.waitForExistence(timeout: 8))
+        XCTAssertTrue(retry.waitForExistence(timeout: 8), heldRatingEvidence(in: app))
+        assertHeldRatingControls(in: app)
         assertDraft("Ein präziser Push darf diesen Entwurf nicht verlieren.", in: app)
         XCTAssertEqual(app.textViews.matching(identifier: "rating.editor.comment").count, 1)
         app.buttons["shell.fixture.rating.draftFailure"].tap()
@@ -61,21 +61,24 @@ final class AppShellPrecisePushHandoffUITests: AppShellUITestCase {
         save.tap()
         let saving = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == false"), object: save)
         XCTAssertEqual(XCTWaiter.wait(for: [saving], timeout: 5), .completed)
+        let release = heldCleanupButton(in: app)
         let comment = app.textViews["rating.editor.comment"]
         reveal(comment, in: app)
         XCTAssertTrue(comment.isEnabled)
-        comment.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
-        comment.typeText(" Neue Eingabe während des Speicherns.")
+        continueTypingWhileHeld(in: comment, original: "Bewusst abgegebener Stand.", app: app)
         app.buttons["shell.fixture.rating.push"].tap()
         XCTAssertTrue(app.buttons["rating.editor.close"].exists)
-        app.buttons["shell.fixture.rating.releaseDraft"].tap()
-        XCTAssertTrue(app.buttons["rating.editor.close"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(release.isHittable)
+        releaseForPendingNavigation(release, in: app)
+        XCTAssertTrue(app.buttons["rating.editor.close"].waitForNonExistence(timeout: 10),
+                      heldRatingEvidence(in: app))
         waitLabel("shell.fixture.selectedTab", equals: "movies", in: app)
         waitLabel("shell.fixture.pendingPushCount", equals: "0", in: app)
         waitLabel("shell.fixture.submittedRatingCount", equals: "1", in: app)
         fixtureAction("rating", in: app)
         assertDraft("Bewusst abgegebener Stand. Neue Eingabe während des Speicherns.", in: app)
         XCTAssertEqual(app.textViews.matching(identifier: "rating.editor.comment").count, 1)
+        assertRebasedCheckpoint(in: app)
     }
 
     @MainActor
@@ -85,11 +88,11 @@ final class AppShellPrecisePushHandoffUITests: AppShellUITestCase {
         fixtureAction("push", in: app)
         waitLabel("shell.fixture.pushRefreshCount", equals: "1", in: app)
         fixtureAction("rating", in: app)
-        enterDraft("Dieser Editor wurde erst während der Push-Aktualisierung geöffnet.", in: app)
-        app.buttons["shell.fixture.rating.draftFailure"].tap()
+        enterDraft("Dieser Editor wurde erst während der Push-Aktualisierung geöffnet.", failingWrites: true, in: app)
         app.buttons["shell.fixture.rating.releasePushRefresh"].tap()
         let retry = app.buttons["shell.rating.retryNavigation"]
-        XCTAssertTrue(retry.waitForExistence(timeout: 8))
+        XCTAssertTrue(retry.waitForExistence(timeout: 8), heldRatingEvidence(in: app))
+        assertHeldRatingControls(in: app)
         assertDraft("Dieser Editor wurde erst während der Push-Aktualisierung geöffnet.", in: app)
         XCTAssertEqual(app.textViews.matching(identifier: "rating.editor.comment").count, 1)
         app.buttons["shell.fixture.rating.draftFailure"].tap()
@@ -104,9 +107,11 @@ final class AppShellPrecisePushHandoffUITests: AppShellUITestCase {
     }
 
     @MainActor
-    private func enterDraft(_ value: String, in app: XCUIApplication) {
+    private func enterDraft(_ value: String, failingWrites: Bool = false, in app: XCUIApplication) {
         let comment = app.textViews["rating.editor.comment"]
         XCTAssertTrue(comment.waitForExistence(timeout: 5))
+        // Arm the fault before the first edit can schedule a successful write.
+        if failingWrites { app.buttons["shell.fixture.rating.draftFailure"].tap() }
         reveal(comment, in: app)
         comment.tap()
         comment.typeText(value)

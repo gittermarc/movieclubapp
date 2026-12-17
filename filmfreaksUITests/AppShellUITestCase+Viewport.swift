@@ -2,12 +2,14 @@ import XCTest
 import CoreGraphics
 
 extension AppShellUITestCase {
-    /// Used only by the two FIX01 routes. Keep all other gesture budgets intact.
+    /// Keep each route's gesture budget. A measured frame takes precedence
+    /// over the initial direction, including on the way back up the agenda.
     @MainActor
     @discardableResult
     func revealInViewport(_ anchor: XCUIElement, name: String, scroll: XCUIElement,
                           in app: XCUIApplication, attempts: Int, inset: XCUIElement? = nil,
                           successor: XCUIElement? = nil,
+                          initiallyForward: Bool = true,
                           resolve: (@MainActor (XCUIElement) -> XCUIElement?)? = nil) -> XCUIElement {
         let window = app.windows.firstMatch
         let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch
@@ -47,7 +49,7 @@ extension AppShellUITestCase {
                 }
             }
             guard attempt < attempts else { break }
-            var passedTarget = false
+            var passedTarget = !initiallyForward
             if target == nil, let successor, successor.exists {
                 let next = successor.frame
                 passedTarget = !next.isEmpty && next.minY < area.midY

@@ -3,80 +3,60 @@ import Foundation
 extension MovieDiscoveryService {
     func fetchShelfResponse(
         kind: MovieDiscoveryShelfKind,
-        request: MovieDiscoveryRequest
-    ) async throws -> MovieDiscoveryResponse {
+        transport: MovieDiscoveryTransport
+    ) async throws -> (response: MovieDiscoveryResponse, incomplete: Bool) {
         let results: [TMDbMovieResult]
-        let seedTitle: String?
-
         switch kind {
         case .personalizedRecommendations:
-            let seeds = MovieDiscoverySeedBuilder.seedMovies(from: request.existingWatched).prefix(3)
-            seedTitle = seeds.first?.title
-            guard !seeds.isEmpty else {
-                return MovieDiscoveryResponse(
-                    kind: kind,
-                    results: [],
-                    seedTitle: nil,
-                    generatedAt: dependencies.now()
-                )
-            }
-
-            var aggregated: [TMDbMovieResult] = []
-            for seed in seeds {
-                try Task.checkCancellation()
-                guard let tmdbId = seed.tmdbId else { continue }
-                let response = try await dependencies.fetchMovieRecommendations(tmdbId, 1)
-                aggregated.append(contentsOf: response.results)
-                if aggregated.count >= 80 { break }
-            }
-
-            if aggregated.isEmpty,
-               let firstID = seeds.first?.tmdbId {
-                let response = try await dependencies.fetchMovieSimilar(firstID, 1)
-                aggregated = response.results
-            }
-            results = aggregated
-
+            return try await recommendations(seedIDs: transport.seedIDs)
         case .preferredProviders:
-            seedTitle = nil
-            guard !request.preferredProviderIDs.isEmpty else {
-                return MovieDiscoveryResponse(
-                    kind: kind,
-                    results: [],
-                    seedTitle: nil,
-                    generatedAt: dependencies.now()
-                )
+            if transport.preferredProviderIDs.isEmpty {
+                results = []
+            } else {
+                results = try await dependencies.fetchDiscoverMoviesWithWatchProviders(
+                    transport.regionCode, transport.preferredProviderIDs, ["flatrate", "free", "ads"], 1
+                ).results
             }
-            results = try await dependencies.fetchDiscoverMoviesWithWatchProviders(
-                request.regionCode,
-                request.preferredProviderIDs.sorted(),
-                ["flatrate", "free", "ads"],
-                1
-            ).results
-
         case .trending:
-            seedTitle = nil
             results = try await dependencies.fetchTrendingMovies(.week, 1).results
-
         case .nowPlaying:
-            seedTitle = nil
-            results = try await dependencies.fetchNowPlayingMovies(request.regionCode, 1).results
-
+            results = try await dependencies.fetchNowPlayingMovies(transport.regionCode, 1).results
         case .topRated:
-            seedTitle = nil
             results = try await dependencies.fetchTopRatedMovies(1).results
-
         case .popular:
-            seedTitle = nil
             results = try await dependencies.fetchPopularMovies(1).results
         }
+        return (MovieDiscoveryResponse(kind: kind, results: results, generatedAt: dependencies.now()), false)
+    }
 
-        return MovieDiscoveryResponse(
-            kind: kind,
-            results: results,
-            seedTitle: seedTitle,
-            generatedAt: dependencies.now()
-        )
+    private func recommendations(seedIDs: [Int]) async throws -> (MovieDiscoveryResponse, Bool) {
+        var pages = MovieDiscoveryRecommendationPages()
+        for id in seedIDs {
+            try Task.checkCancellation()
+            do {
+                let page = try await dependencies.fetchMovieRecommendations(id, 1)
+                try Task.checkCancellation()
+                pages.append(page, seed: id, source: .recommendations)
+            } catch {
+                if isCancellation(error) { throw CancellationError() }
+                if case TMDbError.missingAPIKey = error { throw error }
+                if case TMDbError.invalidURL = error { throw error }
+                if error is DataSafetyIsolationError { throw error }
+                pages.recordFailure()
+            }
+            if !pages.hasBudget { break }
+        }
+        if pages.needsSimilar, let first = seedIDs.first {
+            try Task.checkCancellation()
+            let page = try await dependencies.fetchMovieSimilar(first, 1)
+            try Task.checkCancellation()
+            pages.append(page, seed: first, source: .similar)
+        }
+        return (try pages.response(seedIDs: seedIDs, at: dependencies.now()), pages.incomplete)
+    }
+
+    func isCancellation(_ error: Error) -> Bool {
+        Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled
     }
 
     func errorMessage(for error: Error) -> String {

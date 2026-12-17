@@ -5,9 +5,31 @@
 
 import Foundation
 
+/// Consumer-local snapshot of the ordered recommendation calls. Keep the
+/// names aligned with the IDs without retaining full movies or ratings.
+nonisolated struct MovieDiscoverySeedPlan: Equatable, Sendable {
+    let ids: [Int]
+    let titles: [String]
+
+    init(watched: [Movie]) {
+        var ids: [Int] = []
+        var titles: [String] = []
+        for movie in MovieDiscoverySeedBuilder.seedMovies(from: watched).prefix(3) {
+            guard let id = movie.tmdbId else { continue }
+            ids.append(id)
+            titles.append(movie.title)
+        }
+        self.ids = ids
+        self.titles = titles
+    }
+}
+
 nonisolated enum MovieDiscoverySeedBuilder {
     static func seedMovies(from watched: [Movie], limit: Int = 5) -> [Movie] {
-        let candidates = watched.filter { $0.tmdbId != nil }
+        guard limit > 0 else { return [] }
+        let count = min(limit, 5)
+        // Invalid IDs must not displace a valid recent or highly rated movie.
+        let candidates = watched.filter { ($0.tmdbId ?? 0) > 0 }
         guard !candidates.isEmpty else { return [] }
 
         let recentSorted = candidates.sorted {
@@ -30,17 +52,9 @@ nonisolated enum MovieDiscoverySeedBuilder {
 
         var mixed: [Movie] = []
         var seenTMDbIds = Set<Int>()
-        var seenKeys = Set<String>()
 
         func add(_ movie: Movie) {
-            if let id = movie.tmdbId {
-                guard !seenTMDbIds.contains(id) else { return }
-                seenTMDbIds.insert(id)
-            } else {
-                let key = MovieSearchMapper.key(for: movie)
-                guard !seenKeys.contains(key) else { return }
-                seenKeys.insert(key)
-            }
+            guard mixed.count < count, let id = movie.tmdbId, seenTMDbIds.insert(id).inserted else { return }
             mixed.append(movie)
         }
 
@@ -48,17 +62,17 @@ nonisolated enum MovieDiscoverySeedBuilder {
         for index in 0..<maxCount {
             if index < recentSeeds.count { add(recentSeeds[index]) }
             if index < ratedSeeds.count { add(ratedSeeds[index]) }
-            if mixed.count >= limit { break }
+            if mixed.count == count { break }
         }
 
-        if mixed.count < limit {
+        if mixed.count < count {
             for movie in recentSorted {
                 add(movie)
-                if mixed.count >= limit { break }
+                if mixed.count == count { break }
             }
         }
 
-        return Array(mixed.prefix(limit))
+        return mixed
     }
 
     private static func ownRatingBestEffort(for movie: Movie) -> Double? {

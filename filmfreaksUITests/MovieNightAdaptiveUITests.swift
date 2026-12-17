@@ -85,25 +85,37 @@ final class MovieNightAdaptiveUITests: AppShellLayoutUITestCase {
 
     @MainActor
     func testNarrowAccessibilityAgendaSelectsAnEmptyDayWithoutChangingContext() {
-        let app = launchPlanning(arguments: ["-planning-large-text"])
+        let app = launchPlanning(arguments: ["-planning-large-text", "-shell-ui-calendar-viewport"])
         openGlobalDestination("Kalender", navigationTitle: "Kalender", in: app)
         planningAction("narrow", in: app)
         let identity = app.staticTexts["shell.fixture.storeIdentity"].label
+        XCTAssertFalse(identity.isEmpty)
+        let scroll = app.scrollViews["movieNight.calendar.scroll"]
+        XCTAssertTrue(element("movieNight.calendar.agenda", in: app).waitForExistence(timeout: 5))
         let event = app.buttons["movieNight.calendar.event.\(firstEvent)"]
-        seek(event, in: app, section: "calendar")
+        revealCalendarEvent(event, in: app, phase: "FIX15-Agenda-Termin")
+        XCTAssertGreaterThan(scroll.frame.width, 0)
+        XCTAssertLessThanOrEqual(scroll.frame.width, 321, "Die Agenda muss im schmalen Rahmen bleiben.")
         XCTAssertTrue(event.exists)
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movieNight.calendar.event."))
         XCTAssertEqual(rows.count, 2)
         XCTAssertEqual(Set(rows.allElementsBoundByIndex.map { $0.identifier }).count, 2)
         let picker = app.buttons["movieNight.calendar.dayPicker"]
-        seek(picker, in: app, section: "calendar", upward: false)
+        XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+        revealInViewport(picker, name: "FIX15-Agenda-Datum", scroll: scroll, in: app,
+                         attempts: 40, inset: element("movieNight.planning.section", in: app),
+                         initiallyForward: false)
+        XCTAssertTrue(picker.exists)
+        XCTAssertTrue(picker.isHittable)
         picker.tap()
-        let day = Calendar.current.component(.day, from: Date()) == 1 ? 2 : 1
-        let option = app.buttons["movieNight.calendar.dayOption.\(day)"]
+        // The calendar fixture starts on 18 October 2030. Its first day
+        // is empty regardless of when the test runner crosses midnight.
+        let option = app.buttons["movieNight.calendar.dayOption.1"]
         XCTAssertTrue(option.waitForExistence(timeout: 5))
         XCTAssertTrue(option.isHittable)
         option.tap()
         XCTAssertTrue(event.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(rows.count, 0)
         XCTAssertEqual(app.staticTexts["shell.fixture.storeIdentity"].label, identity)
         XCTAssertTrue(picker.exists)
     }

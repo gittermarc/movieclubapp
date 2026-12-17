@@ -1,8 +1,3 @@
-//
-//  MovieDiscoveryShelf.swift
-//  filmfreaks
-//
-
 import Foundation
 
 nonisolated struct MovieDiscoveryShelf: Identifiable, Codable, Equatable, Sendable {
@@ -14,6 +9,8 @@ nonisolated struct MovieDiscoveryShelf: Identifiable, Codable, Equatable, Sendab
     let lastUpdated: Date?
     let freshness: TMDbMetadataCacheFreshness?
     let errorMessage: String?
+    let isPartial: Bool
+    let origins: [MovieDiscoveryOrigin]
 
     var id: String { kind.rawValue }
 
@@ -25,7 +22,9 @@ nonisolated struct MovieDiscoveryShelf: Identifiable, Codable, Equatable, Sendab
         seedTitle: String? = nil,
         lastUpdated: Date? = nil,
         freshness: TMDbMetadataCacheFreshness? = nil,
-        errorMessage: String? = nil
+        errorMessage: String? = nil,
+        isPartial: Bool = false,
+        origins: [MovieDiscoveryOrigin] = []
     ) {
         self.kind = kind
         self.title = title ?? kind.title
@@ -33,34 +32,30 @@ nonisolated struct MovieDiscoveryShelf: Identifiable, Codable, Equatable, Sendab
         self.results = results
         self.seedTitle = seedTitle
         self.lastUpdated = lastUpdated
-        self.freshness = freshness
+        self.freshness = isPartial ? nil : freshness
         self.errorMessage = errorMessage
+        self.isPartial = isPartial
+        self.origins = origins
     }
 
-    var hasVisibleContent: Bool {
-        !results.isEmpty
-    }
-}
+    var hasVisibleContent: Bool { !results.isEmpty }
 
-nonisolated struct MovieDiscoveryResponse: Codable, Equatable, Sendable {
-    let kind: MovieDiscoveryShelfKind
-    let results: [TMDbMovieResult]
-    let seedTitle: String?
-    let generatedAt: Date
-
-    func shelf(regionCode: String?, freshness: TMDbMetadataCacheFreshness?) -> MovieDiscoveryShelf {
-        MovieDiscoveryShelf(
-            kind: kind,
-            subtitle: kind.subtitle(regionCode: regionCode, seedTitle: seedTitle),
-            results: results,
-            seedTitle: seedTitle,
-            lastUpdated: generatedAt,
-            freshness: freshness
-        )
+    func reporting(_ message: String?, freshness updated: TMDbMetadataCacheFreshness? = nil) -> Self {
+        Self(kind: kind, title: title, subtitle: subtitle, results: results, seedTitle: seedTitle,
+             lastUpdated: lastUpdated, freshness: updated ?? freshness, errorMessage: message,
+             isPartial: isPartial, origins: origins)
     }
 }
 
 nonisolated struct MovieDiscoveryLoadResult: Equatable, Sendable {
     let shelves: [MovieDiscoveryShelf]
     let usedStaleCache: Bool
+    let cancelledKinds: Set<MovieDiscoveryShelfKind>
+
+    init(shelves: [MovieDiscoveryShelf], usedStaleCache: Bool,
+         cancelledKinds: Set<MovieDiscoveryShelfKind> = []) {
+        self.shelves = shelves
+        self.usedStaleCache = usedStaleCache
+        self.cancelledKinds = cancelledKinds
+    }
 }

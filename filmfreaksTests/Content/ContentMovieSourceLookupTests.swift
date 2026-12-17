@@ -54,6 +54,26 @@ struct ContentMovieSourceLookupTests {
         #expect(confirmation == nil)
     }
 
+    @Test @MainActor
+    func deleteRequestKeepsStableIDsOnlyForTheOriginalActivation() {
+        let movie = uuid("55555555-5555-5555-5555-555555555555")
+        let first = uuid("66666666-6666-6666-6666-666666666666")
+        let second = uuid("77777777-7777-7777-7777-777777777777")
+        let original = MovieRatingWriteContext(groupId: "A", activationID: first)
+        let other = MovieRatingWriteContext(groupId: "B", activationID: first)
+        let reactivated = MovieRatingWriteContext(groupId: "A", activationID: second)
+        let request = ContentMovieDeleteRequest(
+            confirmation: MovieDeleteConfirmation(
+                movieIds: [movie], movieTitles: ["Alpha"], isBacklog: true
+            ),
+            context: original
+        )
+
+        #expect(request.movieIDs(in: original) == Set([movie]))
+        #expect(request.movieIDs(in: other).isEmpty)
+        #expect(request.movieIDs(in: reactivated).isEmpty)
+    }
+
     private func makeMovie(id: UUID, title: String) -> Movie {
         Movie(id: id, title: title, year: "2026")
     }

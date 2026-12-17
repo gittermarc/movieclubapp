@@ -25,6 +25,7 @@ struct MovieDiscoveryServiceProgressTests {
             for: MovieDiscoveryCacheKey.cacheKey(kind: .preferredProviders, request: request),
             policy: .recommendations, now: source.date)
         let service = service(source, request: request, cache: cache)
+        defer { withExtendedLifetime(service) {} }
         let recorder = MovieDiscoveryEventRecorder()
         let stream = await service.events(request: request,
             kinds: [.preferredProviders, .trending, .topRated, .nowPlaying, .popular])
@@ -70,6 +71,7 @@ struct MovieDiscoveryServiceProgressTests {
         await cache.write(source.stored(.popular, ids: []).response, for: key,
             policy: .negativeRecommendations, now: source.date.addingTimeInterval(-7 * 3_600), isNegative: true)
         let service = service(source, request: request, cache: cache)
+        defer { withExtendedLifetime(service) {} }
         let recorder = MovieDiscoveryEventRecorder()
         let stream = await service.events(request: request, kinds: [.trending, .popular])
         let consumer = Task { await recorder.consume(stream) }
@@ -97,18 +99,20 @@ struct MovieDiscoveryServiceProgressTests {
             return movie
         }
         let request = source.request(watched: watched)
+        let transport = request.transport(for: .personalizedRecommendations)
         var seedIDs: [Int] = []
         var fallbackIDs: [Int] = []
         var dependencies = dependencies(source, request: request)
-        dependencies.fetchMovieRecommendations = { id, _ in
+        dependencies.fetchMovieRecommendations = { @MainActor id, _ in
             seedIDs.append(id)
-            return try await self.network(source, kind: .personalizedRecommendations, request: request)
+            return try await self.network(source, kind: .personalizedRecommendations, transport: transport)
         }
-        dependencies.fetchMovieSimilar = { id, _ in
+        dependencies.fetchMovieSimilar = { @MainActor id, _ in
             fallbackIDs.append(id)
-            return try await self.network(source, kind: .personalizedRecommendations, request: request)
+            return try await self.network(source, kind: .personalizedRecommendations, transport: transport)
         }
         let service = MovieDiscoveryService(dependencies: dependencies, cacheStore: nil)
+        defer { withExtendedLifetime(service) {} }
         let recorder = MovieDiscoveryEventRecorder()
         let stream = await service.events(request: request, kinds: [.personalizedRecommendations, .trending, .popular])
         let task = Task { await recorder.consume(stream) }
@@ -125,6 +129,7 @@ struct MovieDiscoveryServiceProgressTests {
         try await dataSafetyEventually("The fallback must follow the three empty seed responses.") { source.calls.count == 5 }
         let expectedIDs = MovieDiscoverySeedBuilder.seedMovies(from: watched).prefix(3).compactMap(\.tmdbId)
         #expect(seedIDs == expectedIDs)
+        #expect(transport.seedIDs == expectedIDs)
         #expect(fallbackIDs == [expectedIDs[0]])
         source.resolve(4, result: .success(source.stored(.personalizedRecommendations, ids: [80])))
         try await dataSafetyEventually("The completed personalized row must publish while trending still waits.") {
@@ -137,6 +142,70 @@ struct MovieDiscoveryServiceProgressTests {
         source.resolve(5, result: .success(source.stored(.popular)))
         await task.value
         #expect(source.peak == 2 && seedIDs.count == 3 && fallbackIDs.count == 1)
+        let value = try #require(recorder.value(.personalizedRecommendations))
+        let similar = MovieDiscoveryOrigin(movieID: 80, seedID: expectedIDs[0], source: .similar, position: 1)
+        #expect(value.shelf.origins == [similar])
+        #expect(value.unfilteredResponse?.origins == [similar])
+    }
+
+    @Test(arguments: [false, true])
+    func partialRefreshChecksPositiveFallbackAtFailureTime(expiresWhileWaiting: Bool) async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("discovery-fallback-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cache = TMDbMetadataCacheFileStore(baseDirectory: root)
+        let source = MovieDiscoveryLoaderTestSource()
+        defer { source.finishAll() }
+        var first = MovieSearchLifecycleTestSupport.movie(id: 975)
+        first.watchedDate = source.date
+        let request = source.request(watched: [first, MovieSearchLifecycleTestSupport.movie(id: 976)])
+        let kind = MovieDiscoveryShelfKind.personalizedRecommendations
+        let key = MovieDiscoveryCacheKey.cacheKey(kind: kind, request: request)
+        let cachedAt = source.date.addingTimeInterval(1 - TMDbMetadataCachePolicy.recommendations.staleDuration)
+        let old = MovieDiscoveryResponse(kind: kind, results: [MovieSearchLifecycleTestSupport.result(id: 81)],
+            generatedAt: cachedAt, seedIDs: [975, 976],
+            origins: [MovieDiscoveryOrigin(movieID: 81, seedID: 975, source: .recommendations, position: 1)])
+        await cache.write(old, for: key, policy: .recommendations, now: cachedAt)
+        let service = service(source, request: request, cache: cache)
+        defer { withExtendedLifetime(service) {} }
+        let recorder = MovieDiscoveryEventRecorder()
+        let stream = await service.events(request: request, kinds: [kind], forceRefresh: true)
+        let task = Task { await recorder.consume(stream) }
+        defer { task.cancel() }
+        try await dataSafetyEventually("A usable complete row must arrive while the first seed waits.") {
+            source.calls.count == 1 && recorder.value(kind)?.shelf.results.map(\.id) == [81]
+        }
+        source.resolve(0, result: .success(source.stored(kind, ids: [82])))
+        try await dataSafetyEventually("The second seed must start after the first seed.") { source.calls.count == 2 }
+        if expiresWhileWaiting { source.date = source.date.addingTimeInterval(2) }
+        source.resolve(1, result: .failure(MovieDiscoveryShelfFailure(message: "Zweite Quelle fehlt")))
+        try await dataSafetyEventually("No automatic retry or similar request after a partial refresh.") {
+            recorder.finished
+        }
+        await task.value
+
+        let last = try #require(recorder.events.last)
+        if expiresWhileWaiting {
+            guard case .partial(let value, let message) = last else {
+                Issue.record("An expired positive response cannot replace a usable partial response.")
+                return
+            }
+            #expect(!message.isEmpty)
+            #expect(value.shelf.isPartial)
+            #expect(value.shelf.freshness == nil)
+            #expect(value.shelf.results.map(\.id) == [82])
+            #expect(value.unfilteredResponse?.origins?.first?.movieID == 82)
+        } else {
+            guard case .failed(_, let message, let fallback) = last else {
+                Issue.record("A still usable complete positive response must win over the partial response.")
+                return
+            }
+            #expect(!message.isEmpty)
+            #expect(fallback?.shelf.isPartial == false)
+            #expect(fallback?.shelf.freshness == .stale)
+            #expect(fallback?.shelf.results.map(\.id) == [81])
+            #expect(fallback?.unfilteredResponse == old)
+        }
+        #expect(source.calls.count == 2 && source.peak == 1)
     }
 
     private func service(_ source: MovieDiscoveryLoaderTestSource, request: MovieDiscoveryRequest,
@@ -146,20 +215,24 @@ struct MovieDiscoveryServiceProgressTests {
 
     private func dependencies(_ source: MovieDiscoveryLoaderTestSource,
                               request: MovieDiscoveryRequest) -> MovieDiscoveryService.Dependencies {
-        MovieDiscoveryService.Dependencies(
-            fetchTrendingMovies: { _, _ in try await self.network(source, kind: .trending, request: request) },
-            fetchNowPlayingMovies: { _, _ in try await self.network(source, kind: .nowPlaying, request: request) },
-            fetchTopRatedMovies: { _ in try await self.network(source, kind: .topRated, request: request) },
-            fetchPopularMovies: { _ in try await self.network(source, kind: .popular, request: request) },
-            fetchMovieRecommendations: { _, _ in try await self.network(source, kind: .personalizedRecommendations, request: request) },
-            fetchMovieSimilar: { _, _ in try await self.network(source, kind: .personalizedRecommendations, request: request) },
-            fetchDiscoverMoviesWithWatchProviders: { _, _, _, _ in try await self.network(source, kind: .preferredProviders, request: request) },
-            now: { source.date })
+        let generic = request.transport(for: .trending)
+        let regional = request.transport(for: .nowPlaying)
+        let seeds = request.transport(for: .personalizedRecommendations)
+        let providers = request.transport(for: .preferredProviders)
+        return MovieDiscoveryService.Dependencies(
+            fetchTrendingMovies: { _, _ in try await self.network(source, kind: .trending, transport: generic) },
+            fetchNowPlayingMovies: { _, _ in try await self.network(source, kind: .nowPlaying, transport: regional) },
+            fetchTopRatedMovies: { _ in try await self.network(source, kind: .topRated, transport: generic) },
+            fetchPopularMovies: { _ in try await self.network(source, kind: .popular, transport: generic) },
+            fetchMovieRecommendations: { _, _ in try await self.network(source, kind: .personalizedRecommendations, transport: seeds) },
+            fetchMovieSimilar: { _, _ in try await self.network(source, kind: .personalizedRecommendations, transport: seeds) },
+            fetchDiscoverMoviesWithWatchProviders: { _, _, _, _ in try await self.network(source, kind: .preferredProviders, transport: providers) },
+            now: source.now)
     }
 
     private func network(_ source: MovieDiscoveryLoaderTestSource, kind: MovieDiscoveryShelfKind,
-                         request: MovieDiscoveryRequest) async throws -> TMDbSearchResponse {
-        switch await source.fetch(kind, request: request) {
+                         transport: MovieDiscoveryTransport) async throws -> TMDbSearchResponse {
+        switch await source.fetch(kind, transport: transport) {
         case .success(let value):
             return TMDbSearchResponse(page: 1, results: value.response.results, total_pages: 1, total_results: value.response.results.count)
         case .failure(let error): throw error

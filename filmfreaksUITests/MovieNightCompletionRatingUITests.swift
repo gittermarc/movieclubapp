@@ -83,6 +83,7 @@ final class MovieNightCompletionRatingUITests: MovieNightCompletionUITestCase {
         fixtureAction("club.no-profile", in: app)
         let rate = app.buttons["movieNight.completion.rate"]
         reveal(rate, in: app)
+        XCTAssertTrue(rate.isEnabled)
         rate.tap()
         XCTAssertTrue(app.buttons["rating.editor.close"].waitForExistence(timeout: 5))
         let members = app.buttons["rating.member.open"]
@@ -98,14 +99,21 @@ final class MovieNightCompletionRatingUITests: MovieNightCompletionUITestCase {
     @MainActor
     func testNarrowLargeTextCompletionGrowsWithoutExtraReads() {
         let app = launchAdaptiveClub(scenario: "night-completion", arguments: [
-            "-club-home-large-text", "-club-home-reduce-motion", "-club-home-reduce-transparency",
+            "-shell-ui-night-viewport", "-club-home-large-text", "-club-home-reduce-motion", "-club-home-reduce-transparency",
             "-club-home-increase-contrast", "-club-home-display", "compact-plain"
         ])
-        openCompletion(in: app)
+        openNarrowNight(in: app)
+        let open = app.buttons["movieNight.completion.open"]
+        revealNightAction(open, on: .detail, in: app)
+        XCTAssertTrue(open.isEnabled)
+        open.tap()
+        XCTAssertTrue(app.buttons["movieNight.completion.cancel"].waitForExistence(timeout: 5))
         let confirm = app.buttons["movieNight.completion.confirm"]
+        defer { XCUIDevice.shared.orientation = .portrait }
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft, .portrait] {
             XCUIDevice.shared.orientation = orientation
-            reveal(confirm, in: app)
+            // The confirmation is pinned below the form in every orientation.
+            checkNightFooter(confirm, in: app)
             XCTAssertTrue(confirm.isEnabled)
             XCTAssertGreaterThanOrEqual(confirm.frame.height, 44)
             XCTAssertLessThanOrEqual(confirm.frame.maxX, app.windows.firstMatch.frame.maxX + 1)
@@ -122,11 +130,22 @@ final class MovieNightCompletionRatingUITests: MovieNightCompletionUITestCase {
         let without = app.buttons["movieNight.completion.without"]
         reveal(without, in: app)
         without.tap()
-        app.navigationBars["Filmabend"].swipeDown()
+        let choice = app.staticTexts["movieNight.completion.without-selected"]
+        XCTAssertTrue(choice.exists)
+        // Start on the sheet's title, but measure the drag against its form.
+        // A swipe confined to the inline navigation bar can be too short.
+        let bar = app.navigationBars["Filmabend"]
+        let form = app.scrollViews["movieNight.completion.form"]
+        let start = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
         let keep = app.buttons["Weiter bearbeiten"]
-        XCTAssertTrue(keep.waitForExistence(timeout: 5))
+        XCTAssertTrue(keep.waitForExistence(timeout: 5),
+                      "Kalender nach Ziehen · Formular=\(form.exists) Auswahl=\(choice.exists) Dialog=\(app.alerts.firstMatch.exists) Detail=\(bar.exists)")
+        XCTAssertTrue(app.buttons["Eingaben verwerfen"].exists)
         keep.tap()
         XCTAssertTrue(app.buttons["movieNight.completion.confirm"].exists)
+        XCTAssertTrue(choice.exists)
         waitLabel("shell.fixture.completion.saved", equals: "none", in: app)
     }
 }

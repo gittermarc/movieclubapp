@@ -11,17 +11,21 @@ actor MovieDiscoveryService {
         self.cacheStore = cacheStore
     }
 
+    private func currentTime() -> Date { dependencies.now() }
+
     func events(request: MovieDiscoveryRequest,
                 kinds: [MovieDiscoveryShelfKind] = MovieDiscoveryShelfKind.allCases,
                 forceRefresh: Bool = false,
                 revalidateStale: Bool = true) async -> AsyncStream<MovieDiscoveryShelfEvent> {
         if shelfLoader == nil {
-            let source = MovieDiscoveryShelfSource(read: { [weak self] kind, request in
-                await self?.readCachedResponse(kind: kind, request: request)
-            }, fetch: { [weak self] kind, request in
-                guard let self else { return .failure(MovieDiscoveryShelfFailure(message: "Discovery wurde beendet.")) }
-                return await self.fetchStoredResponse(kind: kind, request: request)
-            })
+            let source = MovieDiscoveryShelfSource(read: { [weak self] kind, transport in
+                await self?.readCachedResponse(kind: kind, transport: transport)
+            }, fetch: { [weak self] kind, transport in
+                guard let self else {
+                    return .failure(MovieDiscoveryShelfFailure(message: "Discovery wurde beendet.", isCancellation: true))
+                }
+                return await self.fetchStoredResponse(kind: kind, transport: transport)
+            }, now: { [weak self] in await self?.currentTime() ?? .distantFuture })
             shelfLoader = MovieDiscoveryShelfLoader(source: source)
         }
         guard let shelfLoader else { return AsyncStream { $0.finish() } }
@@ -29,28 +33,38 @@ actor MovieDiscoveryService {
             forceRefresh: forceRefresh, revalidateStale: revalidateStale)
     }
 
-    /// Compatibility for finite aggregate consumers. The UI consumes events
-    /// directly. This entry preserves the old cache-first/no-revalidation policy.
+    /// The finite consumer reads usable stale data without revalidating. Share
+    /// the row reducer so a fallback keeps its message and a partial has no TTL
+    /// of its own in the persistent cache.
     func loadShelves(request: MovieDiscoveryRequest,
                      kinds: [MovieDiscoveryShelfKind] = MovieDiscoveryShelfKind.allCases,
                      forceRefresh: Bool = false) async -> MovieDiscoveryLoadResult {
         let stream = await events(request: request, kinds: kinds, forceRefresh: forceRefresh, revalidateStale: false)
-        var shelves: [MovieDiscoveryShelfKind: MovieDiscoveryShelf] = [:]
-        var usedStale = false
+        var rows: [MovieDiscoveryShelfKind: MovieDiscoveryShelfState] = [:]
+        var cancelled = Set<MovieDiscoveryShelfKind>()
         for await event in stream {
             guard !Task.isCancelled else { break }
-            switch event {
-            case .loading: break
-            case .cached(let value, _), .loaded(let value):
-                shelves[event.kind] = value.shelf
-                usedStale = usedStale || value.shelf.freshness == .stale
-            case .failed(let kind, let message, let fallback):
-                shelves[kind] = fallback?.shelf ?? MovieDiscoveryShelf(kind: kind,
-                    subtitle: kind.subtitle(regionCode: request.regionCode, seedTitle: nil),
-                    results: [], errorMessage: message)
-                usedStale = usedStale || fallback?.shelf.freshness == .stale
+            let kind = event.kind
+            if case .cancelled = event {
+                cancelled.insert(kind)
+                continue
             }
+            let row = MovieDiscoveryShelfState(kind: kind,
+                subtitle: kind.subtitle(regionCode: request.regionCode, seedTitle: nil))
+            rows[kind, default: row].apply(event, at: dependencies.now())
         }
-        return MovieDiscoveryLoadResult(shelves: kinds.compactMap { shelves[$0] }, usedStaleCache: usedStale)
+        if Task.isCancelled {
+            return MovieDiscoveryLoadResult(shelves: [], usedStaleCache: false, cancelledKinds: Set(kinds))
+        }
+        let date = dependencies.now()
+        let shelves = kinds.compactMap { kind -> MovieDiscoveryShelf? in
+            guard !cancelled.contains(kind), let row = rows[kind]?.visible(at: date) else { return nil }
+            if row.value == nil && row.errorMessage == nil {
+                return row.shelf.reporting("Diese Reihe ist nicht mehr verfügbar.")
+            }
+            return row.shelf
+        }
+        return MovieDiscoveryLoadResult(shelves: shelves,
+            usedStaleCache: shelves.contains { $0.freshness == .stale }, cancelledKinds: cancelled)
     }
 }

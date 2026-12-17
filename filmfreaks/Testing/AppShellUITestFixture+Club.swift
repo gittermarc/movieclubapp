@@ -3,8 +3,18 @@ import Foundation
 
 extension AppShellUITestFixture {
     func refreshForTesting() async {
-        _ = await requestRefresh(.pullToRefresh, context: movieStore.ratingWriteContext)
+        let context = movieStore.ratingWriteContext
+        let observe = AppShellUITestConfiguration.appRefreshScenario != nil
+        if observe {
+            print("TMC-PR02-FIX08 Pull beginnt · abgeschlossen=\(completedPullRefreshCount)")
+        }
+        let result = await requestRefresh(.pullToRefresh, context: context)
         completedPullRefreshCount += 1
+        if observe {
+            print("TMC-PR02-FIX08 Pull zurück · abgeschlossen=\(completedPullRefreshCount) "
+                + "aktiv=\(activeMovieReadCount) erfolgreich=\(result.isSuccessful) "
+                + "überholt=\(result.status == .superseded) abgebrochen=\(Task.isCancelled)")
+        }
     }
 
     func openFixtureActivity() {

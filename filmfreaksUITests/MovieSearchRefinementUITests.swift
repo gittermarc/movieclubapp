@@ -84,7 +84,10 @@ final class MovieSearchRefinementUITests: AppShellLayoutUITestCase {
 
     @MainActor
     func testLargeTextWrapsHeaderAndKeepsCompleteLongTitleAndActionsReachable() {
-        let app = launchSearch(arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let app = launchSearch(arguments: [
+            "-shell-ui-search-viewport",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+        ])
         let field = app.textFields["discover.search.field"]
         let scan = app.buttons["discover.search.scan"]
         XCTAssertGreaterThanOrEqual(scan.frame.minY + 1, field.frame.maxY)
@@ -96,11 +99,12 @@ final class MovieSearchRefinementUITests: AppShellLayoutUITestCase {
         XCTAssertGreaterThanOrEqual(sort.frame.minY + 1, count.frame.maxY)
         XCTAssertFalse(sort.frame.intersects(count.frame))
         let details = app.buttons["search.result.910010.details"]
-        reveal(details, in: app)
+        revealFirstSearchResult(details, in: app)
         XCTAssertTrue(details.label.contains("Rückkehr nach Hause"))
         let add = app.buttons["search.result.910010.backlog"]
-        reveal(add, in: app)
+        revealFirstSearchResult(add, in: app)
         XCTAssertGreaterThanOrEqual(add.frame.height, 44)
+        XCTAssertTrue(add.isEnabled)
         add.tap()
         let accepted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Im Backlog"), object: add)
         XCTAssertEqual(XCTWaiter.wait(for: [accepted], timeout: 5), .completed)

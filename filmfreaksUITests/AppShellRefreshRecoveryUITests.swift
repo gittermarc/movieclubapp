@@ -59,7 +59,11 @@ final class AppShellRefreshRecoveryUITests: AppShellRefreshUITestCase {
         retry.tap()
         let busy = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == false"), object: retry)
         XCTAssertEqual(XCTWaiter.wait(for: [busy], timeout: 5), .completed)
-        app.buttons["shell.fixture.refresh.release"].tap()
+        let releases = app.buttons.matching(identifier: "shell.fixture.refresh.releasePresented")
+        XCTAssertEqual(releases.count, 1)
+        let release = app.buttons["shell.fixture.refresh.releasePresented"]
+        XCTAssertTrue(release.isHittable)
+        release.tap()
         let completed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: retry)
         XCTAssertEqual(XCTWaiter.wait(for: [completed], timeout: 8), .completed)
         leaveSettings(in: app)
@@ -74,8 +78,15 @@ final class AppShellRefreshRecoveryUITests: AppShellRefreshUITestCase {
         waitLabel("shell.fixture.refresh.completedCount", equals: "1", in: app)
         let profile = app.staticTexts["shell.fixture.profileName"].label
         fixtureAction("refresh.hold", in: app)
+        XCTAssertEqual(app.staticTexts["shell.fixture.refresh.completedPullCount"].label, "0")
         pullClub(in: app)
         waitLabel("shell.fixture.refresh.activeReads", equals: "1", in: app)
+        let count = app.staticTexts["shell.fixture.refresh.completedPullCount"]
+        let status = app.staticTexts["shell.fixture.refresh.status"].label
+        let discoveries = app.staticTexts["shell.fixture.refresh.discoveryCount"].label
+        let domains = app.staticTexts["shell.fixture.refresh.completedCount"].label
+        print("TMC-PR02-FIX10 Angehaltener Lesevorgang · Pull-Zähler=\(count.label) "
+            + "Status=\(status) Discovery=\(discoveries) Abschlüsse=\(domains)")
         waitLabel("shell.fixture.refresh.completedPullCount", equals: "0", in: app)
         waitLabel("shell.fixture.refresh.completedCount", equals: "1", in: app)
         fixtureAction("refresh.release", in: app)

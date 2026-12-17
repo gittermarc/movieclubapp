@@ -32,7 +32,7 @@ final class AppShellGroupDiscoveryUITests: AppShellGroupDiscoveryUITestCase {
         openGroups(in: app)
         assertDiscoveryStatus("Gruppen geprüft", in: app)
         let empty = app.staticTexts["Noch keine Cloud-Gruppen"]
-        reveal(empty, in: app)
+        revealGroupItem(empty, in: app)
         XCTAssertTrue(empty.exists)
         XCTAssertFalse(app.staticTexts["Prüfgruppe Eigene"].exists)
         XCTAssertFalse(app.staticTexts["Prüfgruppe Geteilte"].exists)
@@ -46,7 +46,7 @@ final class AppShellGroupDiscoveryUITests: AppShellGroupDiscoveryUITestCase {
         openGroups(in: app)
         assertDiscoveryStatus("Gruppenprüfung fehlgeschlagen", in: app)
         let problem = app.staticTexts["groups.discovery.problem.0"]
-        reveal(problem, in: app)
+        revealGroupItem(problem, in: app)
         XCTAssertEqual(problem.label, groupError)
         XCTAssertFalse(app.staticTexts["Noch keine Cloud-Gruppen"].exists)
         assertCloudAction("share", groupID: ownedGroupID, enabled: false, in: app)
@@ -84,7 +84,7 @@ final class AppShellGroupDiscoveryUITests: AppShellGroupDiscoveryUITestCase {
         let app = launchDiscovery("unavailable")
         openGroups(in: app)
         let unavailable = app.staticTexts["Nicht verfügbar"].firstMatch
-        reveal(unavailable, in: app)
+        revealGroupItem(unavailable, in: app)
         XCTAssertTrue(unavailable.exists)
         assertCloudAction("share", groupID: ownedGroupID, enabled: false, in: app)
         assertCloudAction("options", groupID: ownedGroupID, enabled: false, in: app)
@@ -100,7 +100,7 @@ final class AppShellGroupDiscoveryUITests: AppShellGroupDiscoveryUITestCase {
         openGroups(in: app)
         assertDiscoveryStatus("Gruppenprüfung fehlgeschlagen", in: app)
         let retry = app.buttons["groups.discovery.retry"]
-        reveal(retry, in: app)
+        revealGroupItem(retry, in: app)
         XCTAssertTrue(retry.isEnabled)
         retry.tap()
         assertDiscoveryStatus("Gruppen geprüft", in: app)

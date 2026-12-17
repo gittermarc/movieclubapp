@@ -130,7 +130,26 @@ extension AppShellView {
     }
 
     func refreshCollection() async {
-        await onRefresh()
-        clubHomeModel.refresh()
+        let context = movieStore.ratingWriteContext
+        let current = await Self.awaitUserPull(isCurrent: { [movieStore, navigation] in
+            navigation.context == context && movieStore.ratingWriteContext == context
+        }, request: onRefresh)
+        if current, hasAppeared { clubHomeModel.refresh() }
+    }
+
+    /// Once the window accepts a gesture, its single refresh must outlive
+    /// the transient SwiftUI refresh control, including during tab changes.
+    static func awaitUserPull(
+        isCurrent: @escaping @MainActor () -> Bool,
+        request: @escaping @MainActor () async -> Void
+    ) async -> Bool {
+        guard !Task.isCancelled, isCurrent() else { return false }
+        let pull = Task { @MainActor in
+            guard isCurrent() else { return false }
+            await request()
+            return true
+        }
+        let returned = await pull.value
+        return returned && isCurrent()
     }
 }

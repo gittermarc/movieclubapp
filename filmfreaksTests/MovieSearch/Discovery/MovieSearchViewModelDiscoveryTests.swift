@@ -77,15 +77,16 @@ struct MovieSearchViewModelDiscoveryTests {
     private func dependencies(
         loadDiscoveryShelves: @escaping (MovieDiscoveryRequest, Bool) async -> MovieDiscoveryLoadResult
     ) -> MovieSearchViewModel.Dependencies {
-        MovieSearchViewModel.Dependencies(
+        let clock = { MovieDiscoveryOriginFixture.now }
+        return MovieSearchViewModel.Dependencies(
             searchMoviesPaged: { _, _ in
                 TMDbSearchResponse(page: 1, results: [], total_pages: 1, total_results: 0)
             },
             loadRecentQueries: { [] },
             addRecentQuery: { _ in },
             clearRecentQueries: { },
-            discovery: MovieDiscoverySnapshotTestClient.client(load: loadDiscoveryShelves),
-            now: { Date() }
+            discovery: MovieDiscoverySnapshotTestClient.client(now: clock, load: loadDiscoveryShelves),
+            now: clock
         )
     }
 }

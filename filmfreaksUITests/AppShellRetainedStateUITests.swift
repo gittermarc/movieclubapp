@@ -32,9 +32,7 @@ final class AppShellRetainedStateUITests: AppShellUITestCase {
         app.segmentedControls["content.list.mode"].buttons["Gesehen"].tap()
         XCTAssertEqual(watchedSearch.value as? String, "Lokaler")
         XCTAssertTrue(app.buttons["content.filter.clear.personal"].exists)
-        app.buttons["content.controls.filterSort"].tap()
-        XCTAssertTrue(app.buttons["content.sort.titleZA"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons["content.sort.titleZA"].value as? String, "Ausgewählt")
+        assertDescendingTitles(in: app)
     }
 
     @MainActor

@@ -5,6 +5,8 @@ import XCTest
 @MainActor
 struct ShellUnavailableAlert {
     enum Reason: String {
+        case removedPushMovie = "Der Film ist in dieser Gruppe nicht mehr verfügbar. Hier findest du die Aktivitäten der Gruppe."
+        case removedPushEvent = "Der Filmabend ist nicht mehr verfügbar. Hier findest du die Aktivitäten der Gruppe."
         case movieNight = "Dieser Filmabend ist im Club nicht mehr aktuell verfügbar. Öffne den Kalender für weitere Termine."
         case movie = "Dieser Film ist nicht mehr in eurer Gesehen-Sammlung verfügbar."
         case context = "Gruppe oder Profil wurde geändert. Bitte öffne die Aktion erneut im Club."

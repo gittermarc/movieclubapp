@@ -56,7 +56,7 @@ final class ClubHomeVisualTasksUITests: ClubHomeUITestCase {
         reveal(first, in: standard)
         XCTAssertTrue(first.label.contains("2030"))
         standard.terminate()
-        let app = launchClub(scenario: "hide-years", arguments: ["-club-home-artwork", "success",
+        let app = launchClub(scenario: "hide-years", arguments: ["-shell-ui-scroll-viewport", "-club-home-artwork", "success",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let action = app.buttons["shell.club.rating.\(missingMovieID)"]
         reveal(action, in: app)

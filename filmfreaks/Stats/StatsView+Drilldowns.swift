@@ -70,7 +70,8 @@ extension StatsView {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(movies) { movie in
-                        movieRow(movie)
+                        movieRow(movie, titleIdentifier: "stats.drilldown.location.title.\(movie.id.uuidString)")
+                            .accessibilityElement(children: .contain)
                     }
                 }
             }
@@ -94,7 +95,8 @@ extension StatsView {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(movies) { movie in
-                        movieRow(movie)
+                        movieRow(movie, titleIdentifier: "stats.drilldown.suggester.title.\(movie.id.uuidString)")
+                            .accessibilityElement(children: .contain)
                     }
                 }
             }

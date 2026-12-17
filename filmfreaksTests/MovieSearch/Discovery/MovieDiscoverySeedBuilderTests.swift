@@ -56,12 +56,32 @@ struct MovieDiscoverySeedBuilderTests {
         #expect(onlyText.map(\.tmdbId) == [20])
     }
 
+    @Test func invalidIDsNeverDisplaceRecentAndHighlyRatedSeedsAndBuilderStopsAtFive() {
+        let best = MovieTasteClubFixture.row(51, MovieTasteClubFixture.strict, 10)
+        let next = MovieTasteClubFixture.row(52, MovieTasteClubFixture.generous, 8)
+        let watched = recentMovies + [
+            makeMovie(id: 0, date: 500, ratings: [best]),
+            makeMovie(id: -1, date: 400, ratings: [best]),
+            makeMovie(id: 20, date: 20, ratings: [best]),
+            makeMovie(id: 21, date: 10, ratings: [next]),
+            makeMovie(id: 22, date: 5)
+        ]
+        let seeds = MovieDiscoverySeedBuilder.seedMovies(from: watched)
+        let expanded = MovieDiscoverySeedBuilder.seedMovies(from: watched, limit: 99)
+
+        #expect(seeds.map(\.tmdbId) == [1, 20, 2, 21, 3])
+        #expect(expanded.map(\.tmdbId) == [1, 20, 2, 21, 3])
+        #expect(MovieDiscoverySeedBuilder.seedMovies(from: watched, limit: 0).isEmpty)
+        #expect(MovieDiscoverySeedBuilder.seedMovies(from: watched, limit: -1).isEmpty)
+    }
+
     private var recentMovies: [Movie] {
         [makeMovie(id: 1, date: 300), makeMovie(id: 2, date: 200), makeMovie(id: 3, date: 100)]
     }
 
     private func makeMovie(id: Int, date: TimeInterval, ratings: [Rating] = []) -> Movie {
         Movie(
+            id: MovieTasteClubFixture.id(UInt8(truncatingIfNeeded: id)),
             title: "Movie \(id)",
             year: "2026",
             ratings: ratings,

@@ -64,6 +64,7 @@ struct WatchProvidersRegionPickerView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("providers.region.automatic")
             } header: {
                 Text("Empfohlen")
             } footer: {

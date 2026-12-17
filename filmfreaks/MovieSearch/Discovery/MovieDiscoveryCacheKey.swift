@@ -7,33 +7,25 @@ import Foundation
 
 nonisolated enum MovieDiscoveryCacheKey {
     static func cacheKey(kind: MovieDiscoveryShelfKind, request: MovieDiscoveryRequest) -> TMDbMetadataCacheKey {
+        cacheKey(kind: kind, transport: request.transport(for: kind))
+    }
+
+    static func cacheKey(kind: MovieDiscoveryShelfKind, transport: MovieDiscoveryTransport) -> TMDbMetadataCacheKey {
         TMDbMetadataCacheKey.discoveryShelf(
             kind: kind.rawValue,
-            regionCode: regionCode(for: kind, request: request),
-            variant: variant(for: kind, request: request)
+            regionCode: transport.regionCode,
+            variant: variant(for: kind, transport: transport)
         )
     }
 
-    private static func regionCode(for kind: MovieDiscoveryShelfKind, request: MovieDiscoveryRequest) -> String? {
-        switch kind {
-        case .nowPlaying, .preferredProviders:
-            return request.regionCode
-        case .personalizedRecommendations, .trending, .topRated, .popular:
-            return nil
-        }
-    }
-
-    private static func variant(for kind: MovieDiscoveryShelfKind, request: MovieDiscoveryRequest) -> String? {
+    private static func variant(for kind: MovieDiscoveryShelfKind, transport: MovieDiscoveryTransport) -> String? {
         switch kind {
         case .personalizedRecommendations:
-            let seedIDs = personalizedSeedMovies(from: request.existingWatched)
-                .prefix(3)
-                .compactMap(\.tmdbId)
-                .map(String.init)
+            let seedIDs = transport.seedIDs.map(String.init)
             guard !seedIDs.isEmpty else { return "no-seeds" }
             return "seeds-" + seedIDs.joined(separator: "-")
         case .preferredProviders:
-            let ids = request.preferredProviderIDs.sorted().map(String.init)
+            let ids = transport.preferredProviderIDs.map(String.init)
             guard !ids.isEmpty else { return "no-providers" }
             return "providers-" + ids.joined(separator: "-") + "-flatrate-free-ads"
         case .trending:
@@ -41,9 +33,5 @@ nonisolated enum MovieDiscoveryCacheKey {
         case .topRated, .popular, .nowPlaying:
             return nil
         }
-    }
-
-    static func personalizedSeedMovies(from watched: [Movie]) -> [Movie] {
-        MovieDiscoverySeedBuilder.seedMovies(from: watched)
     }
 }

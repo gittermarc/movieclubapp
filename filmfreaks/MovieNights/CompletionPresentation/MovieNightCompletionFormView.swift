@@ -6,7 +6,7 @@ struct MovieNightCompletionFormView: View {
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var displaySettings: DisplaySettings
-    @State private var showsDiscardConfirmation = false
+    let onProtectionChange: (Bool) -> Void
     let onClose: () -> Void
     let onSuccess: (MovieNightCompletionOutcome) -> Void
 
@@ -37,11 +37,11 @@ struct MovieNightCompletionFormView: View {
                     .accessibilityIdentifier("movieNight.completion.cancel")
             }
         }
-        .interactiveDismissDisabled(model.isCommitting || model.hasChanges || model.requiresContinuation)
-        .background(MovieNightDismissalGuard(blocked: model.isCommitting || model.hasChanges || model.requiresContinuation,
-            onAttempt: requestClose))
-        .confirmationDialog(model.requiresContinuation ? "Später fortsetzen?" : "Eingaben verwerfen?",
-            isPresented: $showsDiscardConfirmation, titleVisibility: .visible) {
+        .onChange(of: model.protectsDismissal ? model.id : nil, initial: true) { _, protectedID in
+            onProtectionChange(protectedID != nil)
+        }
+        .alert(model.requiresContinuation ? "Später fortsetzen?" : "Eingaben verwerfen?",
+            isPresented: $model.showsDiscardConfirmation) {
                 Button(model.requiresContinuation ? "Schließen und später fortsetzen" : "Eingaben verwerfen", role: .destructive, action: onClose)
                 Button("Weiter bearbeiten", role: .cancel) {}
             } message: {
@@ -82,8 +82,7 @@ struct MovieNightCompletionFormView: View {
     }
 
     private func requestClose() {
-        guard !model.isCommitting else { return }
-        if model.hasChanges || model.requiresContinuation { showsDiscardConfirmation = true }
+        if model.protectsDismissal { model.requestDiscardConfirmation() }
         else { onClose() }
     }
 }

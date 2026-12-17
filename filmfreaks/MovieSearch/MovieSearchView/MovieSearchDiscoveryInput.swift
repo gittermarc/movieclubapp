@@ -7,8 +7,9 @@ nonisolated struct MovieSearchDiscoveryInput: Equatable, Sendable {
     let backlogKeys: Set<String>
     let watchedIDs: Set<Int>
     let backlogIDs: Set<Int>
-    let seedIDs: [Int]
-    let seedTitles: [String]
+    let seedPlan: MovieDiscoverySeedPlan
+    var seedIDs: [Int] { seedPlan.ids }
+    var seedTitles: [String] { seedPlan.titles }
     let regionCode: String?
     let providerIDs: Set<Int>
     let limitPerShelf: Int
@@ -18,9 +19,7 @@ nonisolated struct MovieSearchDiscoveryInput: Equatable, Sendable {
         backlogKeys = request.localBacklogKeys.union(request.existingBacklog.map(MovieSearchMapper.key(for:)))
         watchedIDs = Set(request.existingWatched.compactMap(\.tmdbId))
         backlogIDs = Set(request.existingBacklog.compactMap(\.tmdbId))
-        let seeds = MovieDiscoverySeedBuilder.seedMovies(from: request.existingWatched).prefix(3)
-        seedIDs = seeds.compactMap(\.tmdbId)
-        seedTitles = seeds.map(\.title)
+        seedPlan = request.seedPlan
         regionCode = request.regionCode
         providerIDs = request.preferredProviderIDs
         limitPerShelf = request.limitPerShelf

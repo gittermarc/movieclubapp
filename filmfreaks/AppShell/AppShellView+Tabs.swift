@@ -44,9 +44,15 @@ extension AppShellView {
         NavigationStack {
             AppShellDiscoverView(viewModel: searchViewModel, movieStore: movieStore, userStore: userStore,
                                  focusRequestID: navigation.discoverFocusRequestID)
+                // Accept the proposed height even when the pinned search row
+                // has a larger ideal height. Any overflow stays below the inset.
+                .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
                 .appShellContextInset()
                 .toolbar { shellToolbar }
         }
+        // The results reserve keyboard space internally. The navigation host
+        // and the context inset must receive the same stable top edge.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 
     var statsStack: some View {

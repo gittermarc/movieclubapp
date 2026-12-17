@@ -5,6 +5,96 @@ internal import SwiftUI
 
 @MainActor
 struct AppMovieNavigationTests {
+    @Test func openInMountedLibraryDrivesOneDestinationAcrossWidthsAndReopening() {
+        let (state, context) = makeState()
+        state.selectedTab = .movies
+        let movie = AppMovieSelection(movieID: UUID(), context: context)
+        let empty = state.movieSplitDestinationBinding(context: context, showsColumns: false)
+        #expect(empty.wrappedValue == nil)
+        #expect(state.apply(.movie(movie.movieID), context: context))
+        let opened = state.movieSplitDestinationBinding(context: context, showsColumns: false)
+        let wide = state.movieSplitDestinationBinding(context: context, showsColumns: true)
+        #expect(opened.wrappedValue == movie)
+        #expect(wide.wrappedValue == movie)
+        #expect(state.movieSplitDestinationBinding(context: context, showsColumns: false).wrappedValue == movie)
+        wide.wrappedValue = nil
+        #expect(opened.wrappedValue == movie)
+        opened.wrappedValue = nil
+        #expect(opened.wrappedValue == nil)
+        #expect(state.isMovieCollectionPresented)
+        #expect(wide.wrappedValue == movie)
+        #expect(state.moviesPath == [movie])
+        state.feedbackMessage = "Refresh"
+        #expect(state.movieSplitDestinationBinding(context: context, showsColumns: false).wrappedValue == nil)
+
+        #expect(state.apply(.movie(movie.movieID), context: context))
+        let reopened = state.movieSplitDestinationBinding(context: context, showsColumns: false)
+        opened.wrappedValue = nil
+        #expect(reopened.wrappedValue == movie)
+        #expect(state.moviesPath == [movie])
+        let revision = state.movieNavigationRevision
+        #expect(state.returnToMovieCollection(from: movie, revision: revision))
+        #expect(reopened.wrappedValue == nil)
+        #expect(state.moviesPath.isEmpty)
+    }
+
+    @Test func destinationCallbacksCannotCreateOrReplaceAMovieOrPopAnotherActivation() {
+        let (state, context) = makeState()
+        let movie = AppMovieSelection(movieID: UUID(), context: context)
+        state.apply(.movie(movie.movieID), context: context)
+        let original = state.movieSplitDestinationBinding(context: context, showsColumns: false)
+        let column = state.movieSplitColumnBinding(context: context)
+        original.wrappedValue = AppMovieSelection(movieID: UUID(), context: context)
+        #expect(original.wrappedValue == movie)
+        state.selectedTab = .discover
+        original.wrappedValue = nil
+        column.wrappedValue = .sidebar
+        state.selectedTab = .movies
+        #expect(original.wrappedValue == movie)
+
+        let next = MovieRatingWriteContext(groupId: context.groupId, activationID: UUID())
+        state.activate(context: next)
+        state.apply(.movie(movie.movieID), context: next)
+        original.wrappedValue = nil
+        let current = state.movieSplitDestinationBinding(context: next, showsColumns: false)
+        #expect(original.wrappedValue == nil)
+        #expect(current.wrappedValue == AppMovieSelection(movieID: movie.movieID, context: next))
+        #expect(state.movieSplitDestinationBinding(context: context, showsColumns: true).wrappedValue == nil)
+        state.apply(.moviesMissingOwnRatings, context: next)
+        current.wrappedValue = movie
+        #expect(current.wrappedValue == nil)
+        #expect(state.movieSelection == nil)
+    }
+
+    @Test func splitRendersDistinctColumnValuesAndGuardsFeedbackAcrossReopening() {
+        let (state, context) = makeState()
+        let movieID = UUID()
+        let original = state.movieSplitColumnBinding(context: context)
+        state.apply(.movie(movieID), context: context)
+        let opened = state.movieSplitColumnBinding(context: context)
+        #expect(original.wrappedValue == .sidebar)
+        #expect(opened.wrappedValue == .detail)
+        original.wrappedValue = .sidebar
+        #expect(state.movieCompactColumn == .detail)
+
+        opened.wrappedValue = .sidebar
+        let retained = state.movieSplitColumnBinding(context: context)
+        #expect(retained.wrappedValue == .sidebar)
+        #expect(state.movieSelection?.movieID == movieID)
+        state.apply(.movie(movieID), context: context)
+        retained.wrappedValue = .sidebar
+        let reopened = state.movieSplitColumnBinding(context: context)
+        #expect(reopened.wrappedValue == .detail)
+        #expect(state.moviesPath.count == 1)
+
+        let replacement = MovieRatingWriteContext(groupId: context.groupId, activationID: UUID())
+        state.activate(context: replacement)
+        state.apply(.movie(movieID), context: replacement)
+        reopened.wrappedValue = .sidebar
+        #expect(reopened.wrappedValue == .sidebar)
+        #expect(state.movieCompactColumn == .detail)
+    }
+
     @Test func nativeReturnToCollectionSurvivesPublicationsAndTabRoundTrips() throws {
         let (state, context) = makeState()
         let movieID = UUID()

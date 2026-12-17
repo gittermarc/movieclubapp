@@ -72,7 +72,7 @@ final class AppShellUITestDiscoveryProgress: ObservableObject {
         let generatedAt = stale ? date.addingTimeInterval(-2 * 86_400) : date
         let dates = TMDbMetadataCachePolicy.recommendations.dates(now: generatedAt)
         return MovieDiscoveryStoredResponse(response: MovieDiscoveryResponse(kind: kind,
-            results: shelf?.results ?? [], seedTitle: nil, generatedAt: generatedAt),
+            results: shelf?.results ?? [], generatedAt: generatedAt),
             freshness: stale ? .stale : .fresh, freshUntil: dates.expiresAt, usableUntil: dates.staleUntil)
     }
 }

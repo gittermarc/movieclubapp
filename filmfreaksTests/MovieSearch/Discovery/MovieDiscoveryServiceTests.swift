@@ -61,7 +61,7 @@ struct MovieDiscoveryServiceTests {
     @Test func personalizedRecommendationsUseWatchedSeedsAndSimilarFallback() async {
         var recommendationCalls: [Int] = []
         var similarCalls: [Int] = []
-        let watched = [movie(title: "Seed", year: "2020", tmdbId: 42, watchedDate: Date())]
+        let watched = [movie(title: "Seed", year: "2020", tmdbId: 42, watchedDate: MovieDiscoveryOriginFixture.now)]
         let service = MovieDiscoveryService(
             dependencies: makeDependencies(
                 fetchMovieRecommendations: { id, _ in
@@ -86,10 +86,47 @@ struct MovieDiscoveryServiceTests {
         #expect(similarCalls == [42])
         #expect(shelf?.seedTitle == "Seed")
         #expect(shelf?.results.map(\.id) == [77])
+        #expect(shelf?.origins == [MovieDiscoveryOrigin(movieID: 77, seedID: 42, source: .similar, position: 1)])
+        #expect(shelf?.isPartial == false)
+    }
+
+    @Test func overlappingPagesKeepEveryOriginBeforeApplyingLocalExclusionsAndLimit() async throws {
+        typealias Fixture = MovieDiscoveryOriginFixture
+        var calls: [String] = []
+        let service = MovieDiscoveryService(dependencies: makeDependencies(
+            fetchMovieRecommendations: { id, page in
+                calls.append("recommendations-\(id)-\(page)")
+                return self.response(Fixture.hits(for: id))
+            },
+            fetchMovieSimilar: { id, page in
+                calls.append("similar-\(id)-\(page)")
+                return self.response([])
+            },
+            now: { Fixture.now }
+        ), cacheStore: nil)
+        defer { withExtendedLifetime(service) {} }
+        let known = MovieTasteClubFixture.film(201, [])
+        let stream = await service.events(request: Fixture.request(backlog: [known], limit: 2), kinds: [Fixture.kind])
+        var delivery: MovieDiscoveryShelfValue?
+        for await event in stream {
+            if case .loaded(let value) = event { delivery = value }
+        }
+        let value = try #require(delivery)
+        let pool = try #require(value.unfilteredResponse)
+        #expect(calls == ["recommendations-11-1", "recommendations-12-1", "recommendations-13-1"])
+        #expect(pool.results.map(\.id) == [201, 202, 203, 204])
+        #expect(pool.results.first?.poster_path == nil)
+        #expect(pool.results.first?.genre_ids == [28, 12])
+        #expect(pool.origins == Fixture.origins)
+        #expect(value.shelf.seedTitle == nil)
+        #expect(value.shelf.results.map(\.id) == [202, 203])
+        let visible = Fixture.origins.filter { $0.movieID == 202 || $0.movieID == 203 }
+        #expect(value.shelf.origins == visible)
     }
 
     @Test func cacheHitPreventsNetworkRequest() async {
         let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
         let cache = TMDbMetadataCacheFileStore(baseDirectory: directory)
         var firstCalls = 0
         let firstService = MovieDiscoveryService(
@@ -125,6 +162,7 @@ struct MovieDiscoveryServiceTests {
 
     @Test func staleCacheIsReturnedWithoutBlockingOnNetwork() async {
         let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
         let cache = TMDbMetadataCacheFileStore(baseDirectory: directory)
         let request = request()
         let oldDate = Date(timeIntervalSince1970: 1_000)
@@ -181,7 +219,7 @@ struct MovieDiscoveryServiceTests {
         #expect(popular?.results.map(\.id) == [30])
     }
 
-    private func makeDependencies(
+    func makeDependencies(
         fetchTrendingMovies: ((TMDbTrendingTimeWindow, Int) async throws -> TMDbSearchResponse)? = nil,
         fetchNowPlayingMovies: ((String?, Int) async throws -> TMDbSearchResponse)? = nil,
         fetchTopRatedMovies: ((Int) async throws -> TMDbSearchResponse)? = nil,
@@ -215,7 +253,7 @@ struct MovieDiscoveryServiceTests {
         )
     }
 
-    private func response(_ results: [TMDbMovieResult]) -> TMDbSearchResponse {
+    func response(_ results: [TMDbMovieResult]) -> TMDbSearchResponse {
         TMDbSearchResponse(page: 1, results: results, total_pages: 1, total_results: results.count)
     }
 
@@ -238,7 +276,7 @@ struct MovieDiscoveryServiceTests {
         )
     }
 
-    private func temporaryDirectory() -> URL {
+    func temporaryDirectory() -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("tmdb-discovery-tests-\(UUID().uuidString)", isDirectory: true)
     }

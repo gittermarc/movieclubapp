@@ -1,6 +1,8 @@
 internal import SwiftUI
 
 #if DEBUG
+import Foundation
+
 /// Optional fixture-only hooks. Production navigation still enters the typed shell request.
 nonisolated struct AppShellUITestControlsActions: Sendable {
     let openActivity: @MainActor @Sendable () -> Void
@@ -42,6 +44,7 @@ extension EnvironmentValues {
 private struct AppShellUITestRatingControlsModifier: ViewModifier {
     let request: MovieRatingFlowRequest
     @Environment(\.appShellUITestControls) private var controls
+    @Environment(\.appShellUITestRefreshGate) private var gate
     @Environment(\.appShellUITestOpenSettings) private var openSettings
 
     func body(content: Content) -> some View {
@@ -50,38 +53,46 @@ private struct AppShellUITestRatingControlsModifier: ViewModifier {
                 AppShellUITestAcceptanceRatingStatus(shell: shell, request: request,
                                                     detailCount: controls.detailCount)
             } else if AppShellUITestConfiguration.isEnabled,
+                      !ProcessInfo.processInfo.arguments.contains("-shell-ui-refresh-editor-viewport"),
                       !ClubRatingDraftUITestData.probesSubmission, let controls {
                 VStack(spacing: 4) {
-                    HStack {
-                        Button("Aktivität", action: controls.openActivity)
-                            .accessibilityIdentifier("shell.fixture.rating.activity")
-                        Button("Entdecken", action: controls.openDiscover)
-                            .accessibilityIdentifier("shell.fixture.rating.discover")
-                        Button("Push", action: controls.enqueuePush)
-                            .accessibilityIdentifier("shell.fixture.rating.push")
-                        Button(controls.failsDraftWrites ? "Schreibfehler aus" : "Schreibfehler an",
-                               action: controls.toggleDraftFailure)
-                            .accessibilityIdentifier("shell.fixture.rating.draftFailure")
-                    }
-                    HStack {
-                        if let openSettings {
-                            Button("Einstellungen", action: openSettings)
-                                .accessibilityIdentifier("shell.fixture.rating.settings")
+                    if AppShellUITestConfiguration.holdsDraftCleanup {
+                        // Only the two navigation actions and the real queue release
+                        // belong to this scenario. An edit cannot arm a write failure.
+                        HStack {
+                            pushButton(controls)
+                            settingsButton
                         }
-                        Button("Schmal", action: controls.makeNarrow)
-                            .accessibilityIdentifier("shell.fixture.rating.resize.compact")
-                        Button("Fensterbreite", action: controls.makeWide)
-                            .accessibilityIdentifier("shell.fixture.rating.resize.wide")
-                        Button("Film entfernen", action: controls.removeMovie)
-                            .accessibilityIdentifier("shell.fixture.rating.removeMovie")
+                        if let gate { AppShellUITestCleanupRelease(controls: controls, gate: gate) }
+                    } else {
+                        HStack {
+                            Button("Aktivität", action: controls.openActivity)
+                                .accessibilityIdentifier("shell.fixture.rating.activity")
+                            Button("Entdecken", action: controls.openDiscover)
+                                .accessibilityIdentifier("shell.fixture.rating.discover")
+                            pushButton(controls)
+                            Button(controls.failsDraftWrites ? "Schreibfehler aus" : "Schreibfehler an",
+                                   action: controls.toggleDraftFailure)
+                                .accessibilityIdentifier("shell.fixture.rating.draftFailure")
+                        }
+                        HStack {
+                            settingsButton
+                            Button("Schmal", action: controls.makeNarrow)
+                                .accessibilityIdentifier("shell.fixture.rating.resize.compact")
+                            Button("Fensterbreite", action: controls.makeWide)
+                                .accessibilityIdentifier("shell.fixture.rating.resize.wide")
+                            Button("Film entfernen", action: controls.removeMovie)
+                                .accessibilityIdentifier("shell.fixture.rating.removeMovie")
+                        }
                     }
                     if AppShellUITestConfiguration.holdsReminderCheckpoint {
                         Text(controls.draftWriteHeld ? "1" : "0")
                             .accessibilityIdentifier("shell.fixture.rating.writeHeld")
                     }
-                    if AppShellUITestConfiguration.holdsDraftCleanup || AppShellUITestConfiguration.holdsReminderCheckpoint {
+                    if AppShellUITestConfiguration.holdsReminderCheckpoint && !AppShellUITestConfiguration.holdsDraftCleanup {
                         Button("Entwurfsoperation freigeben", action: controls.releaseDraftOperations)
                             .accessibilityIdentifier("shell.fixture.rating.releaseDraft")
+                            .accessibilityValue(controls.draftWriteHeld ? "held" : "idle")
                     }
                     if AppShellUITestConfiguration.holdsPushRefresh {
                         Button("Push-Refresh freigeben", action: controls.releasePushRefresh)
@@ -95,6 +106,29 @@ private struct AppShellUITestRatingControlsModifier: ViewModifier {
                 .background(.bar)
             }
         }
+    }
+
+    private func pushButton(_ controls: AppShellUITestControlsActions) -> some View {
+        Button("Push", action: controls.enqueuePush)
+            .accessibilityIdentifier("shell.fixture.rating.push")
+    }
+
+    @ViewBuilder private var settingsButton: some View {
+        if let openSettings {
+            Button("Einstellungen", action: openSettings)
+                .accessibilityIdentifier("shell.fixture.rating.settings")
+        }
+    }
+}
+
+private struct AppShellUITestCleanupRelease: View {
+    let controls: AppShellUITestControlsActions
+    @ObservedObject var gate: AppShellUITestRefreshGate
+
+    var body: some View {
+        Button("Entwurfsoperation freigeben", action: controls.releaseDraftOperations)
+            .accessibilityIdentifier("shell.fixture.rating.releaseDraft")
+            .accessibilityValue(Text(verbatim: controls.draftWriteHeld ? "held" : (gate.draftCheckpoint ?? "idle")))
     }
 }
 

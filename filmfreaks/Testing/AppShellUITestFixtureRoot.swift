@@ -33,6 +33,19 @@ struct AppShellUITestContent: View {
                 PerformanceControls(run: run, shell: fixture.shellState)
             } else if AppShellUITestPlanningData.usesCalendarViewport {
                 AppShellUITestCalendarPanel(fixture: fixture, prepared: calendarPrepared)
+            } else if usesSearchPanel {
+                AppShellUITestSearchPanel(fixture: fixture)
+            } else if AppShellUITestConfiguration.isEnabled,
+                      AppShellUITestConfiguration.probesClubLayout,
+                      ProcessInfo.processInfo.arguments.contains("-shell-ui-night-viewport") {
+                AppShellUITestNightPanel(fixture: fixture)
+            } else if AppShellUITestConfiguration.isEnabled,
+                      ProcessInfo.processInfo.arguments.contains("-shell-ui-scroll-viewport") {
+                // Only the harness changes size. The sibling shell and all its
+                // destinations keep the requested accessibility text size.
+                AppShellUITestPanel(fixture: fixture, artwork: artwork,
+                                    avatars: avatars, startup: startup)
+                    .dynamicTypeSize(.medium)
             } else {
                 AppShellUITestPanel(fixture: fixture, artwork: artwork,
                                     avatars: avatars, startup: startup)
@@ -71,12 +84,84 @@ struct AppShellUITestContent: View {
         }
     }
 
+    private var usesSearchPanel: Bool {
+        guard AppShellUITestConfiguration.isEnabled else { return false }
+        let flags = ProcessInfo.processInfo.arguments
+        // The rotation test uses the standard empty search fixture, without
+        // activating discovery refinement data or changing the keyboard.
+        return flags.contains("-shell-ui-keyboard-viewport")
+            || (AppShellUITestDiscoveryData.isEnabled && flags.contains("-shell-ui-search-viewport"))
+    }
+
     private var shell: some View {
         AppStartupPresentationHost(presentation: startup.presentation,
                                    reduceMotionOverride: false) { isReleased, shellDidMount in
             AppShellUITestStage(fixture: fixture, artwork: artwork, avatars: avatars,
                                 isReleased: isReleased, shellDidMount: shellDidMount)
         }
+    }
+}
+
+/// The narrow movie-night cases need this reduced set of probes.
+/// The real shell keeps its own Dynamic Type, context header and tab bar.
+@MainActor
+private struct AppShellUITestNightPanel: View {
+    @ObservedObject var fixture: AppShellUITestFixture
+
+    var body: some View {
+        VStack(spacing: 2) {
+            HStack {
+                if let error = fixture.preparationError ?? fixture.continuationPreparationError {
+                    Text(error).accessibilityIdentifier("shell.fixture.error")
+                } else if fixture.clubDataReady {
+                    Text("Isolierte produktive Shell").accessibilityIdentifier("shell.fixture.ready")
+                } else {
+                    Text("Club-Testdaten werden geladen").accessibilityIdentifier("shell.fixture.preparing")
+                }
+                Text(fixture.forcedWidth.map { String(Int($0)) } ?? "window")
+                    .accessibilityIdentifier("shell.fixture.width")
+                Text("\(fixture.coordinatedRefreshCount)")
+                    .accessibilityIdentifier("shell.fixture.refreshCount")
+            }
+            .font(.system(size: 6))
+            AppShellUITestStatusView(movieStore: fixture.movieStore, userStore: fixture.userStore,
+                                     shellState: fixture.shellState, pushInbox: fixture.pushInbox)
+            AppShellUITestCompletionStatus(movies: fixture.movieStore, nights: fixture.movieNightStore)
+            AppShellUITestActionStrip(fixture: fixture)
+        }
+        .font(.caption2)
+        .padding(4)
+        .background(.bar)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("shell.fixture.night.panel")
+    }
+}
+
+/// Keep the test controls outside the search viewport. Dynamic Type on the
+/// adjacent shell, including its context, search header and results, is unchanged.
+@MainActor
+private struct AppShellUITestSearchPanel: View {
+    @ObservedObject var fixture: AppShellUITestFixture
+
+    var body: some View {
+        VStack(spacing: 1) {
+            if let error = fixture.preparationError ?? fixture.continuationPreparationError {
+                Text(error).accessibilityIdentifier("shell.fixture.error")
+            } else if fixture.clubDataReady {
+                Text("Isolierte produktive Shell").accessibilityIdentifier("shell.fixture.ready")
+            } else {
+                Text("Club-Testdaten werden geladen").accessibilityIdentifier("shell.fixture.preparing")
+            }
+            AppShellUITestStatusView(movieStore: fixture.movieStore, userStore: fixture.userStore,
+                                     shellState: fixture.shellState, pushInbox: fixture.pushInbox)
+        }
+        .font(.system(size: 6))
+        .lineLimit(1)
+        .frame(maxWidth: .infinity)
+        .frame(height: 26)
+        .background(.bar)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("shell.fixture.search.panel")
     }
 }
 #endif

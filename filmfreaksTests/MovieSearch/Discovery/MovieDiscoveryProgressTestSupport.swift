@@ -32,7 +32,9 @@ final class MovieDiscoveryProgressTestSource {
         let index = calls.count
         calls.append(Call(request: request, kind: kind, force: force, continuation: pair.continuation))
         pair.continuation.onTermination = { [weak self] _ in
-            Task { @MainActor in self?.terminated.insert(index) }
+            Task { @MainActor [weak self] in
+                self?.terminated.insert(index)
+            }
         }
         if let gate = gates[index] { await gate.wait() }
         return pair.stream
@@ -51,7 +53,7 @@ final class MovieDiscoveryProgressTestSource {
 
 @MainActor
 enum MovieDiscoveryProgressTestSupport {
-    static let date = Date(timeIntervalSince1970: 1_700_000_000)
+    nonisolated static let date = Date(timeIntervalSince1970: 1_700_000_000)
 
     static func model(_ source: MovieDiscoveryProgressTestSource,
                       now: @escaping () -> Date = { date }) -> MovieSearchViewModel {
@@ -97,8 +99,9 @@ final class MovieDiscoveryEventRecorder {
     func value(_ kind: MovieDiscoveryShelfKind) -> MovieDiscoveryShelfValue? {
         for event in events.reversed() where event.kind == kind {
             switch event {
-            case .cached(let value, _), .loaded(let value): return value
+            case .cached(let value, _), .loaded(let value), .partial(let value, _): return value
             case .failed(_, _, let fallback): return fallback
+            case .cancelled: return nil
             case .loading: continue
             }
         }
@@ -109,7 +112,7 @@ final class MovieDiscoveryEventRecorder {
 private enum MovieDiscoveryTestTimeout: Error { case condition }
 
 @MainActor
-func movieDiscoveryEventually(_ message: String, condition: () async -> Bool) async throws {
+func movieDiscoveryEventually(_ message: String, condition: @MainActor () async -> Bool) async throws {
     let clock = ContinuousClock()
     let deadline = clock.now.advanced(by: .seconds(10))
     while !(await condition()) {

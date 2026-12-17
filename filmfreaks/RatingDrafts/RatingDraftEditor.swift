@@ -25,6 +25,7 @@ final class RatingDraftEditor: ObservableObject {
     private var canAccessDraftStorage = true
     private var submissions: [UUID: RatingDraftSubmission] = [:]
     private var completingSubmissions: Set<UUID> = []
+    private var navigationWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     private var errorObservation: AnyCancellable?
     private var completedSubmissionID: UUID?
     private(set) var inputRevision = UUID()
@@ -47,6 +48,29 @@ final class RatingDraftEditor: ObservableObject {
     /// Read-only checkpoint identity. A member switch must also secure edits
     /// that arrived while an earlier flush was suspended.
     var draftRevision: UUID? { currentDraft?.revision }
+
+    /// Completing an accepted submission may rebase a newer draft without
+    /// changing its input revision. A route must checkpoint that final basis.
+    func waitForSubmissionBeforeNavigation() async -> Bool {
+        let activation = generation
+        while generation == activation, isSaving, !Task.isCancelled {
+            let id = UUID()
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                    if generation != activation || !isSaving || Task.isCancelled {
+                        continuation.resume()
+                    } else {
+                        navigationWaiters[id] = continuation
+                    }
+                }
+            } onCancel: {
+                Task { @MainActor [weak self] in
+                    self?.navigationWaiters.removeValue(forKey: id)?.resume()
+                }
+            }
+        }
+        return generation == activation && !Task.isCancelled
+    }
 
     /// Legacy lookup may use the captured record identity after a member rename.
     /// An explicitly absent baseline must stay absent for a new contribution.
@@ -354,6 +378,11 @@ final class RatingDraftEditor: ObservableObject {
 
     private func updateSavingState() {
         isSaving = submissions.values.contains { $0.editorGeneration == generation && $0.context == context }
+        if !isSaving {
+            let pending = Array(navigationWaiters.values)
+            navigationWaiters.removeAll()
+            for waiter in pending { waiter.resume() }
+        }
     }
 
     private static func content(from rating: Rating?) -> RatingDraftContent {

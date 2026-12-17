@@ -11,6 +11,7 @@ final class MovieNightPersonalReminderUITests: ClubHomeUITestCase {
         XCTAssertTrue(app.staticTexts["movieNight.personalReminder.profile"].label.contains("322334E4-7671-4443-B50B-D159BEE8EC05"))
         select("twoHours", in: app)
         app.buttons["movieNight.personalReminder.save"].tap()
+        exposeSavedReminder(in: app)
         waitLabel("movieNight.personalReminder.status", equals: "Beim System hinterlegt", in: app)
         app.buttons["movieNight.personalReminder.close"].tap()
         closeMovieNight(in: app)
@@ -23,6 +24,7 @@ final class MovieNightPersonalReminderUITests: ClubHomeUITestCase {
         XCTAssertTrue(app.buttons["movieNight.personalReminder.close"].waitForExistence(timeout: 5))
         select("off", in: app)
         app.buttons["movieNight.personalReminder.save"].tap()
+        exposeSavedReminder(in: app)
         waitLabel("movieNight.personalReminder.status", equals: "Wunsch aus", in: app)
         app.buttons["movieNight.personalReminder.close"].tap()
         XCTAssertTrue(app.navigationBars["Erinnerungswünsche"].waitForExistence(timeout: 5))
@@ -39,6 +41,7 @@ final class MovieNightPersonalReminderUITests: ClubHomeUITestCase {
         openReminder(in: app)
         select("thirtyMinutes", in: app)
         app.buttons["movieNight.personalReminder.save"].tap()
+        exposeSavedReminder(in: app)
         waitLabel("movieNight.personalReminder.status", equals: "Beim System hinterlegt", in: app)
         app.buttons["movieNight.personalReminder.close"].tap()
         closeMovieNight(in: app)
@@ -74,6 +77,7 @@ final class MovieNightPersonalReminderUITests: ClubHomeUITestCase {
         openReminder(in: app)
         select("twoHours", in: app)
         app.buttons["movieNight.personalReminder.save"].tap()
+        exposeSavedReminder(in: app)
         waitLabel("movieNight.personalReminder.status", equals: "Mitteilungen nicht erlaubt", in: app)
         let settings = app.buttons["movieNight.personalReminder.settings"]
         reveal(settings, in: app)
@@ -84,6 +88,14 @@ final class MovieNightPersonalReminderUITests: ClubHomeUITestCase {
         waitLabel("shell.fixture.reminders.pending", equals: "0", in: app)
         waitLabel("shell.fixture.reminders.prompts", equals: "0", in: app)
         waitLabel("shell.fixture.reminders.settings", equals: "1", in: app)
+    }
+
+    @MainActor
+    private func exposeSavedReminder(in app: XCUIApplication) {
+        // Same lazy form and adjacent row as in AcceptanceReminderUITests.
+        if !app.staticTexts["movieNight.personalReminder.status"].exists {
+            reveal(app.staticTexts["movieNight.personalReminder.savedChoice"], in: app)
+        }
     }
 
     @MainActor

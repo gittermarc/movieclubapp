@@ -90,6 +90,9 @@ struct ContentControlsBarView: View {
         }
         .buttonStyle(.bordered)
         .accessibilityIdentifier("content.controls.filterSort")
+        // Native menu actions may omit their value. Announce the active sort
+        // on the persistent control, including when the menu is closed.
+        .accessibilityValue(Text("Ausgewählt: \(selectedSort.rawValue)"))
         .accessibilityHint(filterHintText ?? "Personenfilter und Sortierung auswählen")
     }
 

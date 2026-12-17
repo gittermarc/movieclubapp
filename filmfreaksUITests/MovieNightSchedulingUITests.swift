@@ -73,16 +73,19 @@ final class MovieNightSchedulingUITests: MovieNightCompletionUITestCase {
 
     @MainActor
     func testLargeTypeNarrowConfirmationKeepsItsOnlyCommitActionReachable() {
-        let app = launchAdaptiveClub(scenario: "night-completion", arguments: ["-club-home-large-text"])
-        app.buttons["shell.fixture.profile"].tap()
-        app.buttons["shell.fixture.resize.compact"].tap()
-        tapClub("next-night", in: app)
+        let app = launchAdaptiveClub(scenario: "night-completion",
+                                     arguments: ["-club-home-large-text", "-shell-ui-night-viewport"])
+        fixtureAction("profile", in: app)
+        fixtureAction("resize.compact", in: app)
+        waitLabel("shell.fixture.width", equals: "540", in: app)
+        openNarrowNight(in: app)
         openScheduling(in: app)
         let confirm = app.buttons["movieNight.scheduling.confirm"]
-        reveal(confirm, in: app)
+        checkNightFooter(confirm, in: app)
         XCTAssertTrue(confirm.isEnabled && confirm.frame.height >= 44)
         XCTAssertEqual(app.buttons.matching(identifier: "movieNight.scheduling.confirm").count, 1)
         app.buttons["movieNight.scheduling.cancel"].tap()
+        XCTAssertTrue(app.buttons["movieNight.actions"].waitForExistence(timeout: 5))
         assertNoAutomaticWork(in: app)
     }
 

@@ -12,6 +12,7 @@ nonisolated final class RatingDraftUITestDraftFileAccess: RatingDraftFileAccess,
     private var holdsWrites = false
     private var onHeldWrite: (@Sendable () -> Void)?
     private var holdsRemovals = false
+    private var onHeldRemoval: (@Sendable () -> Void)?
 
     func setFailWrites(_ value: Bool) {
         lock.lock()
@@ -26,9 +27,10 @@ nonisolated final class RatingDraftUITestDraftFileAccess: RatingDraftFileAccess,
         lock.unlock()
     }
 
-    func holdCleanup() {
+    func holdCleanup(onHeldRemoval: (@Sendable () -> Void)? = nil) {
         lock.lock()
         holdsRemovals = true
+        self.onHeldRemoval = onHeldRemoval
         lock.unlock()
     }
 
@@ -37,6 +39,7 @@ nonisolated final class RatingDraftUITestDraftFileAccess: RatingDraftFileAccess,
         holdsWrites = false
         onHeldWrite = nil
         holdsRemovals = false
+        onHeldRemoval = nil
         lock.unlock()
         writeGate.signal()
         removalGate.signal()
@@ -63,7 +66,9 @@ nonisolated final class RatingDraftUITestDraftFileAccess: RatingDraftFileAccess,
     func removeFileIfPresent(at url: URL) throws {
         lock.lock()
         let shouldWait = holdsRemovals
+        let notify = onHeldRemoval
         lock.unlock()
+        if shouldWait { notify?() }
         if shouldWait, removalGate.wait(timeout: .now() + 25) == .timedOut {
             throw CocoaError(.fileWriteUnknown)
         }

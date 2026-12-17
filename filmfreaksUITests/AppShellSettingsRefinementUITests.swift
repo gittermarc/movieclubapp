@@ -73,11 +73,20 @@ final class AppShellSettingsRefinementUITests: AppShellSettingsUITestCase {
                                           "UICTContentSizeCategoryAccessibilityXXXL"])
         openDirectSettings(in: app)
         openSyncDetails(in: app)
+        // The details List has no identifier of its own. Use the window
+        // clipped to the navigation, context and tabs, then remeasure each row.
+        let window = app.windows.firstMatch
         let group = app.staticTexts["settings.sync.group"]
-        reveal(group, in: app)
+        revealInViewport(group, name: "FIX15-Diagnose-Gruppe", scroll: window, in: app,
+                         attempts: 12, successor: app.staticTexts["settings.sync.groupID"])
+        XCTAssertTrue(group.exists)
+        XCTAssertTrue(group.isHittable)
         XCTAssertTrue(group.label.contains("besonders langen Gruppennamen"))
         let error = app.staticTexts["settings.sync.error"]
-        reveal(error, in: app)
+        revealInViewport(error, name: "FIX15-Diagnose-Fehler", scroll: window, in: app,
+                         attempts: 12, successor: app.buttons["settings.sync.retry"])
+        XCTAssertTrue(error.exists)
+        XCTAssertTrue(error.isHittable)
         XCTAssertTrue(error.label.contains("Letzte Zeile des Mitgliederfehlers."))
         XCTAssertGreaterThan(error.frame.height, 70)
     }

@@ -6,6 +6,43 @@ import Testing
 
 @MainActor
 struct MovieNightCompletionFormWindowTests {
+    @Test func blockedCalendarSwipeKeepsTheDraftAndRestoresOnlyItsOwnDelegate() async throws {
+        let f = try CompletionWorkflowFixture()
+        try await f.seed()
+        let form = try MovieNightCompletionFormModel(event: f.event, coordinator: f.coordinator)
+        #expect(!form.protectsDismissal)
+        form.select(.withoutMovie)
+        #expect(form.protectsDismissal)
+        let presentation = UIPresentationController(presentedViewController: UIViewController(),
+                                                    presenting: UIViewController())
+        let previous = MovieNightDismissalGuard.Controller()
+        let observer = MovieNightDismissalGuard.Controller()
+        presentation.delegate = previous
+        observer.blocked = form.protectsDismissal
+        observer.onAttempt = form.requestDiscardConfirmation
+        observer.install(on: presentation)
+        observer.install(on: presentation)
+        #expect(presentation.delegate === observer)
+        #expect(!observer.presentationControllerShouldDismiss(presentation))
+        observer.presentationControllerDidAttemptToDismiss(presentation)
+        #expect(form.showsDiscardConfirmation)
+        form.showsDiscardConfirmation = false
+        #expect(form.draft.choice == .withoutMovie && form.protectsDismissal)
+        observer.restore()
+        #expect(presentation.delegate === previous)
+        observer.install(on: presentation)
+        let replacement = MovieNightDismissalGuard.Controller()
+        presentation.delegate = replacement
+        observer.restore()
+        #expect(presentation.delegate === replacement)
+        form.select(.movie(f.backlog.id))
+        #expect(!form.protectsDismissal)
+        form.requestDiscardConfirmation()
+        #expect(!form.showsDiscardConfirmation)
+        #expect(try f.journal.entries().isEmpty)
+        await f.cleanup()
+    }
+
     @Test func twoPresentedFormsAndDoubleConfirmationShareOneCommit() async throws {
         let f = try CompletionWorkflowFixture()
         try await f.seed()
@@ -22,6 +59,9 @@ struct MovieNightCompletionFormWindowTests {
         let duplicate = Task { await first.confirm() }
         await duplicate.value
         #expect(first.isCommitting && !first.canEdit && !first.canConfirm)
+        #expect(first.protectsDismissal)
+        first.requestDiscardConfirmation()
+        #expect(!first.showsDiscardConfirmation)
         let secondAction = Task { await second.confirm() }
         try await dataSafetyEventually("Auch das zweite Formular muss denselben laufenden Auftrag erwarten.") { second.isCommitting }
         #expect(second.operationID == first.operationID)
@@ -61,7 +101,7 @@ struct MovieNightCompletionFormWindowTests {
     private func makeWindow(_ model: MovieNightCompletionFormModel, fixture: CompletionWorkflowFixture,
                             settings: DisplaySettings) -> UIWindow {
         let view = NavigationStack {
-            MovieNightCompletionFormView(model: model, onClose: {}, onSuccess: { _ in })
+            MovieNightCompletionFormView(model: model, onProtectionChange: { _ in }, onClose: {}, onSuccess: { _ in })
         }
         .environmentObject(fixture.movies!)
         .environmentObject(fixture.users!)

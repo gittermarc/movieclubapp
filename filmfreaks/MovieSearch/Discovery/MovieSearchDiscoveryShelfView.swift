@@ -25,7 +25,7 @@ struct MovieSearchDiscoveryShelfView<Card: View>: View {
                 .accessibilityIdentifier("discover.shelf.\(state.kind.rawValue)")
             } else if state.isBusy && state.value == nil {
                 MovieSearchRecommendationsSkeletonView()
-            } else if state.phase != .failed {
+            } else if state.phase == .empty {
                 Text(emptyMessage)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -39,7 +39,7 @@ struct MovieSearchDiscoveryShelfView<Card: View>: View {
                     .padding(.horizontal)
                     .accessibilityIdentifier("discover.shelf.\(state.kind.rawValue).error")
             }
-            if let lastUpdated = state.value?.shelf.lastUpdated {
+            if let shelf = state.value?.shelf, !shelf.isPartial, let lastUpdated = shelf.lastUpdated {
                 Text("Zuletzt aktualisiert: \(lastUpdated.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption2)
                     .foregroundStyle(.secondary)

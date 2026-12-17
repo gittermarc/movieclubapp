@@ -11,6 +11,7 @@ final class MovieNightCompletionFormModel: ObservableObject, Identifiable {
     let coordinator: MovieNightCompletionCoordinator
     let initialDraft: MovieNightCompletionDraft
     @Published private(set) var draft: MovieNightCompletionDraft
+    @Published var showsDiscardConfirmation = false
     @Published private(set) var operationID: UUID
     @Published private(set) var isCommitting = false
     @Published private(set) var accepted = false
@@ -74,6 +75,13 @@ final class MovieNightCompletionFormModel: ObservableObject, Identifiable {
 
     var hasChanges: Bool { draft != initialDraft }
     var requiresContinuation: Bool { accepted || submissionLocked }
+    var protectsDismissal: Bool { isCommitting || hasChanges || requiresContinuation }
+
+    func requestDiscardConfirmation() {
+        guard !isCommitting, protectsDismissal else { return }
+        showsDiscardConfirmation = true
+    }
+
     var canEdit: Bool { !isCommitting && !requiresContinuation && !invalidated && identity.isCurrent }
     var canConfirm: Bool {
         !isCommitting && !invalidated && identity.isCurrent && draft.choice != .unresolved

@@ -23,6 +23,10 @@ struct MovieNightCompletionFormRecoveryTests {
         let reopened = try MovieNightCompletionFormModel(event: current, coordinator: f.coordinator)
         #expect(reopened.operationID == operation && reopened.draft == original)
         #expect(reopened.accepted && !reopened.canEdit)
+        #expect(!reopened.hasChanges && reopened.protectsDismissal)
+        reopened.requestDiscardConfirmation()
+        #expect(reopened.showsDiscardConfirmation)
+        reopened.showsDiscardConfirmation = false
         await reopened.confirm()
         #expect(reopened.result?.isLocallyComplete == true)
         #expect(reopened.result?.operationID == operation)

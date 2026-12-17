@@ -12,8 +12,14 @@ struct MovieNightDismissalGuard: UIViewControllerRepresentable {
         controller.blocked = blocked
         controller.onAttempt = onAttempt
         controller.install()
+        // SwiftUI can assign its own delegate later in this presentation update.
+        // Reconcile once after it completes, never after dismantling the form.
+        Task { @MainActor [weak controller] in controller?.install() }
     }
-    static func dismantleUIViewController(_ controller: Controller, coordinator: ()) { controller.restore() }
+    static func dismantleUIViewController(_ controller: Controller, coordinator: ()) {
+        controller.onAttempt = nil
+        controller.restore()
+    }
 
     final class Controller: UIViewController, UIAdaptivePresentationControllerDelegate {
         var blocked = false
@@ -28,23 +34,33 @@ struct MovieNightDismissalGuard: UIViewControllerRepresentable {
 
         override func didMove(toParent parent: UIViewController?) {
             super.didMove(toParent: parent)
-            install()
+            if parent == nil { restore() }
+            else { install() }
         }
 
         func install() {
-            var candidate: UIViewController? = self
+            guard onAttempt != nil else { return }
+            // Children can inherit a presenting controller. Only the actual
+            // presented ancestor owns the sheet's interactive dismissal.
+            var candidate = parent
             while let current = candidate {
-                if current.presentingViewController != nil, let presentation = current.presentationController {
-                    if presentation.delegate !== self {
-                        restore()
-                        previous = presentation.delegate
-                        installed = presentation
-                        presentation.delegate = self
-                    }
+                if current.presentingViewController?.presentedViewController === current,
+                   let presentation = current.presentationController,
+                   presentation.presentedViewController === current {
+                    install(on: presentation)
                     return
                 }
                 candidate = current.parent
             }
+            restore()
+        }
+
+        func install(on presentation: UIPresentationController) {
+            guard presentation.delegate !== self else { return }
+            restore()
+            previous = presentation.delegate
+            installed = presentation
+            presentation.delegate = self
         }
 
         func restore() {

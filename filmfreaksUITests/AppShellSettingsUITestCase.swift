@@ -25,7 +25,8 @@ class AppShellSettingsUITestCase: AppShellUITestCase {
     func assertSingleSettings(in app: XCUIApplication,
                               file: StaticString = #filePath, line: UInt = #line) {
         let settings = app.navigationBars.matching(identifier: "Einstellungen")
-        XCTAssertTrue(settings.firstMatch.waitForExistence(timeout: 8), file: file, line: line)
+        XCTAssertTrue(settings.firstMatch.waitForExistence(timeout: 8), heldRatingEvidence(in: app),
+                      file: file, line: line)
         XCTAssertEqual(settings.count, 1, file: file, line: line)
         waitLabel("shell.fixture.selectedTab", equals: "settings", in: app, file: file, line: line)
         XCTAssertFalse(settings.firstMatch.buttons["Schließen"].exists, file: file, line: line)

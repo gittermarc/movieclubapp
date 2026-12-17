@@ -49,7 +49,8 @@ final class ClubRatingDraftHandoffUITests: ClubRatingDraftUITestCase {
         let currentRaw = comment.value as? String
         draftEditorAction("execute", in: app)
         let retry = app.buttons["shell.rating.retryNavigation"]
-        XCTAssertTrue(retry.waitForExistence(timeout: 8))
+        XCTAssertTrue(retry.waitForExistence(timeout: 8), heldRatingEvidence(in: app))
+        assertHeldRatingControls(in: app)
         XCTAssertEqual(comment.value as? String, currentRaw)
         XCTAssertEqual(app.textViews.matching(identifier: "rating.editor.comment").count, 1)
         app.buttons["shell.fixture.rating.draftFailure"].tap()
@@ -72,7 +73,8 @@ final class ClubRatingDraftHandoffUITests: ClubRatingDraftUITestCase {
         app.textViews["rating.editor.comment"].typeText(" Noch nicht gesichert.")
         draftEditorAction("execute", in: app)
         let retry = app.buttons["shell.rating.retryNavigation"]
-        XCTAssertTrue(retry.waitForExistence(timeout: 8))
+        XCTAssertTrue(retry.waitForExistence(timeout: 8), heldRatingEvidence(in: app))
+        assertHeldRatingControls(in: app)
         draftEditorAction("profileRoundtrip", in: app)
         app.buttons["shell.fixture.rating.draftFailure"].tap()
         retry.tap()

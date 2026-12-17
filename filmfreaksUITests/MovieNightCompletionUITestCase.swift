@@ -14,6 +14,7 @@ class MovieNightCompletionUITestCase: ClubHomeAdaptiveUITestCase {
         } else { tapClub("next-night", in: app) }
         let open = app.buttons["movieNight.completion.open"]
         reveal(open, in: app)
+        XCTAssertTrue(open.isEnabled, open.label)
         open.tap()
         XCTAssertTrue(app.buttons["movieNight.completion.cancel"].waitForExistence(timeout: 5))
     }
@@ -21,7 +22,12 @@ class MovieNightCompletionUITestCase: ClubHomeAdaptiveUITestCase {
     @MainActor
     func confirmCompletion(in app: XCUIApplication) {
         let button = app.buttons["movieNight.completion.confirm"]
-        reveal(button, in: app)
+        if app.launchArguments.contains("-shell-ui-night-viewport")
+            || app.launchArguments.contains("-shell-ui-scroll-viewport") {
+            checkNightFooter(button, in: app)
+        } else {
+            reveal(button, in: app)
+        }
         XCTAssertTrue(button.isEnabled)
         XCTAssertGreaterThanOrEqual(button.frame.height, 44)
         button.tap()
@@ -40,10 +46,19 @@ class MovieNightCompletionUITestCase: ClubHomeAdaptiveUITestCase {
     }
 
     @MainActor
-    func chooseMovie(_ id: String, in app: XCUIApplication) {
+    func chooseMovie(_ id: String, matching query: String? = nil, in app: XCUIApplication) {
         let picker = app.buttons["movieNight.completion.pick-movie"]
         reveal(picker, in: app)
         picker.tap()
+        if let query {
+            // Narrow the live local list through the same field used by members.
+            // The UUID below still decides which result can be selected.
+            let search = app.textFields["movieNight.completion.search"]
+            reveal(search, in: app)
+            search.tap()
+            search.typeText(query + "\n")
+            XCTAssertEqual(search.value as? String, query)
+        }
         let movie = app.buttons["movieNight.completion.choose.\(id)"]
         reveal(movie, in: app)
         movie.tap()

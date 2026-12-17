@@ -5,11 +5,13 @@ extension MovieRatingFlowSession {
     /// durable. A final queued binding update can arrive during the first write.
     /// This never submits a rating and leaves this session usable after failure.
     func checkpointForNavigation() async -> Bool {
-        guard !isSelectingMember else { return false }
         while true {
+            guard !isSelectingMember, await editor.waitForSubmissionBeforeNavigation(),
+                  !isSelectingMember else { return false }
+            let operation = saveOperationID
             let revision = editor.draftRevision
-            guard await close(), !isSelectingMember else { return false }
-            if editor.draftRevision == revision { return true }
+            guard await close(), !isSelectingMember, !Task.isCancelled else { return false }
+            if !editor.isSaving, saveOperationID == operation, editor.draftRevision == revision { return true }
         }
     }
 }

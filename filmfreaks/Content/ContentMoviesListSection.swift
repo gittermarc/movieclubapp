@@ -26,21 +26,12 @@ struct ContentMoviesListSection: View {
     let onRateMovie: (UUID) -> Void
     var onOpenMovie: ((UUID) -> Void)? = nil
 
-    @State private var pendingDelete: MovieDeleteConfirmation?
-    @State private var pendingDeleteContext: MovieRatingWriteContext?
-
-    private var isPresentingDeleteAlert: Binding<Bool> {
-        Binding(
-            get: { pendingDelete != nil },
-            set: { newValue in
-                if !newValue { pendingDelete = nil }
-            }
-        )
-    }
+    @Binding var pendingDelete: ContentMovieDeleteRequest?
 
     var body: some View {
         Group {
             let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            let context = movieStore.ratingWriteContext
 
             if !trimmedQuery.isEmpty && items.isEmpty {
                 ContentMovieItemsEmptyView(state: .noMatches)
@@ -67,26 +58,10 @@ struct ContentMoviesListSection: View {
                         .listRowSeparator(displaySettings.cardStyle == .cards ? .hidden : .automatic)
                     }
                 }
-                .onDelete(perform: requestDelete)
+                .onDelete { offsets in
+                    requestDelete(offsets, context: context)
+                }
             }
-        }
-        .alert(
-            pendingDelete?.alertTitle ?? "Film löschen?",
-            isPresented: isPresentingDeleteAlert,
-            presenting: pendingDelete
-        ) { pending in
-            Button("Löschen", role: .destructive) {
-                confirmDelete(pending)
-            }
-            Button("Abbrechen", role: .cancel) {
-                pendingDelete = nil
-            }
-        } message: { pending in
-            Text(pending.alertMessage)
-        }
-        .onChange(of: movieStore.ratingWriteContext) { _, _ in
-            pendingDelete = nil
-            pendingDeleteContext = nil
         }
     }
 
@@ -148,25 +123,14 @@ struct ContentMoviesListSection: View {
         )
     }
 
-    private func requestDelete(_ indexSet: IndexSet) {
-        pendingDeleteContext = movieStore.ratingWriteContext
-        pendingDelete = ContentMovieSourceLookup.deleteConfirmation(
+    private func requestDelete(_ indexSet: IndexSet, context: MovieRatingWriteContext) {
+        guard context == movieStore.ratingWriteContext else { return }
+        guard let confirmation = ContentMovieSourceLookup.deleteConfirmation(
             for: indexSet,
             items: items,
             movies: movies,
             isBacklog: isBacklog
-        )
-    }
-
-    private func confirmDelete(_ pending: MovieDeleteConfirmation) {
-        guard pendingDeleteContext == movieStore.ratingWriteContext else {
-            pendingDelete = nil
-            pendingDeleteContext = nil
-            return
-        }
-        let ids = Set(pending.movieIds)
-        movies.removeAll { ids.contains($0.id) }
-        pendingDelete = nil
-        pendingDeleteContext = nil
+        ) else { return }
+        pendingDelete = ContentMovieDeleteRequest(confirmation: confirmation, context: context)
     }
 }

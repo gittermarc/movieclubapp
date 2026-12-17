@@ -34,7 +34,7 @@ struct MovieNightEditFormView: View {
         }
         .interactiveDismissDisabled(model.isSaving || model.hasChanges || model.needsStorageRetry)
         .background(MovieNightDismissalGuard(blocked: model.isSaving || model.hasChanges || model.needsStorageRetry, onAttempt: requestClose))
-        .confirmationDialog("Eingaben verwerfen?", isPresented: $showsDiscard, titleVisibility: .visible) {
+        .alert("Eingaben verwerfen?", isPresented: $showsDiscard) {
             Button("Eingaben verwerfen", role: .destructive, action: onClose)
             Button("Weiter bearbeiten", role: .cancel) {}
         } message: {

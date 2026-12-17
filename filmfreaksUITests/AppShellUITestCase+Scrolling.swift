@@ -8,6 +8,12 @@ extension AppShellUITestCase {
     func revealByScrolling(_ element: XCUIElement, in app: XCUIApplication,
                           attempts: Int, initiallyForward: Bool = true,
                           scroll: XCUIElement? = nil, inset: XCUIElement? = nil) {
+        if app.launchArguments.contains("-shell-ui-scroll-viewport"),
+           app.launchArguments.contains("-club-home-ui-test"),
+           let owner = ClubScrollViewport.owner(in: app, dashboard: scroll) {
+            revealClubTarget(element, in: app, owner: owner, attempts: attempts)
+            return
+        }
         let window = app.windows.firstMatch
         let surface = scroll ?? window
         let bounds = surface.frame.intersection(window.frame)

@@ -1,9 +1,17 @@
+import CoreGraphics
 import XCTest
 
 final class RatingContinuationUITests: ClubRatingDraftUITestCase {
+    // Use the same isolated store and seeds as the draft submission test.
+    // Neither row of injected navigation controls belongs below the save bar.
+    @MainActor
+    private func launchContinuation(arguments: [String] = []) -> XCUIApplication {
+        launchDrafts(arguments: ["-club-rating-save-check"] + arguments)
+    }
+
     @MainActor
     func testExistingFilterEntryStaysAFilterAndNormalSaveKeepsTheEditorOpen() {
-        let app = launchDrafts()
+        let app = launchContinuation()
         tapClub("missing-ratings", in: app)
         waitLabel("shell.fixture.selectedTab", equals: "movies", in: app)
         XCTAssertFalse(app.buttons["rating.editor.close"].exists)
@@ -12,10 +20,11 @@ final class RatingContinuationUITests: ClubRatingDraftUITestCase {
         assertRaw(rawNew, in: app)
         let title = app.staticTexts["rating.flow.movieTitle"].label
         let normal = app.buttons["rating.editor.save"]
-        reveal(normal, in: app)
+        assertFixedAction(normal, in: app)
         XCTAssertTrue(normal.isEnabled)
         normal.tap()
         XCTAssertTrue(app.staticTexts["rating.flow.feedback"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["rating.flow.feedback"].label, "Bewertung gespeichert")
         XCTAssertTrue(app.buttons["rating.editor.close"].exists)
         XCTAssertEqual(app.staticTexts["rating.flow.movieTitle"].label, title)
         XCTAssertFalse(app.alerts["Bewertungsdurchlauf abgeschlossen"].exists)
@@ -25,7 +34,7 @@ final class RatingContinuationUITests: ClubRatingDraftUITestCase {
 
     @MainActor
     func testThreeDraftsContinueInOrderAndLastSaveEndsOnlyAfterExplicitSubmission() {
-        let app = launchDrafts()
+        let app = launchContinuation()
         tapClub("start-rating-run", in: app)
         assertRaw(rawNew, in: app)
         waitLabel("rating.continuation.remaining", equals: "Danach noch 2 Bewertungen", in: app)
@@ -38,11 +47,18 @@ final class RatingContinuationUITests: ClubRatingDraftUITestCase {
         let last = app.buttons["rating.editor.saveAndContinue"]
         XCTAssertEqual(last.label, "Speichern & abschließen")
         XCTAssertTrue(app.buttons["rating.editor.save"].exists)
-        reveal(last, in: app)
+        assertFixedAction(last, in: app)
+        XCTAssertTrue(last.isEnabled)
         last.tap()
         let complete = app.alerts["Bewertungsdurchlauf abgeschlossen"]
         XCTAssertTrue(complete.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["rating.continuation.complete"].label.contains("keine weiteren"))
+        // The native alert can expose the text without its SwiftUI identifier.
+        if complete.staticTexts["rating.continuation.complete"].exists {
+            XCTAssertTrue(app.staticTexts["rating.continuation.complete"].label.contains("keine weiteren"))
+        } else {
+            let message = "Es sind keine weiteren eigenen Bewertungen offen. Dein Durchlauf ist abgeschlossen."
+            XCTAssertEqual(complete.staticTexts.matching(NSPredicate(format: "label == %@", message)).count, 1)
+        }
         XCTAssertFalse(app.buttons["rating.editor.close"].exists)
         complete.buttons["OK"].tap()
         XCTAssertTrue(complete.waitForNonExistence(timeout: 5))
@@ -51,7 +67,7 @@ final class RatingContinuationUITests: ClubRatingDraftUITestCase {
 
     @MainActor
     func testEditorCanStartAContinuationWhileKeyboardIsVisible() {
-        let app = launchDrafts()
+        let app = launchContinuation()
         resume(missingMovieID, in: app)
         let comment = app.textViews["rating.editor.comment"]
         reveal(comment, in: app)
@@ -65,6 +81,7 @@ final class RatingContinuationUITests: ClubRatingDraftUITestCase {
         XCTAssertGreaterThanOrEqual(normal.frame.height, 44)
         XCTAssertGreaterThanOrEqual(next.frame.height, 44)
         XCTAssertLessThanOrEqual(next.frame.maxY, app.keyboards.firstMatch.frame.minY + 1)
+        XCTAssertTrue(next.isEnabled)
         next.tap()
         waitLabel("rating.flow.movieTitle", equals: "Noch offener Club-Film 5", in: app)
         XCTAssertEqual(app.textViews.matching(identifier: "rating.editor.comment").count, 1)
@@ -72,9 +89,11 @@ final class RatingContinuationUITests: ClubRatingDraftUITestCase {
 
     @MainActor
     func testLargeTextStacksBothActionsAndGroupReaderStillHasItsOwnNavigation() {
-        let app = launchDrafts(arguments: ["-shell-ui-start-narrow", "-UIPreferredContentSizeCategoryName",
+        let app = launchContinuation(arguments: ["-shell-ui-start-narrow", "-shell-ui-scroll-viewport",
+            "-UIPreferredContentSizeCategoryName",
             "UICTContentSizeCategoryAccessibilityXXXL"])
         tapClub("start-rating-run", in: app)
+        XCTAssertTrue(app.buttons["rating.editor.close"].waitForExistence(timeout: 5))
         assertRaw(rawNew, in: app)
         let normal = app.buttons["rating.editor.save"]
         let next = app.buttons["rating.editor.saveAndContinue"]
@@ -91,6 +110,7 @@ final class RatingContinuationUITests: ClubRatingDraftUITestCase {
             ? app.buttons["rating.area.own"] : app.buttons["Meine Bewertung"]
         own.tap()
         XCTAssertTrue(normal.isHittable && next.isHittable)
+        XCTAssertTrue(next.isEnabled)
         next.tap()
         waitLabel("rating.flow.movieTitle", equals: "Noch offener Club-Film 5", in: app)
         XCTAssertEqual(app.buttons.matching(identifier: "rating.editor.close").count, 1)
@@ -99,11 +119,24 @@ final class RatingContinuationUITests: ClubRatingDraftUITestCase {
     @MainActor
     private func saveAndContinue(in app: XCUIApplication, nextTitle: String) {
         let next = app.buttons["rating.editor.saveAndContinue"]
-        reveal(next, in: app)
+        assertFixedAction(next, in: app)
         XCTAssertEqual(next.label, "Speichern & weiter")
         XCTAssertTrue(next.isEnabled)
         next.tap()
         waitLabel("rating.flow.movieTitle", equals: nextTitle, in: app)
         XCTAssertEqual(app.buttons.matching(identifier: "rating.editor.close").count, 1)
+    }
+
+    // The safe-area inset is outside the scrolling content. A swipe through
+    // the form can edit a criterion and cannot bring this button into view.
+    @MainActor
+    private func assertFixedAction(_ button: XCUIElement, in app: XCUIApplication,
+                                   file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(button.exists, file: file, line: line)
+        XCTAssertTrue(button.isHittable, file: file, line: line)
+        let window = app.windows.firstMatch.frame
+        let frame = button.frame
+        XCTAssertTrue(window.contains(frame), "Aktion \(frame) außerhalb des Fensters \(window)",
+                      file: file, line: line)
     }
 }

@@ -21,6 +21,11 @@ enum ClubRatingDraftUITestData {
         guard isEnabled, !defaults.bool(forKey: "ClubRatingDrafts_Seeded") else { return }
         let reviewer = AppShellUITestFixture.members[0]
         let ids = [AppShellUITestFixture.movieID, AppShellUITestFixture.ratedMovieID, extraID, fourthID]
+        // The staging case adds a fresh draft after discarding its old copy.
+        // The other three must be historical, not future-dated by the 2030
+        // movie-night scenario, or the new one cannot enter the top three.
+        let historical = ProcessInfo.processInfo.arguments.contains("-club-rating-staging-history")
+        let seedDate = historical ? Date(timeIntervalSince1970: 1_700_000_000) : AppShellUITestClubData.now
         for (index, id) in ids.enumerated() {
             guard let movie = movies.first(where: { $0.id == id }) else { throw CocoaError(.fileReadNoSuchFile) }
             let key = RatingDraftKey(groupId: AppShellUITestFixture.groupA, movieId: id, reviewerId: reviewer.id)
@@ -29,7 +34,7 @@ enum ClubRatingDraftUITestData {
             let draft = RatingDraft(key: key,
                 content: RatingDraftContent(scores: [.emotion: 2], fazitScore: 8,
                     comment: index == 1 ? changeText : (index == 0 ? newText : "Weiterer lokaler Entwurf \(index)")),
-                updatedAt: AppShellUITestClubData.now.addingTimeInterval(Double(40 - index * 10)), baseline: baseline)
+                updatedAt: seedDate.addingTimeInterval(Double(40 - index * 10)), baseline: baseline)
             let url = GroupScopedStorage.ratingDraftURL(root: root, key: key)
             try AtomicRatingDraftFileAccess().writeDataAtomically(JSONEncoder().encode(draft), to: url)
         }

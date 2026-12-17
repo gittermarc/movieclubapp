@@ -4,7 +4,7 @@ final class ClubHomeAdaptiveAppearanceUITests: ClubHomeAdaptiveUITestCase {
     @MainActor
     func testLightPlainAndDarkCardsKeepCompleteTasksAndRealDestinationsAtAccessibilityType() {
         for style in ["compact-plain", "cozy-dark"] {
-            let app = launchAdaptiveClub(arguments: ["-club-home-display", style, "-club-home-large-text",
+            let app = launchAdaptiveClub(arguments: ["-shell-ui-scroll-viewport", "-club-home-display", style, "-club-home-large-text",
                 "-club-home-reduce-motion", "-club-home-reduce-transparency", "-club-home-increase-contrast",
                 "-club-home-artwork", "corrupt", "-club-home-avatars", "corrupt"])
             waitForColumns(false, in: app)

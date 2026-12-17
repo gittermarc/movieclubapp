@@ -2,6 +2,15 @@ import Foundation
 internal import SwiftUI
 
 extension MovieNightDetailSheet {
+    private var completionFormDisabled: Bool {
+        detailContextBlocked || completionCoordinator == nil
+            || planningIdentity?.canOpenCompletionForm(eventID: eventId, pending: pendingCompletion) != true
+    }
+
+    private var completedMovieRatingDisabled: Bool {
+        detailContextBlocked || pendingCompletion != nil || planningIdentity?.canStartNewRatingRoute != true
+    }
+
     @ViewBuilder
     func completionCard(event: MovieNightEvent) -> some View {
         if event.completion != nil || pendingCompletion != nil || canOfferCompletion(event) || completionFeedback != nil {
@@ -30,7 +39,7 @@ extension MovieNightDetailSheet {
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(actionsDisabled)
+                        .disabled(completedMovieRatingDisabled)
                         .accessibilityIdentifier("movieNight.completion.rate")
                     }
                 }
@@ -42,7 +51,7 @@ extension MovieNightDetailSheet {
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(actionsDisabled || completionCoordinator == nil)
+                    .disabled(completionFormDisabled)
                     .accessibilityIdentifier("movieNight.completion.open")
                 }
                 if let completionFeedback {
@@ -73,14 +82,23 @@ extension MovieNightDetailSheet {
     }
 
     func openCompletionForm(event: MovieNightEvent) {
-        guard isOpeningContextCurrent, !actionsDisabled, completionForm == nil, editForm == nil, schedulingForm == nil,
+        guard !completionFormDisabled, completionForm == nil, editForm == nil, schedulingForm == nil,
               let coordinator = completionCoordinator else { return }
-        do { completionForm = try MovieNightCompletionFormModel(event: event, coordinator: coordinator) }
-        catch { completionFeedback = error.localizedDescription }
+        do {
+            let form = try MovieNightCompletionFormModel(event: event, coordinator: coordinator)
+            // A second window can accept or finish a different operation
+            // between presenting this card and opening its form.
+            guard !form.invalidated, form.accepted == (pendingCompletion != nil),
+                  pendingCompletion.map({ $0.id == form.operationID }) ?? true else {
+                readCompletionPresentation()
+                throw MovieNightCompletionWorkflowError.eventChanged
+            }
+            completionForm = form
+        } catch { completionFeedback = error.localizedDescription }
     }
 
     func openCompletedMovieRating(event: MovieNightEvent) {
-        guard isOpeningContextCurrent, !actionsDisabled, completionForm == nil, editForm == nil, schedulingForm == nil, pendingCompletion == nil,
+        guard !completedMovieRatingDisabled, completionForm == nil, editForm == nil, schedulingForm == nil,
               let current = self.event, current.id == event.id,
               let route = MovieNightRatingRoute(event: current, movies: movieStore, users: userStore, nights: movieNightStore),
               route.isCurrent else { return }

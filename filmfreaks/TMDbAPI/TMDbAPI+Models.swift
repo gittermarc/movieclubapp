@@ -21,6 +21,7 @@ nonisolated struct TMDbMovieResult: Codable, Identifiable, Equatable, Sendable {
     let vote_average: Double
     let poster_path: String?
     let backdrop_path: String?
+    let genre_ids: [Int]?
 
     init(
         id: Int,
@@ -28,7 +29,8 @@ nonisolated struct TMDbMovieResult: Codable, Identifiable, Equatable, Sendable {
         release_date: String?,
         vote_average: Double,
         poster_path: String?,
-        backdrop_path: String? = nil
+        backdrop_path: String? = nil,
+        genre_ids: [Int]? = nil
     ) {
         self.id = id
         self.title = title
@@ -36,6 +38,20 @@ nonisolated struct TMDbMovieResult: Codable, Identifiable, Equatable, Sendable {
         self.vote_average = vote_average
         self.poster_path = poster_path
         self.backdrop_path = backdrop_path
+        self.genre_ids = genre_ids
+    }
+
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try fields.decode(Int.self, forKey: .id),
+            title: try fields.decode(String.self, forKey: .title),
+            release_date: try fields.decodeIfPresent(String.self, forKey: .release_date),
+            vote_average: try fields.decode(Double.self, forKey: .vote_average),
+            poster_path: try fields.decodeIfPresent(String.self, forKey: .poster_path),
+            backdrop_path: try fields.decodeIfPresent(String.self, forKey: .backdrop_path),
+            genre_ids: try? fields.decode([Int].self, forKey: .genre_ids)
+        )
     }
 }
 

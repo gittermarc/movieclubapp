@@ -58,7 +58,7 @@ struct MovieSearchView: View {
                 VStack(spacing: 0) {
                     stickySearchHeader
                     searchContent
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
                 }
                 .appSectionReadableWidth()
             }

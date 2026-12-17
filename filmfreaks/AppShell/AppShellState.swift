@@ -5,8 +5,16 @@ internal import SwiftUI
 /// One instance per window. Feature models and all domain stores live elsewhere.
 @MainActor
 final class AppShellState: ObservableObject {
-    @Published var selectedTab: AppTab = .club
-    @Published var clubPath: [AppClubDestination] = []
+    @Published var selectedTab: AppTab = .club {
+        didSet {
+            if selectedTab != .club, pendingActivityFeedback != nil { pendingActivityFeedback = nil }
+        }
+    }
+    @Published var clubPath: [AppClubDestination] = [] {
+        didSet {
+            if clubPath != [.activity], pendingActivityFeedback != nil { pendingActivityFeedback = nil }
+        }
+    }
     @Published var moviesPath: [AppMovieSelection] = []
     // Presentation is independent of a retained film; writes use the movie navigation helpers.
     @Published var movieCompactColumn: NavigationSplitViewColumn = .sidebar
@@ -21,6 +29,7 @@ final class AppShellState: ObservableObject {
     @Published private(set) var statsScrollRequest: AppStatisticsScrollRequest?
     @Published private(set) var pendingIntent: AppShellNavigationCommand?
     @Published var feedbackMessage: String?
+    @Published var pendingActivityFeedback: ActivityFeedback?
 
     var movieSelection: AppMovieSelection? { moviesPath.last }
 

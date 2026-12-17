@@ -2,6 +2,7 @@ internal import SwiftUI
 
 #if DEBUG
 import Foundation
+import Combine
 
 /// Injects local reads into the same app-owned coordination boundary used in Live.
 /// No CloudKit container, retry clock or network request is created by this adapter.
@@ -63,7 +64,13 @@ extension AppShellUITestFixture {
     func requestRefresh(_ reason: AppRefreshReason, context: MovieRatingWriteContext) async -> AppRefreshResult {
         if reason == .push && AppShellUITestReminders.isEnabled { pushRefreshCount += 1 }
         let result = await refreshCoordinator.request(reason: reason, context: context)
-        if movieStore.ratingWriteContext == context { refreshStatus = result.status.fixtureValue }
+        if movieStore.ratingWriteContext == context {
+            refreshStatus = result.status.fixtureValue
+            if reason == .settingsRetry, AppShellUITestConfiguration.appRefreshScenario != nil {
+                refreshGate.didReturn(status: refreshStatus, completed: completedDomainRefreshCount,
+                                      active: activeMovieReadCount)
+            }
+        }
         return result
     }
 
@@ -92,31 +99,50 @@ extension AppShellUITestFixture {
     }
 }
 
-private nonisolated struct AppShellUITestRefreshReleaseKey: EnvironmentKey {
-    static let defaultValue: (@MainActor @Sendable () -> Void)? = nil
+private nonisolated struct AppShellUITestRefreshGateKey: EnvironmentKey {
+    static let defaultValue: AppShellUITestRefreshGate? = nil
 }
 
 extension EnvironmentValues {
-    var appShellUITestRefreshRelease: (@MainActor @Sendable () -> Void)? {
-        get { self[AppShellUITestRefreshReleaseKey.self] }
-        set { self[AppShellUITestRefreshReleaseKey.self] = newValue }
+    var appShellUITestRefreshGate: AppShellUITestRefreshGate? {
+        get { self[AppShellUITestRefreshGateKey.self] }
+        set { self[AppShellUITestRefreshGateKey.self] = newValue }
     }
 }
 
 private struct AppShellUITestRefreshControlsModifier: ViewModifier {
-    @Environment(\.appShellUITestRefreshRelease) private var release
+    @Environment(\.appShellUITestRefreshGate) private var gate
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom) {
-            if AppShellUITestConfiguration.appRefreshScenario != nil, let release {
-                Button("Test-Aktualisierung freigeben", action: release)
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("shell.fixture.refresh.release")
-                    .padding(6)
-                    .frame(maxWidth: .infinity)
-                    .background(.bar)
+            if AppShellUITestConfiguration.appRefreshScenario != nil, let gate {
+                AppShellUITestPresentedRefreshButton(gate: gate)
             }
         }
+    }
+}
+
+/// Observe the retry in the presentation itself. The startup status behind
+/// the sheet may already say "succeeded" while the second read is held.
+@MainActor
+private struct AppShellUITestPresentedRefreshButton: View {
+    @ObservedObject var gate: AppShellUITestRefreshGate
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button("Test-Aktualisierung freigeben", action: gate.release)
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("shell.fixture.refresh.releasePresented")
+                .accessibilityValue(Text(verbatim: gate.retryProgress))
+                .padding(6)
+            if let status = gate.draftCheckpoint {
+                Text(verbatim: status)
+                    .font(.system(size: 7))
+                    .accessibilityIdentifier("shell.fixture.refresh.draftCheckpoint")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(.bar)
     }
 }
 
@@ -134,11 +160,20 @@ private extension AppRefreshStatus {
 
 /// Cancellation-aware, manually releasable gate for actual coordinator domain work.
 @MainActor
-final class AppShellUITestRefreshGate {
+final class AppShellUITestRefreshGate: ObservableObject {
+    @Published private(set) var retryProgress = "idle"
+    @Published var draftCheckpoint: String?
     private var isHeld = false
     private var waiters: [UUID: CheckedContinuation<Void, Never>] = [:]
 
-    func hold() { isHeld = true }
+    func hold() {
+        isHeld = true
+        retryProgress = "held"
+    }
+
+    func didReturn(status: String, completed: Int, active: Int) {
+        retryProgress = "\(status)/\(completed)/\(active)"
+    }
 
     func release() {
         isHeld = false

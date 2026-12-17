@@ -36,9 +36,17 @@ struct MovieSearchResultsContentView: View {
                 )
 
             case .noResults:
-                Text("Keine Treffer. Bitte prüfe die Schreibweise.")
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 40)
+                // A short landscape viewport must not push the pinned field
+                // or club header up to satisfy the empty state's ideal height.
+                ScrollView {
+                    Text("Keine Treffer. Bitte prüfe die Schreibweise.")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, keyboardHeight > 0 ? 8 : 40)
+                        .padding(.bottom, keyboardHeight)
+                        .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize, axes: .vertical)
 
             case .results:
                 MovieSearchResultsListView(

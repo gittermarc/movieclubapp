@@ -7,6 +7,7 @@ extension AcceptanceJourneyUITestCase {
     @MainActor
     func positionNightAction(_ button: XCUIElement, in app: XCUIApplication,
                              scroll: XCUIElement, onClub: Bool = false,
+                             openingCompletion: Bool = false,
                              file: StaticString = #filePath, line: UInt = #line) {
         let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch
         let window = app.windows.firstMatch
@@ -15,6 +16,7 @@ extension AcceptanceJourneyUITestCase {
         XCTAssertTrue(scroll.waitForExistence(timeout: 5), file: file, line: line)
         if onClub { XCTAssertTrue(header.waitForExistence(timeout: 5), file: file, line: line) }
         var drag = NightActionScroll(onClub: onClub)
+        var openingGesture = MovieNightFormGesture()
         let maximumGestures = 40
         for attempt in 0..<(maximumGestures + 1) {
             guard scroll.exists, bar.exists, !onClub || header.exists else {
@@ -50,7 +52,12 @@ extension AcceptanceJourneyUITestCase {
                 return
             }
             let offset = frame.isEmpty ? height : frame.midY - center
-            let step = drag.next(offset: offset, height: height, width: viewport.width)
+            let raw = drag.next(offset: offset, height: height, width: viewport.width)
+            // Before completion the calendar detail contains interactive rows.
+            // Use the exposed margin only here. The subsequent rating entry
+            // still uses the interior lanes verified by the acceptance journey.
+            let area = CGRect(x: viewport.minX, y: top, width: viewport.width, height: height)
+            let step = openingCompletion ? openingGesture.adjust(raw, in: area, target: frame) : raw
             let half = step.travel / 2
             let origin = window.coordinate(withNormalizedOffset: .zero)
             let x = viewport.minX - bounds.minX + step.x

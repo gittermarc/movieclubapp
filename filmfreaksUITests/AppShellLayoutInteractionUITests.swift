@@ -38,7 +38,7 @@ final class AppShellLayoutInteractionUITests: AppShellLayoutUITestCase {
     func testDiscoveryKeyboardRotationAndTabRoundTripsPreserveSearchWithoutCoveringItsField() {
         defer { XCUIDevice.shared.orientation = .portrait }
         XCUIDevice.shared.orientation = .portrait
-        let app = launchShell()
+        let app = launchShell(arguments: ["-shell-ui-keyboard-viewport"])
         selectTab("Entdecken", rawValue: "discover", in: app)
         let search = app.textFields["discover.search.field"]
         assertBelowContext(search, in: app)
@@ -50,7 +50,14 @@ final class AppShellLayoutInteractionUITests: AppShellLayoutUITestCase {
         XCTAssertEqual(search.frame.minY, initialY, accuracy: 2)
         for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
             XCUIDevice.shared.orientation = orientation
+            logKeyboardLayout(in: app)
             assertBelowContext(search, in: app)
+            let keyboard = app.keyboards.firstMatch
+            XCTAssertTrue(keyboard.exists)
+            if keyboard.exists {
+                XCTAssertFalse(keyboard.frame.isEmpty)
+                XCTAssertFalse(search.frame.intersects(keyboard.frame))
+            }
             XCTAssertEqual(search.value as? String, "Layoutprüfung")
         }
         search.typeText("\n")
@@ -59,6 +66,22 @@ final class AppShellLayoutInteractionUITests: AppShellLayoutUITestCase {
         selectTab("Entdecken", rawValue: "discover", in: app)
         assertBelowContext(search, in: app)
         XCTAssertEqual(search.value as? String, "Layoutprüfung")
+    }
+
+    @MainActor
+    private func logKeyboardLayout(in app: XCUIApplication) {
+        let all = app.descendants(matching: .any)
+        let header = all.matching(identifier: "shell.header").firstMatch
+        let searchHeader = all.matching(identifier: "discover.search.header").firstMatch
+        let panel = all.matching(identifier: "shell.fixture.search.panel").firstMatch
+        @MainActor func rect(_ item: XCUIElement) -> String {
+            item.exists ? String(describing: item.frame) : "fehlt"
+        }
+        print("TMC-PR02-FIX06 Fenster=\(rect(app.windows.firstMatch)) Testleiste=\(rect(panel)) "
+              + "Navigation=\(rect(app.navigationBars["Entdecken"])) Kopf=\(rect(header)) "
+              + "Suche=\(rect(app.textFields["discover.search.field"])) Tastatur=\(rect(app.keyboards.firstMatch)) "
+              + "Suchkopf=\(rect(searchHeader)) Tabbar=\(rect(app.tabBars.firstMatch))")
+        viewportEvidence("PR02-Tastatur-\(XCUIDevice.shared.orientation.rawValue)", in: app)
     }
 
     @MainActor
@@ -95,7 +118,14 @@ final class AppShellLayoutInteractionUITests: AppShellLayoutUITestCase {
         date.timeZone = .current
         date.dateStyle = .medium
         date.timeStyle = .none
-        let watched = date.string(from: Date(timeIntervalSince1970: 1_700_000_000))
+        // The current year is always offered, even when it contains no films.
+        // Select the fixture's viewing year, independent of the year of release.
+        let watchedDate = Date(timeIntervalSince1970: 1_700_000_000)
+        let year = app.buttons[String(Calendar.current.component(.year, from: watchedDate))]
+        XCTAssertTrue(year.waitForExistence(timeout: 5))
+        reveal(year, in: app)
+        year.tap()
+        let watched = date.string(from: watchedDate)
         let movie = app.descendants(matching: .any).matching(NSPredicate(
             format: "label == %@", "Lokaler Shell-Testfilm, 2026, \(watched)")).firstMatch
         reveal(movie, in: app)

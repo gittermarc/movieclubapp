@@ -1,5 +1,33 @@
 # Bewertungsentwürfe und sicherer endlicher Bewertungsdurchlauf
 
+## Ergänzung 15.12.2026 · Empfehlungen PR02-FIX07
+
+Für Laden, Schreiben und Entfernen gilt derselbe logische Schlüssel aus
+kanonischer optionaler Gruppe, Film-UUID und Reviewer-UUID. Bei gültigen
+Gruppen-UUIDs werden nur die kanonische Kleinschreibung und die von
+`UUID.uuidString` erzeugte Schreibweise berücksichtigt. Wenn beide
+Schreibweisen gleich sind, genügt der bisherige Pfad. Lokaler Kontext,
+eine benannte Gruppe „default“ und alle anderen Nicht-UUID-Gruppen
+behalten ihren bisherigen Pfad einschließlich der Trennung `local` und
+`group`. Keine Suche über Namen oder andere Gruppen.
+
+| Vorgefundener Bestand | Entscheidung |
+|---|---|
+| Kein Gruppenordner | Beim ersten Schreiben den bisherigen kanonischen Pfad anlegen. Lesen erzeugt keine Dateien oder Ordner. |
+| Genau ein vorhandener UUID-Ordner | Seine Schreibweise für die Datei dieses Films und Mitglieds verwenden. |
+| Zwei Namen für dasselbe Verzeichnis | Nur bei übereinstimmender, vollständiger Geräte- und Dateinummer zusammenfassen. Die sichtbare Schreibweise der Sammlung bevorzugen, sonst die sichtbare kanonische Form. |
+| Zwei getrennte oder nicht als identisch belegte Verzeichnisse | Beide konkreten Entwurfsziele prüfen. Gibt es genau eine Datei, bleibt sie maßgeblich. Fehlen beide, gilt der kanonische Pfad. |
+| Zwei Dateien für denselben Schlüssel | Konflikt anzeigen. Keine Auswahl nach Alter oder Inhalt, kein Überschreiben und kein Entfernen. |
+| Unzulässiger Dateityp oder Zugriffsfehler | Fehler weitergeben. Keine Ausweichdatei anlegen. |
+
+Die Auflösung bleibt auf der bestehenden seriellen Queue. Ein Leseauftrag
+darf Verzeichnisentscheidungen für seine Schlüssel gemeinsam nutzen.
+Es gibt keine Inventur und keinen dauerhaften Pfadcache. Die bestehende
+Schema-, Schlüssel- und Versionsprüfung schützt die ermittelte Datei vor
+Änderungen. Vorabprüfung und Mutation beziehen sich auf dieselbe URL.
+Kein Umbenennen oder Zusammenführen historischer Ordner. Alle Regeln
+zu Aktivierung, Entwurfsrevision, Checkpoints, Abgabe und Sync gelten fort.
+
 ## Serienabschluss ab TMC-CLUB-ALLTAG-PR 8/8
 
 Dieser Abschnitt ergänzt die unveränderten PR-6/7-Lese-, Entwurfs- und

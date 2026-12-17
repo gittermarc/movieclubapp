@@ -76,4 +76,58 @@ struct PushDeepLinkTargetTests {
             #expect(result.destination == .activity && result.rating == nil)
         }
     }
+
+    @Test func removedTargetOpensActivityBeforePresentingItsNoticeOnce() throws {
+        let context = MovieRatingWriteContext(groupId: "a", activationID: UUID())
+        let state = AppShellState()
+        state.activate(context: context)
+        state.selectedTab = .movies
+        let inbox = AppPushInbox()
+        let request = try #require(inbox.enqueue(groupID: "a", kind: "movie", movieID: UUID()))
+        let removed = AppPushTargetResolver.resolve(request, context: context,
+            watchedIDs: [], backlogIDs: [], eventIDs: [])
+        state.applyPushResolution(removed, requestID: request.id, context: context)
+        #expect(state.selectedTab == .club)
+        #expect(state.clubPath == [.activity])
+        #expect(state.feedbackMessage == nil)
+        #expect(state.pendingActivityFeedback?.requestID == request.id)
+        state.showActivityFeedback(requestID: request.id, current: context)
+        #expect(state.feedbackMessage == "Der Film ist in dieser Gruppe nicht mehr verfügbar. Hier findest du die Aktivitäten der Gruppe.")
+        state.feedbackMessage = nil
+        state.showActivityFeedback(requestID: request.id, current: context)
+        #expect(state.feedbackMessage == nil)
+        #expect(state.clubPath == [.activity])
+    }
+
+    @Test func activityNoticeCannotOutliveDeliveryDestinationOrActivation() throws {
+        let context = MovieRatingWriteContext(groupId: "a", activationID: UUID())
+        let state = AppShellState()
+        state.activate(context: context)
+        let inbox = AppPushInbox()
+        let request = try #require(inbox.enqueue(groupID: "a", kind: "movieNightActivity", eventID: UUID()))
+        let removed = AppPushTargetResolver.resolve(request, context: context,
+            watchedIDs: [], backlogIDs: [], eventIDs: [])
+        let newer = UUID()
+        state.applyPushResolution(removed, requestID: request.id, context: context)
+        state.applyPushResolution(removed, requestID: newer, context: context)
+        state.showActivityFeedback(requestID: request.id, current: context)
+        #expect(state.pendingActivityFeedback?.requestID == newer)
+        #expect(state.feedbackMessage == nil)
+        state.showActivityFeedback(requestID: newer, current: context)
+        #expect(state.feedbackMessage == "Der Filmabend ist nicht mehr verfügbar. Hier findest du die Aktivitäten der Gruppe.")
+
+        state.applyPushResolution(removed, requestID: UUID(), context: context)
+        state.clubPath.removeAll()
+        #expect(state.pendingActivityFeedback?.requestID == nil)
+        state.applyPushResolution(removed, requestID: UUID(), context: context)
+        state.selectedTab = .stats
+        #expect(state.pendingActivityFeedback?.requestID == nil)
+        state.applyPushResolution(removed, requestID: request.id, context: context)
+        let next = MovieRatingWriteContext(groupId: "a", activationID: UUID())
+        state.activate(context: next)
+        state.showActivityFeedback(requestID: request.id, current: next)
+        #expect(state.pendingActivityFeedback?.requestID == nil)
+        #expect(state.feedbackMessage == nil)
+        #expect(state.clubPath.isEmpty)
+    }
 }

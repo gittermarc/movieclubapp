@@ -7,12 +7,13 @@ actor MovieDiscoveryShelfLoader {
         let request: MovieDiscoveryRequest
         let continuation: AsyncStream<MovieDiscoveryShelfEvent>.Continuation
         var pending: Set<MovieDiscoveryShelfKind>
+        var previous: [MovieDiscoveryShelfKind: MovieDiscoveryShelfValue] = [:]
     }
 
     nonisolated struct Flight: Sendable {
         let id = UUID()
         let kind: MovieDiscoveryShelfKind
-        let request: MovieDiscoveryRequest
+        let transport: MovieDiscoveryTransport
         var consumers: Set<UUID>
         var isRunning = false
     }
@@ -44,30 +45,33 @@ actor MovieDiscoveryShelfLoader {
 
     private func readInitialValues(id: UUID, kinds: [MovieDiscoveryShelfKind], force: Bool, revalidateStale: Bool) async {
         for kind in kinds {
-            guard let subscription = subscriptions[id] else { return }
+            guard let transport = subscriptions[id]?.request.transport(for: kind) else { return }
             emit(.loading(kind), to: id)
             // Cache reads never wait for any shelf's network response.
-            let cached = await source.read(kind, subscription.request)
-            guard subscriptions[id] != nil else { return }
-            if let cached {
-                let refresh = force || (revalidateStale && cached.freshness == .stale)
-                emit(.cached(cached.value(for: subscription.request), revalidating: refresh), to: id)
+            let cached = await source.read(kind, transport)
+            let date = await source.now()
+            guard let subscription = subscriptions[id] else { return }
+            if let cached, cached.response.kind == kind, !cached.isPartial,
+               let value = cached.value(for: subscription.request).at(date) {
+                let refresh = force || (revalidateStale && value.shelf.freshness == .stale)
+                emit(.cached(value, revalidating: refresh), to: id)
                 if !refresh {
                     finish(kind: kind, consumer: id)
                     continue
                 }
+                if value.shelf.hasVisibleContent { subscriptions[id]?.previous[kind] = value }
             }
-            enqueue(kind: kind, request: subscription.request, consumer: id)
+            enqueue(kind: kind, transport: transport, consumer: id)
         }
     }
 
-    private func enqueue(kind: MovieDiscoveryShelfKind, request: MovieDiscoveryRequest, consumer: UUID) {
+    private func enqueue(kind: MovieDiscoveryShelfKind, transport: MovieDiscoveryTransport, consumer: UUID) {
         guard subscriptions[consumer] != nil else { return }
-        let key = MovieDiscoveryCacheKey.cacheKey(kind: kind, request: request)
+        let key = MovieDiscoveryCacheKey.cacheKey(kind: kind, transport: transport)
         if flights[key] != nil {
             flights[key]?.consumers.insert(consumer)
         } else {
-            flights[key] = Flight(kind: kind, request: request, consumers: [consumer])
+            flights[key] = Flight(kind: kind, transport: transport, consumers: [consumer])
             queue.append(key)
         }
         startNext()
@@ -83,30 +87,29 @@ actor MovieDiscoveryShelfLoader {
             running += 1
             let started = flight
             Task {
-                let result = await source.fetch(started.kind, started.request)
-                await complete(key: key, flightID: started.id, result: result)
+                let result = await source.fetch(started.kind, started.transport)
+                let fallback: MovieDiscoveryStoredResponse?
+                if case .failure(let failure) = result, !failure.isCancellation {
+                    fallback = await source.read(started.kind, started.transport)
+                } else {
+                    fallback = nil
+                }
+                let date = await source.now()
+                complete(key: key, flightID: started.id, result: result, fallback: fallback, at: date)
             }
         }
     }
 
     private func complete(key: TMDbMetadataCacheKey, flightID: UUID,
-                          result: Result<MovieDiscoveryStoredResponse, MovieDiscoveryShelfFailure>) async {
+                          result: Result<MovieDiscoveryStoredResponse, MovieDiscoveryShelfFailure>,
+                          fallback: MovieDiscoveryStoredResponse?, at date: Date) {
         guard let flight = flights[key], flight.id == flightID else { return }
         flights[key] = nil
         running -= 1
         for id in flight.consumers {
             guard let subscription = subscriptions[id], subscription.pending.contains(flight.kind) else { continue }
-            switch result {
-            case .success(let response):
-                emit(.loaded(response.value(for: subscription.request)), to: id)
-            case .failure(let failure):
-                // Re-read policy at failure time. An initially usable stale entry
-                // may have expired while the transport was waiting.
-                let cached = await source.read(flight.kind, subscription.request)
-                guard subscriptions[id] != nil else { continue }
-                emit(.failed(flight.kind, message: failure.message,
-                             fallback: cached?.value(for: subscription.request)), to: id)
-            }
+            let event = subscription.delivery(for: flight.kind, result: result, fallback: fallback, at: date)
+            emit(event, to: id)
             finish(kind: flight.kind, consumer: id)
         }
         startNext()
@@ -119,6 +122,7 @@ actor MovieDiscoveryShelfLoader {
     private func finish(kind: MovieDiscoveryShelfKind, consumer id: UUID) {
         guard var subscription = subscriptions[id] else { return }
         subscription.pending.remove(kind)
+        subscription.previous[kind] = nil
         if subscription.pending.isEmpty {
             subscriptions[id] = nil
             subscription.continuation.finish()

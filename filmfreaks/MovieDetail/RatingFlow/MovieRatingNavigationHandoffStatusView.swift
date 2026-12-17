@@ -19,9 +19,12 @@ struct MovieRatingNavigationHandoffStatusView: View {
                     .accessibilityIdentifier("shell.rating.navigationCheckpoint")
             } else if coordinator.hasPendingRequest && coordinator.checkpointFailed {
                 VStack(alignment: .leading, spacing: 8) {
+                    // Identify the message itself. A stack identifier can also
+                    // reach both buttons and hide their independent actions.
                     Text("Der Bewertungsentwurf bleibt geöffnet. Versuche die Navigation erneut, sobald der Entwurf gesichert werden kann.")
                         .font(.callout)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("shell.rating.navigationHeld")
                     HStack {
                         Button("Erneut versuchen") { coordinator.retry() }
                             .accessibilityIdentifier("shell.rating.retryNavigation")
@@ -34,7 +37,7 @@ struct MovieRatingNavigationHandoffStatusView: View {
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.regularMaterial)
-                .accessibilityIdentifier("shell.rating.navigationHeld")
+                .accessibilityElement(children: .contain)
             }
         }
         .onChange(of: coordinator.isTransitioning) { _, isTransitioning in

@@ -50,17 +50,18 @@ class AcceptanceJourneyUITestCase: ClubHomeUITestCase {
     }
 
     @MainActor
-    private func revealNightAction(_ button: XCUIElement, in app: XCUIApplication) {
+    private func revealNightAction(_ button: XCUIElement, in app: XCUIApplication,
+                                   openingCompletion: Bool = false) {
         let detail = app.scrollViews["movieNight.detail.scroll"]
         XCTAssertTrue(app.navigationBars["Filmabend"].waitForExistence(timeout: 5))
-        positionNightAction(button, in: app, scroll: detail)
+        positionNightAction(button, in: app, scroll: detail, openingCompletion: openingCompletion)
         XCTAssertTrue(button.isHittable)
     }
 
     @MainActor
     func completeAcceptanceNight(in app: XCUIApplication) {
         let open = app.buttons["movieNight.completion.open"]
-        revealNightAction(open, in: app)
+        revealNightAction(open, in: app, openingCompletion: true)
         XCTAssertTrue(open.isEnabled)
         open.tap()
         let confirm = app.buttons["movieNight.completion.confirm"]

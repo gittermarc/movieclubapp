@@ -126,7 +126,10 @@ final class RatingCompactEditorUITests: RatingFlowUITestCase {
         disclosure.tap()
         let action = app.sliders["rating.criteria.Action"]
         reveal(action, in: app)
+        positionCriterionAboveSaveBar(action, in: app)
         action.adjust(toNormalizedSliderPosition: 1)
+        XCTAssertEqual(action.value as? String, "3 / 3",
+                       "Der Regler hat die höchste Stufe nicht übernommen. Rahmen \(action.frame)")
         save(in: app)
         assertSavedFeedback(in: app)
         closeFlow(in: app)
@@ -134,6 +137,36 @@ final class RatingCompactEditorUITests: RatingFlowUITestCase {
                        "Action=3;Spannung=0;Emotion=0;Humor=0;Musik=0;Anspruch=0;Erotik=0")
         XCTAssertEqual(app.staticTexts["rating.fixture.savedVerdict"].label, "Fazit: nicht vergeben")
         XCTAssertEqual(app.staticTexts["rating.fixture.savedComment"].label, "Kein Kommentar")
+    }
+
+    // A partially visible track can be hittable even when the thumb is under
+    // the fixed save bar. Leave room for the draft status that appears on edit.
+    @MainActor
+    private func positionCriterionAboveSaveBar(_ slider: XCUIElement, in app: XCUIApplication) {
+        let window = app.windows.firstMatch
+        let bounds = window.frame
+        let upper = app.navigationBars["Bewertungen"].frame.maxY + 64
+        let bottom = app.buttons["rating.editor.save"].frame.minY - 60
+        let height = bottom - upper
+        guard height > 88 else {
+            XCTFail("Kein freier Bereich für den Kriterienregler zwischen \(upper) und \(bottom)")
+            return
+        }
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<3 {
+            let track = slider.frame
+            if track.minY >= upper, track.maxY <= bottom { break }
+            // Start in the form padding so no rating changes during scrolling.
+            let x = max(4, track.minX - bounds.minX - 10)
+            let center = upper + height / 2 - bounds.minY
+            let half = (track.minY < upper ? -1 : 1) * height * 0.18
+            let start = origin.withOffset(CGVector(dx: x, dy: center + half))
+            let end = origin.withOffset(CGVector(dx: x, dy: center - half))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
+        }
+        XCTAssertGreaterThanOrEqual(slider.frame.minY, upper)
+        XCTAssertLessThanOrEqual(slider.frame.maxY, bottom)
+        XCTAssertTrue(slider.isHittable && slider.isEnabled)
     }
 
     @MainActor

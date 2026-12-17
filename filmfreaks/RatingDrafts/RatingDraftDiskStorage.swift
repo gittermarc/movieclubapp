@@ -16,7 +16,7 @@ nonisolated final class RatingDraftDiskStorage: @unchecked Sendable {
     func load(key: RatingDraftKey) async throws -> RatingDraft? {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<RatingDraft?, any Error>) in
             queue.async { [self] in
-                continuation.resume(with: Result { try read(key: key) })
+                continuation.resume(with: Result { try read(key: key, at: url(for: key)) })
             }
         }
     }
@@ -27,7 +27,10 @@ nonisolated final class RatingDraftDiskStorage: @unchecked Sendable {
         await withCheckedContinuation { continuation in
             queue.async { [self] in
                 var results: [RatingDraftKey: Result<RatingDraft?, any Error>] = [:]
-                for key in keys { results[key] = Result { try read(key: key) } }
+                var resolver = RatingDraftPathResolver(root: rootURL, files: fileAccess)
+                for key in keys {
+                    results[key] = Result { try read(key: key, at: resolver.url(for: key)) }
+                }
                 continuation.resume(returning: results)
             }
         }
@@ -41,10 +44,11 @@ nonisolated final class RatingDraftDiskStorage: @unchecked Sendable {
                     generations[draft.key] = generation
                     try validate(draft, key: draft.key)
                     // Never replace a damaged or future-version file with an empty/new draft.
-                    _ = try read(key: draft.key)
+                    let target = try url(for: draft.key)
+                    _ = try read(key: draft.key, at: target)
                     let encoder = JSONEncoder()
                     encoder.outputFormatting = [.sortedKeys]
-                    try fileAccess.writeDataAtomically(encoder.encode(draft), to: url(for: draft.key))
+                    try fileAccess.writeDataAtomically(encoder.encode(draft), to: target)
                 }
                 continuation.resume(with: result)
             }
@@ -57,16 +61,17 @@ nonisolated final class RatingDraftDiskStorage: @unchecked Sendable {
                 let result = Result<Void, any Error> {
                     guard generation >= generations[key, default: 0] else { return }
                     generations[key] = generation
-                    _ = try read(key: key)
-                    try fileAccess.removeFileIfPresent(at: url(for: key))
+                    let target = try url(for: key)
+                    _ = try read(key: key, at: target)
+                    try fileAccess.removeFileIfPresent(at: target)
                 }
                 continuation.resume(with: result)
             }
         }
     }
 
-    private func read(key: RatingDraftKey) throws -> RatingDraft? {
-        guard let data = try fileAccess.readDataIfPresent(at: url(for: key)) else { return nil }
+    private func read(key: RatingDraftKey, at target: URL) throws -> RatingDraft? {
+        guard let data = try fileAccess.readDataIfPresent(at: target) else { return nil }
         let draft = try JSONDecoder().decode(RatingDraft.self, from: data)
         try validate(draft, key: key)
         return draft
@@ -82,7 +87,8 @@ nonisolated final class RatingDraftDiskStorage: @unchecked Sendable {
         }
     }
 
-    private func url(for key: RatingDraftKey) -> URL {
-        GroupScopedStorage.ratingDraftURL(root: rootURL, key: key)
+    private func url(for key: RatingDraftKey) throws -> URL {
+        var resolver = RatingDraftPathResolver(root: rootURL, files: fileAccess)
+        return try resolver.url(for: key)
     }
 }

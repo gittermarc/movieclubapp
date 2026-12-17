@@ -62,6 +62,7 @@ extension MovieSearchViewModel {
                       self.acceptsDiscovery(kind: kind, token: token, epoch: epoch, input: input, context: context) else { break }
                 guard event.kind == kind else { continue }
                 self.discoveryStates[kind]?.apply(event, at: self.dependencies.now())
+                if case .cancelled = event { break }
             }
         }
         discoveryTasks[kind] = operation

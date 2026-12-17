@@ -1,5 +1,271 @@
 # PROJECT_CONTEXT.md
 
+## Empfehlungen 02/11 · PR02-FIX15 · 17.12.2026
+
+Der Nutzer bestätigt beide iPad-Methoden von `fix14`. Im anschließenden
+Gesamtlauf auf dem iPhone-17-Pro-Simulator bestanden alle 2.427 Unit- und
+239 UI-Methoden. Die 13 übersprungenen Methoden entsprechen genau der
+iPad-Auswahl. Bei maximaler Schrift scheiterten die Erreichbarkeit des
+Sync-Fehlertexts und die des ersten Termins in der schmalen Agenda.
+
+FIX15 verwendet dort den bestehenden Scrollhelfer mit erneuter Messung
+und kürzerem Zug nach einer Richtungsumkehr. Für den Kalender gilt die
+vorhandene lokale Testuhr. Die App, die DEBUG-Fixtures und die Unit-Suite
+sind unverändert. `fix15` im externen Starter prüft gezielt beide
+Fehlstellen. Ein grüner Gesamtlauf steht noch aus. Einzelheiten stehen
+in `PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX15.md`.
+
+## Empfehlungen 02/11 · PR02-FIX14 · 17.12.2026
+
+Auf FIX13 meldet der Nutzer die 47 Methoden aus `fix13` und `kontrolle13`
+als bestanden. Im iPad-Export bestanden zwölf von dreizehn Methoden.
+Bei maximaler Schrift und schmaler Shell blieb nach „Entdecken“ die
+Auswahl „Statistik“ unbestätigt. Der Wechsel über die sichtbare
+Seitenleiste war im breiten Fenster gelungen.
+
+FIX14 begrenzt die geänderte Tab-Auswahl auf
+`AppShellSettingsAdaptiveUITests`. Die gemeinsame Testbasis, die fünf
+produktiven Tabs, die Filmnavigation und die Empfehlungen bleiben
+unverändert. Der externe Modus `fix14` prüft die beiden betroffenen
+Methoden auf einem breiten iPad-Simulator. Danach bleibt der Gesamtlauf
+`full` auf dem iPhone-Simulator offen. Details stehen in
+`PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX14.md`.
+
+## Empfehlungen 02/11 · PR02-FIX13 · 17.12.2026
+
+Auf FIX12 meldet der Nutzer die Unit-Suite als bestanden. In `fix12`
+bestanden die Navigation über die fünf Bereiche und die Bewertungsfolge
+mit maximaler Schrift. Beide Filmtests erreichten die Sammlung nach dem
+Detail. Sie stoppten vor der ersten Pull-Geste. Die erste große
+Entwurfsansicht war lesbar. In der anschließenden Liste blieb der vierte
+Entwurf außerhalb des sichtbaren Bereichs.
+
+FIX13 ändert ausschließlich UI-Testquellen, Dokumentation und den
+separaten Nachlauf. Der Test setzt den Pull an der konkreten Filmzeile
+oder am Poster an. Die lange Entwurfsliste verwendet für weit entfernte
+Ziele die im Club erprobte Bewegung. Der produktive Film-Split aus FIX12,
+die App- und Unit-Quellen, Testplan, Discovery, Profile und die
+Abschlussmessungen bleiben unverändert.
+
+Zuerst `fix13` mit drei Methoden, nach Erfolg `kontrolle13` mit 44.
+Die native Bestätigung ist offen. Einzelheiten stehen in
+`PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX13.md`.
+
+## Empfehlungen 02/11 · PR02-FIX12 · 16.12.2026
+
+Der Nutzer bestätigt `unit` auf PR02-FIX11. Im isolierten Lauf `fix11`
+bestanden fünf von zehn UI-Methoden. Beide Übergaben beim Speichern,
+die Rückfrage im Kalender, das Jahresziel und der Statistikfilter waren
+erfolgreich. Die fünf übrigen Methoden betreffen zwei Abläufe.
+
+Beim Öffnen eines Films aus dem bereits sichtbaren Filme-Tab verwendet
+der permanente Split jetzt die aktivierungsgebundene Auswahl als
+konkretes Navigationsziel der Sammlung. Die einzige Fenster-Auswahl
+bleibt `moviesPath`. Bei großer Schrift wechselt die Scrollhilfe der
+Editortests nach einem gemessenen Stillstand die Seite, solange das Feld
+noch deutlich unter der sichtbaren Fläche liegt.
+
+Die native Bestätigung auf FIX12 steht aus. Der neue Nachlauf trennt
+`fix12` mit fünf offenen Fällen von `kontrolle12` mit 42 weiteren
+Methoden. Näheres steht in `PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX12.md`.
+Die Korrekturen an Kalender, Entwurfsübergaben, Statistik und Club-Ziel,
+die Discovery- und Geschmacksregeln sowie der Messnachtrag zu
+Abschluss-PR 5 bleiben erhalten.
+
+## Empfehlungen 02/11 · PR02-FIX11 · 16.12.2026
+
+Der Nutzer bestätigt einen grünen Unit-Lauf auf PR02-FIX10. Die UI-Auswahl
+`fix10` hat 3 von 13 Methoden bestanden. Der Kalenderweg über die Filmauswahl
+zur Bewertung, der Pull mit angehaltenem Lesen und die Behandlung fehlender,
+ungültiger und entfernter Push-Ziele gelangen in diesem Lauf.
+
+PR02-FIX11 korrigiert die kompakte Darstellung im Filme-Split und den
+Schutz des geänderten Abschlussformulars beim Herunterziehen des
+Kalenderdetails. Die isolierten Tests trennen Weitergeben während der
+Entwurfsbereinigung von gewollten Schreibfehlern. Club, Editor und Statistik
+erhalten gezieltere Scrollgesten bei großer Schrift.
+
+Die native Bestätigung ist offen. Der neue Nachlauf deckt mit `fix11` die
+zehn Fehler ab. `kontrolle11` enthält die übrigen 34 bisherigen Fälle und
+drei Geometrieprüfungen. Details stehen in
+`PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX11.md`. Empfehlungstransport, Rangfolge,
+Profilregeln und die Messbasis von Abschluss-PR 5 bleiben unverändert.
+
+## Empfehlungen 02/11 · PR02-FIX10 · 16.12.2026
+
+FIX09 kompiliert im isolierten Simulator. Die Unit-Zusammenfassung
+bestätigt 2.417 bestandene Tests ohne Fehler oder Auslassungen.
+Die separate Beobachtung zählt eine CFPreferences-Zugriffsfehlermeldung.
+Die beiden UI-Läufe erreichten 4/6 und 27/38. Ihre 13 fehlgeschlagenen
+Methoden bilden die Auswahl `fix10`. Die bisherigen 31 bestandenen
+Methoden und drei Geometrieprüfungen bilden `kontrolle`.
+
+PR02-FIX10 ändert die Übergabe der kompakten Filmspalte, die Lebensdauer
+einer angenommenen Aktualisierung, den Zeitpunkt des Hinweises auf ein
+entferntes Push-Ziel und die Sicherung während einer Bewertungsabgabe.
+Die UI-Prüfungen berücksichtigen lange Club-Wege, feste Aktionsleisten,
+die lokale Filmauswahl, die Kalender-Rückfrage und das Statistikmenü.
+Die Empfehlungslogik bleibt auf PR02. Native Abnahme dieser Korrektur offen.
+Der frühere Abschluss-FIX10 und die Messgrundlage zu Abschluss-PR 5 bleiben erhalten.
+
+## Empfehlungen 02/11 · FIX09 · 16.12.2026
+
+Die drei FIX08-Aufrufe `unit`, `probe` und `folge` endeten vor dem
+ersten Test. Swift beanstandete eine zu frühe Verwendung von `self`
+im Initialisierer von `AppShellUITestFixture`. FIX09 registriert den
+Rückruf für das angehaltene Entfernen eines Entwurfs nach dem Aufbau
+der Such- und Statistikmodelle. Die 44 UI-Fälle bleiben unverändert
+ausgewählt. Native Prüfung auf FIX09 steht aus.
+
+Für diese Runde den Nachlauf aus FIX09 verwenden. Er zeigt einen
+bestätigten Buildabbruch mit der ersten Swift-Fehlerstelle an.
+Ein leerer Testbaum liefert keine Aussage zu den Bedienabläufen.
+Die Abnahmen aus früheren Schritten und die Messwerte bleiben erhalten.
+
+## Empfehlungen 02/11 · FIX08 · 15.12.2026
+
+Marc hat auf FIX07 den vollständigen Unit-Lauf und den Editorfall als
+erfolgreich gemeldet. Die vier weiteren UI-Auswahlen betreffen unter
+anderem Bewertungsübergaben, Rückfragen, Filmabendaktionen, Bibliothek
+und Statistik. Die beiden letzten Aufrufe überschnitten sich auf
+demselben Simulator. Der Scrolllauf ist unvollständig dokumentiert.
+
+FIX08 trennt die Aktionen nach einem Schreibfehler und stellt beide
+Antworten bei ungesicherten Filmabendeingaben im Systemhinweis bereit.
+Beim Fortsetzen eines Abschlusses gelten die bestehende Vorgangs-ID
+und das ursprüngliche Mitglied. Nach Abwahl eines Profils kann ein
+neuer Bewertungsweg die Mitgliedsauswahl öffnen. Die Löschbestätigung
+der Filmliste bleibt beim Wechsel der sichtbaren Zeilen erhalten.
+
+Der mitgelieferte Nachlauf prüft mit `probe` und `folge` sechs und
+38 verschiedene UI-Methoden. Zusammen entsprechen sie `fix08`.
+Die erste native Prüfung auf diesem Stand steht aus. Einzelheiten in
+[PR02-FIX08](PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX08.md).
+
+## Empfehlungen 02/11 · FIX07 · 15.12.2026
+
+Auf FIX06 hat Marc die Drehung mit Tastatur und die vollständige Suche
+als bestanden gemeldet. Die Filmabendbearbeitung in `zwei` bestand
+ebenfalls. Beim Schließen des Editors und im einzigen fehlgeschlagenen
+Unit-Test trat derselbe Schreibfehler auf. Der Simulator sah die
+kleingeschriebene Gruppen-UUID beim Nachschlagen nicht und wies ihre
+Anlage wegen des bereits vorhandenen großgeschriebenen Ordners ab.
+
+FIX07 trennt die logische Entwurfsidentität von der Schreibweise des
+Gruppenordners. Lesen, Speichern und Entfernen verwenden dieselbe
+Auflösung. Bestehende Daten werden weder verschoben noch umbenannt.
+Für die isolierte Prüfung dienen `unit` und der kurze Modus `editor`
+im mitgelieferten Nachlauf. `zwei` enthält den Editor bereits. Siehe
+[PR02-FIX07](PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX07.md).
+
+## Empfehlungen 02/11 · FIX06 · 15.12.2026
+
+Auf FIX05 hat Marc die Gruppenprobe und alle zehn Gruppentests als
+erfolgreich gemeldet. Die Person lässt sich im Suchdetail öffnen.
+Die vollständige Suche bestand 12 von 13 Tests. Im Querformat ragte
+der Clubkopf noch fünf Punkte in die Navigation. Der Unit-Testbaum
+belegt 2.405 von 2.406 bestandenen Fällen. Beim gemeinsamen Ablageort
+von Sammlung und Entwurf scheiterte die Ordneranlage.
+
+FIX06 beschränkt die Anlage auf fehlende Verzeichnisse und prüft das
+Schreiben im selben isolierten Gruppenbestand wie die Filmdatei.
+Die Suchfläche passt sich einschließlich ihrer Kopfzeile an den
+verfügbaren Platz an. Für die Abnahme sind im mitgelieferten Nachlauf
+`unit`, `drehung`, `zwei` und `suche` vorgesehen. Die Simulatorergebnisse
+stehen aus. Details in [PR02-FIX06](PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX06.md).
+
+## Empfehlungen 02/11 · FIX05 · 15.12.2026
+
+Marc hat die beiden Läufe `zwei` und `start` auf FIX04 als erfolgreich
+zurückgemeldet. Die beiden neuen Ergebnisarchive belegen 11 von 13 in
+`suche` und 4 von 10 in `gruppen`. Die acht ursprünglichen Suchfälle
+bestanden. Offen sind die Drehung mit Tastatur, die Bedienung der Besetzung
+und sechs Fälle im Gruppenblatt.
+
+FIX05 hält den Clubkopf beim Suchen über der Tastatur, trennt die
+Aufklappaktion von den Personenbuttons und hält die drei Abschnitte im
+Gruppenblatt beim Scrollen zusammen. Der Nachlauf im Paket enthält jetzt
+`unit` sowie die beiden kurzen Auswahlen `suchprobe` und `gruppenprobe`.
+Die native Bestätigung auf FIX05 steht aus. Die Arbeitsgrundlage für den
+nächsten Schritt steht in [PR02-FIX05](PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX05.md).
+
+## Empfehlungen 02/11 · FIX04 · 15.12.2026
+
+Auf FIX03 bestanden fünf von sieben Methoden im Lauf `start`. Das
+Festlegen eines Filmabends bei großer Schrift ist erstmals in dieser
+Nachprüfung erfolgreich. Im Bearbeitungsformular blieben 39 Gesten
+wirkungslos. Der zweite Lesevorgang im Bewertungseditor war erfolgreich
+abgeschlossen. Beim Schließen meldete der Editor einen Fehler. Die
+konkrete Systemmeldung fehlt im übermittelten Ergebnis-ZIP.
+
+FIX04 begrenzt die geänderte Geste auf das Bearbeitungsformular und
+prüft im isolierten Wiederholungsfall den tatsächlich geschriebenen
+Entwurf. Produktive Datenpfade und Empfehlungslogik bleiben unverändert.
+Der Starter im FIX04-Paket bietet die kurze Auswahl `zwei` und weiterhin
+den vollständigen Nachweis `start`. Siehe [PR02-FIX04](PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX04.md).
+
+## Empfehlungen 02/11 · FIX03 · 15.12.2026
+
+Im isolierten Lauf `start` auf FIX02 bestanden der Wiederholungsfall in
+den Einstellungen und die drei Erinnerungsfälle. Die zwei Filmabendtests
+erreichten die schmale Darstellung. Die Gesten führten danach wiederholt
+am Ziel vorbei. Im Bewertungseditor blieb nach der Freigabe und dem
+Tippen auf Schließen die Schaltfläche für XCTest sichtbar.
+
+FIX03 verändert die isolierte Testoberfläche und die Bedienung dieser drei
+Fälle. Die produktive App und die Empfehlungen bleiben unverändert.
+Auf dem Mac zuerst mit dem Starter aus FIX03 dieselben sieben Fälle prüfen.
+Die erweiterten Läufe `suche` und `gruppen` stehen noch aus. Details und
+Grenzen des Nachweises stehen in [PR02-FIX03](PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX03.md).
+
+## Empfehlungen 02/11 · FIX02 · UI-Nachlauf vom 15.12.2026
+
+Auf PR02-FIX01 bestanden alle acht Suchtests auch im gesamten UI-Target.
+Der Lauf enthielt 254 Methoden. 182 bestanden, 59 scheiterten und 13
+benötigen ein breites iPad-Fenster. Bei sieben Tests zur Bedienung,
+zwei weiteren Wegen über die Suche und sechs Gruppenfällen setzt FIX02
+gezielt an der Testumgebung an. Die Ergebnisse nach FIX02 sind offen.
+
+Für den ersten kurzen Nachweis `Nachlauf/UI-Nachlauf.command` im entpackten
+FIX02-Paket öffnen und `start` wählen. Die übrigen Fälle und die Befunde
+des Unit-Laufs sind in [PR02-FIX02](PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX02.md)
+dokumentiert. Die produktive App, die Herkunftsberechnung und die lokale
+Reihenfolge bleiben auf dem Stand von PR02.
+
+## Empfehlungen 02/11 · FIX01 · 14.12.2026
+
+Der gezielte Suchlauf auf dem Stand von PR02 erreichte sieben von acht
+Fällen. Einzig der Großschrifttest verlor beim Scrollen die Backlog-Aktion
+des ersten Treffers. FIX01 begrenzt die Testleiste in diesem Fall und
+misst die Trefferfläche vor jeder Geste neu. Die Suche selbst, die
+Empfehlungen und alle produktiven Stores bleiben unverändert.
+
+Der externe Starter `PR02-UI.command` bleibt verwendbar. Zuerst `suche`,
+nach acht erfolgreichen Fällen `alle-ui`. Der kombinierte Lauf bleibt offen.
+Einzelheiten stehen in [PR02-FIX01](PR_NOTES/TMC_EMPFEHLUNGEN_PR02_FIX01.md).
+Die folgenden Abnahmestände beschreiben den jeweiligen Lieferzeitpunkt.
+
+## Empfehlungen 02/11 · Herkunft der TMDb-Treffer · 14.12.2026
+
+Marc hat alle Tests des Vorgängerstands einschließlich FIX03 als bestanden
+zurückgemeldet. PR02 setzt auf diesem Stand auf. Die nativen Prüfungen für
+die neuen Änderungen stehen noch aus.
+
+„Für euch empfohlen“ merkt sich für jeden neuen Treffer die beteiligten
+TMDb-Ausgangsfilme, den Endpunkt und die ursprüngliche Seitenposition.
+Treffer mehrerer Quellen bleiben eine Karte. Die erste gültige Darstellung
+und die bestehende Reihenfolge nach dem lokalen Filter bleiben erhalten.
+Ein konkreter Titel im Reihenkopf stammt ausschließlich aus der aktuellen
+Sammlung und setzt einen eindeutig belegten Bezug der sichtbaren Karten
+voraus. Alte Cachetreffer ohne Nachweis erscheinen allgemein.
+
+Bei Ausfall einzelner Quellen behält das Fenster verwendbare vollständige
+Vorschläge. Andernfalls zeigt es verfügbare Teilergebnisse mit Hinweis und
+gezieltem Wiederholen. Das Profil aus PR01 greift noch nicht in die
+Auswahl oder Sortierung ein. Die [Quellenregeln](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md)
+und die [Tests für PR02](PR_NOTES/TMC_EMPFEHLUNGEN_PR02.md) dokumentieren
+die Grenze zur späteren lokalen Rangfolge.
+
 ## Empfehlungen 01/11 · FIX03 · 14.12.2026
 
 Der Kalender hat auf dem Stand FIX02 laut Rahmenmessung wieder 90 pt

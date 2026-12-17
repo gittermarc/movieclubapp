@@ -131,6 +131,7 @@ class AppShellUITestCase: XCTestCase {
                            "Timeline": "timeline", "Ziele": "goals", "Statistikübersicht": "stats",
                            "Geschmack & Dynamik": "taste"]
         let button = app.buttons["shell.global.\(identifiers[title] ?? title)"]
+        if identifiers[title] == "stats" { revealStatisticsMenuEntry(button, in: app) }
         XCTAssertTrue(button.waitForExistence(timeout: 5))
         button.tap()
         XCTAssertTrue(app.navigationBars[navigationTitle].waitForExistence(timeout: 8))
