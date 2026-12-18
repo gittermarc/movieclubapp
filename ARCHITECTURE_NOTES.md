@@ -1,5 +1,54 @@
 # ARCHITECTURE_NOTES.md
 
+## Empfehlungen 07/11 · Lokale Ausblendungen und Gruppenende
+
+`FilmfreaksLiveAppEnvironment` hält einen `MovieFeedbackLifecycle` mit
+dem vorhandenen Movie-, User- und Gruppenstore. `FilmfreaksLiveAppRoot`
+reicht dessen `MovieFeedbackStore` an alle Fenster. Die isolierte
+`AppShellUITestFixture` nutzt die zugehörigen `DataSafetyResources`,
+auch im Messaufbau. In der Fixture führt der Weg von
+`AppShellUITestFixtureRoot` über `AppShellUITestStage` bis zum montierten
+Shell-Host. Es gibt keine neue Domaininstanz oder Refreshkaskade.
+
+### Zugriff und Speicher
+
+`MovieFeedbackContext` enthält nur im Speicher die Movie- und
+User-Aktivierungen sowie eine eigene Profilgeneration. Der
+`MovieSearchProfileGuard` entzieht die vorherige Berechtigung synchron.
+Der neue Kontext entsteht nach der Store-Veröffentlichung. Ein Fenster
+gibt den beim Auslösen erfassten Kontext an jede Operation weiter.
+`MovieFeedbackState` liefert Lesestand, Phase, Fehler und Revision zusammen.
+Die Abfolge im Besitzer umfasst auch die Veröffentlichung. Eine serielle
+DispatchQueue in `MovieFeedbackDisk` schließt für alle Besitzer Neulesen,
+Mutation, atomaren Ersatz, Kontrolllesen und Gruppenbereinigung gegeneinander
+aus. Die kurze Sperre in `MovieFeedbackLease` schützt ausschließlich den
+Gültigkeitswert. Kein Dateizugriff blockiert dafür den MainActor.
+
+`MovieFeedbackArchive` trennt Nutzdaten, Kontrollbereich und die
+historische Ablage in `groups`. `MovieFeedbackFiles` nutzt den
+injizierbaren `PersistenceFileAccess`, vollständigen Dateischutz und
+Backup-Ausschluss. `MovieFeedbackProtection` spiegelt die Verfügbarkeit
+geschützter Daten ohne UIKit-Aufruf auf der Dateiqueue.
+
+### Ende der Gruppenberechtigung
+
+Beide Cloud-Aktionen teilen `CloudKitGroupStore.performGroupRemoval`.
+Vor der Zonenänderung muss eine Sperre dauerhaft bestätigt sein. Ein
+Fehler der angeforderten Zonenänderung gibt die Reservierung wieder frei.
+Die vorhandenen Empfänger für Startauswahl und Erinnerungen behalten ihre
+Ticketprüfung. Ein bereits bestätigtes Ende bleibt auch bei späterer
+Entwertung der Veröffentlichung gesperrt.
+
+Der zweite Übergang in `GroupSettingsView.executeGroupAction` gibt die
+lokale Bereinigung frei. Eine Unterbrechung davor lässt die Dateien
+unangetastet. Nur bereits freigegebene Arbeit wird beim nächsten Start
+automatisch fortgesetzt. `MovieFeedbackCleanupStatus` ermöglicht die
+gezielte Wiederholung. Ein verbliebener Sperrvermerk verhindert, dass
+eine alte Queue einen gelöschten Bestand wiederherstellt.
+
+[Vertrag und Zustände](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md) ·
+[Nachweis PR07](PR_NOTES/TMC_EMPFEHLUNGEN_PR07.md)
+
 ## Empfehlungen 06/11 · Zwei Perspektiven im selben Suchfenster
 
 ### Lebensdauer und Identität

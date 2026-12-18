@@ -1,5 +1,24 @@
 # PROJECT_CONTEXT.md
 
+## Empfehlungen 07/11 · Persönliche Ausblendungen speichern · 18.12.2026
+
+Die App stellt pro Prozess einen `MovieFeedbackStore` bereit. Eine
+Ausblendung gilt für genau eine Gruppe, ein aktuell gewähltes Mitglied
+und eine positive TMDb-Film-ID auf diesem Gerät. Sie bleibt über
+Neustart, Profilwechsel und Cacheleeren hinweg erhalten. Die Rücknahme
+bezieht sich auf die konkrete Änderung. Bewertungen, Clubbestand und
+öffentliche Discovery-Anfragen bleiben unverändert.
+
+Die Gruppenverwaltung sperrt die Ablage vor einem Verlassen oder Löschen.
+Sie macht eine ausstehende Bereinigung wieder zugänglich, wenn ein
+Übergang unterbrochen wurde. Erst PR08 führt die Aktion auf den Karten,
+die Filter und die persönliche Liste ein.
+
+Marc hat Unit und die Suchauswahl mit 17 UI-Fällen auf PR06 als bestanden
+gemeldet. Die nativen Prüfungen für PR07 sind offen.
+[Vertrag](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md) ·
+[Tests und Abnahme](PR_NOTES/TMC_EMPFEHLUNGEN_PR07.md)
+
 ## Empfehlungen 06/11 · Persönliche Empfehlungen · 17.12.2026
 
 Im Entdecken-Tab und im Suchblatt beginnt die erste Reihe mit „Für euch

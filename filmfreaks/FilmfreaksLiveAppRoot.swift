@@ -29,6 +29,7 @@ struct FilmfreaksLiveAppRoot: View {
                     .environmentObject(movieNightStore)
                     .environmentObject(userStore)
                     .environmentObject(groupStore)
+                    .environmentObject(state.movieFeedback.store)
                     .environmentObject(networkMonitor)
             }
 

@@ -1,5 +1,22 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Empfehlungen 07/11 · Stand 18.12.2026
+
+Marc bestätigt für PR06 den Unit-Lauf und nach zwei abgebrochenen
+Runnerstarts den erfolgreichen Suchlauf mit 17 UI-Fällen. Die beiden
+vorherigen AX-Zeitüberschreitungen ereigneten sich vor dem ersten
+Testfall. Aus dieser Rückmeldung folgt keine erneute Vollabnahme.
+
+Für PR07 sind die bisherigen Tests und die Messmatrix einschließlich
+FIX10 unverändert. Neu sind isolierte Prüfungen der Datei- und
+Profilbindung, paralleler Fenster, unterbrochener Aufträge, gezielter
+Rücknahme sowie des Gruppenendes vor Refresh und Handoff. Der
+Mac-Nachweis steht aus. `Tools/TMCSimulator/TEST.command` mit `unit`
+deckt die neuen Tests ab. `quick` ergänzt den isolierten
+Shell-Neustart. Keine Ausblendaktion an Karten vor PR08 erwarten.
+
+[Testzuordnung und erwartete Ergebnisse](PR_NOTES/TMC_EMPFEHLUNGEN_PR07.md)
+
 ## Empfehlungen 06/11 · Stand 17.12.2026
 
 Marc meldet den gezielten Nachlauf mit PR05 FIX02 erfolgreich. Damit ist

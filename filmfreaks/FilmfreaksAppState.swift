@@ -26,6 +26,7 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
     let movieNightStore: MovieNightStore
     let userStore: UserStore
     let groupStore: CloudKitGroupStore
+    let movieFeedback: MovieFeedbackLifecycle
     let networkMonitor: NetworkMonitor
     let displaySettings: DisplaySettings
     let appRefresh: AppRefreshCoordinator
@@ -71,6 +72,11 @@ final class FilmfreaksLiveAppEnvironment: ObservableObject {
             selection?.endAccess(groupID: id)
         }
         groupStore = groups
+        let protection = MovieFeedbackProtection(initiallyAvailable: UIApplication.shared.isProtectedDataAvailable)
+        movieFeedback = MovieFeedbackLifecycle(movies: movies, users: userStore, groups: groups,
+            disk: MovieFeedbackDisk(root: dependencies.persistence.rootURL, allowsAccess: {
+                DataSafetyRuntime.allowsLiveServices && protection.isAvailable
+            }))
         networkMonitor = NetworkMonitor.shared
         let displayArchive = DisplaySettingsArchive(root: dependencies.persistence.rootURL, allowsAccess: {
             DataSafetyRuntime.allowsLiveServices && UIApplication.shared.isProtectedDataAvailable

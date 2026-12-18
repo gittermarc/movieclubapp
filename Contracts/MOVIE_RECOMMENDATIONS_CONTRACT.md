@@ -1,11 +1,109 @@
 # Empfehlungen für Filme
 
-Stand 17.12.2026 · Roadmap 7 · PR 06/11 · Profil 1 · Rangfolge 1
+Stand 18.12.2026 · Roadmap 7 · PR 07/11 · Profil 1 · Rangfolge 1 · Ablage 1
 
 Dieser Vertrag trennt vorhandenes Discovery-Verhalten, implementierte Berechnung
 und spätere Anschlüsse. Änderungen an Profilwerten in `MovieTasteHeuristic`
 versionieren. Für Ranggewichte, Auswahlregeln und Grenzen die Version in
 `MovieRecommendationFormula` anheben. Beispiele und Tests jeweils mitführen.
+
+## PR07 · Persönliche Ausblendungen sicher speichern
+
+### Geltung und Besitz
+
+Eine Ausblendung ist ausschließlich eine lokale Entscheidung des aktuell
+ausgewählten Mitglieds in seiner Gruppe auf diesem Gerät. Sie hat kein
+Stimmgewicht, verändert weder Bewertungen noch Geschmack und erreicht
+weder CloudKit noch TMDb, Journal, Sync oder gemeinsame Caches.
+
+`MovieFeedbackLifecycle` besitzt genau einen `MovieFeedbackStore` im
+Live-Aufbau beziehungsweise in der isolierten Testsitzung. Der Besitzer
+lädt asynchron für das aktuelle Profil. Karten benötigen keine Dateiarbeit.
+Die spätere Bedienung in PR08 verwendet diesen Besitzer, einschließlich
+seiner Rückmeldungen zu Fehlern. PR07 verändert keine Filter, Rangfolge,
+Entdecken-Karte oder Detailreihe.
+
+### Dauerhafte Identität und Inhalt
+
+- Die Gruppe folgt `RatingDraftKey.canonicalGroupId` mit zusätzlicher
+  Unicode-Normalisierung NFC. Leerraum am Rand entfällt. Leer bedeutet
+  lokale Nutzung. UUIDs sind kleingeschrieben. Andere IDs behalten
+  insbesondere Groß- und Kleinschreibung.
+- Unter der Application-Support-Wurzel der App liegt
+  `MovieFeedback/groups/<Gruppenschlüssel>/<Mitglieds-UUID>.json`.
+  Lokal lautet der Schlüssel `local`, sonst `group-` mit dem
+  SHA-256-Hexwert der kanonischen UTF-8-Kennung. Rohwerte werden nie zu
+  Pfadsegmenten. Das trennt auch `nil` und die Gruppe „default“ von
+  derselben historischen Löschwurzel `groups/default`.
+- Dokumentversion 1 enthält `version`, `groupID` (lokal ausdrücklich
+  `null`), `memberID` und `entries`. Bindung und Werte werden beim
+  Lesen geprüft. Je positiver `movieID` gibt es genau eine aktive
+  `changeID` als UUID. Die Liste ist nach Film-ID sortiert. Optional
+  sind ein getrimmter Titel von höchstens 512 Zeichen und ein Jahr von
+  1 bis 9999 für eine lokale Offline-Anzeige. Keine Mitgliedsnamen,
+  Bewertungsdaten, vollständigen Treffer, Aktivierungen oder Historie.
+- Ein fehlendes Dokument ist ein erfolgreicher Erstzustand mit
+  `exists == false`. Nach der letzten Rücknahme bleibt ein bestätigtes
+  Dokument mit leerem Array und `exists == true`. Unlesbare, defekte,
+  neuere und falsch gebundene Dateien ergeben getrennte Fehler und
+  bleiben bei einem Schreibversuch unverändert.
+
+### Tätigkeit und Bestätigung
+
+Die Gruppe von MovieStore und UserStore, `ratingWriteContext` und
+`activeRefreshContext` müssen zusammenpassen. Die ausgewählte UUID
+muss genau einmal im aktuellen Mitgliederbestand vorkommen. Die
+Mitgliedsaktivierung und eine eigene Profilgeneration sind Teil des
+Auftrags. Wechsel und Verlust der Eindeutigkeit sperren synchron auch
+bei A → B → A. Eine Umbenennung derselben UUID bleibt zulässig.
+
+`context` wird beim Auslösen erfasst. `load(context:)`, `entries`,
+`hide(movieID:title:year:context:)`, `undo(_:context:)` und
+`retry(context:)` teilen einen bestätigten Stand. Die Anzeige kann
+`state.snapshot`, `state.phase`, `state.error` und `state.revision`
+beobachten. Bis zur ersten Bestätigung ist der Snapshot unbekannt.
+Bei einem Fehler bleibt die letzte Bestätigung derselben Aktivierung
+verfügbar. Bei Profilverlust oder Sperre verschwindet sie sofort.
+
+Der Besitzer prüft vor der Einreihung, vor der Ausführung und vor der
+Veröffentlichung. Die Dateiqueue prüft den widerrufbaren Auftrag erneut
+unmittelbar vor dem Ersatz. Sie liest die aktuelle Datei, gleicht ihren
+Stand vor dem Schreiben nochmals ab und prüft das atomare Ergebnis
+bytegenau. Ein Fehler nach dem Ersetzen kann damit als bereits
+bestätigter Erfolg erkannt werden. Bei unklarem Ausgang bleibt der
+Vorgang wiederholbar. Dieselbe Ausblendung behält ihre Änderungs-ID.
+Eine neue Ausblendung nach der Rücknahme bekommt eine neue ID.
+Überholte Rücknahmen entfernen sie nicht. Eine schon erfolgte
+Rücknahme kann beim Wiederholen als bestätigt erkannt werden.
+
+Beispiel mit Film 11. Zwei Fenster erhalten für das erste Ausblenden
+dieselbe Änderung A. Nach erfolgreicher Rücknahme ist die Liste leer.
+Beim erneuten Ausblenden entsteht B. Der noch offene Rücknahmeknopf zu A
+erhält `staleUndo`. Der Film mit Änderung B bleibt gespeichert.
+
+### Zugriffsende und Löschgrenzen
+
+`MovieFeedback/control` liegt außerhalb des löschbaren Gruppenbestands.
+Ein versionierter Kontrollvermerk pro betroffener Gruppe bindet die
+Zustände an genau ihren Gruppenschlüssel. Er trägt keine Mitglieds-
+oder Filmangaben. Fehler beim Lesen erlauben keinen Zugriff. Die
+Ablage verwendet vollständigen Dateischutz und schließt die jeweiligen
+Verzeichnisse von der Gerätesicherung aus.
+
+| Zustand | Wirkung und Wiederaufnahme |
+|---|---|
+| Kein Vermerk | Zugriff nur mit aktuell bestätigtem Profil. |
+| `prepared` | Vor dem bereits geprüften Verlassen oder Löschen die Schreiber sperren und die Sperre nachlesen. Ein abgelehnter Auftrag gibt sie frei. Nach einer Unterbrechung mit unklarem Ausgang bleiben die Daten erhalten. Eine erneute positive Prüfung des exakten Gruppen-Roots kann die Reservierung lösen. Eine ausdrückliche lokale Entfernung erfordert Bestätigung und Handoff. |
+| `ended` | Zonenentfernung bestätigt, auch bei bereits fehlender Zone. Zugang gesperrt. Abbruch, ausstehender Refresh oder ein offener Editor geben keine Löschberechtigung. |
+| `cleaning` | Erst der zugelassene lokale Übergang gibt die Entfernung frei. Der Auftrag ist vor der ersten Löschung dauerhaft nachlesbar. Fehler zeigen sich in der Gruppenverwaltung. Nur dieser Zustand wird beim Neustart automatisch abgearbeitet. |
+| `removed` | Entfernung des genau zugehörigen Verzeichnisses überprüft. Es bleiben Version, Gruppenschlüssel und Sperrstatus. Späte Aufträge können keine neue Datei erzeugen. |
+
+Ein Wechsel, fehlende Mitglieder, ein Offlinezustand und unvollständige
+Discovery sind keine Löschsignale. Cacheleeren berührt die Ablage nicht.
+Die Vermerke steuern ausschließlich die Ausblendungen. Sie erteilen keine
+Rechte zum Löschen von Filmen, Entwürfen, Mitgliedern oder Cloud-Daten.
+
+[Testzuordnung und offene Prüfungen](../PR_NOTES/TMC_EMPFEHLUNGEN_PR07.md)
 
 ## PR06 · „Für euch empfohlen“ und „Für dich empfohlen“
 

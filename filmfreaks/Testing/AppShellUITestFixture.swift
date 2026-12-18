@@ -12,6 +12,7 @@ final class AppShellUITestFixture: ObservableObject {
     let movieNightStore: MovieNightStore
     let goalsStore: GoalsStore
     let groupStore: CloudKitGroupStore
+    let movieFeedback: MovieFeedbackLifecycle
     let discoveryReader: AppShellUITestGroupDiscoveryReader
     let displaySettings: DisplaySettings
     let draftStore: RatingDraftStore
@@ -34,7 +35,7 @@ final class AppShellUITestFixture: ObservableObject {
     let refreshGate = AppShellUITestRefreshGate()
     let storeIdentity = UUID().uuidString
     let preparationError: String?
-    let continuationResources: DataSafetyResources?
+    let continuationResources: DataSafetyResources
     lazy var continuationCatalog = RatingDraftCatalogModel(store: draftStore)
     var capturedDraftAction: ClubHomeActionRequest?
     @Published var continuationPreparationError: String?
@@ -118,12 +119,12 @@ final class AppShellUITestFixture: ObservableObject {
             CurrentUserIdentityStore.setCurrentUser(id: nil, name: nil, defaults: defaults)
         }
         let testsDisplayPersistence = performance == nil && AppShellUITestConfiguration.testsDisplayPersistence
-        let needsSession = ClubRatingDraftUITestData.isEnabled || AppShellUITestConfiguration.usesAcceptanceData
-            || AppShellUITestReminders.isEnabled || testsDisplayPersistence
-        let resources = performance?.resources ?? (needsSession
-            ? DataSafetyResources(appShellSessionID: AppShellUITestConfiguration.sessionID) : nil)
+        // Every shell uses the verified session. Performance runs already
+        // own the persistence instance whose creation they measured.
+        let resources = performance?.resources
+            ?? DataSafetyResources(appShellSessionID: AppShellUITestConfiguration.sessionID)
         continuationResources = resources
-        let persistence = resources?.persistence ?? PersistenceManager(baseDir: root, userDefaults: defaults)
+        let persistence = resources.persistence
         var errorMessage: String?
         if performance == nil {
             do {
@@ -169,7 +170,8 @@ final class AppShellUITestFixture: ObservableObject {
         clubHomeModel = nightClock?.makeModel() ?? AppShellUITestClubData.makeModel(measuring: performance != nil)
         groupStore = CloudKitGroupStore(reader: self.discoveryReader, defaults: defaults)
         performance?.storesLoaded(movies: movieStore, users: userStore, home: clubHomeModel)
-        if testsDisplayPersistence, let resources {
+        movieFeedback = resources.makeMovieFeedback(movies: movieStore, users: userStore, groups: groupStore)
+        if testsDisplayPersistence {
             let probe = DefaultsLaunchProbe.check(root: resources.rootURL, defaults: resources.defaults,
                 domain: resources.suiteName, processID: DataSafetyRuntime.processID)
             if AppShellUITestConfiguration.suppliesStaleYear {

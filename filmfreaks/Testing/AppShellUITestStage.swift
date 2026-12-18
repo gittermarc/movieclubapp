@@ -80,6 +80,7 @@ private struct AppShellUITestMountedShell: View {
             .environmentObject(fixture.movieNightStore)
             .environmentObject(fixture.goalsStore)
             .environmentObject(fixture.groupStore)
+            .environmentObject(fixture.movieFeedback.store)
             .environmentObject(fixture.displaySettings)
     }
 }

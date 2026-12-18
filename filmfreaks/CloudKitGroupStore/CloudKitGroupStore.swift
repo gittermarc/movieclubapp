@@ -33,6 +33,7 @@ final class CloudKitGroupStore: ObservableObject {
     /// Confirmed successful delete/leave, distinct from routing-cache changes.
     var reminderAccessDidEnd: (@MainActor (String) -> Void)?
     var launchSelectionAccessDidEnd: (@MainActor (String) -> Void)?
+    weak var movieFeedback: MovieFeedbackLifecycle?
     var hasLiveDiscoveryReader: Bool { providedReader == nil && DataSafetyRuntime.allowsLiveServices }
     lazy var container: CKContainer = providedContainer ?? .default()
     lazy var discoveryReader: any GroupDiscoveryReading = providedReader ?? CloudKitGroupDiscoveryReader { [unowned self] in self.container }
@@ -126,20 +127,12 @@ final class CloudKitGroupStore: ObservableObject {
         try requireCurrentGroupAccess(admission.ticket)
         let zoneID = CKRecordZone.ID(zoneName: admission.context.zoneName, ownerName: admission.context.ownerName)
 
-        do {
-            try await deleteRecordZone(in: privateDB, zoneID: zoneID)
-        } catch {
-            try requireCurrentGroupAccess(admission.ticket)
-            if let ck = error as? CKError, ck.code == .zoneNotFound {
-                // Already gone -> treat as success.
-            } else {
-                throw error
-            }
+        try await performGroupRemoval(groupID: group.id, ticket: admission.ticket) {
+            do { try await deleteRecordZone(in: privateDB, zoneID: zoneID) }
+            catch let error as CKError where error.code == .zoneNotFound { /* Already gone. */ }
         }
 
         try requireCurrentGroupAccess(admission.ticket)
-        launchSelectionAccessDidEnd?(group.id)
-        reminderAccessDidEnd?(group.id)
         GroupContextStore.remove(groupId: group.id, defaults: defaults, notificationCenter: notifications)
         let result = await refreshFollowingMutation()
         try requireCurrentGroupAccess(result.ticket)
@@ -164,20 +157,12 @@ final class CloudKitGroupStore: ObservableObject {
         try requireCurrentGroupAccess(admission.ticket)
         let zoneID = CKRecordZone.ID(zoneName: admission.context.zoneName, ownerName: admission.context.ownerName)
 
-        do {
-            try await deleteRecordZone(in: sharedDB, zoneID: zoneID)
-        } catch {
-            try requireCurrentGroupAccess(admission.ticket)
-            if let ck = error as? CKError, ck.code == .zoneNotFound {
-                // Already gone -> treat as success.
-            } else {
-                throw error
-            }
+        try await performGroupRemoval(groupID: group.id, ticket: admission.ticket) {
+            do { try await deleteRecordZone(in: sharedDB, zoneID: zoneID) }
+            catch let error as CKError where error.code == .zoneNotFound { /* Already gone. */ }
         }
 
         try requireCurrentGroupAccess(admission.ticket)
-        launchSelectionAccessDidEnd?(group.id)
-        reminderAccessDidEnd?(group.id)
         GroupContextStore.remove(groupId: group.id, defaults: defaults, notificationCenter: notifications)
         let result = await refreshFollowingMutation()
         try requireCurrentGroupAccess(result.ticket)

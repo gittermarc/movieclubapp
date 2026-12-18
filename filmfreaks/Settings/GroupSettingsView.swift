@@ -169,6 +169,26 @@ struct GroupSettingsView: View {
                         )
                     }
 
+                    if let feedback = groupStore.movieFeedback {
+                        MovieFeedbackCleanupStatus(lifecycle: feedback) { id, phase in
+                            let runtime = groupStore.discoveryTicket.runtimeID
+                            let activation = movieStore.ratingWriteContext
+                            performContextTransition {
+                                Task { @MainActor in
+                                    guard movieStore.ratingWriteContext == activation,
+                                          groupStore.discoveryTicket.runtimeID == runtime,
+                                          feedback.pending[id] == phase else { return }
+                                    if phase == .prepared {
+                                        _ = await feedback.resolveInterruptedRemoval(groupID: id)
+                                    } else {
+                                        _ = await feedback.authorizeCleanup(groupID: id)
+                                    }
+                                }
+                            }
+                        }
+                        .disabled(isPerformingGroupAction)
+                    }
+
                     if !groupStore.discovery.owned.entries.isEmpty {
                         GroupSettingsSectionHeaderView(title: "Eigene Gruppen", subtitle: nil)
 
@@ -440,8 +460,14 @@ struct GroupSettingsView: View {
                 defer { isPerformingGroupAction = false }
                 guard movieStore.ratingWriteContext == activation,
                       groupStore.discoveryTicket.runtimeID == accountRuntime else { return }
-                PersistenceManager.shared.deleteGroupData(groupId: action.group.id)
-                SelectedUserSelectionStore.setSelectedUser(groupId: action.group.id, userId: nil, userName: nil)
+                movieStore.persistence.deleteGroupData(groupId: action.group.id)
+                if let feedback = groupStore.movieFeedback {
+                    // This handoff is the authorization, even if the view is
+                    // dismissed while the process owner finishes the cleanup.
+                    Task { _ = await feedback.authorizeCleanup(groupID: action.group.id) }
+                }
+                SelectedUserSelectionStore.setSelectedUser(groupId: action.group.id, userId: nil, userName: nil,
+                                                           defaults: userStore.defaults)
                 movieStore.knownGroups.removeAll { $0.id == action.group.id }
 
                 if movieStore.currentGroupId == action.group.id {
