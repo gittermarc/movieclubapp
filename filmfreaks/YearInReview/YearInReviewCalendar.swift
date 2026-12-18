@@ -14,6 +14,7 @@ nonisolated struct YearInReviewCalendar: Equatable, Sendable {
     }
 
     let currentYear: Int
+    let currentMonth: Int
     private let now: Date
     private let calendar: Calendar
 
@@ -25,6 +26,7 @@ nonisolated struct YearInReviewCalendar: Equatable, Sendable {
         self.calendar = calendar
         self.now = now
         currentYear = calendar.component(.year, from: now)
+        currentMonth = calendar.component(.month, from: now)
     }
 
     func placement(of watchedDate: Date?) -> Placement {

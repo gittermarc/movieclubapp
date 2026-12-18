@@ -1,5 +1,34 @@
 # ARCHITECTURE_NOTES.md
 
+## Rückblicke 02/09 · Rechner für „Unser Jahr“ · 18.12.2026
+
+`YearInReviewClubCalculator.calculate(index:year:period:)` erhält den
+unveränderlichen Index von PR01. `.selected` und `.previous` wählen je eine
+Menge aus derselben `selection(for:)` und die zugehörigen lokalen Grenzen.
+`currentMonth` kommt aus dem gleichen eingefrorenen Kalender wie
+`currentYear`. Der erste Tag außerhalb des Fensters kann schon im nächsten
+Monat liegen. Für die Phase des laufenden Monats ist er daher ungeeignet.
+
+Die nach Monaten aufgeteilten Film-IDs werden in stabiler Reihenfolge
+durchlaufen. `YearInReviewFilmEvidence` liest die bereinigten Beiträge
+einmal, meldet dabei auch reine Textprofile an die Monatsmenge und führt
+individuelle Zahlen, Fazitstimmen und Populationsstreuung getrennt.
+Jahresaktivität und Mitgliederrang nutzen die Größen der vorhandenen
+`byMember`-Mengen. `YearInReviewGenreCounter` akzeptiert auch die Filme
+einer solchen Teilmenge. Es gibt keinen erneuten Scan je Mitglied oder
+Kennzahl. Nur Schlüssel werden für die Reihenfolge sortiert.
+
+Der flüchtige `YearInReviewClubReport` trägt Aktivierung, Revision,
+Regelversion und Zeitraum. Titel bleiben im Index. Profilnamen werden
+nur bei Bedarf aus der ursprünglichen Quelle aufgelöst. Vor einer späteren
+Anzeige muss deren `isCurrent` den Kader erneut prüfen, auch bei gleicher
+Listenrevision. Die Berechnung kennt weder Views noch Store-, Datei-,
+Netzwerk- oder Statistikzugriffe. Der Aufrufer bestimmt die Ausführung
+außerhalb des MainActors. Es gibt noch keinen automatischen Aufruf.
+
+[Vertrag](Contracts/YEAR_IN_REVIEW_CONTRACT.md) ·
+[Implementierungsnotiz](PR_NOTES/TMC_RUECKBLICK_PR02.md)
+
 ## Rückblicke 01/09 · Gemeinsame lokale Jahresquelle · 18.12.2026
 
 `YearInReviewSource.capture` liest auf dem MainActor nach der Veröffentlichung

@@ -1,5 +1,33 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Rückblicke 02/09 · Clubkennzahlen und Höhepunkte · 18.12.2026
+
+**PR01 nachträglich bestätigt.** Der Wiederholungslauf nach dem Neustart
+des iPhone-17-Pro-Simulators mit iOS 26.5 meldet 2.670 bestandene Methoden,
+keine Fehler oder Auslassungen und keine Laufzeitwarnungen. Die 77 für
+PR01 ausgewählten Methoden sind belegt. Deutsch blieb an erster Stelle.
+Die Beobachtung meldet null CFPreferences-Fehlerzeilen. Dieser Nachweis
+aktualisiert den unten dokumentierten offenen Stand bei Lieferung von PR01.
+
+**PR02 ist nativ offen.** Im Projektordner einmal
+`Tools/TMCSimulator/TEST.command --mode unit` mit einem iOS-Simulator
+ausführen. Debug, `filmfreaks`, `TMC-Deutsch`, nur `filmfreaksTests`.
+Die Auswahl ist Teil dieses Laufs. Ein Full- oder UI-Lauf ist für PR02 entbehrlich.
+
+| Prüfung | Zu bestätigen |
+| --- | --- |
+| Build | Swift-Typprüfung und Debug-Build erfolgreich, keine neuen Compilerwarnungen |
+| DataSafety · 6 | `DataSafetyHostedXCTestTests` und `DataSafetyIsolationTests`. Isolierter Start und lokale Abhängigkeiten, Live-Zugriffe bleiben gesperrt |
+| PR01 · 25 | `YearInReviewCalendarTests`, `YearInReviewIndexTests`, `YearInReviewOwnershipTests`, `YearInReviewSourceTests` und `YearInReviewStoreTests` einschließlich beider Parameterfälle der lokalen Speicherung |
+| PR02 · 22 | `YearInReviewClubCalculatorTests` (5), `YearInReviewClubScoreTests` (7), `YearInReviewClubRankingTests` (7) und `YearInReviewClubGenreTests` (3) |
+| Regressionen · 29 | `StatsMissingNumericRatingTests` (5), `StatsNumericInsightRegressionTests` (5), `StatsSnapshotBuilderTests` (11), `StatsSnapshotParityTests` (3) und `MovieTasteFeatureTests` (5) |
+| Gesamt | 82 ausgewählte Methoden im Ergebnis belegt. Der Quellstand enthält 2.692 Unit-Methoden. Keine Fehler oder Auslassungen, keine Sprachänderung oder CFPreferences-Fehler. Simulatorneustart im Lauf und Diagnosefehler 72 gesondert untersuchen |
+
+Die [Handrechnung](PR_NOTES/TMC_RUECKBLICK_PR02.md) trennt Jahresmittel,
+Filmstimmen und Streuung. Die früheren Abnahmen für Empfehlungen PR11
+mit FIX02 und Abnahmepaket sowie Abschluss FIX10 mit PR5-Messnachtrag
+bleiben auf ihren jeweiligen Stand bezogen.
+
 ## Rückblicke 01/09 · Lokale Jahresquelle · 18.12.2026
 
 **Native Abnahme offen.** Im Projektordner

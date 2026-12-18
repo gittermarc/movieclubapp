@@ -1,5 +1,23 @@
 # PROJECT_CONTEXT.md
 
+## Roadmappunkt 8 · Rückblicke 02/09 · 18.12.2026
+
+„Unser Jahr“ hat jetzt einen lokalen Rechner. `YearInReviewClubCalculator`
+liefert für einen wählbaren Jahrgang oder dessen Vorjahresfenster Film-,
+Beitrags- und Mitgliederzahlen, Monatswerte und belegte Höhepunkte.
+Wer nur Text schreibt, zählt zur Aktivität. Für den besten Film müssen
+mindestens zwei Stimmen tatsächlich in die Filmwertung eingehen.
+Gleichstände bleiben erhalten. Die Oberfläche bleibt unverändert.
+
+Der erneute isolierte Unit-Lauf nach dem Simulatorneustart bestätigt PR01
+mit 2.670 bestandenen Methoden. Für PR02 stehen der native Build und der
+Unit-Lauf aus. Jahreswahl in der Oberfläche, „Mein Jahr“, der sichtbare
+Vergleich und die Freigabe folgen in späteren Schritten.
+
+[Regeln und Datenfluss](Contracts/YEAR_IN_REVIEW_CONTRACT.md) ·
+[Handrechnung und Tests](PR_NOTES/TMC_RUECKBLICK_PR02.md) ·
+[Abnahme](SERIES_ACCEPTANCE.md)
+
 ## Roadmappunkt 8 · Rückblicke 01/09 · 18.12.2026
 
 Die gemeinsame lokale Quelle für „Unser Jahr“ und „Mein Jahr“ ist umgesetzt.

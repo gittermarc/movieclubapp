@@ -1,6 +1,6 @@
 # Persönliche Club-Rückblicke und teilbare Karten
 
-Stand 18.12.2026 · Roadmap 8 · PR 01/09 · Datenquelle und Zeiträume, Version 1
+Stand 18.12.2026 · Roadmap 8 · PR 02/09 · Datenquelle und Clubregeln jeweils Version 1
 
 ## Vom Gesehen-Bestand zur Karte
 
@@ -8,15 +8,15 @@ Stand 18.12.2026 · Roadmap 8 · PR 01/09 · Datenquelle und Zeiträume, Version
 | --- | --- | --- |
 | Lokaler Bestand | Die gemeinsame Momentaufnahme bindet die veröffentlichten Filme und Mitglieder an dieselbe Aktivierung. | PR01 |
 | Jahresdaten | Ein Index trennt Sichtungen nach Jahr und Monat, ordnet Beiträge zu und hält die entsprechenden Vorjahresmengen bereit. | PR01 |
-| Unser Jahr | Clubkennzahlen aus den ausgewählten Film-IDs und ihren bereinigten Beiträgen ableiten. Je Kennzahl den Nenner und die belastbaren Belege behalten. | Später |
+| Unser Jahr | Clubkennzahlen aus den ausgewählten Film-IDs und ihren bereinigten Beiträgen ableiten. Je Kennzahl den Nenner und die belastbaren Belege behalten. | PR02 |
 | Jahreswahl | Nur angebotene Jahre verwenden. Vor Übernahme und Anzeige die ursprüngliche Quelle, den lokalen Tag und das aktuelle Fenster prüfen. | Später |
 | Mein Jahr | Das aktuelle Profil anhand der eindeutigen Mitglieds-ID prüfen. Nur dessen zugeordnete Beiträge verwenden. Ein Beitrag belegt keine Teilnahme am Filmabend. | Später |
 | Vergleich | Die gleichen Regeln auf beide Zeitfenster anwenden. Lücken, fehlende Zahlen und echte Nullwerte auseinanderhalten. | Später |
 | Karte | Nur ausdrücklich erlaubte Werte in eine eigene Vorschau übernehmen. Interne Schlüssel, Namen und private Belege bleiben in der App. Vor der bewussten Freigabe den Kontext erneut prüfen. | Später |
 
-PR01 startet keine Berechnung beim Appstart, bei einem Refresh oder beim
-Wechsel eines Tabs. Die API hat in diesem Schritt ausschließlich Testaufrufer.
-Kennzahlen, sichtbare Navigation, Bildaufbereitung und Teilen folgen separat.
+Die Schritte PR01 und PR02 starten keine Berechnung beim Appstart, bei
+einem Refresh oder beim Wechsel eines Tabs. Nur Tests rufen den Rechner auf.
+Sichtbare Navigation, Bildaufbereitung und Teilen folgen separat.
 Änderungen an den fachlichen Regeln und ihren Beispielen hier versionieren.
 
 ## Leserecht und Gültigkeit
@@ -108,8 +108,8 @@ Poster, rohen Modelle oder externen Filmkennungen. Er bleibt flüchtig.
 Eine vollständige Identitätsprüfung und ein Durchgang über die eindeutigen
 Filme genügen. Die eine verkürzte Vorjahresmenge entsteht gleichzeitig.
 Jahreswahl, Monats- und Mitgliedszugriff durchsuchen die Sammlung nicht
-erneut. Mengen haben keine Rangfolge. Ein späterer Rechner muss Gleichstände
-und die Reihenfolge der Ausgabe ausdrücklich festlegen.
+erneut. Mengen haben keine Rangfolge. Die Clubregeln unten legen den
+Umgang mit Gleichständen und die Reihenfolge der Ausgabe fest.
 
 ## Zeiträume
 
@@ -127,4 +127,106 @@ dem 28. Februar. Am 28. Februar 2025 bleibt der 29. Februar 2024 draußen.
 Kalendergrenzen berücksichtigen die Zeitumstellung ohne feste Sekundendauer.
 Ein fehlendes Vorjahr bleibt leer, auch wenn ein älteres Jahr Filme enthält.
 
-[Beispiele, Testzuordnung und offene Prüfungen](../PR_NOTES/TMC_RUECKBLICK_PR01.md)
+[Beispiele und Testzuordnung für die Quelle](../PR_NOTES/TMC_RUECKBLICK_PR01.md)
+
+## Unser Jahr · Clubregeln Version 1 · PR02
+
+`YearInReviewClubRules.version` kennzeichnet die Berechnung. Änderungen
+der fachlichen Gewichtung, Zulassung oder Vergleichsregeln erhalten eine
+neue Version mit Beispielen. Sämtliche Werte und Belege bleiben lokal
+und flüchtig. Sie geben weder Besucherzahlen noch Anwesenheit oder die
+Anzahl wiederholter Vorführungen an.
+
+### Zeitfenster und Nenner
+
+`YearInReviewClubCalculator.calculate(index:year:period:)` gibt bei einem
+nicht angebotenen Auswahljahr `nil` zurück. Ein gültiges Fenster ohne
+Filme ergibt einen Bericht mit Nullzählungen und fehlenden Mittelwerten.
+`.selected` ist die Voreinstellung. `.previous` verwendet die ebenfalls
+von PR01 berechnete Menge für Jahr minus eins. Im Bericht stehen das
+tatsächliche Jahr des Fensters und die halboffenen lokalen Datumsgrenzen.
+
+| Feld | Was gezählt wird |
+| --- | --- |
+| `filmCount` | Verschiedene lokale Gesehen-UUIDs im Zeitraum, auch ohne Beiträge |
+| `filmsWithContributions` | Filme mit mindestens einer gesichert zugeordneten Beitragszeile |
+| `contributionCount` | Pro Film und aktueller Mitglieds-UUID höchstens ein Beitrag, auch bei reinem Text |
+| `numericCount` und `scoreSum` | Anzahl und Summe der individuellen Zahlen. Nur bei positivem Nenner ist `average` definiert |
+| `activeMemberCount` | Verschiedene Mitglieder mit mindestens einem Beitrag im jeweiligen Zeitraum |
+| `memberCount` | Eindeutige Mitglieder des gebundenen heutigen Kaders, auch inaktive |
+| `undatedClubFilmCount` | Gesamter gültiger undatierter Gruppenbestand. Er liegt außerhalb beider Zeiträume und darf beim Vergleich nicht addiert werden |
+
+Der Bericht enthält die Monate 1 bis 12 in dieser Reihenfolge. `.past`
+und `.current` haben eigene Summen und Nenner, selbst wenn alle Zähler
+null sind. `.upcoming` im laufenden Jahr und `.outsideComparison` nach
+dem Vorjahresstichtag haben keine Summen. Der Monat des Vorjahresstichtags
+ist vergangen und enthält nur die Tage im Fenster. Im laufenden Jahr gilt
+der eingefrorene lokale Monat auch am Monatsletzten. Der stärkste Monat
+hat die meisten Filme. Ein leerer Monat kann nie führen.
+
+### Individuelle Werte und Filmwert
+
+1. Für Jahres- und Monatsmittel zählt jede individuelle Zahl aus PR01
+   einmal. Durch die Anzahl dieser Zahlen teilen. Ein Film mit drei
+   Zahlen hat damit dreimal das Gewicht eines Films mit einer Zahl.
+2. `YearInReviewFilmEvidence` hält für einen Film Beitragszahl,
+   Zahlensumme, Zahlenanzahl, individuellen Mittelwert und Streuung bereit.
+   `rating` folgt der Gruppenregel von `Movie.groupAverage(for:)` im Modus
+   `.fazitAverage` auf bereinigten Zeilen. Sobald ein Fazit vorliegt, zählen
+   ausschließlich Fazits. Sonst zählt der Kriterienwert jeder Person einmal.
+   Keine Zahl ergibt `nil`. `source` und `voteCount` belegen den verwendeten Weg.
+3. „Am besten bewertet“ setzt mindestens zwei tatsächlich verwendete
+   Filmstimmen voraus. `eligibleFilmCount` zählt qualifizierte Filme.
+   Das Ergebnis sagt nichts über eine persönliche Favoritenmarkierung aus.
+4. „Hier wart ihr euch am wenigsten einig“ betrachtet alle individuellen
+   Zahlen eines Films, auch bei gemischten Quellen. Mindestens zwei
+   verschiedene Profile sind nötig. `comparableFilmCount` enthält auch
+   einheitlich bewertete Filme. Maß ist die Populationsstandardabweichung
+   `√(Σ(x − Mittelwert)² / n)`, stabil fortgeschrieben mit Welfords Verfahren.
+   Nur eine positive Streuung oberhalb der numerischen Toleranz kann führen.
+5. „Meiste Beiträge“ zählt pro Mitglied die Größe seiner Filmmenge mit
+   gesichertem Beitrag. Auch Text zählt. Der Bericht enthält nur interne
+   IDs. `leadingMemberName(for:)` löst ausschließlich einen alleinigen
+   Spitzenplatz mit eindeutigem, nicht leerem aktuellen Namen auf.
+   Rand-Leerraum und Groß-/Kleinschreibung unterscheiden keine Namen.
+   Auch inaktive Namensvetter zählen. Bei Mehrdeutigkeit die Anzahl oder
+   einen neutralen Gleichstand zeigen. Vor Anzeige `isCurrent` der
+   ursprünglichen Quelle prüfen. Die Listenrevision allein genügt nicht.
+
+### Genres, Belege und Gleichstände
+
+`YearInReviewGenreCounter` erwartet jeden Film der gewählten Teilmenge
+einmal. Die übergebenen Genre-IDs sind bereits durch PR01 dedupliziert.
+Nur Treffer in `MovieSelectionGenre.catalog` erscheinen in den Häufigkeiten.
+Eine fremde positive ID bleibt unbekannt, auch bei einem vorhandenen
+bekannten Namen. Nur ohne positive IDs verwendet PR01 `id(forExactName:)`.
+Mehrere bekannte Genres erhöhen die jeweiligen Häufigkeiten, die Abdeckung
+`coveredFilmCount` steigt pro Film höchstens einmal. Bezug ist die Anzahl
+aller Filme der Teilmenge. Ein häufiges Genre ist keine Beliebtheitsaussage.
+
+Die fünf Ranglisten erhalten die volle Anzahl aller Spitzenplätze und
+höchstens drei Beispiele. Die Rückgabe ist nach Monatsnummer, numerischer
+Genre-ID oder aufsteigender lokaler UUID-Zeichenfolge geordnet. Die Grenze
+bevorzugt keinen Gewinner. Der Katalog begrenzt zusätzlich die vollständige
+Liste bekannter Genre-Häufigkeiten. Einzelfilme sind über `index.films[id]`
+und `YearInReviewFilmEvidence` separat überprüfbar.
+
+Ganze Anzahlen vergleichen wir exakt. Filmwerte und Streuungen bleiben
+ungerundet. Ein Abstand von höchstens `1e-9` zum tatsächlichen Maximum
+gilt als Gleichstand. Die Toleranz wird nie von einem Nachbarn zum nächsten
+weitergereicht. Die Summationsreihenfolge ist Monat, Film-UUID und dann
+Mitglieds-UUID. PR01 hat zu diesem Zeitpunkt bereits über die ursprüngliche
+Reihenfolge der Bewertungszeilen entschieden.
+
+| Grund bei fehlender Spitze | Bedeutung |
+| --- | --- |
+| `noFilms` | Das Zeitfenster enthält keinen Film |
+| `noMembers` | Es gibt Filme, aber keine eindeutigen aktuellen Mitglieder |
+| `noContributions` | Kein gesicherter Beitrag |
+| `noNumbers` | Nur Beiträge ohne Zahlen |
+| `insufficientRatingVotes` | Kein Film erreicht zwei verwendete Filmstimmen |
+| `insufficientIndividualScores` | Kein Film hat zwei individuelle Zahlen |
+| `noDisagreement` | Bei vergleichbaren Filmen ist die Streuung innerhalb der Nulltoleranz |
+| `noKnownGenres` | Kein Film hat einen zuordenbaren Genreeintrag |
+
+[Handrechnung, Abgrenzung zur Statistik und Tests für PR02](../PR_NOTES/TMC_RUECKBLICK_PR02.md)
