@@ -22,14 +22,20 @@ struct GroupInfo: Identifiable, Codable, Equatable {
 @MainActor
 class MovieStore: ObservableObject {
 
+    // Both published lists form one snapshot. This in-memory counter lets
+    // the library withdraw stale reasons before SwiftUI runs onChange.
+    private(set) var libraryRevision: UInt64 = 1
+
     @Published var movies: [Movie] = [] {
         didSet {
+            libraryRevision &+= 1
             handleMoviesDidSet(oldValue: oldValue)
         }
     }
 
     @Published var backlogMovies: [Movie] = [] {
         didSet {
+            libraryRevision &+= 1
             handleBacklogMoviesDidSet(oldValue: oldValue)
         }
     }

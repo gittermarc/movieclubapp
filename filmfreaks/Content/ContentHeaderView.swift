@@ -39,6 +39,7 @@ struct ContentHeaderView: View {
     var activeSearchText: Binding<String> = .constant("")
     var activeListResultCount: Int? = nil
     var isResultCountCurrent: Bool = true
+    var clubOrder: Binding<Bool>? = nil
 
     private var countPresentation: ContentListCountPresentation {
         ContentListCountPresentation.make(
@@ -81,7 +82,8 @@ struct ContentHeaderView: View {
                 selectedViewStyle: selectedViewStyle,
                 selectedMode: selectedMode,
                 personalRatingFilter: personalRatingFilter,
-                activeSearchText: activeSearchText
+                activeSearchText: activeSearchText,
+                clubOrder: clubOrder
             )
             .padding(.horizontal)
             .padding(.top, 4)

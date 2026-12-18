@@ -80,11 +80,12 @@ final class AppShellUITestFixture: ObservableObject {
         movieNightClock = nightClock
         let defaults = AppShellUITestConfiguration.defaults
         let root = AppShellUITestConfiguration.rootURL
+        let backlogTaste = performance == nil && AppShellUITestConfiguration.usesBacklogTaste
         let scenario = performance == nil && AppShellUITestConfiguration.usesRecommendations
             ? AppShellUITestRecommendations(root: root,
                 holdsFirst: AppShellUITestConfiguration.holdsRecommendationDetails) : nil
         recommendations = scenario
-        if scenario != nil {
+        if scenario != nil || backlogTaste {
             defaults.set("DE", forKey: WatchProvidersRegionSettings.storageKey)
         }
         let discoveryReader = performance == nil ? AppShellUITestGroupDiscoveryReader.makeIfRequested()
@@ -152,8 +153,11 @@ final class AppShellUITestFixture: ObservableObject {
             persistence: persistence, defaults: defaults, networkIsAvailable: { false },
             automaticallyStartCloudSync: false,
             quickAddEnrichmentQueue: scenario?.quickAddQueue(),
-            quickAddNow: { scenario == nil ? Date() : AppShellUITestRecommendationData.now },
-            optionalMetadataService: castService
+            quickAddNow: {
+                if backlogTaste { return AppShellUITestClubData.now }
+                return scenario == nil ? Date() : AppShellUITestRecommendationData.now
+            },
+            optionalMetadataService: castService, automaticallyEnrichMovieMetadata: !backlogTaste
         ), launchSelection: selection)
         performance?.readings.movieFinished()
         self.movieStore = movieStore
@@ -162,7 +166,7 @@ final class AppShellUITestFixture: ObservableObject {
             ? AppShellUITestReminderReader(persistence: persistence, nights: nightPersistence) : nil
         userStore = UserStore(useCloud: false, persistence: persistence, defaults: defaults,
             memberReader: reminderReader, launchSelection: selection)
-        if scenario != nil { userStore.activate(context: movieStore.ratingWriteContext) }
+        if scenario != nil || backlogTaste { userStore.activate(context: movieStore.ratingWriteContext) }
         movieNightStore = MovieNightStore(useCloud: false, persistence: nightPersistence,
             defaults: defaults, cloudReader: reminderReader, beforeInitialLoad: reminderRead.beforeInitialLoad)
         goalsStore = GoalsStore.appShellUITest(defaults: defaults, movieStore: movieStore)
@@ -315,6 +319,9 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     private static func fixtureBacklog(groupID: String) -> [Movie] {
+        if AppShellUITestConfiguration.usesBacklogTaste {
+            return AppShellUITestBacklogTaste.backlog(groupID: groupID)
+        }
         if AppShellUITestConfiguration.usesRecommendations { return [] }
         if AppShellUITestConfiguration.usesAcceptanceData {
             return AppShellUITestAcceptanceData.backlog(groupID: groupID)
@@ -326,6 +333,9 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     private static func movies(groupID: String) -> [Movie] {
+        if AppShellUITestConfiguration.usesBacklogTaste {
+            return AppShellUITestBacklogTaste.watched(groupID: groupID)
+        }
         if AppShellUITestConfiguration.usesRecommendations {
             return AppShellUITestRecommendationData.movies(groupID: groupID)
         }

@@ -1,5 +1,27 @@
 # PROJECT_CONTEXT.md
 
+## Empfehlungen 09/11 · Aus eurem Backlog · 18.12.2026
+
+Unter **Filme → Backlog → Filter & Sortierung → Nach Clubgeschmack**
+kann jedes Fenster seine aktuelle Trefferliste lokal ordnen. Die bisherige
+Sortierung bleibt beim Start aktiv. Ein zweites Tippen stellt sie wieder her.
+Auch die ausdrückliche Wahl derselben normalen Sortierung beendet die Ansicht.
+Beim Wechsel zu „Gesehen“ bleibt die Wahl für den Backlog desselben Fensters
+vorgemerkt. Ein Gruppenwechsel verwirft sie.
+
+Suche und „Vorgeschlagen von“ bestimmen, welche Filme sichtbar sind.
+Für die Passung zählen die Bewertungen aller aktuellen Clubmitglieder im
+gesamten Gesehen-Bestand der Gruppe. Die Reihenfolge darf sich ändern,
+die Trefferzahl bleibt gleich. Ohne ausreichende Belege erklärt die Ansicht,
+warum die bisherige Reihenfolge bleibt. In „Details“ steht der Grund direkt
+am Film, in der kompakten Liste und im Cover-Grid unter „Warum?“.
+
+Die Berechnung löst keine Anfragen oder Speicheraktionen aus. Filme ohne
+TMDb-ID können passen. Persönliche Ausblendungen aus PR08 gelten weiterhin
+für externe Vorschläge. Der eigene Bestand bleibt vollständig erreichbar.
+Technik, Testfälle und offener Simulatornachweis stehen in
+[PR_NOTES/TMC_EMPFEHLUNGEN_PR09.md](PR_NOTES/TMC_EMPFEHLUNGEN_PR09.md).
+
 ## Empfehlungen 08/11 · Persönlich ausblenden und zurücknehmen · 18.12.2026
 
 In „Für euch empfohlen“, „Für dich empfohlen“ und „Mehr wie dieser Film“

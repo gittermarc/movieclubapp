@@ -17,11 +17,14 @@ nonisolated struct ContentMovieItem: Identifiable, Sendable {
     let movieId: UUID
     let movie: Movie
     let ownRatingStatus: ContentOwnRatingStatus
+    let clubMatch: MovieBacklogMatch?
 
-    init(movie: Movie, ownRatingStatus: ContentOwnRatingStatus = .unavailable) {
+    init(movie: Movie, ownRatingStatus: ContentOwnRatingStatus = .unavailable,
+         clubMatch: MovieBacklogMatch? = nil) {
         self.movieId = movie.id
         self.movie = movie
         self.ownRatingStatus = ownRatingStatus
+        self.clubMatch = clubMatch
     }
 
     var id: UUID { movieId }

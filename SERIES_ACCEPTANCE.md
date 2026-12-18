@@ -1,5 +1,27 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Empfehlungen 09/11 · Stand 18.12.2026
+
+Marc hat für PR08 `unit` und `suche` als fehlerfrei gemeldet. Die 1.087
+Prüfpfade der PR08-Lieferung stimmen mit dem Eingang überein. Daraus folgt
+keine zusätzliche Sicht-, VoiceOver- oder Vollabnahme. Die bisherige Serie
+einschließlich FIX10, Messmatrix und Messnachtrag zu Abschluss-PR 5 sowie
+die Korrekturen der Empfehlungsserie bleiben erhalten.
+
+Für PR09 stehen der native Build, `unit` und die acht UI-Fälle der
+Auswahl `backlog` auf einem isolierten iOS-Simulator aus. Die beiden
+neuen Fälle sind darin enthalten. Testbaum und Umgebung getrennt prüfen.
+Die Auswahl muss alle acht Fälle ohne Fehler oder Auslassung enthalten,
+die Sprachreihenfolge muss vergleichbar und unverändert sein, die Zahl
+der CFPreferences-Zugriffsfehler null.
+
+Zur Sichtprüfung gehören beide Rückwege zur normalen Sortierung,
+Suchfokus und Trefferzahl, „Vorgeschlagen von“, fehlende Evidenz,
+unveränderte Film-UUID bei Navigation und Wischen, getrennte Scrollanker,
+schmaler Split, große Schrift, Kontrast, reduzierte Bewegung und VoiceOver.
+Kein neuer Messwert und kein `full`-Ergebnis. Ablauf und Sollwerte in
+[PR_NOTES/TMC_EMPFEHLUNGEN_PR09.md](PR_NOTES/TMC_EMPFEHLUNGEN_PR09.md).
+
 ## Empfehlungen 08/11 · Stand 18.12.2026
 
 Marc meldet die ausgeführten PR07-Tests als bestanden. Alle 861 von

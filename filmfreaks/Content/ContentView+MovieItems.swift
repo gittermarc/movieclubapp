@@ -9,25 +9,13 @@ internal import SwiftUI
 
 extension MovieLibraryView {
 
-    // MARK: - List/Grid Items (gefiltert + sortiert)
-
-    /// Grid: Gesehen
-    var watchedGridItems: [ContentMovieItem] {
-        movieItemsModel.watchedItems(for: personalRatingContext, filter: personalRatingFilter)
-    }
-
-    /// Grid: Backlog
-    var backlogGridItems: [ContentMovieItem] { movieItemsModel.backlogItems(for: personalRatingContext) }
-
-    /// Liste: Gesehen
-    var watchedListItems: [ContentMovieItem] { watchedGridItems }
-
-    /// Liste: Backlog
-    var backlogListItems: [ContentMovieItem] { backlogGridItems }
-
-    var selectedModeResultCount: Int? {
-        if selectedMode == .watched && personalRatingFilter == .missingOwnRating
-            && !personalRatingContext.isAvailable { return nil }
-        return selectedMode == .watched ? watchedListItems.count : backlogListItems.count
+    // Both styles and the header use the very same snapshot.
+    func visibleMovieItems(for inputs: ContentMovieItemsModel.Inputs)
+        -> (watched: [ContentMovieItem], backlog: [ContentMovieItem], count: Int?) {
+        let watched = movieItemsModel.watchedItems(for: inputs.personalContext, filter: inputs.personalFilter)
+        let backlog = movieItemsModel.backlogItems(for: inputs)
+        if selectedMode == .backlog { return (watched, backlog, backlog.count) }
+        let unavailable = inputs.personalFilter == .missingOwnRating && !inputs.personalContext.isAvailable
+        return (watched, backlog, unavailable ? nil : watched.count)
     }
 }

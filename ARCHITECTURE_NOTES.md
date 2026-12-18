@@ -1,5 +1,55 @@
 # ARCHITECTURE_NOTES.md
 
+## Empfehlungen 09/11 · Sortierung im Bibliothekssnapshot
+
+### Besitz und Auslöser
+
+`MovieLibraryView` hält den optionalen Schreibkontext der Wahl als
+Fensterzustand. Die beiden normalen Sortierungen und Scrollpositionen
+bleiben getrennt. Das Backlog-Menü schreibt die Wahl direkt über ein
+Binding. Der Setter der normalen Sortierung beendet sie auch bei gleichem
+Wert und prüft Modus und Aktivierung. `MovieSortOption` bleibt unverändert.
+Während einer Berechnung hält der jeweilige Listen- oder Gridhost die
+Suchleiste montiert. Eine Ladezeile überschreibt keinen Backlog-Scrollanker.
+
+`MovieStore.libraryRevision` zählt im Speicher die Publikationen beider
+Arrays. Der Zähler benötigt keine eigene Veröffentlichung. SwiftUI beobachtet
+ihn am vorhandenen Store. Im aktiven Modus koppelt `ContentBacklogTaste`
+diese Revision an beide Aktivierungen, Mitglieder und die PR01-Freigabe
+einschließlich Cache- und Bewertungswiederherstellung. Im Renderpfad werden
+keine Filme auf Merkmale untersucht. Die Ansicht übergibt dieselben
+freigegebenen Zeilen an Zähler, Liste und Raster.
+
+### Gültigkeit vor und nach dem Auftrag
+
+`ContentMovieItemsQuerySignature` sperrt Gründe schon vor `onChange`.
+Für direkte Aufrufer ohne Store-Revision gilt der vollständige Eingabevergleich.
+`ContentMovieItemsInputSignature` vergleicht nur bei aktiver Wahl zusätzlich
+Gruppen-, TMDb-, Genre- und Keyword-IDs sowie die geordneten Zeitstempel
+der Beiträge. Namen, Personen-IDs, Rollen und Bewertungswerte sind bereits
+in der Basissignatur enthalten. Bei identischer Neuveröffentlichung genügt
+es, das fertige oder laufende Ergebnis der neuen Revision zuzuordnen. Eine
+andere Eingabe ersetzt den Auftrag, entzieht die alten Gründe und erhöht
+die Generation. Abbruch und Generationsprüfung schützen die Übernahme.
+Der Zugriff nur mit persönlichem Kontext gibt keine Clubprojektion frei.
+
+### Fachlicher Durchlauf
+
+Im bestehenden ausgelagerten `ContentMovieItemsSnapshotBuilder` erzeugen
+Suche, Filter und `ContentMovieSortRules` die gewöhnlichen Zeilen.
+`MovieBacklogRanking` prüft ihre UUIDs gegen beide ungekürzten Listen.
+`MovieTasteSource` und `MovieTasteCalculator` liefern das gemeinsame Profil.
+Nur zulässige sichtbare Zeilen erreichen `MovieRecommendationRanker.local`.
+Ein Index verbindet die Ergebnisse mit den ursprünglichen Zeilen und
+ordnet neutrale Fälle stabil ein. `MovieBacklogReasons` prüft die Mehrzahl
+einmal je verwendetem Merkmal. Die fertige Zeile enthält nur den lokalen
+Wert und einen optionalen Grund. Navigation, Bearbeitung und Löschung
+arbeiten weiter mit `Movie.id` und der aktuellen Quelle.
+
+Kein zweiter Store, dauerhafter Profilcache, Discovery-Auftrag oder
+Schreibpfad. Weitere Hinweise in
+[PR_NOTES/TMC_EMPFEHLUNGEN_PR09.md](PR_NOTES/TMC_EMPFEHLUNGEN_PR09.md).
+
 ## Empfehlungen 08/11 · Lokale Filterung und Rücknahme im Fenster
 
 ### Ein Besitzer und zwei Arten von Änderungen

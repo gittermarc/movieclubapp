@@ -32,6 +32,7 @@ struct MovieLibraryView: View {
     @State var personalRatingFilter: ContentPersonalRatingFilter = .all
     @State var watchedSort: MovieSortOption = .dateNewest
     @State var backlogSort: MovieSortOption = .addedNewest
+    @State var clubOrderContext: MovieRatingWriteContext?
 
     // MARK: - Derived list/grid items (off render path)
     @StateObject var movieItemsModel = ContentMovieItemsModel()

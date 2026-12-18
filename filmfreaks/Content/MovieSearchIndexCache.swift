@@ -17,6 +17,11 @@ nonisolated final class MovieSearchIndexCache: @unchecked Sendable {
     private let lock = NSLock()
     private var haystackById: [UUID: String] = [:]
     private var fingerprintById: [UUID: Int] = [:]
+    private let locale: Locale
+
+    init(locale: Locale = .current) {
+        self.locale = locale
+    }
 
     func normalizedTokens(for rawQuery: String) -> [String] {
         let trimmed = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -97,7 +102,7 @@ nonisolated final class MovieSearchIndexCache: @unchecked Sendable {
 
     private func normalize(_ value: String) -> String {
         value
-            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: locale)
             .lowercased()
     }
 

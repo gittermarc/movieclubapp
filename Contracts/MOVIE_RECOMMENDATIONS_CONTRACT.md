@@ -1,11 +1,83 @@
 # Empfehlungen für Filme
 
-Stand 18.12.2026 · Roadmap 7 · PR 08/11 · Profil 1 · Rangfolge 1 · Ablage 1
+Stand 18.12.2026 · Roadmap 7 · PR 09/11 · Profil 1 · Rangfolge 1 · Ablage 1
 
 Dieser Vertrag trennt vorhandenes Discovery-Verhalten, implementierte Berechnung
 und spätere Anschlüsse. Änderungen an Profilwerten in `MovieTasteHeuristic`
 versionieren. Für Ranggewichte, Auswahlregeln und Grenzen die Version in
 `MovieRecommendationFormula` anheben. Beispiele und Tests jeweils mitführen.
+
+## PR09 · Aus eurem Backlog
+
+### Bestand, Mitgliedschaft und Filter
+
+„Nach Clubgeschmack“ ist eine freiwillige, flüchtige Wahl pro Fenster
+im Backlog. Sie ist bei einer neuen Aktivierung aus. Das Ausschalten
+stellt die gemerkte Standardsortierung mit den aktuellen Filtern wieder her.
+Jede explizite Standardsortierung beendet die Wahl, auch die bereits
+gemerkte. Die Gesehen-Liste besitzt weiterhin ihre eigene Sortierung.
+
+Der Eingabestand umfasst beide publizierten Filmlisten und alle aktuellen
+Mitglieder derselben Aktivierung. PR01 entscheidet über die gesicherten
+Beiträge im vollständigen Gesehen-Bestand. Ein ausgewähltes Mitglied ist
+keine Voraussetzung. Der Suchtext für „Gesehen“ schränkt das Profil
+ebenso wenig ein wie „Meine Bewertung fehlt“ oder „Vorgeschlagen von“.
+Letzteres grenzt wie bisher die vorgeschlagenen Filme ein.
+
+Erst die gewöhnlichen Backlog-Treffer nach Suche und Filter kommen für
+eine Wertung infrage. Die Identitätsprüfung berücksichtigt auch unsichtbare
+Zeilen in beiden vollständigen Listen. Eine fremde Gruppe, eine mehrfach
+vorkommende lokale Film-UUID oder ein Widerspruch zwischen den Kontexten
+schließt eine Empfehlung aus. Eine ältere fehlende Filmgruppe darf nur
+vom gültigen publizierten Bestand erben. Die sichtbaren Zeilen bleiben
+erhalten. Identische Titel oder TMDb-IDs führen verschiedene lokale UUIDs
+nicht zusammen. Persönliche Ausblendungen, externe Bestandsausschlüsse und
+die Kartengrenze der Suche greifen hier nicht.
+
+### Wert und vollständige Reihenfolge
+
+Es gilt der lokale Zweig der Rangfolge 1 mit Gewicht 1. Merkmale stammen
+aus dem jeweiligen Film nach PR01, auch ohne TMDb-ID. Innerhalb jedes
+Mitglieds werden erst Treffer pro Rolle und dann die belegten Rollen
+gemittelt. Bei `k` Mitgliedern mit Beleg und deren mittlerem normalisiertem
+Wert `m` ist der Rangwert `m × k/(k+1)`. Bei positiven und negativen
+Mitgliedswerten zugleich halbiert er sich. Der Wert geht nur in die
+Ansicht ein. Er wird weder gespeichert noch als erwartete Filmnote gezeigt.
+
+Primär gilt der endliche Rangwert absteigend. Keine verwertbare Zuordnung
+hat den Sortierwert null, bleibt fachlich aber unbekannt. Zweiter Schlüssel
+ist der Index nach der bisherigen Standardsortierung aufsteigend. Damit
+stehen neutrale Filme vor negativen. Bei ausschließlich fehlenden oder
+ausgeglichenen Signalen bleibt die ganze Reihenfolge mit einem Hinweis
+erhalten. Bei leerem Bestand und bei null Treffern gelten die üblichen
+Leerzustände.
+
+Beispiel mit zwei Mitgliedern und den Noten 8 und 2 je Mitglied. Beide
+haben den Mittelwert 5. Für ein Genre nur des ersten Films ergibt sich je
+Mitglied `(8−5) × 1/4 ÷ 9 = 1/12`. Gemeinsam wird daraus `1/18`, für das
+zweite Genre `−1/18`. Eine unbekannte Zeile liegt dazwischen. Bei den
+Abweichungen +4 und −2 für ein gemeinsames Merkmal ergibt sich nach
+Dämpfung und Normierung der Mittelwert `1/36`. Mit zwei Stimmen und
+Widerspruch bleiben `1/108`.
+
+### Erklärung und Grenzen
+
+Die Ansicht nennt höchstens einen Grund. Widerspruch beim Treffer wird
+als Uneinigkeit beschrieben. Sonst kann bei positivem Rangwert das
+stärkste positive, unwidersprochene Merkmal erscheinen. Bei Gleichstand
+gilt Regie vor Besetzung vor Genre vor Schlagwort, dann die kleinere ID.
+„Mehrere Filme“ verlangt mindestens zwei verschiedene persönlich
+überdurchschnittlich bewertete Belegfilme. Personennamen erfordern eine
+eindeutige lokale Zuordnung. Genrebezeichnungen stammen aus dem Katalog.
+Schlagwörter werden ohne unsichere Namenspaarung beschrieben. Es gibt
+keine Annahmen über Inhalt oder Kriterien eines ungesehenen Films.
+
+In „Details“ ist der Grund direkt lesbar, in Liste und Raster separat
+über „Warum?“. Die Hauptaktion öffnet den Bestandsfilm. Beim Wechsel
+des Stands werden alte Belege sofort gesperrt. Kein Nachladen, Transport,
+Schreiben, automatisches Hinzufügen oder Umsortieren der Storelisten.
+Die Filmabendwahl wird von diesem Schritt nicht geändert. Nachweise in
+[PR_NOTES/TMC_EMPFEHLUNGEN_PR09.md](../PR_NOTES/TMC_EMPFEHLUNGEN_PR09.md).
 
 ## PR08 · Vorschläge ausblenden und wieder einblenden
 

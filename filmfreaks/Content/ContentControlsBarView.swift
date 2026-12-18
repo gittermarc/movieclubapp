@@ -13,6 +13,15 @@ struct ContentControlsBarView: View {
     var selectedMode: MovieListMode = .watched
     var personalRatingFilter: Binding<ContentPersonalRatingFilter> = .constant(.all)
     var activeSearchText: Binding<String> = .constant("")
+    var clubOrder: Binding<Bool>? = nil
+
+    private var usesClubOrder: Bool {
+        selectedMode == .backlog && clubOrder?.wrappedValue == true
+    }
+
+    private var sortLabel: String {
+        usesClubOrder ? "Nach Clubgeschmack" : selectedSort.rawValue
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -71,19 +80,34 @@ struct ContentControlsBarView: View {
                 }
             }
 
+            if selectedMode == .backlog, let clubOrder {
+                Section("Aus eurem Backlog") {
+                    Button {
+                        clubOrder.wrappedValue.toggle()
+                    } label: {
+                        selectionLabel("Nach Clubgeschmack", isSelected: usesClubOrder)
+                    }
+                    .accessibilityValue(usesClubOrder ? "Ein" : "Aus")
+                    .accessibilityHint(usesClubOrder
+                        ? "Stellt die vorherige Sortierung wieder her."
+                        : "Ordnet die sichtbaren Filme nach euren bisherigen Bewertungen.")
+                    .accessibilityIdentifier("content.backlog.taste")
+                }
+            }
+
             Section("Sortierung") {
                 ForEach(MovieSortOption.options(for: selectedMode)) { option in
                     Button {
                         selectedSort = option
                     } label: {
-                        selectionLabel(option.rawValue, isSelected: selectedSort == option)
+                        selectionLabel(option.rawValue, isSelected: !usesClubOrder && selectedSort == option)
                     }
                     .accessibilityIdentifier("content.sort.\(String(describing: option))")
-                    .accessibilityValue(selectedSort == option ? "Ausgewählt" : "")
+                    .accessibilityValue(!usesClubOrder && selectedSort == option ? "Ausgewählt" : "")
                 }
             }
         } label: {
-            Label("Filter & Sortierung", systemImage: "line.3.horizontal.decrease")
+            Label("Filter & Sortierung", systemImage: usesClubOrder ? "person.2.fill" : "line.3.horizontal.decrease")
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 44)
@@ -92,7 +116,7 @@ struct ContentControlsBarView: View {
         .accessibilityIdentifier("content.controls.filterSort")
         // Native menu actions may omit their value. Announce the active sort
         // on the persistent control, including when the menu is closed.
-        .accessibilityValue(Text("Ausgewählt: \(selectedSort.rawValue)"))
+        .accessibilityValue(Text("Ausgewählt: \(sortLabel)"))
         .accessibilityHint(filterHintText ?? "Personenfilter und Sortierung auswählen")
     }
 

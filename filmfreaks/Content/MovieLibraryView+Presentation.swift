@@ -45,13 +45,17 @@ extension MovieLibraryView {
         )
     }
 
-    var activeScrollPositionID: Binding<UUID?> {
-        Binding(
-            get: { selectedMode == .watched ? watchedScrollPositionID : backlogScrollPositionID },
+    func activeScrollPositionID(holdingBacklog: Bool) -> Binding<UUID?> {
+        let mode = selectedMode
+        let context = movieStore.ratingWriteContext
+        return Binding(
+            get: { mode == .watched ? watchedScrollPositionID : backlogScrollPositionID },
             set: { movieID in
-                if selectedMode == .watched {
+                guard mode == selectedMode, context == movieStore.ratingWriteContext else { return }
+                if mode == .watched {
                     watchedScrollPositionID = movieID
-                } else {
+                } else if !holdingBacklog {
+                    // A loading row has no movie ID. Retain the last real anchor.
                     backlogScrollPositionID = movieID
                 }
             }

@@ -208,7 +208,33 @@ struct ContentMovieItemsModelTests {
         return calendar.date(from: components) ?? .distantPast
     }
 
-    private func waitForUpdate(_ model: ContentMovieItemsModel) async throws {
+    @Test func switchingOffClubOrderRestoresTheSameOrdinarySortAndClearsReasons() async throws {
+        let model = ContentMovieItemsModel(searchIndex: backlogIndex())
+        let plain = backlogInputs(enabled: false)
+        let ranked = backlogInputs()
+        model.update(plain)
+        try await waitForUpdate(model)
+        let expected = [Club.id(21), Club.id(22)]
+        #expect(model.backlogItems(for: plain).map(\.id) == expected)
+        #expect(!model.backlogHasEvidence)
+        model.update(ranked)
+        try await waitForUpdate(model)
+        let items = model.backlogItems(for: ranked)
+        #expect(items.map(\.id) == [Club.id(22), Club.id(21)])
+        #expect(model.backlogHasEvidence)
+        #expect(items.first?.clubMatch?.reason != nil)
+        #expect(model.backlogItems(for: ranked.personalContext).isEmpty)
+        let repeated = model.update(ranked)
+        #expect(!repeated)
+        #expect(model.backlogItems(for: plain).allSatisfy { $0.clubMatch == nil })
+        model.update(plain)
+        try await waitForUpdate(model)
+        #expect(model.backlogItems(for: plain).map(\.id) == expected)
+        #expect(model.backlogItems(for: plain).allSatisfy { $0.clubMatch == nil })
+        #expect(!model.backlogHasEvidence)
+    }
+
+    func waitForUpdate(_ model: ContentMovieItemsModel) async throws {
         try await dataSafetyEventually("The movie model did not publish its completed snapshot.") {
             !model.isBuilding
         }

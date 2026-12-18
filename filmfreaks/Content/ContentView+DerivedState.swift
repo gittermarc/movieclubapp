@@ -23,7 +23,8 @@ extension MovieLibraryView {
             showTMDbRatingsInLists: displaySettings.showTMDbRatingsInLists,
             personalContext: personalRatingContext,
             personalFilter: personalRatingFilter,
-            backlogSort: backlogSort
+            backlogSort: backlogSort,
+            backlogTaste: activeBacklogTaste
         )
     }
 

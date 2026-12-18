@@ -24,6 +24,10 @@ enum AppShellUITestConfiguration {
     static var probesRecommendationFeedback: Bool {
         usesRecommendations && contains("-shell-ui-recommendations-feedback")
     }
+    static var usesBacklogTaste: Bool {
+        isEnabled && DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices
+            && contains("-shell-ui-backlog-taste") && !contains("-tmc-performance")
+    }
     static var holdsRecommendationDetails: Bool {
         usesRecommendations && contains("-shell-ui-recommendations-hold")
     }

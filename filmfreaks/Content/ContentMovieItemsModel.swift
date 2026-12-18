@@ -31,6 +31,7 @@ final class ContentMovieItemsModel: ObservableObject {
         let showTMDbRatingsInLists: Bool
         let personalContext: ContentPersonalRatingContext
         let personalFilter: ContentPersonalRatingFilter
+        let backlogTaste: ContentBacklogTaste?
 
         var querySignature: ContentMovieItemsQuerySignature {
             .init(
@@ -39,7 +40,9 @@ final class ContentMovieItemsModel: ObservableObject {
                 filterByUser: filterByUser, sort: sort, backlogSort: backlogSort,
                 ratingDisplayMode: ratingDisplayMode,
                 showTMDbRatingsInLists: showTMDbRatingsInLists,
-                personalContext: personalContext, personalFilter: personalFilter
+                personalContext: personalContext, personalFilter: personalFilter,
+                backlogTaste: backlogTaste,
+                unversionedInput: backlogTaste?.revision == 0 ? ContentMovieItemsInputSignature(inputs: self) : nil
             )
         }
 
@@ -49,7 +52,8 @@ final class ContentMovieItemsModel: ObservableObject {
             ratingDisplayMode: RatingDisplayMode, showTMDbRatingsInLists: Bool,
             personalContext: ContentPersonalRatingContext = .unavailable,
             personalFilter: ContentPersonalRatingFilter = .all,
-            backlogSort: MovieSortOption = .addedNewest
+            backlogSort: MovieSortOption = .addedNewest,
+            backlogTaste: ContentBacklogTaste? = nil
         ) {
             self.watchedMovies = watchedMovies
             self.backlogMovies = backlogMovies
@@ -58,6 +62,7 @@ final class ContentMovieItemsModel: ObservableObject {
             self.filterByUser = filterByUser
             self.sort = sort
             self.backlogSort = backlogSort
+            self.backlogTaste = backlogTaste
             self.ratingDisplayMode = ratingDisplayMode
             self.showTMDbRatingsInLists = showTMDbRatingsInLists
             self.personalContext = personalContext
@@ -70,6 +75,7 @@ final class ContentMovieItemsModel: ObservableObject {
     @Published private(set) var watchedEmptyState: ContentMovieItemsEmptyState?
     @Published private(set) var backlogEmptyState: ContentMovieItemsEmptyState?
     @Published private(set) var isBuilding = false
+    @Published private(set) var backlogHasEvidence = false
 
     let searchIndex: MovieSearchIndexCache
 
@@ -81,6 +87,7 @@ final class ContentMovieItemsModel: ObservableObject {
     private var appliedPersonalContext: ContentPersonalRatingContext?
     private var appliedPersonalFilter: ContentPersonalRatingFilter?
     private var appliedQuerySignature: ContentMovieItemsQuerySignature?
+    private var requestedQuerySignature: ContentMovieItemsQuerySignature?
 
     init(
         searchIndex: MovieSearchIndexCache = MovieSearchIndexCache(),
@@ -100,7 +107,8 @@ final class ContentMovieItemsModel: ObservableObject {
                     showTMDbRatingsInLists: inputs.showTMDbRatingsInLists,
                     personalContext: inputs.personalContext,
                     personalFilter: inputs.personalFilter,
-                    backlogSort: inputs.backlogSort
+                    backlogSort: inputs.backlogSort,
+                    backlogTaste: inputs.backlogTaste
                 ),
                 searchIndex: searchIndex
             )
@@ -119,7 +127,8 @@ final class ContentMovieItemsModel: ObservableObject {
         showTMDbRatingsInLists: Bool,
         personalContext: ContentPersonalRatingContext = .unavailable,
         personalFilter: ContentPersonalRatingFilter = .all,
-        backlogSort: MovieSortOption = .addedNewest
+        backlogSort: MovieSortOption = .addedNewest,
+        backlogTaste: ContentBacklogTaste? = nil
     ) {
         update(
             Inputs(
@@ -133,19 +142,33 @@ final class ContentMovieItemsModel: ObservableObject {
                 showTMDbRatingsInLists: showTMDbRatingsInLists,
                 personalContext: personalContext,
                 personalFilter: personalFilter,
-                backlogSort: backlogSort
+                backlogSort: backlogSort,
+                backlogTaste: backlogTaste
             )
         )
     }
 
     @discardableResult
     func update(_ inputs: Inputs) -> Bool {
-        let signature = ContentMovieItemsInputSignature(inputs: inputs)
+        let query = inputs.querySignature
+        let signature = query.unversionedInput ?? ContentMovieItemsInputSignature(inputs: inputs)
+        requestedQuerySignature = query
         guard signature != lastInputSignature else {
+            // Same facts after a new publication. Bind both a completed
+            // result and an in-flight build to that equivalent revision.
+            if !isBuilding, appliedQuerySignature != query {
+                objectWillChange.send()
+                appliedQuerySignature = query
+            }
             return false
         }
 
         lastInputSignature = signature
+        if inputs.backlogTaste != nil || appliedQuerySignature?.backlogTaste != nil {
+            backlogHasEvidence = false
+            backlogItems = []
+            backlogEmptyState = .loading
+        }
         if appliedPersonalContext != inputs.personalContext || appliedPersonalFilter != inputs.personalFilter {
             watchedItems = []
             backlogItems = []
@@ -189,6 +212,10 @@ final class ContentMovieItemsModel: ObservableObject {
         appliedQuerySignature == query
     }
 
+    var hasClubProjection: Bool {
+        appliedQuerySignature?.backlogTaste != nil || requestedQuerySignature?.backlogTaste != nil
+    }
+
     func watchedItems(
         for context: ContentPersonalRatingContext, filter: ContentPersonalRatingFilter
     ) -> [ContentMovieItem] {
@@ -196,18 +223,30 @@ final class ContentMovieItemsModel: ObservableObject {
     }
 
     func backlogItems(for context: ContentPersonalRatingContext) -> [ContentMovieItem] {
-        appliedPersonalContext == context ? backlogItems : []
+        guard !hasClubProjection, appliedPersonalContext == context else { return [] }
+        return backlogItems
+    }
+
+    func backlogItems(for inputs: Inputs) -> [ContentMovieItem] {
+        if inputs.backlogTaste == nil {
+            return backlogItems(for: inputs.personalContext)
+        }
+        guard !isBuilding, isCurrent(query: inputs.querySignature) else { return [] }
+        return backlogItems
     }
 
     private func apply(snapshot: Snapshot, for generation: Int, inputs: Inputs) {
         guard buildGeneration == generation else { return }
         appliedPersonalContext = inputs.personalContext
         appliedPersonalFilter = inputs.personalFilter
-        appliedQuerySignature = inputs.querySignature
+        appliedQuerySignature = requestedQuerySignature
         watchedItems = snapshot.watchedItems
         backlogItems = snapshot.backlogItems
         watchedEmptyState = snapshot.watchedEmptyState
         backlogEmptyState = snapshot.backlogEmptyState
+        if backlogHasEvidence != snapshot.backlogHasEvidence {
+            backlogHasEvidence = snapshot.backlogHasEvidence
+        }
         isBuilding = false
     }
 }

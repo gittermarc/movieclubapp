@@ -14,9 +14,13 @@ nonisolated struct ContentMovieItemsQuerySignature: Equatable, Sendable {
     let showTMDbRatingsInLists: Bool
     let personalContext: ContentPersonalRatingContext
     let personalFilter: ContentPersonalRatingFilter
+    let backlogTaste: ContentBacklogTaste?
+    // Independent snapshot callers do not have a MovieStore revision.
+    // Only they need the exact content key here. Live views use the token.
+    let unversionedInput: ContentMovieItemsInputSignature?
 }
 
-nonisolated struct ContentMovieItemsInputSignature: Equatable {
+nonisolated struct ContentMovieItemsInputSignature: Equatable, Sendable {
     private let watchedMovies: [ContentMovieItemsMovieSignature]
     private let backlogMovies: [ContentMovieItemsMovieSignature]
     private let watchedSearchText: String
@@ -29,6 +33,9 @@ nonisolated struct ContentMovieItemsInputSignature: Equatable {
     private let showTMDbRatingsInLists: Bool
     private let personalContext: ContentPersonalRatingContext
     private let personalFilter: ContentPersonalRatingFilter
+    private let profile: ContentBacklogTaste?
+    private let watchedFacts: [ContentBacklogMovieFacts]?
+    private let backlogFacts: [ContentBacklogMovieFacts]?
 
     init(inputs: ContentMovieItemsModel.Inputs) {
         self.watchedMovies = inputs.watchedMovies.map(ContentMovieItemsMovieSignature.init)
@@ -43,10 +50,31 @@ nonisolated struct ContentMovieItemsInputSignature: Equatable {
         self.showTMDbRatingsInLists = inputs.showTMDbRatingsInLists
         self.personalContext = inputs.personalContext
         self.personalFilter = inputs.personalFilter
+        self.profile = inputs.backlogTaste?.profile
+        self.watchedFacts = inputs.backlogTaste == nil ? nil : inputs.watchedMovies.map(ContentBacklogMovieFacts.init)
+        self.backlogFacts = inputs.backlogTaste == nil ? nil : inputs.backlogMovies.map(ContentBacklogMovieFacts.init)
     }
 }
 
-nonisolated private struct ContentMovieItemsMovieSignature: Equatable {
+/// Fields not already covered by the search, display and rating signatures.
+/// The order of ratings matters to PR01 when timestamps are identical.
+nonisolated private struct ContentBacklogMovieFacts: Equatable, Sendable {
+    let groupID: String?
+    let tmdbID: Int?
+    let genreIDs: [Int]
+    let keywordIDs: [Int]
+    let ratingDates: [Date?]
+
+    init(_ movie: Movie) {
+        groupID = movie.groupId
+        tmdbID = movie.tmdbId
+        genreIDs = movie.genreIds ?? []
+        keywordIDs = movie.keywordIds ?? []
+        ratingDates = movie.ratings.map(\.updatedAt)
+    }
+}
+
+nonisolated private struct ContentMovieItemsMovieSignature: Equatable, Sendable {
     let id: UUID
     let title: String
     let year: String
@@ -80,7 +108,7 @@ nonisolated private struct ContentMovieItemsMovieSignature: Equatable {
     }
 }
 
-nonisolated private struct ContentMovieItemsRatingSignature: Equatable {
+nonisolated private struct ContentMovieItemsRatingSignature: Equatable, Sendable {
     let id: UUID
     let reviewerId: UUID?
     let reviewerName: String
@@ -98,7 +126,7 @@ nonisolated private struct ContentMovieItemsRatingSignature: Equatable {
     }
 }
 
-nonisolated private struct ContentMovieItemsPersonSignature: Equatable {
+nonisolated private struct ContentMovieItemsPersonSignature: Equatable, Sendable {
     let personId: Int
     let name: String
 

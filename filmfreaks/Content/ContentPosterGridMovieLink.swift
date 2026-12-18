@@ -13,6 +13,7 @@ struct ContentPosterGridMovieLink: View {
     let onDeleteMovie: () -> Void
     var ownRatingStatus: ContentOwnRatingStatus = .unavailable
     var onOpenMovie: ((UUID) -> Void)? = nil
+    var clubReason: String? = nil
 
     private var ratingActionTitle: String {
         ContentMovieRatingActionTitle.make(for: movie, selectedUser: userStore.selectedUser, members: userStore.users)
@@ -34,6 +35,17 @@ struct ContentPosterGridMovieLink: View {
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: displaySettings.metrics.cardVerticalSpacing) {
+            movieLink
+            if isBacklog, let clubReason {
+                ContentBacklogReasonView(
+                    movieID: movie.id, title: movie.title, reason: clubReason, compact: true
+                )
+            }
+        }
+    }
+
+    private var movieLink: some View {
         Group {
             if let onOpenMovie {
                 Button {

@@ -12,16 +12,19 @@ nonisolated struct ContentMovieItemsSnapshot: Sendable {
     let backlogItems: [ContentMovieItem]
     let watchedEmptyState: ContentMovieItemsEmptyState?
     let backlogEmptyState: ContentMovieItemsEmptyState?
+    let backlogHasEvidence: Bool
 
     init(
         watchedItems: [ContentMovieItem], backlogItems: [ContentMovieItem],
         watchedEmptyState: ContentMovieItemsEmptyState? = nil,
-        backlogEmptyState: ContentMovieItemsEmptyState? = nil
+        backlogEmptyState: ContentMovieItemsEmptyState? = nil,
+        backlogHasEvidence: Bool = false
     ) {
         self.watchedItems = watchedItems
         self.backlogItems = backlogItems
         self.watchedEmptyState = watchedEmptyState
         self.backlogEmptyState = backlogEmptyState
+        self.backlogHasEvidence = backlogHasEvidence
     }
 }
 
@@ -39,6 +42,7 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
         let showTMDbRatingsInLists: Bool
         let personalContext: ContentPersonalRatingContext
         let personalFilter: ContentPersonalRatingFilter
+        let backlogTaste: ContentBacklogTaste?
 
         init(
             watchedMovies: [Movie], backlogMovies: [Movie], watchedSearchText: String,
@@ -46,7 +50,8 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
             ratingDisplayMode: RatingDisplayMode, showTMDbRatingsInLists: Bool,
             personalContext: ContentPersonalRatingContext = .unavailable,
             personalFilter: ContentPersonalRatingFilter = .all,
-            backlogSort: MovieSortOption = .addedNewest
+            backlogSort: MovieSortOption = .addedNewest,
+            backlogTaste: ContentBacklogTaste? = nil
         ) {
             self.watchedMovies = watchedMovies
             self.backlogMovies = backlogMovies
@@ -55,6 +60,7 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
             self.filterByUser = filterByUser
             self.sort = sort
             self.backlogSort = backlogSort
+            self.backlogTaste = backlogTaste
             self.ratingDisplayMode = ratingDisplayMode
             self.showTMDbRatingsInLists = showTMDbRatingsInLists
             self.personalContext = personalContext
@@ -93,9 +99,17 @@ nonisolated enum ContentMovieItemsSnapshotBuilder {
             personalFilter: input.personalFilter,
             searchIndex: searchIndex
         )
+        let ranking = input.backlogTaste.map { taste in
+            MovieBacklogRanking.make(
+                source: taste.source(watched: input.watchedMovies, backlog: input.backlogMovies,
+                                     context: input.personalContext),
+                backlog: input.backlogMovies, watched: input.watchedMovies, ordered: backlog.items
+            )
+        }
         return ContentMovieItemsSnapshot(
-            watchedItems: watched.items, backlogItems: backlog.items,
-            watchedEmptyState: watched.emptyState, backlogEmptyState: backlog.emptyState
+            watchedItems: watched.items, backlogItems: ranking?.items ?? backlog.items,
+            watchedEmptyState: watched.emptyState, backlogEmptyState: backlog.emptyState,
+            backlogHasEvidence: ranking?.hasEvidence ?? false
         )
     }
 

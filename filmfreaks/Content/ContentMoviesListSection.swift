@@ -40,14 +40,22 @@ struct ContentMoviesListSection: View {
             } else {
                 ForEach(items) { item in
                     if let movie = sourceMovie(for: item) {
-                        rowLayout {
-                            movieLink(movie: movie, item: item)
+                        VStack(alignment: .leading, spacing: displaySettings.metrics.cardVerticalSpacing) {
+                            rowLayout {
+                                movieLink(movie: movie, item: item)
 
-                            ContentMovieRatingAction(
-                                movie: movie,
-                                compact: selectedViewStyle == .compactList,
-                                onRateMovie: onRateMovie
-                            )
+                                ContentMovieRatingAction(
+                                    movie: movie,
+                                    compact: selectedViewStyle == .compactList,
+                                    onRateMovie: onRateMovie
+                                )
+                            }
+                            if isBacklog, let reason = item.clubMatch?.reason {
+                                ContentBacklogReasonView(
+                                    movieID: item.movieId, title: movie.title, reason: reason,
+                                    compact: selectedViewStyle == .compactList
+                                )
+                            }
                         }
                         .id(item.movieId)
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
@@ -90,6 +98,8 @@ struct ContentMoviesListSection: View {
     private func rowLabel(movie: Movie, item: ContentMovieItem) -> some View {
         if selectedViewStyle == .compactList {
             ContentCompactMovieRowView(movie: movie, ownRatingStatus: item.ownRatingStatus)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         } else {
             ContentMovieRowView(movie: movie, ownRatingStatus: item.ownRatingStatus)
         }

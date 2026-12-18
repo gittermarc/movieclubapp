@@ -45,6 +45,8 @@ struct ContentMainAreaView: View {
     var isContentCurrent: Bool = true
     var watchedEmptyState: ContentMovieItemsEmptyState? = nil
     var backlogEmptyState: ContentMovieItemsEmptyState? = nil
+    var backlogHasEvidence: Bool? = nil
+    var keepsBacklogHost: Bool = false
     var hasPersonFilter: Bool = false
     var personalRatingFilter: ContentPersonalRatingFilter = .all
     var onClearPersonFilter: () -> Void = {}
@@ -69,7 +71,9 @@ struct ContentMainAreaView: View {
 
     private var mainArea: some View {
         Group {
-            if activeEmptyState == nil {
+            // While typing, show the transient state inside the same host.
+            // Replacing a List would also unmount the focused search field.
+            if activeEmptyState == nil || (selectedMode == .backlog && keepsBacklogHost) {
                 switch selectedViewStyle {
                 case .posterGrid:
                     ScrollView {
@@ -77,7 +81,15 @@ struct ContentMainAreaView: View {
                         case .watched:
                             posterGrid(items: watchedGridItems, isBacklog: false)
                         case .backlog:
-                            posterGrid(items: backlogGridItems, isBacklog: true)
+                            if activeEmptyState != nil {
+                                emptyStateView.padding()
+                            } else {
+                                if let backlogHasEvidence {
+                                    ContentBacklogHeading(hasEvidence: backlogHasEvidence)
+                                        .padding(.horizontal)
+                                }
+                                posterGrid(items: backlogGridItems, isBacklog: true)
+                            }
                         }
                     }
                     .accessibilityIdentifier("content.movies.scroll")
@@ -105,17 +117,28 @@ struct ContentMainAreaView: View {
                                 pendingDelete: $pendingDelete
                             )
                         case .backlog:
-                            ContentMoviesListSection(
-                                items: backlogListItems,
-                                movies: $movieStore.backlogMovies,
-                                isBacklog: true,
-                                selectedViewStyle: selectedViewStyle,
-                                query: backlogSearchText,
-                                draftStore: draftStore,
-                                onRateMovie: onRateMovie,
-                                onOpenMovie: onOpenMovie,
-                                pendingDelete: $pendingDelete
-                            )
+                            if activeEmptyState != nil {
+                                emptyStateView
+                                    .listRowBackground(Color.clear)
+                                    .listRowSeparator(.hidden)
+                            } else {
+                                if let backlogHasEvidence {
+                                    ContentBacklogHeading(hasEvidence: backlogHasEvidence)
+                                        .listRowBackground(Color.clear)
+                                        .listRowSeparator(.hidden)
+                                }
+                                ContentMoviesListSection(
+                                    items: backlogListItems,
+                                    movies: $movieStore.backlogMovies,
+                                    isBacklog: true,
+                                    selectedViewStyle: selectedViewStyle,
+                                    query: backlogSearchText,
+                                    draftStore: draftStore,
+                                    onRateMovie: onRateMovie,
+                                    onOpenMovie: onOpenMovie,
+                                    pendingDelete: $pendingDelete
+                                )
+                            }
                         }
                     }
                     .accessibilityIdentifier("content.movies.scroll")
@@ -222,7 +245,8 @@ struct ContentMainAreaView: View {
                             requestGridDelete(movie: movie, isBacklog: isBacklog, context: context)
                         },
                         ownRatingStatus: item.ownRatingStatus,
-                        onOpenMovie: onOpenMovie
+                        onOpenMovie: onOpenMovie,
+                        clubReason: isBacklog ? item.clubMatch?.reason : nil
                     )
                     .id(item.movieId)
                 }

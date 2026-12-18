@@ -4,6 +4,33 @@ import Testing
 
 struct ContentMovieItemsSnapshotBuilderTests {
 
+    @Test func backlogFilterChoosesTheProposerButKeepsTheEntireClubForScoring() throws {
+        typealias Example = ContentBacklogClubExample
+        typealias Club = MovieTasteClubFixture
+        let unknown = Example.film(21, "Alpha Regen")
+        let liked = Example.film(22, "Z Regen", genre: 28)
+        var other = Example.film(23, "B Regen", genre: 28)
+        other.suggestedBy = Club.strict.name
+        let backlog = [unknown, liked, other, Example.film(24, "Abend", genre: 28)]
+        let filtered = Example.build(backlog, search: "regen", watchedSearch: "none",
+                                     proposer: Club.quiet, selected: Club.quiet)
+        #expect(filtered.watchedItems.isEmpty)
+        #expect(filtered.backlogItems.map(\.movieId) == [liked.id, unknown.id])
+        #expect(filtered.backlogEmptyState == nil)
+        #expect(filtered.backlogHasEvidence)
+        // Both actual voters have mean 5. Each contributes (8 - 5) / 4 / 9.
+        // Equal votes and two supporters give (1 / 12) * (2 / 3) = 1 / 18.
+        let score = try #require(filtered.backlogItems.first?.clubMatch?.score)
+        #expect(abs(score - 1.0 / 18) < 1e-12)
+        #expect(filtered.backlogItems.last?.clubMatch == nil)
+
+        let onlyUnknown = Example.build(backlog, search: "alpha regen", proposer: Club.quiet)
+        #expect(onlyUnknown.backlogItems.map(\.movieId) == [unknown.id])
+        #expect(!onlyUnknown.backlogHasEvidence)
+        #expect(Example.build(backlog, search: "nothing").backlogEmptyState == .noMatches)
+        #expect(Example.build([]).backlogEmptyState == .emptySource)
+    }
+
     @Test func watchedListSortsByNewestWatchedDateAndPreservesStableMovieIds() {
         let olderId = UUID(uuidString: "11111111-1111-1111-1111-111111111111") ?? UUID()
         let newestId = UUID(uuidString: "22222222-2222-2222-2222-222222222222") ?? UUID()

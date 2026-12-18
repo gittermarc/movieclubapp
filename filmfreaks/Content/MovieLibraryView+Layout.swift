@@ -3,6 +3,11 @@ internal import SwiftUI
 extension MovieLibraryView {
     var libraryContent: some View {
         let context = movieStore.ratingWriteContext
+        let inputs = movieItemsInputs
+        let items = visibleMovieItems(for: inputs)
+        let current = movieItemsModel.isCurrent(query: inputs.querySignature) && !movieItemsModel.isBuilding
+        let waitingForClub = !current && (inputs.backlogTaste != nil || movieItemsModel.hasClubProjection)
+        let backlogStatus = current && inputs.backlogTaste != nil ? movieItemsModel.backlogHasEvidence : nil
         return VStack(spacing: 0) {
             ContentHeaderView(
                 activeListTotalCount: selectedModeTotalCount,
@@ -24,18 +29,19 @@ extension MovieLibraryView {
                 lastError: syncStatus.lastError,
                 personalRatingFilter: $personalRatingFilter,
                 activeSearchText: activeListSearchText,
-                activeListResultCount: selectedModeResultCount,
-                isResultCountCurrent: movieItemsModel.isCurrent(query: movieItemsInputs.querySignature) && !movieItemsModel.isBuilding
+                activeListResultCount: items.count,
+                isResultCountCurrent: current,
+                clubOrder: clubOrderBinding
             )
 
             ContentMainAreaView(
                 hasAnyMoviesInCurrentGroup: hasAnyMoviesInCurrentGroup,
                 selectedMode: $selectedMode,
                 selectedViewStyle: selectedViewStyle,
-                watchedListItems: watchedListItems,
-                backlogListItems: backlogListItems,
-                watchedGridItems: watchedGridItems,
-                backlogGridItems: backlogGridItems,
+                watchedListItems: items.watched,
+                backlogListItems: items.backlog,
+                watchedGridItems: items.watched,
+                backlogGridItems: items.backlog,
                 watchedSearchText: $watchedSearchText,
                 backlogSearchText: $backlogSearchText,
                 shouldShowListSearchBar: shouldShowListSearchBar,
@@ -60,11 +66,13 @@ extension MovieLibraryView {
                         open(AppMovieSelection(movieID: movieID, context: context))
                     }
                 },
-                scrollPositionID: activeScrollPositionID,
+                scrollPositionID: activeScrollPositionID(holdingBacklog: waitingForClub),
                 scrollToTopRequestID: lastAppliedNavigationRequestID,
-                isContentCurrent: movieItemsModel.isCurrent(query: movieItemsInputs.querySignature) && !movieItemsModel.isBuilding,
+                isContentCurrent: current,
                 watchedEmptyState: watchedListEmptyState,
-                backlogEmptyState: backlogListEmptyState,
+                backlogEmptyState: waitingForClub ? .loading : backlogListEmptyState,
+                backlogHasEvidence: backlogStatus,
+                keepsBacklogHost: waitingForClub || inputs.backlogTaste != nil,
                 hasPersonFilter: currentPersonFilter != nil,
                 personalRatingFilter: personalRatingFilter,
                 onClearPersonFilter: { filterByUser = nil },

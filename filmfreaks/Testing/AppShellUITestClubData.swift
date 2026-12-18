@@ -18,7 +18,8 @@ enum AppShellUITestClubData {
     }
 
     static func makeModel(measuring: Bool = false) -> ClubHomeModel {
-        guard measuring || AppShellUITestConfiguration.usesClubHomeData else { return ClubHomeModel() }
+        guard measuring || AppShellUITestConfiguration.usesClubHomeData
+                || AppShellUITestConfiguration.usesBacklogTaste else { return ClubHomeModel() }
         let clock = now
         let calendar = calendar
         return ClubHomeModel(now: { clock }, calendar: { calendar }, timeZone: { calendar.timeZone })

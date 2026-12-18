@@ -4,6 +4,25 @@ import Testing
 
 @MainActor
 struct ContentMovieSortingSnapshotTests {
+    @Test func tiedMatchesUseTheChosenBacklogOrderAndTurningOffRestoresIt() {
+        typealias Example = ContentBacklogClubExample
+        let neutral = Example.film(23, "A")
+        let earlier = Example.film(21, "B", genre: 28)
+        let later = Example.film(22, "C", genre: 28)
+        let source = [earlier, neutral, later]
+        let ranked = Example.build(source, sort: .addedNewest)
+        let restored = Example.build(source, enabled: false, sort: .addedNewest)
+        let byTitle = Example.build(source, sort: .titleAZ)
+        #expect(ranked.backlogItems.map(\.movieId) == [later.id, earlier.id, neutral.id])
+        #expect(restored.backlogItems.map(\.movieId) == [neutral.id, later.id, earlier.id])
+        #expect(restored.backlogItems.allSatisfy { $0.clubMatch == nil })
+        #expect(!restored.backlogHasEvidence)
+        #expect(byTitle.backlogItems.map(\.movieId) == [earlier.id, later.id, neutral.id])
+        #expect(ranked.watchedItems.map(\.movieId) == restored.watchedItems.map(\.movieId))
+        #expect(ranked.watchedItems.allSatisfy { $0.clubMatch == nil })
+        #expect(source.map(\.id) == [earlier.id, neutral.id, later.id])
+    }
+
     @Test func snapshotKeepsWatchedAndBacklogSortChoicesIndependent() {
         let watched = [movie(title: "A", date: 20), movie(title: "B", date: 10)]
         let backlog = [movie(title: "C", date: 10), movie(title: "D", date: 20)]
