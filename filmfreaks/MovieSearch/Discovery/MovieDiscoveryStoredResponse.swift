@@ -37,8 +37,19 @@ nonisolated struct MovieDiscoveryStoredResponse: Sendable {
         if pool.kind == .personalizedRecommendations {
             // A neutral preview decides whether a fallback has usable cards.
             // It must observe the same title aliases without scoring anything.
+            #if DEBUG && targetEnvironment(simulator)
+            let meter = DiscoveryMeasurementMeter.active
+            let filterStart = meter?.mark()
+            #endif
             let eligible = MovieRecommendationPool(pool, request: request, hiddenIDs: hiddenIDs)
+            #if DEBUG && targetEnvironment(simulator)
+            meter?.record("filterMS", since: filterStart)
+            let rankStart = meter?.mark()
+            #endif
             choices = ranker?.clubChoices(eligible)
+            #if DEBUG && targetEnvironment(simulator)
+            meter?.record("rankMS", since: rankStart)
+            #endif
             cards = choices?.standard.map(\.result) ?? eligible.candidates.prefix(eligible.limit).map(\.result)
         } else {
             choices = nil
@@ -94,8 +105,15 @@ nonisolated extension MovieDiscoveryShelfValue {
         }
         let stored = MovieDiscoveryStoredResponse(response: pool, freshness: shelf.freshness,
             freshUntil: freshUntil, usableUntil: usableUntil, isPartial: shelf.isPartial)
+        #if DEBUG && targetEnvironment(simulator)
+        let meter = DiscoveryMeasurementMeter.active
+        let start = meter?.mark()
+        #endif
         let taste = pool.origins == nil ? nil : input.map { MovieTasteCalculator.calculate($0, for: .club) }
         let ranker = MovieRecommendationRanker(taste: taste, mode: .standard)
+        #if DEBUG && targetEnvironment(simulator)
+        meter?.record("profileMS", since: start)
+        #endif
         return stored.value(for: request, ranker: ranker, preserving: shelf, hiddenIDs: hiddenIDs)
     }
 }

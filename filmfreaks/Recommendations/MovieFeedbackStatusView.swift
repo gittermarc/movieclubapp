@@ -67,6 +67,7 @@ struct MovieFeedbackStatusView: View {
         .disabled(actions.busy)
         .accessibilityLabel(Text(text + ". " + hint))
         .accessibilityIdentifier(id)
+        .recommendationFootprint(id == "recommendations.retry" ? .retry : (id == "recommendations.reload" ? .reload : .undo))
         .accessibilityFocused($actionFocused)
         .onAppear { actionFocused = true }
         .padding(.horizontal)

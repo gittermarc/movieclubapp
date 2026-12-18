@@ -24,6 +24,13 @@ enum AppShellUITestConfiguration {
     static var probesRecommendationFeedback: Bool {
         usesRecommendations && contains("-shell-ui-recommendations-feedback")
     }
+    static var usesRecommendationJourney: Bool {
+        #if targetEnvironment(simulator)
+        return usesRecommendations && contains("-shell-ui-recommendations-journey")
+        #else
+        return false
+        #endif
+    }
     static var usesBacklogTaste: Bool {
         isEnabled && DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices
             && contains("-shell-ui-backlog-taste") && !contains("-tmc-performance")

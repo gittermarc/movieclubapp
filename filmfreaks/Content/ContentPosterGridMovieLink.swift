@@ -67,6 +67,7 @@ struct ContentPosterGridMovieLink: View {
             ? "Film öffnen. Ältere Beiträge können diesem Mitglied nicht eindeutig zugeordnet werden."
             : "Film öffnen")
         .accessibilityIdentifier("rating.movie.grid.\(movie.id.uuidString)")
+        .recommendationFootprint(.movieLink)
         .accessibilityAction(named: Text(ratingActionTitle)) {
             onRateMovie(movie.id)
         }

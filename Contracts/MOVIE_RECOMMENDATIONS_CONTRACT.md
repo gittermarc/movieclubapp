@@ -1,11 +1,89 @@
 # Empfehlungen für Filme
 
-Stand 18.12.2026 · Roadmap 7 · PR 10/11 · Profil 1 · Rangfolge 1 · Ablage 1
+Stand 18.12.2026 · Roadmap 7 · PR 11/11 · Profil 1 · Rangfolge 1 · Ablage 1
+
+## PR11 · Abnahme bis FIX02
+
+Die [Testmatrix](../PR_NOTES/TMC_EMPFEHLUNGEN_PR11_ABNAHME.md) belegt
+das Zusammenspiel aller elf Schritte über mehrere Simulatorläufe. Der
+Abgleich umfasst die lokale Neubewertung, die bewusste Übernahme derselben
+Film-ID bis zur gespeicherten Bewertung, beide Feedback-Wege und die
+breiten Fenster. Die nachgeholten iPad-Fälle betreffen die Fensterführung
+im Simulator. Zwei reale Fenster und der gehörte Fokuswechsel bleiben
+eigene Beobachtungen.
+
+Der [Praxischeck](../PR_NOTES/TMC_EMPFEHLUNGEN_PR11_PRAXISCHECK.md)
+trennt die technische Funktion von der Frage, ob die Vorschläge den
+Mitgliedern helfen. Ein unveränderter erster Platz oder „keiner davon“
+ist ein gültiges Ergebnis. Der Nachtrag ändert keine fachliche Regel.
+
+## PR11 FIX02 · Abgrenzung der Nachweise
+
+Die vollständige Messung für Entdecken auf FIX01 bestätigt die erwarteten
+Quellaufrufe und Rangläufe in allen 15 Sitzungen. Bei der Rückkehr im
+selben Prozess blieb die unveränderte Projektion erhalten. Änderung der
+gespeicherten Bewertung und Ausblenden führten jeweils zu genau einer
+lokalen Neuberechnung. Pro Sitzung rückte ein Film nach. Die Messung
+verwendet feste lokale Seiten und bewertet keine reale Trefferqualität.
+
+Der Funktionslauf `full` und die Messreihe `full` liefern getrennte
+Ergebnisse. Die iPhone- und iPad-Nachläufe werden je Testmethode belegt.
+Ein gezielter Nachlauf ändert den Status des früheren Gesamtlaufs nicht.
+Profil, Gewichte, Quellen, Feedback und Speicherformate bleiben unverändert.
+
+## PR11 FIX01 · Nachweis für scrollbare Seiten
+
+Die geprüften Titel und Aktionen müssen im selben stabilen Ausschnitt
+liegen. Der Test darf im Bibliotheksdetail und in der Liste ausgeblendeter
+Filme zum letzten Abschnitt scrollen. Bei einem Sprungziel in der Suche
+muss die Ansicht die Empfehlungen selbst erreichen. Abmessungen, Grenzen
+und Toleranzen bleiben bestehen. Die Ergebnisse der kurzen Messreihe
+gelten für den isolierten Testbestand mit 100 Filmen. Eine Aussage zur
+Qualität der Empfehlungen oder zu größeren Beständen erfordert weitere
+Nachweise. Profil, Rangfolge und Ablage bleiben auf Version 1.
+
+## Ausgangsstand
 
 Dieser Vertrag trennt vorhandenes Discovery-Verhalten, implementierte Berechnung
 und spätere Anschlüsse. Änderungen an Profilwerten in `MovieTasteHeuristic`
 versionieren. Für Ranggewichte, Auswahlregeln und Grenzen die Version in
 `MovieRecommendationFormula` anheben. Beispiele und Tests jeweils mitführen.
+
+## PR11 · Abnahmeregeln für die gesamte Serie
+
+1. Nur die gespeicherte Bewertung beeinflusst den Geschmack. Gleicher
+   öffentlicher Plan und geänderte Evidenz erlauben eine lokale Neuordnung.
+   Der vollständige gültige Vorrat bleibt verfügbar. Ein alter Eintrag ohne
+   Beleg bleibt allgemein. Teilantworten legitimieren keinen vollständigen
+   Cacheeintrag. Ablauf, Profil- und Gruppenwechsel entziehen alten Karten
+   das Handlungsrecht.
+2. Der Club, einzelne Mitglieder und die aktuelle Runde dürfen denselben
+   Ursprung unterschiedlich bewerten. Gemeinsam bleiben nur öffentliche
+   Daten. Bestätigtes Ausblenden und Rücknahme folgen der aktiven Person.
+   Eine ältere Rücknahme darf eine neuere Entscheidung nicht ersetzen.
+3. Die Aufnahme in den Backlog ist eine bewusste Aktion. Maßgeblich ist
+   die tatsächlich zurückgegebene lokale UUID. Nachrücken, optionaler
+   Detailabruf und Wiederanlauf dürfen weder einen zweiten Film erzeugen
+   noch das Ziel einer Abstimmung austauschen. Nach Transfer schließt der
+   Gesehen-Bestand den Film weiter aus. Ein gesicherter Text ohne Zahl
+   beendet die Bewertung und erzeugt keine numerische Stimme.
+4. Nach Terminverschiebung zählen nur wieder gültige Zusagen. Sortieren
+   ändert weder Auswahl noch Bestätigung, Vorschlagsrecht oder Termin.
+   Die normale Bibliothek, die inaktive Suche und der ausgeschaltete
+   Rundenschalter lösen keine zusätzliche Rangberechnung aus.
+5. Für eigene Aktionen gelten mindestens 44 × 44 Punkte und getrennte
+   Trefferflächen. Gründe müssen zum erreichbaren Film gehören. Labels,
+   Fokus, sichtbarer Ausschnitt und tatsächlich gehörte Sprachausgabe
+   erhalten jeweils einen eigenen Nachweis.
+
+Für Entdecken sind Sammlung v1 und lokale Antwortdaten v1 unabhängig
+versioniert. Jede Sitzung verbindet leeren Discovery-Appcache, Dateitreffer
+nach Neustart und Rückkehr im selben Prozess. Zeiten, Zähler und
+Mitgliedsurteile werden getrennt beurteilt. Fehlende Messwerte bleiben
+offen. Es gibt keine automatische Gewichtsanpassung und keine Änderung
+an den Formeln der PRs 01 und 03.
+
+[Abnahmematrix](../SERIES_ACCEPTANCE.md) · [Referenzlisten und Messprotokoll](../PR_NOTES/TMC_EMPFEHLUNGEN_PR11.md)
 
 ## PR10 · Für diesen Filmabend
 

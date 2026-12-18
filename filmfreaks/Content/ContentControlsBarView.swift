@@ -114,6 +114,7 @@ struct ContentControlsBarView: View {
         }
         .buttonStyle(.bordered)
         .accessibilityIdentifier("content.controls.filterSort")
+        .recommendationFootprint(.filterSort)
         // Native menu actions may omit their value. Announce the active sort
         // on the persistent control, including when the menu is closed.
         .accessibilityValue(Text("Ausgewählt: \(sortLabel)"))
@@ -139,6 +140,7 @@ struct ContentControlsBarView: View {
         .accessibilityLabel("Ansicht")
         .accessibilityValue(selectedViewStyle.rawValue)
         .accessibilityIdentifier("content.controls.view")
+        .recommendationFootprint(.displayStyle)
     }
 
     @ViewBuilder

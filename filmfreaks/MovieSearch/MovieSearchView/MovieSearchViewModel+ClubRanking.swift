@@ -48,9 +48,18 @@ extension MovieSearchViewModel {
         row.errorMessage = nil
         discoveryStates[kind] = row
         let rank = dependencies.rankClub
+        #if DEBUG && targetEnvironment(simulator)
+        let meter = binding.measurement
+        #endif
         club.task = Task.detached(priority: .userInitiated) { [weak self] in
             guard !Task.isCancelled else { return }
+            #if DEBUG && targetEnvironment(simulator)
+            let start = meter?.mark()
+            #endif
             let input = read.rankingInput()
+            #if DEBUG && targetEnvironment(simulator)
+            meter?.record("profileMS", since: start)
+            #endif
             guard !Task.isCancelled else { return }
             let evidence = MovieSearchClubEvidence(request: read.request, input: input)
             let ranked: MovieDiscoveryShelfValue

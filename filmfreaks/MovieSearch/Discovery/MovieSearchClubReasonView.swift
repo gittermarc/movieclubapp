@@ -16,6 +16,7 @@ struct MovieSearchClubReasonView: View {
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("discover.club.\(movieID).reason")
+                .recommendationFootprint(.searchReason)
             if !explanation.details.isEmpty {
                 Button {
                     withAnimation(accessibility.reduceMotion ? nil : .easeInOut(duration: 0.18)) {
@@ -37,6 +38,7 @@ struct MovieSearchClubReasonView: View {
                 .accessibilityLabel("Weitere Gründe")
                 .accessibilityValue(expanded ? "Geöffnet" : "Geschlossen")
                 .accessibilityIdentifier("discover.club.\(movieID).evidence")
+                .recommendationFootprint(.searchEvidence)
                 if expanded {
                     ForEach(explanation.details.indices, id: \.self) { index in
                         Text(explanation.details[index])
@@ -44,6 +46,7 @@ struct MovieSearchClubReasonView: View {
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("discover.club.\(movieID).evidence.\(index)")
+                            .recommendationFootprint(.evidenceLine(index))
                     }
                 }
             }
@@ -53,3 +56,12 @@ struct MovieSearchClubReasonView: View {
         .onChange(of: explanation) { _, _ in expanded = false }
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+extension MovieSearchClubReasonView {
+    init(probingExpanded movieID: Int, explanation: MovieSearchClubExplanation) {
+        self.init(movieID: movieID, explanation: explanation)
+        _expanded = State(initialValue: true)
+    }
+}
+#endif

@@ -1,3 +1,4 @@
+import CoreGraphics
 import XCTest
 
 /// Uses the existing isolated production shell, real navigation and local store fields.
@@ -72,7 +73,7 @@ final class AppShellSettingsRefinementUITests: AppShellSettingsUITestCase {
                                           "-UIPreferredContentSizeCategoryName",
                                           "UICTContentSizeCategoryAccessibilityXXXL"])
         openDirectSettings(in: app)
-        openSyncDetails(in: app)
+        openLargeTextSyncDetails(in: app)
         // The details List has no identifier of its own. Use the window
         // clipped to the navigation, context and tabs, then remeasure each row.
         let window = app.windows.firstMatch
@@ -89,5 +90,25 @@ final class AppShellSettingsRefinementUITests: AppShellSettingsUITestCase {
         XCTAssertTrue(error.isHittable)
         XCTAssertTrue(error.label.contains("Letzte Zeile des Mitgliederfehlers."))
         XCTAssertGreaterThan(error.frame.height, 70)
+    }
+
+    @MainActor
+    private func openLargeTextSyncDetails(in app: XCUIApplication) {
+        // The large summary can be taller than the strip between header and
+        // tabs. Tap the very center that revealInViewport verified, once.
+        let links = app.buttons.matching(identifier: "settings.sync.details")
+        let link = revealInViewport(links.firstMatch, name: "PR11-FIX02-Diagnose-Link",
+                                    scroll: app.windows.firstMatch, in: app, attempts: 12,
+                                    successor: app.buttons["settings.discovery.details"])
+        XCTAssertEqual(links.count, 1)
+        XCTAssertTrue(link.exists)
+        XCTAssertTrue(link.isEnabled)
+        XCTAssertTrue(link.isHittable)
+        link.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+
+        let opened = app.navigationBars["iCloud & Gruppen"].waitForExistence(timeout: 5)
+        if !opened { viewportEvidence("PR11-FIX02-Diagnose-Ziel", in: app) }
+        XCTAssertTrue(opened)
+        waitLabel("shell.fixture.settingsPathCount", equals: "1", in: app)
     }
 }

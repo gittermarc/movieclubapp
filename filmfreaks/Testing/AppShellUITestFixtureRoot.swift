@@ -6,6 +6,18 @@ internal import SwiftUI
 @MainActor
 struct AppShellUITestFixtureRoot: View {
     var body: some View {
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-tmc-discovery-measure") {
+            DiscoveryMeasurementRoot()
+        } else {
+            ordinary
+        }
+        #else
+        ordinary
+        #endif
+    }
+
+    @ViewBuilder private var ordinary: some View {
         if ProcessInfo.processInfo.arguments.contains("-tmc-performance") {
             PerformanceSessionRoot()
         } else {
@@ -37,6 +49,10 @@ struct AppShellUITestContent: View {
                     search: fixture.searchViewModel, movies: fixture.movieStore)
                 if AppShellUITestConfiguration.probesRecommendationFeedback {
                     AppShellUITestFeedbackProbe(store: fixture.movieFeedback.store)
+                }
+                if AppShellUITestConfiguration.usesRecommendationJourney {
+                    AppShellUITestRecommendationJourneyControls(fixture: fixture,
+                        movies: fixture.movieStore, nights: fixture.movieNightStore)
                 }
             } else if AppShellUITestPlanningData.usesCalendarViewport {
                 AppShellUITestCalendarPanel(fixture: fixture, prepared: calendarPrepared)

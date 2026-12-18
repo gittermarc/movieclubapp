@@ -1,5 +1,61 @@
 # PROJECT_CONTEXT.md
 
+## Roadmappunkt 7 · Automatisierte Nachweise bis PR11 FIX02 · 18.12.2026
+
+Alle elf Schritte sind integriert. Für jede der 2.914 Methoden aus dem
+Gesamtlauf liegt ein Erfolgsnachweis vor. Auf FIX01 bestanden 2.645
+Unit- und 254 UI-Methoden. FIX02 schloss die zwei UI-Fehler am iPhone
+und die 13 breiten iPad-Fälle. Eine bestandene Gegenprobe zählt nur
+einmal. Die separate Messreihe für Entdecken ist mit 45 Proben vollständig.
+
+[Ergebnisse je PR und Lauf](PR_NOTES/TMC_EMPFEHLUNGEN_PR11_ABNAHME.md)
+und [Praxischeck](PR_NOTES/TMC_EMPFEHLUNGEN_PR11_PRAXISCHECK.md)
+sind der aktuelle Stand. Die folgenden Einträge beschreiben frühere
+Zwischenstände. Als Nächstes die Vorschläge und Gründe im Club beurteilen
+und die offenen manuellen Prüfungen festhalten.
+
+## Empfehlungen 11/11 · FIX02 · 18.12.2026
+
+Auf FIX01 sind die große Entdecken-Messung mit 45 Proben und alle 2.645
+Unit-Methoden im Gesamtlauf bestätigt. Die UI-Suite meldet 254 bestandene
+und zwei fehlgeschlagene Methoden. 13 Methoden benötigen ein iPad-Fenster.
+Alle vier gezielten Empfehlungsfälle bestanden auch im Gesamtlauf.
+FIX02 korrigiert nur die Bedienung im UI-Test. Die nächsten Nachweise
+sind `iphone` und danach `ipad` über `PRUEFEN.command` aus FIX02.
+Der bisherige Gesamtlauf bleibt als fehlgeschlagen dokumentiert.
+
+[Befund und Messnachtrag](PR_NOTES/TMC_EMPFEHLUNGEN_PR11_FIX02.md)
+
+## Empfehlungen 11/11 · FIX01 · 18.12.2026
+
+Auf PR11 bestanden die Abnahme bis zur Bewertung, alle vier gezielten
+UI-Tests und die drei Messproben mit 100 Filmen. Zwei der 2.642 Unit-Tests
+scheiterten in der Layoutmatrix. FIX01 korrigiert nur die Messposition der
+Tests. App und Messszenario bleiben unverändert. Als Nächstes `unit` über
+`Tools/TMCSimulator/TEST.command` nachholen. Die native Prüfung von FIX01,
+die Gesamtabnahme und die große Messreihe stehen noch aus.
+
+[Details und Messwerte](PR_NOTES/TMC_EMPFEHLUNGEN_PR11_FIX01.md)
+
+## Empfehlungen 11/11 · Gemeinsame Prüfung und Messung · 18.12.2026
+
+Die Umsetzung für Roadmappunkt 7 umfasst jetzt auch die gemeinsame
+Abnahme. Der neue Test verfolgt die vom MovieStore vergebene UUID vom
+Fund in Entdecken über Backlog, verschobenen Termin und Filmwahl bis zur
+gesicherten Bewertung. Zwei kurze UI-Wege prüfen den tatsächlichen
+Prozesswechsel. Für beide Detailansichten hat die Backlogaktion auf der
+Empfehlungskarte mindestens 44 × 44 Punkte und das Poster einen
+zugänglichen Titel. Profil, Gewichte und Speicherformate bleiben gleich.
+
+**Stand der Nachweise.** Marc meldet den Nachlauf zu PR10 FIX01 als
+bestanden. Die früheren Abschnitte halten den Stand der jeweiligen
+Lieferung fest. Für PR11 stehen die Simulatorläufe, echte Zeiten und
+manuelle Rückmeldungen aus. Der neue Starter
+`Tools/TMCRecommendations/MESSEN.command` misst ausschließlich Entdecken.
+Die bisherigen Messungen aus Abschluss-PR 5 bleiben getrennt.
+
+[Abnahmematrix](SERIES_ACCEPTANCE.md) · [Testfälle, Sollwerte und Rückgabe](PR_NOTES/TMC_EMPFEHLUNGEN_PR11.md)
+
 ## Empfehlungen 10/11 · Für diesen Filmabend · 18.12.2026
 
 Wer einen eigenen Filmabend verwaltet, kann die sichtbaren Backlogfilme

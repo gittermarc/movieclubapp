@@ -31,6 +31,7 @@ struct MovieSearchPerspectivePicker: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("discover.club.perspective.privacy")
+                    .recommendationFootprint(.privacy)
             }
         }
         .fontDesign(display.preferredFontDesign)
@@ -73,5 +74,6 @@ struct MovieSearchPerspectivePicker: View {
         .accessibilityLabel("\(title) empfohlen")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("discover.club.perspective.\(id)")
+        .recommendationFootprint(choice == .club ? .club : .personal)
     }
 }

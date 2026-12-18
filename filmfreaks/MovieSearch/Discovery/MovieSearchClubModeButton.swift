@@ -37,6 +37,7 @@ struct MovieSearchClubModeButton: View {
             .accessibilityHint(active ? "Stellt die normale Reihenfolge wieder her."
                                       : "Bevorzugt mehr Abwechslung bei Genres und Ausgangsfilmen.")
             .accessibilityIdentifier("discover.club.variety")
+            .recommendationFootprint(.variety)
             if active, !state.isBusy, state.value?.exploration == nil {
                 Text(state.shelf.hasVisibleContent
                      ? "Mit den aktuellen Vorschlägen ergibt sich dieselbe Reihenfolge."

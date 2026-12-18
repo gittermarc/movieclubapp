@@ -49,6 +49,7 @@ struct ContentMoviesListSection: View {
                                     compact: selectedViewStyle == .compactList,
                                     onRateMovie: onRateMovie
                                 )
+                                .recommendationFootprint(.rate)
                             }
                             if isBacklog, let reason = item.clubMatch?.reason {
                                 ContentBacklogReasonView(
@@ -92,6 +93,7 @@ struct ContentMoviesListSection: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("content.movie.open.\(item.movieId.uuidString)")
+        .recommendationFootprint(.movieLink)
     }
 
     @ViewBuilder

@@ -29,6 +29,7 @@ struct ContentBacklogReasonView: View {
                     }
                     .accessibilityLabel(Text(verbatim: "\(title). \(reason)"))
                     .accessibilityIdentifier("content.backlog.reason.\(movieID.uuidString)")
+                    .recommendationFootprint(.backlogReason)
                     .transition(.identity)
             }
         }
@@ -59,5 +60,15 @@ struct ContentBacklogReasonView: View {
         .accessibilityLabel("Warum steht „\(title)“ hier?")
         .accessibilityValue(expanded ? "Geöffnet" : "Geschlossen")
         .accessibilityIdentifier("content.backlog.why.\(movieID.uuidString)")
+        .recommendationFootprint(.compactWhy)
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+extension ContentBacklogReasonView {
+    init(probingExpanded movieID: UUID, title: String, reason: String) {
+        self.init(movieID: movieID, title: title, reason: reason, compact: true)
+        _expanded = State(initialValue: true)
+    }
+}
+#endif

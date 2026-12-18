@@ -1,5 +1,104 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Empfehlungen 11/11 · Automatisierte Nachweise vollständig · 18.12.2026
+
+| Lauf | Bestanden | Fehler | Ausgelassen | Einordnung |
+| --- | ---: | ---: | ---: | --- |
+| FIX01 · `full` · iPhone 17 Pro | 2.899 | 2 | 13 | Fehlgeschlagen, Ausgangsmenge 2.914 Methoden |
+| FIX02 · `iphone` · iPhone 17 Pro | 3 | 0 | 0 | Beide Fehler geschlossen, eine erfolgreiche Gegenprobe |
+| FIX02 · `ipad` · iPad Pro 13 Zoll (M5) | 13 | 0 | 0 | Genau die 13 iPad-Methoden aus der Ausgangsmenge |
+
+**2.645 Unit- und 269 UI-Methoden jeweils mindestens einmal bestanden.**
+Die Auswahl wurde über die Testkennungen abgeglichen. Der Beleg verteilt
+sich auf drei Läufe und zwei Stände. Beide Nachläufe blieben ohne
+Runnerneustart, Diagnosefehler 72, Sprachänderung oder CFPreferences-Fehler.
+Die 45 Proben für Entdecken sind eine eigenständige Messreihe.
+
+Die [abschließende Matrix für alle elf Schritte](PR_NOTES/TMC_EMPFEHLUNGEN_PR11_ABNAHME.md)
+und der [Praxischeck](PR_NOTES/TMC_EMPFEHLUNGEN_PR11_PRAXISCHECK.md)
+ergänzen die nachstehenden historischen Stände. Offene Nachläufe in
+früheren Einträgen beziehen sich auf den jeweiligen Lieferzeitpunkt.
+Release, Instruments, Bedienung auf realen Geräten und der Clubvergleich
+stehen separat aus.
+
+## Empfehlungen 11/11 · Gesamtlauf auf FIX01 und Nachlauf mit FIX02 · 18.12.2026
+
+| Nachweis | Beleg auf FIX01 | Stand |
+| --- | --- | --- |
+| Unit | 2.645 von 2.645 bestanden, einschließlich Durchlauf mit Film-UUID, Layoutmatrix und drei Scrolltests | Erledigt |
+| Empfehlungen in der UI | Beide Wege zur Filmübernahme und beide Feedback-Fälle bestanden | In der UI-Gesamtzahl enthalten |
+| Messung Entdecken `full` | 45 gültige Proben, 15 Sitzungen, 100 / 1.000 / 5.000 Filme | Erledigt, [Messnachtrag](PR_NOTES/TMC_EMPFEHLUNGEN_PR11_FIX02.md) |
+| Funktionen `full` | 2.899 bestanden, 2 fehlgeschlagen, 13 übersprungen | Gesamtlauf fehlgeschlagen |
+| UI auf iPhone | 254 bestanden, zwei Fehler in Einstellungen und Terminbestätigung | FIX02 `iphone` mit drei Methoden einschließlich Gegenprobe offen |
+| Breite Fenster | Alle 13 Auslassungen mit iPad-Bedingung | FIX02 `ipad` mit diesen 13 Methoden offen |
+| Umgebung | Sprache unverändert, Deutsch, keine CFPreferences-Zugriffsfehler. Diagnosefehler 72 nach Testende | Bei beiden Nachläufen prüfen |
+
+Die Ergänzung ändert nur zwei UI-Testdateien und Dokumentation im Projekt.
+Spätere Einzelnachweise separat mit Stand und Zielgerät erfassen.
+Der historische Lauf behält seinen Status. Release, Instruments, reales
+Layout und zwei Fenster, gehörtes VoiceOver, echte Gruppen, TMDb und der
+qualitative Clubvergleich bleiben eigene manuelle Prüfungen.
+
+## Empfehlungen 11/11 · Lauf vom 18.12.2026 vor FIX01
+
+| Bereich | Ergebnis | Nächster Nachweis |
+| --- | --- | --- |
+| Unit inklusive zusammenhängendem Nutzerlauf | 2.640 von 2.642 bestanden, 0 übersprungen. Nutzerlauf bestanden. Zwei Layoutmethoden mit drei fehlerhaften Breitenfällen | `unit` nach FIX01 einschließlich `RecommendationLayoutScrollTests` |
+| UI-Auswahl Empfehlungen | 4 von 4 bestanden | Bei unveränderter App für diesen Fix erledigt |
+| Messung `quick` | Gültig, 3 von 3 Proben bei 100 Filmen | Streuung und größere Sammlungen im separaten Messmodus `full` |
+| Umgebung | Dreimal Deutsch vor und nach dem Test, unveränderte Sprachreihenfolge und 0 CFPreferences-Fehlerzeilen | Beobachtung auch beim Nachlauf prüfen |
+
+Der [Messnachtrag zu FIX01](PR_NOTES/TMC_EMPFEHLUNGEN_PR11_FIX01.md)
+ergänzt die Ausgangsmatrix. Funktionslauf `full`, große Messreihe und
+die gesonderten manuellen Abnahmen bleiben offen. Die frühere Messmatrix
+der Abschlussserie bleibt eigenständig.
+
+## Empfehlungen 11/11 · Abnahmematrix vom 18.12.2026
+
+**Implementierung aller elf Schritte vorhanden. Native Abnahme des
+gemeinsamen Standes offen.** Die nachstehenden früheren Ergebnisse sind
+den jeweiligen Ständen zugeordnet. „Gemeldet“ bezeichnet Marcs Rückmeldung.
+Jede Zeile benötigt den aktuellen Simulatornachweis. Ein bestandener
+Einzellauf belegt nur seine Auswahl.
+
+| PR und Implementierung | Konkreter Nachweis | Bisheriges Ergebnis | Offenes Risiko und praktische Kontrolle |
+|---|---|---|---|
+| 01 · Lokale Profile integriert | `MovieTasteCalculatorTests`, `MovieTasteOwnershipTests`, `StatsSnapshotParityTests` | Nach FIX03 alle Tests als bestanden gemeldet | Gleichnamige Mitglieder und reinen Text getrennt prüfen. Fehlende Sichtung bleibt undatiert. |
+| 02 · Herkunft integriert | `MovieDiscoveryServiceTests`, `MovieDiscoveryProvenanceCacheTests`, `MovieSearchRecommendationRecoveryTests` | FIX15 mit den beiden Fehlerfällen erfolgreich gemeldet. Kein gemeinsamer grüner Nachlauf belegt. | Alte Dateien dürfen keinen konkreten Grund liefern. Offline nach Fristablauf muss die Aktion gesperrt sein. |
+| 03 · Gewichtung und Vielfalt integriert | `MovieRecommendationScoringTests`, `MovieRecommendationDiversityTests`, `MovieRecommendationAcceptanceComparisonTests` | Früherer Einzelbericht offen. Referenzwerte von Hand berechnet. | Die gleiche Quelle darf nur einmal zählen. Im Club Reihenfolgen mit gleichem Vorrat vergleichen. |
+| 04 · Clubreihe integriert | `MovieSearchClubProjectionRaceTests`, `MovieSearchClubProjectionLifetimeTests`, `MovieSearchClubLifetimeTests` | Im Eingang von PR05 bestätigt. Separater nativer Bericht offen. | Während einer laufenden Anfrage Tab und Gruppe wechseln. Kein alter Inhalt, andere Reihen und Anker bleiben erhalten. |
+| 05 · Gründe und Ähnlichkeit integriert | `MovieSearchClubExplanationTests`, `MovieSearchRecommendationsUITests`, `MovieRecommendationsPresentationTests` | Gezielter Nachlauf mit FIX02 erfolgreich gemeldet | Normale und gezielte Detailöffnung sowie Schließen während des Ladens in beiden Hosts prüfen. |
+| 06 · Persönliche Sicht integriert | `MoviePersonalRecommendationsTests`, `MovieSearchRecommendationIsolationTests`, `MovieSearchViewModelProgressRaceTests` | Unit und korrigierter Suchlauf als bestanden gemeldet | Bei Profilwechsel und Rückkehr alte Menüaktion verwerfen. Anderes Fenster behält seine Perspektive. |
+| 07 · Persönliche Ablage integriert | `MovieFeedbackFileBoundaryTests`, `MovieFeedbackRaceTests`, `MovieFeedbackRetryTests` | Ausgeführte Tests als bestanden gemeldet | Unlesbare Datei und Profilwechsel dürfen keine leere Ersatzdatei oder fremde Einträge erzeugen. |
+| 08 · Ausblenden und Rücknahme integriert | `MovieFeedbackActionsTests`, `MovieFeedbackUITests` | `unit` und `suche` als bestanden gemeldet | In zwei Fenstern die Entscheidung ersetzen. Alte Rücknahme muss wirkungslos bleiben. Nach Neustart in Einstellungen wieder freigeben. |
+| 09 · Backlog integriert | `ContentMovieItemsModelTests`, `MovieBacklogRecommendationsUITests` | Sechs UI-Fälle im Erstlauf und beide Nachtests mit FIX01 erfolgreich gemeldet | Liste, Karten und Raster mit Suche und Sortierwechsel prüfen. Kein Grund im Standardmodus. |
+| 10 · Aktuelle Zusagen integriert | `FilmPollRecommendationFilterTests`, `MovieNightEditRecommendationBoundaryTests`, `MovieNightRecommendationsUITests` | 2.629 Unit-Tests vor FIX01 bestanden, Umgebung damals offen. Nach FIX01 Erfolg gemeldet. | Termin verschieben, neu antworten, Preset oder Recht wechseln. Reihenfolge darf Auswahl und Freigabe nicht ersetzen. |
+| 11 · Gemeinsame Prüfung und Messweg umgesetzt | `AcceptanceRecommendationJourneyTests`, `MovieRecommendationJourneyUITests`, `RecommendationLayoutTests`, `RecommendationPerformanceUITests` | Werkzeugtests und statische Prüfung im Lieferprotokoll. Neue Apple-Läufe offen. | UUID bis zur Textbewertung prüfen. Vier UI-Fälle, Größenmatrix und Messungen getrennt abnehmen. Clubnutzen bleibt offen. |
+
+### Getrennte Vorbedingungen für die Roadmappunkte 1 bis 6 und 9
+
+Für Sichtungsdatum, Abendabschluss, Entwürfe und Fortsetzung, Planung und
+Filmwahl, Bedienbarkeit, Start und Caches sowie Kalender und Reminder gilt
+weiter die [bisherige Zuordnung](PR_NOTES/TMC_ABSCHLUSS_PR5_ABNAHME.md).
+Die **14 von 14 UI-Methoden** sind für Abschluss-FIX10 belegt. Für FIX10
+und für Abschluss-PR 5 sind je 60 Proben mit Datenversion 1 und der
+separate Scrolllauf mit vier Messreihen belegt. Die Strecken führen über
+Club, Statistik und Filme. Der [Messnachtrag](PR_NOTES/TMC_ABSCHLUSS_PR5_MESSERGEBNIS.md)
+behält seinen ursprünglichen Bezug. Er enthält keine Zeit für Entdecken.
+
+### Freigabe des neuen Standes
+
+- Aktuellen Build und die isolierten Funktionsläufe einschließlich der
+  Gesamtsuite getrennt protokollieren. Für die kurze Prüfung zunächst
+  `unit` und `PRUEFEN.command`. Vier bestandene UI-Methoden sind ein Teilnachweis.
+- Die eigene Messung für Entdecken mit `quick` und anschließend ausdrücklich
+  mit `full` ausführen. Für die Auswertung sind 45 gültige Proben erforderlich.
+- Release, Instruments, reales Layout und gehörtes VoiceOver sowie reale
+  Gruppen und TMDb bleiben eigenständige manuelle Prüfungen. Die Einschätzung
+  der Clubmitglieder wird getrennt festgehalten.
+
+[Schritte, Sollwerte und genaue Ergebnisdateien](PR_NOTES/TMC_EMPFEHLUNGEN_PR11.md)
+
 ## Empfehlungen 10/11 · Stand 18.12.2026
 
 PR09 FIX01 ist vollständig im Eingang enthalten. Alle 1.222 Vergleichspfade

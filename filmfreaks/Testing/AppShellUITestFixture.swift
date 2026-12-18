@@ -323,6 +323,12 @@ final class AppShellUITestFixture: ObservableObject {
         if AppShellUITestConfiguration.usesBacklogTaste || AppShellUITestConfiguration.usesNightRecommendations {
             return AppShellUITestBacklogTaste.backlog(groupID: groupID)
         }
+        if AppShellUITestConfiguration.usesRecommendationJourney {
+            // Only the alternative is seeded. The second option must arrive via Entdecken.
+            return AppShellUITestAcceptanceData.backlog(groupID: groupID).filter {
+                $0.id == AppShellUITestAcceptanceData.alternativeID
+            }
+        }
         if AppShellUITestConfiguration.usesRecommendations { return [] }
         if AppShellUITestConfiguration.usesAcceptanceData {
             return AppShellUITestAcceptanceData.backlog(groupID: groupID)

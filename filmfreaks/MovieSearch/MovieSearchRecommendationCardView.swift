@@ -30,6 +30,7 @@ struct MovieSearchRecommendationCardView: View {
             .buttonStyle(.plain)
             .accessibilityHint("Öffnet Filmdetails und Trailer")
             .accessibilityIdentifier("discover.movie.\(result.id).details")
+            .recommendationFootprint(.searchDetail)
             if let explanation {
                 MovieSearchClubReasonView(movieID: result.id, explanation: explanation)
             }

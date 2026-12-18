@@ -103,8 +103,13 @@ final class MovieNightSchedulingUITests: MovieNightCompletionUITestCase {
     @MainActor
     private func confirmScheduling(in app: XCUIApplication) {
         let action = app.buttons["movieNight.scheduling.confirm"]
-        reveal(action, in: app)
+        // The confirmation is pinned below the form in both hosts.
+        // Dragging the content cannot bring this button into view.
+        checkNightFooter(action, in: app)
+        XCTAssertTrue(action.exists)
+        XCTAssertTrue(action.isHittable)
         XCTAssertTrue(action.isEnabled)
+        print("PR11-FIX02 Terminbestätigung erreichbar. Ziel=\(action.frame)")
         action.tap()
         XCTAssertTrue(action.waitForNonExistence(timeout: 8))
         XCTAssertTrue(app.buttons["movieNight.actions"].waitForExistence(timeout: 5))

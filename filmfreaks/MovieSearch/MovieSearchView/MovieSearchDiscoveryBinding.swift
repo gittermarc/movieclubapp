@@ -34,6 +34,9 @@ nonisolated struct MovieSearchDiscoveryRead: Sendable {
 /// arrays use copy-on-write and only the recommendation row resolves votes.
 @MainActor
 final class MovieSearchDiscoveryBinding {
+    #if DEBUG && targetEnvironment(simulator)
+    var measurement: DiscoveryMeasurementMeter?
+    #endif
     weak var collection: MovieSearchCollection?
     let feedback: MovieFeedbackStore?
     private var feedbackObservation: AnyCancellable?
@@ -109,7 +112,14 @@ final class MovieSearchDiscoveryBinding {
                 let watched = collection.watched
                 let backlog = collection.backlog
                 let member = key.perspective == .personal ? perspectives.profile.memberID(for: context) : nil
+                #if DEBUG && targetEnvironment(simulator)
+                let meter = measurement
+                #endif
                 operation = Task.detached(priority: .userInitiated) {
+                    #if DEBUG && targetEnvironment(simulator)
+                    let start = meter?.mark()
+                    defer { meter?.record("sourceMS", since: start) }
+                    #endif
                     let personal = member.flatMap { source?.personalRecommendations(for: $0) }
                     // nil means the ordinary club builder. An explicit empty plan
                     // must never borrow a seed from someone else's ratings.

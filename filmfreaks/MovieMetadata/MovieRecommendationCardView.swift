@@ -50,11 +50,14 @@ struct MovieRecommendationCardView: View {
                     }
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: title))
+            .recommendationFootprint(.detailOpen)
 
             Text(title)
                 .font(.footnote.weight(.semibold))
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
+                .recommendationFootprint(.detailTitle)
 
             HStack(spacing: 8) {
                 if let yearText {
@@ -81,19 +84,23 @@ struct MovieRecommendationCardView: View {
                 }
                 .accessibilityLabel("Aktionen für den Vorschlag \(title)")
                 .accessibilityIdentifier("recommendations.menu.\(hideAction.movieID)")
+                .recommendationFootprint(.detailMenu)
             }
 
             if let onAddToBacklog, membershipState == .missing {
                 Button(action: onAddToBacklog) {
                     Label("Backlog", systemImage: "tray.full.fill")
                         .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, 7)
+                        .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
                         .background(displaySettings.tint(0.14))
                         .foregroundStyle(.tint)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(.plain)
+                .recommendationFootprint(.detailBacklog)
             }
         }
         .padding(10)

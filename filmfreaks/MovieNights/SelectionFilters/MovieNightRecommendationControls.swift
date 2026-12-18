@@ -12,12 +12,14 @@ struct MovieNightRecommendationControls: View {
                 .frame(minHeight: 44)
                 .accessibilityHint("Ordnet die sichtbaren Filme nach den Zusagen für diesen Termin. Die Auswahl bleibt erhalten.")
                 .accessibilityIdentifier("movieNight.recommendations.toggle")
+                .recommendationFootprint(.nightSwitch)
             if session.isEnabled {
                 Text(status)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("movieNight.recommendations.status")
+                    .recommendationFootprint(.nightStatus)
             }
         }
     }
@@ -47,6 +49,7 @@ struct MovieNightRecommendationNote: View {
             if unknown { Text("Filterangaben ungeprüft") }
             if let reason = result?.reasons[id] {
                 Text(reason).accessibilityIdentifier("movieNight.recommendations.reason.\(id.uuidString)")
+                    .recommendationFootprint(.nightReason)
             }
         }
         .font(.footnote)

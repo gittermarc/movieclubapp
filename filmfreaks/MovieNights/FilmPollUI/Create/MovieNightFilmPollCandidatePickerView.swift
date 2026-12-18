@@ -93,5 +93,17 @@ struct MovieNightFilmPollCandidatePickerView: View {
         .accessibilityLabel("\(row.ref.title), \(row.ref.year), \(selected ? "ausgewählt" : row.unavailableReason ?? "nicht ausgewählt")")
         .accessibilityHint(selected ? "Aus Auswahl entfernen" : "Zur Auswahl hinzufügen")
         .accessibilityIdentifier("movieNight.filmPoll.create.candidate.\(row.id.uuidString)")
+        .recommendationFootprint(.candidate)
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+extension MovieNightFilmPollCandidatePickerView {
+    init(probing model: MovieNightFilmPollCreateModel, targets: [MovieNightEvent],
+         filters: MovieSelectionFilterSession, session: MovieNightRecommendationSession) {
+        self.init(model: model, targets: targets)
+        _filters = StateObject(wrappedValue: filters)
+        _recommendations = StateObject(wrappedValue: session)
+    }
+}
+#endif

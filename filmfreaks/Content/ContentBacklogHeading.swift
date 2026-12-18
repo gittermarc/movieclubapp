@@ -25,5 +25,6 @@ struct ContentBacklogHeading: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("content.backlog.taste.status")
+        .recommendationFootprint(.heading)
     }
 }

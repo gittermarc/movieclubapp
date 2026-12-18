@@ -77,6 +77,7 @@ struct SettingsHiddenRecommendationsView: View {
             }
             .buttonStyle(.bordered)
             .accessibilityIdentifier("settings.hiddenRecommendations.retry")
+            .recommendationFootprint(.settingsRetry)
         }
     }
 
@@ -87,6 +88,7 @@ struct SettingsHiddenRecommendationsView: View {
             Text(verbatim: title)
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
+                .recommendationFootprint(.settingsTitle)
             if display.showMovieYearInLists, let year = entry.year {
                 Text(verbatim: String(year)).foregroundStyle(.secondary)
             }
@@ -107,7 +109,17 @@ struct SettingsHiddenRecommendationsView: View {
             .accessibilityLabel(Text(verbatim: failed
                 ? "\(title) wieder einblenden, erneut versuchen" : "\(title) wieder einblenden"))
             .accessibilityIdentifier("settings.hiddenRecommendations.restore.\(entry.movieID)")
+            .recommendationFootprint(.restore)
         }
         .accessibilityElement(children: .contain)
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+extension SettingsHiddenRecommendationsView {
+    init(probingRetry retry: SettingsHiddenRecommendations.Retry) {
+        self.init()
+        _retry = State(initialValue: retry)
+    }
+}
+#endif

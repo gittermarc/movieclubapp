@@ -1,5 +1,95 @@
 # ARCHITECTURE_NOTES.md
 
+## Empfehlungen 11/11 · Nachweis an beiden UI-Testwegen · 18.12.2026
+
+Die Simulatorprotokolle auf FIX02 bestätigen den sichtbaren Trefferpunkt
+für den Diagnoselink nach acht Gesten. Bei maximaler Schrift war der Link
+rund 531 Punkte hoch, der nutzbare Ausschnitt nur rund 86 Punkte. Die
+vier Bestätigungen in den beiden Filmabendtests erreichten jeweils die
+58 Punkte hohe, feststehende Aktion. Dabei blieben das Öffnen des Menüs
+und die fachlichen Folgeprüfungen erhalten.
+
+Beim Abgleich zählt jede Testmethode je Target einmal. Das Ergebnis
+eines Nachlaufs ergänzt den Nachweis der betroffenen Methode. Der
+historische Status bleibt beim jeweiligen Lauf. Die getrennte
+[Abnahme](PR_NOTES/TMC_EMPFEHLUNGEN_PR11_ABNAHME.md) hält auch die
+Grenzen der simulierten Fenster und der Leistungsdaten fest.
+
+## Empfehlungen 11/11 · FIX02 · Zwei Wege im UI-Test
+
+Der Test mit maximaler Schrift nutzt `revealInViewport` auch für den
+Einstieg über `settings.sync.details`. Vor jeder weiteren Geste bestimmt
+die bestehende Hilfe den sichtbaren Bereich zwischen Kopf und Tableiste.
+Der Test tippt einmal auf die geprüfte Mitte. Navigationstitel, Pfadtiefe
+und die vollständigen Diagnosetexte bleiben Pflicht.
+
+`MovieNightSchedulingFormView` platziert `confirmationBar` mit
+`safeAreaInset` am unteren Rand. Ein Scrollen im Formular bewegt diese
+Aktion nicht. `MovieNightSchedulingUITests` verwendet für Kalender und
+eingebetteten Abend `checkNightFooter`. Die fachlichen Wartebedingungen
+nach dem Tippen bleiben erhalten. Gemeinsame Testhilfen, Produktivcode,
+Messinstrumentierung und Konfiguration bleiben unverändert.
+
+## Empfehlungen 11/11 · FIX01 · Sichtbarkeit im Layouttest
+
+`RecommendationLayoutScroll` gehört nur ins Debug-Unit-Target im Simulator.
+Der Test wartet innerhalb desselben Zeitlimits auf die Geometrie im
+Ausschnitt. Im Suchdetail bleibt die App allein für den Sprung zuständig.
+Für Bibliotheksdetail und Einblenden darf der Test bei Bedarf den äußeren
+vertikalen Container des eigenen Hosts bis zum Ende scrollen. Der
+horizontale Posterversatz bleibt erhalten. Der Scrollbefehl zählt nie als
+Nachweis. Erst neue sichtbare und stabile Rahmen aus der bestehenden
+SwiftUI-Messung erlauben die unveränderten Größen-, Rand- und
+Überlappungsprüfungen. Keine Änderung der Produktionsansichten.
+
+## Empfehlungen 11/11 · Abnahme über Speicher- und Prozessgrenzen
+
+### Ein Film über mehrere Besitzer hinweg
+
+Die optionale Variante der `AcceptanceJourneyFixture` verbindet dieselben
+Movie-, User- und Night-Stores mit `MovieSearchCollection`, dem lokalen
+`MovieFeedbackStore` und der echten Suchprojektion. Pro Neustart werden
+Service, Dateicache-Leser, Stores und Verbraucher aus der Testablage
+neu erstellt. Die lokale Quelle erzeugt nur Seiten und Detailantworten.
+Eine gehaltene Detailantwort trennt die bestätigte Aufnahme in den
+Backlog vom optionalen Nachladen. Der Doppelversuch hat eine frische
+Eingabe-UUID. Weiterverwendet wird die bestätigte ID aus dem Bestand.
+
+Die Suchaktion ist der einzige Einstieg des neuen UI-Szenarios für diesen
+Film. `AppShellUITestSessionSeed` schützt den Wiederanlauf. Die
+Filmwahlvariante des bisherigen Hosts nimmt die vorgefundene UUID und
+eine zweite Option. Der ursprüngliche Fall mit festen IDs bleibt erhalten.
+Fenster besitzen Erklärung, Filter und Bedienkontext. Dieselben öffentlichen
+TMDb-Seiten dürfen in verschiedenen Fenstern zu anderen Gründen führen.
+Veraltete Aktionen bleiben auch nach erneuter Wahl desselben Profils ungültig.
+
+### Beobachtung in der isolierten Testumgebung
+
+`MovieRecommendationFootprint` erfasst bei injiziertem Debug-Beobachter
+nur Rollen und Rechtecke der gerenderten Steuerelemente. Der Messhintergrund
+nimmt keine Eingaben und keinen Accessibility-Fokus an. Ohne Beobachter
+werden keine Koordinaten ermittelt. Die Helligkeits- und Kontrastvarianten
+ergänzen die manuelle Kontrolle der Systemdarstellung.
+
+Der Simulatorzweig von `AppShellUITestFixtureRoot` prüft die ausdrückliche
+Messanforderung vor dem gewöhnlichen Host. Er lädt die versionierten
+lokalen Dateien ohne Navigation zu Entdecken. Der erste Tap startet
+`loadBoundDiscoveryIfNeeded`. `DiscoveryMeasurementMeter` gehört nur
+diesem Verbraucher. `MovieSearchDiscoveryBinding` erfasst die
+Quellenvorbereitung. Der Rangauftrag misst die Eingabeaufbereitung und
+reicht das Messobjekt nur im aufrufenden Task an die Projektion in
+`MovieDiscoveryStoredResponse` weiter. So bleiben neutrale Vorschau,
+gemeinsame Flüge, andere Fenster und Cache frei von Messdaten.
+
+Der Neustart für Disk verwendet dieselbe isolierte Sitzung. Die unveränderte
+Rückkehr prüft im selben Prozess den veröffentlichten Auftrag. Erst danach
+folgen lokales Speichern und Ausblenden. Die XCUITest-Uhr läuft separat.
+Das reguläre Testprogramm startet keine Messreihe für Entdecken.
+`ShellPerformanceUITests.withCollection`, `PerformanceCollection`,
+Messplan, Scrollweg und Auswertung der alten Serie bleiben unverändert.
+
+[Prüfwege und Zählregeln](PR_NOTES/TMC_EMPFEHLUNGEN_PR11.md)
+
 ## Empfehlungen 10/11 · Filmauswahl für einen bestehenden Abend
 
 ### Besitzer und Eingaben

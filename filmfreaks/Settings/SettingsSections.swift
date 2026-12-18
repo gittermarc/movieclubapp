@@ -95,6 +95,7 @@ struct SettingsHiddenRecommendationsSectionView: View {
                     .contentShape(Rectangle())
             }
             .accessibilityIdentifier("settings.hiddenRecommendations")
+            .recommendationFootprint(.openSettings)
         }
     }
 }

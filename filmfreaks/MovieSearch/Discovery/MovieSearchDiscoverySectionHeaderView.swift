@@ -71,6 +71,7 @@ struct MovieSearchDiscoverySectionHeaderView: View {
         .foregroundStyle(accessibility.increasedContrast ? Color.primary : displaySettings.tintColor)
         .accessibilityLabel(state.canRetry ? "\(title) erneut laden" : "\(title) aktualisieren")
         .accessibilityIdentifier("discover.shelf.\(shelf.kind.rawValue).refresh")
+        .recommendationFootprint(.refresh)
     }
 
     private var status: some View {

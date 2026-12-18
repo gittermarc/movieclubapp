@@ -30,6 +30,7 @@ struct MovieNightEditMoviePicker: View {
                 Label("Film entfernen / ohne Film", systemImage: "xmark.circle").frame(minHeight: 44)
             }
             .disabled(!snapshot.canSelect)
+            .recommendationFootprint(.remove)
             ForEach(choices) { movie in
                 VStack(alignment: .leading, spacing: 4) {
                     MovieNightBacklogMovieRow(movie: movie, isSelected: model.selectedMovie?.movieId == movie.id) {
@@ -39,6 +40,7 @@ struct MovieNightEditMoviePicker: View {
                     }
                     .disabled(!snapshot.canSelect)
                     .accessibilityIdentifier("movieNight.edit.movie.\(movie.id.uuidString.lowercased())")
+                    .recommendationFootprint(.candidate)
                     MovieNightRecommendationNote(id: movie.id, result: result,
                         unknown: snapshot.request.key.unknown.contains(movie.id))
                 }
@@ -61,3 +63,14 @@ struct MovieNightEditMoviePicker: View {
         }
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+extension MovieNightEditMoviePicker {
+    init(probing model: MovieNightEditFormModel, filters: MovieSelectionFilterSession,
+         session: MovieNightRecommendationSession) {
+        self.init(model: model)
+        _filters = StateObject(wrappedValue: filters)
+        _recommendations = StateObject(wrappedValue: session)
+    }
+}
+#endif

@@ -29,10 +29,13 @@ final class AcceptanceJourneyFixture {
     var nightJournal: MovieNightCloudDirtyJournal!
     var coordinator: MovieNightCompletionCoordinator!
     let cloudQueues: Bool
+    let discovery: AcceptanceJourneyDiscovery?
     var now: Date { get { clock.now } set { clock.now = newValue } }
 
-    init(cloudQueues: Bool = false, includeAlternative: Bool = false) throws {
+    init(cloudQueues: Bool = false, includeAlternative: Bool = false,
+         discovery: AcceptanceJourneyDiscovery? = nil) throws {
         self.cloudQueues = cloudQueues
+        self.discovery = discovery
         persistence = PersistenceManager(baseDir: resources.rootURL, userDefaults: resources.defaults,
             debounceSeconds: 600, fileAccess: files)
         var backlog = Movie(id: UUID(uuidString: "00000000-0000-4000-8000-000000000093")!,
@@ -41,6 +44,10 @@ final class AcceptanceJourneyFixture {
         backlog.addedById = namesake.id
         backlog.addedByName = namesake.name
         backlog.suggestedBy = namesake.name
+        if discovery != nil {
+            backlog.genreIds = [28]
+            backlog.addedAt = clock.now
+        }
         self.backlog = backlog
         var alternative = Movie(id: UUID(uuidString: "00000000-0000-4000-8000-000000000095")!,
             title: "Andere gemeinsame Auswahl", year: "2025")
@@ -53,7 +60,8 @@ final class AcceptanceJourneyFixture {
         watched.watchedLocation = "Historischer Ort"
         self.watched = watched
         resources.defaults.set(group, forKey: GroupScopedStorage.UserDefaultsKey.currentGroupId)
-        try persistence.saveMoviesImmediately([watched], groupId: group)
+        let history = discovery?.history(group: group, author: member) ?? []
+        try persistence.saveMoviesImmediately([watched] + history, groupId: group)
         try persistence.saveBacklogMoviesImmediately(includeAlternative ? [backlog, alternative] : [backlog], groupId: group)
         persistence.saveUsers([member, namesake], groupId: group)
         persistence.flushPendingWritesForTesting()
@@ -91,6 +99,7 @@ final class AcceptanceJourneyFixture {
     }
 
     func cleanup() async {
+        discovery?.detailGate.release()
         files.reset()
         control.stepGate.release()
         control.accessGate?.release()
@@ -110,11 +119,15 @@ final class AcceptanceJourneyFixture {
     }
 
     private func makeStores() {
+        discovery?.ratingClock.now = clock.now
         let movies = MovieStore(useCloud: false, dependencies: MovieStoreDependencies(
             persistence: persistence, defaults: resources.defaults,
             movieJournal: MovieCloudDirtyJournal(rootURL: resources.rootURL, fileAccess: files),
+            ratingTiming: discovery?.ratingClock,
             networkIsAvailable: { [movieTransport] in movieTransport.online },
-            automaticallyStartCloudSync: false, automaticallyLoadInitialCloudData: false))
+            automaticallyStartCloudSync: false, automaticallyLoadInitialCloudData: false,
+            quickAddEnrichmentQueue: discovery?.queue(now: clock.now),
+            quickAddNow: { [clock] in clock.now }))
         self.movies = movies
         users = UserStore(useCloud: false, persistence: persistence, defaults: resources.defaults,
             automaticallyLoadInitialCloudData: false, contextProvider: { movies.ratingWriteContext })

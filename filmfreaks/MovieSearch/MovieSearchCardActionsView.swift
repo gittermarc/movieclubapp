@@ -44,6 +44,7 @@ struct MovieSearchCardActionsView: View {
             .disabled(membership.isKnown)
             .accessibilityLabel("\(backlogTitle): \(result.title)")
             .accessibilityIdentifier("\(identifierPrefix).\(result.id).backlog")
+            .recommendationFootprint(.searchBacklog)
             menu
         }
     }
@@ -86,5 +87,6 @@ struct MovieSearchCardActionsView: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Weitere Aktionen für \(result.title)")
         .accessibilityIdentifier("\(identifierPrefix).\(result.id).menu")
+        .recommendationFootprint(.searchMenu)
     }
 }
