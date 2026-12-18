@@ -85,6 +85,20 @@ struct SettingsDisplaySectionView: View {
     }
 }
 
+struct SettingsHiddenRecommendationsSectionView: View {
+    var body: some View {
+        Section("Empfehlungen") {
+            NavigationLink(value: SettingsDestination.hiddenRecommendations) {
+                Label("Ausgeblendete Empfehlungen", systemImage: "eye.slash")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("settings.hiddenRecommendations")
+        }
+    }
+}
+
 struct SettingsStreamingSectionView: View {
     let watchProvidersRegionLabel: String
 
@@ -155,7 +169,7 @@ struct SettingsCacheSectionView: View {
             }
             .disabled(isClearingCache)
 
-            Text("Die Größe umfasst nur Dateien im Bild- und TMDb-Metadatencache, keinen Arbeitsspeicher oder andere Appdaten. Die Bereinigung verwendet die vorhandenen Cachewege; neue Downloads können bereits wieder Speicher belegen. Filme, Bewertungen, Entwürfe und Avataroriginale bleiben erhalten.")
+            Text("Die Größe umfasst nur Dateien im Bild- und TMDb-Metadatencache, keinen Arbeitsspeicher oder andere Appdaten. Neue Downloads können direkt wieder Speicher belegen. Filme, Bewertungen, Entwürfe, Ausblendungen und Avataroriginale bleiben erhalten.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

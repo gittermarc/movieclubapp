@@ -94,6 +94,34 @@ struct MovieDiscoveryResultFilterTests {
         #expect(abs(points - 16.0 / 11.0) < 1e-12)
     }
 
+    @Test func hiddenDuplicatesAndTheCurrentFilmNeverConsumeOneOfTheTwelveSlots() throws {
+        let hits = [11, 200, 201, 201] + Array(202..<214)
+        let response = try MovieRecommendationFixture.response([hits.map { MovieDiscoveryOriginFixture.hit($0) }])
+        let request = MovieDiscoveryOriginFixture.request()
+        let raw = hits.map { MovieDiscoveryOriginFixture.hit($0) }
+        let filtered = MovieDiscoveryResultFilter.filteredResults(
+            raw, request: request, currentMovieID: 200, hiddenIDs: [201])
+        #expect(filtered.map(\.id) == Array(202..<214))
+        let pool = MovieRecommendationPool(response, request: request, hiddenIDs: [201], currentMovieID: 200)
+        for mode in [MovieRecommendationMode.standard, .explore] {
+            let rows = MovieRecommendationRanker(taste: nil, mode: mode).external(pool)
+            #expect(rows.count == 12)
+            #expect(Set(rows.map(\.result.id)) == Set(202..<214))
+        }
+        let original = MovieDiscoveryResultFilter.filteredResults(raw, request: request, currentMovieID: 200)
+        #expect(original.map(\.id) == Array(201..<213))
+        // A cards-only client has no public replacement pool. It must still
+        // drop 201 without claiming any new origins or a different deadline.
+        let now = MovieDiscoveryOriginFixture.now
+        let legacy = MovieDiscoveryShelfValue(
+            shelf: MovieDiscoveryShelf(kind: .personalizedRecommendations, results: original, lastUpdated: now),
+            freshUntil: now, usableUntil: now)
+        let reduced = legacy.ranked(for: request, input: nil, hiddenIDs: [201])
+        #expect(reduced.shelf.results.map(\.id) == Array(202..<213))
+        #expect(reduced.usableUntil == now)
+        #expect(reduced.shelf.origins.isEmpty)
+    }
+
     @Test func generalShelvesKeepFirstOccurrenceOrderAndIgnorePersonalInputs() throws {
         let raw = [result(id: 11, title: "Known ID"), result(id: 203, title: "New"),
                    result(id: 203, title: "Other"), result(id: 201, title: "Next"),
@@ -107,6 +135,10 @@ struct MovieDiscoveryResultFilterTests {
             let response = MovieDiscoveryResponse(kind: kind, results: raw, generatedAt: MovieDiscoveryOriginFixture.now)
             let pool = MovieRecommendationPool(response, request: request, hiddenIDs: [203])
             let rows = ranker.external(pool)
+            let stored = MovieDiscoveryStoredResponse(response: response, freshness: .fresh,
+                freshUntil: MovieDiscoveryOriginFixture.now, usableUntil: MovieDiscoveryOriginFixture.now)
+            let publicValue = stored.value(for: request)
+            #expect(publicValue.ranked(for: request, input: nil, hiddenIDs: [203]) == publicValue)
             #expect(rows.map(\.result) == old)
             #expect(rows.map(\.result.id) == [203, 201])
             #expect(rows.allSatisfy { $0.score == nil && $0.reasons == [.general] })

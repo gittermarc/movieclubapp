@@ -1,5 +1,23 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Empfehlungen 08/11 · Stand 18.12.2026
+
+Marc meldet die ausgeführten PR07-Tests als bestanden. Alle 861 von
+PR07 geprüften Pfade entsprechen dem gelieferten Projekt. Die Abnahmen
+bis FIX10, der Messnachtrag zu Abschluss-PR 5 und die Korrekturen der
+Empfehlungsserie gelten weiter. Es gibt keine neue Vollabnahme oder
+Performance-Messung für PR08.
+
+Für PR08 sind Build, Unit-Tests, 19 Such-UI-Fälle und die visuelle
+Kontrolle am Mac offen. Der erwartete Ablauf ist in
+[PR_NOTES/TMC_EMPFEHLUNGEN_PR08.md](PR_NOTES/TMC_EMPFEHLUNGEN_PR08.md)
+beschrieben. Im isolierten Lauf muss die dreizehnte Karte ohne weitere
+Anfrage nachrücken. Rücknahme, Neustart, Profilwechsel, fehlende
+Lesefreigabe und das leere Dokument nach der letzten Rücknahme sind
+gesondert zu prüfen. Ausblendungen bleiben aus öffentlichen Antworten,
+manueller Suche und Filmwahl heraus. Testbaum und Umgebung getrennt
+bewerten. Ein offener Sprachvergleich ist kein bestätigter Sprachabgleich.
+
 ## Empfehlungen 07/11 · Stand 18.12.2026
 
 Marc bestätigt für PR06 den Unit-Lauf und nach zwei abgebrochenen

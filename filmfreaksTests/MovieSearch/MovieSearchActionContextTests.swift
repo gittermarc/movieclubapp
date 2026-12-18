@@ -6,6 +6,39 @@ import Testing
 struct MovieSearchActionContextTests {
     typealias Fixture = MovieSearchLifecycleTestSupport
 
+    @Test func aHiddenSuggestionCanBeSearchedAndAddedAndUndoStillRespectsTheBacklog() async throws {
+        let rig = try MovieFeedbackTestRig()
+        defer { rig.dispose() }
+        let store = rig.makeStore()
+        let profile = try await rig.loadedContext(store)
+        let hidden = await store.hide(movieID: 201, context: profile)
+        let entry = try #require(hidden)
+        let collection = MovieSearchCollection(store: rig.movies, userStore: rig.users)
+        let model = Fixture.model(search: { _, _ in Fixture.response(id: 201) })
+        defer { model.suspend() }
+        model.bindDiscovery(to: collection, defaults: rig.resources.defaults, feedback: store)
+        let action = collection.actionContext
+        model.startSearch(query: "Film 201", reset: true)
+        try await dataSafetyEventually("A direct title search must still return the hidden suggestion.") {
+            model.results.map(\.id) == [201]
+        }
+        let result = try #require(model.results.first)
+        let added = try #require(collection.add(MovieSearchMapper.convertToMovie(result),
+                                                to: .backlog, actionContext: action))
+        #expect(added.didInsert)
+        #expect(added.movie.addedById == MovieTasteClubFixture.strict.id)
+        #expect(store.entries == [entry])
+        let restored = await store.undo(entry, context: profile)
+        #expect(restored)
+        #expect(store.entries.isEmpty)
+        #expect(collection.backlog.compactMap(\.tmdbId) == [201])
+        let request = MovieDiscoveryOriginFixture.request(backlog: collection.backlog)
+        let response = try MovieRecommendationFixture.response([[result, Fixture.result(id: 202)]])
+        let pool = MovieRecommendationPool(response, request: request,
+            hiddenIDs: store.visibility(for: action.writeContext).hiddenIDs)
+        #expect(pool.candidates.map(\.result.id) == [202])
+    }
+
     @Test func staleCardAndDetailCannotAddAfterAnImmediateProfileRoundtrip() throws {
         try withStores { movies, users in
             let collection = MovieSearchCollection(store: movies, userStore: users)

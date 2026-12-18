@@ -9,6 +9,7 @@ struct MovieSearchIdleContentView: View {
     let recentQueries: [String]
     let discoveryRows: [MovieDiscoveryShelfState]
     let clubCards: MovieSearchClubCards?
+    let canHide: Bool
 
     @Binding var scrollPositionID: String?
     let shelfScrollPosition: (MovieDiscoveryShelfKind) -> Binding<Int?>
@@ -124,7 +125,9 @@ struct MovieSearchIdleContentView: View {
             onAddToWatched: { onCardAction(item, .watched) },
             onAddToBacklog: { onCardAction(item, .backlog) },
             explanation: item.explanation,
-            onMoreLikeThis: item.club == nil ? nil : { onCardAction(item, .similar) }
+            onMoreLikeThis: item.club == nil ? nil : { onCardAction(item, .similar) },
+            onHide: canHide && item.club != nil && item.result.id > 0 && !membership.isKnown
+                ? { onCardAction(item, .hide) } : nil
         )
     }
 }

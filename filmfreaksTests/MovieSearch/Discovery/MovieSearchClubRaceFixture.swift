@@ -66,9 +66,9 @@ final class MovieSearchClubRaceFixture {
             searchMoviesPaged: { _, _ in MovieSearchLifecycleTestSupport.response(id: 50) },
             loadRecentQueries: { [] }, addRecentQuery: { _ in }, clearRecentQueries: {},
             discovery: source.client, now: { probe.now },
-            rankClub: { value, request, input in
+            rankClub: { value, request, input, hiddenIDs in
                 let index = await probe.begin(input)
-                let ranked = value.ranked(for: request, input: input)
+                let ranked = value.ranked(for: request, input: input, hiddenIDs: hiddenIDs)
                 await probe.finish(index, result: ranked)
                 return ranked
             }))

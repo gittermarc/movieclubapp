@@ -1,5 +1,65 @@
 # ARCHITECTURE_NOTES.md
 
+## Empfehlungen 08/11 · Lokale Filterung und Rücknahme im Fenster
+
+### Ein Besitzer und zwei Arten von Änderungen
+
+`MovieFeedbackStore.visibility(for:)` prüft den Movie-Schreibkontext,
+die ausgewählte UUID und die aktuelle Freigabe. Die bestätigte
+`MovieFeedbackSnapshot` enthält einen einmal aufgebauten ID-Satz.
+`MovieFeedbackState.revision` kennzeichnet jede Zustandsmeldung.
+Die Inhaltsrevision von `MovieFeedbackVisibility` wechselt erst bei
+anderem bestätigtem Stand. Die Profilaktivierung gehört zusätzlich
+zur Freigabe. Eine unveränderte Bestätigung entwertet keine Karte.
+Unbekannt, bestätigt leer und Clubansicht ohne Profil sind getrennt.
+Nur der bestehende PR07-Besitzer liest und schreibt die Ablage.
+
+### Öffentlicher Bestand und persönliche Karte
+
+Beide Suchhosts rufen `bindDiscovery(to:defaults:feedback:)` auf.
+`MovieSearchDiscoveryBinding` beobachtet den injizierten Besitzer. Nach
+der Store-Publikation stößt es im aktiven Fenster `projectClub()` an.
+`discoveryRows` sperrt abweichende Ergebnisse schon vor diesem Callback.
+Ein `MovieSearchClubJob` prüft bei Rückkehr Quelle, Leseauftrag, Zeit,
+Aktivierung und lokale Freigabe. Der neutrale Zustand behält Fristen,
+Abbruch und Retry. Der Ranglauf erhält nur den benötigten ID-Satz.
+`MovieDiscoveryStoredResponse` übergibt ihn bei der lokalen Neuberechnung
+an `MovieRecommendationPool` vor Auswahl und Limit. Ein Kartenclient
+ohne vollständige Seite kann nur aus seinem vorhandenen Vorrat filtern.
+Neue Requests, gemeinsame Cachewerte oder Änderungen an der Formel
+entstehen dabei nicht.
+
+Bei rein lokaler Änderung derselben Quelle bleibt die Publikation
+stabil. Ein offenes Suchdetail eines anderen Films bleibt gültig, auch
+wenn seine Karte aus den ersten zwölf rückt. Alte Kartenmenüs verlieren
+über `feedbackRevision` ihre Berechtigung. Der bisherige Scrollanker
+bleibt, soweit er noch vorkommt. Sonst übernimmt der nächste verfügbare
+Platz. Beide Filmansichten bilden `MovieDetailRecommendationFeed` direkt
+aus dem bestehenden Metadatenkoordinator. Filmreihen bekommen weiterhin
+die Karte ohne Ausblendaktion.
+
+### Bedienung, Wiederholung und Zugriff
+
+Jeder Host hält eigene `MovieFeedbackActions`. Er prüft die Aktion beim
+Antippen und nach vorangegangenen Schreibaufträgen nochmals. Die
+Rücknahme verwendet die bestätigte Änderung samt ursprünglichem Profil
+und Herkunft. Die Suchansicht prüft die Generation der Perspektive und
+der Abwechslung. Die Details prüfen Host, Film, Ladeauftrag und Quelle.
+`MovieFeedbackStatusView` sitzt unter dem Suchkopf beziehungsweise am
+unteren Rand des Details, jeweils außerhalb der optionalen Karten.
+Ein lokaler Schreibfehler kann nur im zugehörigen Kontext wiederholt
+werden. Ein allgemeines Neuladen liest die Datei und führt keine fremde
+Schreibaktion aus.
+
+`SettingsDestination.hiddenRecommendations` nutzt den vorhandenen Pfad
+des Einstellungstabs und den Stack von `SettingsSheetView`. Die Liste
+bindet jede Zeile an die bestätigte Änderung und die jüngste Publikation.
+Live- und Test-Shell behalten ihre PR07-Injektion. Die separaten
+Bewertungs- und Sichtungsdatum-Fixtures reichen einen Besitzer mit ihren
+isolierten Ressourcen an die echten Detailansichten.
+
+[Abnahme und Testzuordnung](PR_NOTES/TMC_EMPFEHLUNGEN_PR08.md)
+
 ## Empfehlungen 07/11 · Lokale Ausblendungen und Gruppenende
 
 `FilmfreaksLiveAppEnvironment` hält einen `MovieFeedbackLifecycle` mit

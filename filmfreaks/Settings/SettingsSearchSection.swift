@@ -3,6 +3,7 @@ import Foundation
 /// Local section search. It never loads providers, performs a refresh or runs an action.
 nonisolated enum SettingsSearchSection: String, CaseIterable, Hashable, Sendable {
     case display
+    case hiddenRecommendations
     case streaming
     case sync
     case groups
@@ -21,6 +22,8 @@ nonisolated enum SettingsSearchSection: String, CaseIterable, Hashable, Sendable
             return "Sammlung wiederherstellen Wiederherstellung Filme Bewertungen iCloud Bestand reparieren"
         case .display:
             return "Darstellung Aussehen Farben Farbschema Akzentfarbe hell dunkel Dark Mode System Schrift Schriftstil Typografie Layout Dichte Karten Listen Poster Grid Presets Bewertung Bewertungsmaßstab Durchschnitt Fazit anzeigen"
+        case .hiddenRecommendations:
+            return "Ausgeblendete Empfehlungen Vorschläge Für mich ausblenden wieder einblenden versteckt verborgen Für euch Für dich Abwechslung Mehr wie dieser Film"
         case .streaming:
             return "Streaming Land Länder Region Anbieter bevorzugte Anbieter Favoriten Dienste Abos Abonnements"
         case .cache:

@@ -16,14 +16,17 @@ nonisolated struct MovieRecommendationsPresentation: Equatable, Sendable {
         currentTMDbId: Int?,
         watchedMovies: [Movie],
         backlogMovies: [Movie],
+        hiddenIDs: Set<Int> = [],
         limit: Int = 12
     ) -> MovieRecommendationsPresentation? {
+        guard limit > 0 else { return nil }
         var seenIDs: Set<Int> = []
         var items: [MovieRecommendationPresentationItem] = []
         items.reserveCapacity(min(limit, recommendations.count))
 
         for result in recommendations {
             if let currentTMDbId, result.id == currentTMDbId { continue }
+            if hiddenIDs.contains(result.id) { continue }
             guard seenIDs.insert(result.id).inserted else { continue }
 
             let year = MovieMetadataMembershipResolver.year(from: result.release_date)

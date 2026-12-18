@@ -14,6 +14,9 @@ struct MovieDetailView: View {
     @Binding var movie: Movie
     @EnvironmentObject var userStore: UserStore
     @EnvironmentObject var movieStore: MovieStore
+    @EnvironmentObject var feedback: MovieFeedbackStore
+    @StateObject var feedbackActions = MovieFeedbackActions()
+    @State var feedbackActivation = UUID()
     @EnvironmentObject var displaySettings: DisplaySettings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appRatingHandoff) private var ratingHandoff
@@ -93,6 +96,7 @@ struct MovieDetailView: View {
     // MARK: - Body
 
     var body: some View {
+        let recommendations = recommendationFeed
         ZStack {
             LinearGradient(
                 colors: [
@@ -106,11 +110,12 @@ struct MovieDetailView: View {
 
             ScrollView {
                 MovieDetailReadableContent {
-                    detailContent
+                    detailContent(recommendations: recommendations)
                 }
             }
             .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { recommendations.status }
         .navigationTitle(movie.title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selectedPerson) { person in
@@ -155,7 +160,8 @@ struct MovieDetailView: View {
                     SearchResultDetailView(
                         result: result,
                         collection: metadataDetailCollection,
-                        context: metadataSourceContext
+                        context: metadataSourceContext,
+                        isCurrentDestination: { metadataDetailResult == result }
                     )
                 }
             }
@@ -176,6 +182,7 @@ struct MovieDetailView: View {
             if metadataSourceContext == nil { metadataSourceContext = movieStore.ratingWriteContext }
             handleOnAppear()
         }
+        .onDisappear { feedbackActivation = UUID() }
         .onChange(of: movieStore.ratingWriteContext) { _, _ in
             metadataDetailResult = nil
             metadataDetailCollection = nil
@@ -207,6 +214,8 @@ struct MovieDetailView: View {
 // MARK: - Preview
 
 #Preview {
+    let movies = MovieStore.preview()
+    let users = UserStore.preview()
     NavigationStack {
         MovieDetailView(
             movie: .constant(
@@ -221,8 +230,10 @@ struct MovieDetailView: View {
             ),
             isBacklog: true
         )
-        .environmentObject(UserStore.preview())
-        .environmentObject(MovieStore.preview())
+        .environmentObject(users)
+        .environmentObject(movies)
+        .environmentObject(MovieFeedbackStore(movies: movies, users: users,
+            disk: MovieFeedbackDisk(root: movies.persistence.rootURL, allowsAccess: { false })))
         .environmentObject(DisplaySettings())
     }
 }

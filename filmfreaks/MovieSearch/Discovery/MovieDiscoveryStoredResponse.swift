@@ -29,14 +29,15 @@ nonisolated struct MovieDiscoveryStoredResponse: Sendable {
     }
 
     fileprivate func value(for request: MovieDiscoveryRequest, ranker: MovieRecommendationRanker?,
-                           preserving previous: MovieDiscoveryShelf?) -> MovieDiscoveryShelfValue {
+                           preserving previous: MovieDiscoveryShelf?,
+                           hiddenIDs: Set<Int> = []) -> MovieDiscoveryShelfValue {
         let pool = response.validated(for: request.seedPlan.ids)
         let choices: MovieRecommendationChoices?
         let cards: [TMDbMovieResult]
         if pool.kind == .personalizedRecommendations {
             // A neutral preview decides whether a fallback has usable cards.
             // It must observe the same title aliases without scoring anything.
-            let eligible = MovieRecommendationPool(pool, request: request)
+            let eligible = MovieRecommendationPool(pool, request: request, hiddenIDs: hiddenIDs)
             choices = ranker?.clubChoices(eligible)
             cards = choices?.standard.map(\.result) ?? eligible.candidates.prefix(eligible.limit).map(\.result)
         } else {
@@ -78,13 +79,23 @@ nonisolated struct MovieDiscoveryStoredResponse: Sendable {
 nonisolated extension MovieDiscoveryShelfValue {
     /// The caller owns the current plan, local input and activation. Always
     /// start from the complete public pool, even when reordering existing cards.
-    func ranked(for request: MovieDiscoveryRequest, input: MovieTasteInput?) -> Self {
-        guard shelf.kind == .personalizedRecommendations,
-              let pool = unfilteredResponse, pool.kind == shelf.kind else { return self }
+    func ranked(for request: MovieDiscoveryRequest, input: MovieTasteInput?, hiddenIDs: Set<Int> = []) -> Self {
+        guard shelf.kind == .personalizedRecommendations else { return self }
+        guard let pool = unfilteredResponse, pool.kind == shelf.kind else {
+            // A client with cards only cannot vouch for a source or supply
+            // replacements. It must still honour the local exclusions.
+            guard !hiddenIDs.isEmpty else { return self }
+            let visible = MovieDiscoveryResultFilter.filteredResults(
+                shelf.results, request: request, hiddenIDs: hiddenIDs)
+            let filtered = MovieDiscoveryShelf(kind: shelf.kind, title: shelf.title, results: visible,
+                lastUpdated: shelf.lastUpdated, freshness: shelf.freshness,
+                errorMessage: shelf.errorMessage, isPartial: shelf.isPartial)
+            return Self(shelf: filtered, freshUntil: freshUntil, usableUntil: usableUntil)
+        }
         let stored = MovieDiscoveryStoredResponse(response: pool, freshness: shelf.freshness,
             freshUntil: freshUntil, usableUntil: usableUntil, isPartial: shelf.isPartial)
         let taste = pool.origins == nil ? nil : input.map { MovieTasteCalculator.calculate($0, for: .club) }
         let ranker = MovieRecommendationRanker(taste: taste, mode: .standard)
-        return stored.value(for: request, ranker: ranker, preserving: shelf)
+        return stored.value(for: request, ranker: ranker, preserving: shelf, hiddenIDs: hiddenIDs)
     }
 }

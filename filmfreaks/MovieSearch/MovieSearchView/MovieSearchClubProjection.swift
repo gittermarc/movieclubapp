@@ -49,10 +49,13 @@ final class MovieSearchClubProjection {
 
 nonisolated struct MovieSearchClubJob: Sendable {
     let id = UUID()
+    /// Stable only when the visible source is reprojected for local feedback.
+    let publication: UUID
     let attempt: UUID
     let epoch: UUID
     let key: MovieSearchReadKey
     let neutral: MovieDiscoveryShelfValue
+    let feedback: MovieFeedbackVisibility
 }
 
 nonisolated struct MovieSearchClubResult: Sendable {

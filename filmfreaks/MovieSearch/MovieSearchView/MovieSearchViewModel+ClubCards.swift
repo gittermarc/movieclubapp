@@ -8,10 +8,12 @@ extension MovieSearchViewModel {
         } else {
             guard let key = pendingFilterKey, binding.filtersAreCurrent(key) else { return nil }
         }
-        return MovieSearchClubCards(publication: club.displayed?.job.id,
+        let feedback = discoveryFeedback
+        return MovieSearchClubCards(publication: club.displayed?.job.publication,
             plan: discoveryRead?.request.seedPlan ?? .empty, mode: clubMode,
             perspective: perspective, generation: perspectives.actions,
-            personalIssue: discoveryRead?.personalIssue)
+            personalIssue: discoveryRead?.personalIssue, feedbackRevision: feedback.revision,
+            awaitingFeedback: !feedback.isReady)
     }
 
     /// The two selections live on the same bounded, already-scored value.
@@ -40,17 +42,24 @@ extension MovieSearchViewModel {
     func detailValidity(for item: MovieSearchDiscoveryItem, context: MovieSearchActionContext)
         -> (@MainActor () -> Bool)? {
         guard item.kind == .personalizedRecommendations else { return nil }
-        guard let source = item.club else { return { false } }
+        guard let source = item.club, source == clubCards,
+              discoveryRows.contains(where: {
+                  $0.kind == item.kind && $0.shelf.results.contains(item.result)
+              }) else { return { false } }
         let generation = source.generation
         let publication = source.publication
         let result = item.result
         return { [weak self] in
             guard let self, self.discoveryBinding?.collection?.isCurrent(context) == true,
                   let active = self.clubCards, active.generation == generation,
-                  active.publication == publication, active.personalIssue == nil else { return false }
-            return self.discoveryRows.contains {
-                $0.kind == .personalizedRecommendations && $0.shelf.results.contains(result)
-            }
+                  active.publication == publication, active.personalIssue == nil,
+                  let job = self.club.displayed?.job, job.key == self.discoveryRead?.key,
+                  job.neutral.isUsable(at: self.dependencies.now()) else { return false }
+            // A detail host can itself hide a related title. The original film
+            // may move beyond the limit without losing its public source.
+            let feedback = self.discoveryFeedback
+            return feedback.isReady && feedback.context == job.feedback.context
+                && !feedback.hiddenIDs.contains(result.id)
         }
     }
 
@@ -62,7 +71,8 @@ extension MovieSearchViewModel {
               row.shelf.kind == item.kind, row.shelf.results.contains(item.result) else { return false }
         if item.kind == .personalizedRecommendations {
             guard let source = item.club, source == clubCards else { return false }
-        } else if action == .similar {
+            if action == .hide, !discoveryFeedback.canHide || item.result.id <= 0 { return false }
+        } else if action == .similar || action == .hide {
             return false
         }
         return !collection.watched.contains { MovieDiscoveryMembershipResolver.matches(item.result, movie: $0) }

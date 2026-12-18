@@ -13,6 +13,14 @@ struct SettingsSearchSectionTests {
         #expect(SettingsSearchSection.matching(query) == [.display])
     }
 
+    @Test(arguments: ["Ausgeblendete Empfehlungen", "VORSCHLAGE", "Für mich ausblenden",
+                      "wieder einblenden", "Empfehlungen versteckt", "Mehr wie dieser Film"])
+    func hiddenRecommendationsAreDiscoverableWithoutSearchingPersonalTitles(query: String) {
+        #expect(SettingsSearchSection.matching(query) == [.hiddenRecommendations])
+        #expect(SettingsSearchSection.matching("Blaue Stunde").isEmpty)
+        #expect(SettingsSearchSection.matching("Ausgeblendete Anbieter").isEmpty)
+    }
+
     @Test func commonTermsFindTheExistingSettingsWithoutTriggeringActions() {
         #expect(SettingsSearchSection.matching("Speicherplatz") == [.cache])
         #expect(SettingsSearchSection.matching("Cache löschen") == [.cache])

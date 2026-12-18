@@ -34,11 +34,22 @@ extension MovieSearchView {
     func handleClearHistory() { viewModel.clearRecentQueries() }
     func handleDiscoveryRefresh(kind: MovieDiscoveryShelfKind? = nil) { requestDiscovery(force: true, kind: kind) }
 
+    func acceptsDiscoveryAction(_ context: MovieSearchActionContext) -> Bool {
+        isVisible && scenePhase == .active && shouldShowDiscovery && detailPresentation.destination == nil
+            && viewModel.acceptsVisibleDiscovery && !showScanner && !showCandidatePicker && accepts(context)
+    }
+
     func handleDiscoveryCard(_ item: MovieSearchDiscoveryItem, action: MovieSearchDiscoveryAction,
-                             context: MovieSearchActionContext) {
-        guard isVisible, scenePhase == .active, shouldShowDiscovery, detailPresentation.destination == nil,
-              accepts(context), viewModel.acceptsCard(item, action: action, context: context) else { return }
+                             context: MovieSearchActionContext, visibility: MovieFeedbackVisibility) {
+        guard acceptsDiscoveryAction(context),
+              viewModel.acceptsCard(item, action: action, context: context) else { return }
         switch action {
+        case .hide:
+            guard let cards = item.club else { return }
+            feedbackActions.hide(item.result, in: feedback, visibility: visibility,
+                                 origin: .discovery(context, generation: cards.generation)) {
+                acceptsDiscoveryAction(context) && viewModel.acceptsCard(item, action: .hide, context: context)
+            }
         case .detail, .similar:
             openDetail(item.result, context: context, focusRecommendations: action == .similar,
                        isCardCurrent: viewModel.detailValidity(for: item, context: context))

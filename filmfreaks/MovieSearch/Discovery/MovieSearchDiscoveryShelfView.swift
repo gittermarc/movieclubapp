@@ -14,7 +14,9 @@ struct MovieSearchDiscoveryShelfView<Card: View>: View {
         state.kind == .personalizedRecommendations && clubCards?.perspective == .personal
     }
 
-    private var unavailable: Bool { personal && clubCards?.personalIssue != nil }
+    private var unavailable: Bool {
+        (personal && clubCards?.personalIssue != nil) || clubCards?.awaitingFeedback == true
+    }
     private var hasCards: Bool { !unavailable && state.value?.shelf.results.isEmpty == false }
     private var showsSkeleton: Bool { !unavailable && state.isBusy && state.value == nil }
 

@@ -9,6 +9,7 @@ struct MovieSearchCardActionsView: View {
     let onAddToBacklog: () -> Void
     var identifierPrefix = "discover.movie"
     var onMoreLikeThis: (() -> Void)? = nil
+    var onHide: (() -> Void)? = nil
 
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -73,6 +74,9 @@ struct MovieSearchCardActionsView: View {
                       systemImage: "checkmark.circle")
             }
             .disabled(membership.isInWatched)
+            if let onHide, !membership.isKnown {
+                MovieFeedbackHideMenuItem(movieID: result.id, perform: onHide)
+            }
         } label: {
             Image(systemName: "ellipsis")
                 .font(.body.weight(.semibold))

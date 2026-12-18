@@ -10,6 +10,10 @@ final class MovieWatchedDateTestFixture: ObservableObject {
     let resources: DataSafetyResources
     let store: MovieStore
     let users: UserStore
+    private(set) lazy var feedback = MovieFeedbackStore(
+        movies: store, users: users,
+        disk: MovieFeedbackDisk(root: resources.rootURL, allowsAccess: { DataSafetyRuntime.requiresIsolation })
+    )
     let displaySettings: DisplaySettings
     let editor = MovieDetailPersonalInfoEditor()
     let transport: WatchedDateOfflineMovieWriter
@@ -143,6 +147,7 @@ private struct WatchedDateLifecycleHost: View {
         .frame(width: fixture.width)
         .environmentObject(fixture.store)
         .environmentObject(fixture.users)
+        .environmentObject(fixture.feedback)
         .environmentObject(fixture.displaySettings)
         .environment(\.dynamicTypeSize, fixture.textSize)
     }

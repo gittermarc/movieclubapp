@@ -14,7 +14,7 @@ extension MovieSearchView {
     }
 
     func synchronizeCollection() {
-        if viewModel.bindDiscovery(to: collection, defaults: DataSafetyRuntime.defaults) {
+        if viewModel.bindDiscovery(to: collection, defaults: DataSafetyRuntime.defaults, feedback: feedback) {
             resetPresentations()
             updateResultsModel()
         }

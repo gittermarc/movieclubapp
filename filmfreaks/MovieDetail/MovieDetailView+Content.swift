@@ -1,7 +1,7 @@
 internal import SwiftUI
 
 extension MovieDetailView {
-    var detailContent: some View {
+    func detailContent(recommendations: MovieDetailRecommendationFeed) -> some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing + 8) {
             MovieMetadataHeroHeaderView(
                 posterURL: heroPosterURL,
@@ -52,12 +52,15 @@ extension MovieDetailView {
                 )
             }
 
-            if let recommendationsPresentation {
+            if let presentation = recommendations.presentation {
                 MovieRecommendationsSectionView(
-                    presentation: recommendationsPresentation,
+                    presentation: presentation,
                     onOpenDetail: openMetadataDetail,
-                    onAddToBacklog: addMetadataResultToBacklog
+                    onAddToBacklog: addMetadataResultToBacklog,
+                    onHide: recommendations.onHide
                 )
+            } else if !recommendations.isReady, !loadCoordinator.recommendations.isEmpty {
+                Text("Mehr wie dieser Film").font(.headline)
             }
         }
     }

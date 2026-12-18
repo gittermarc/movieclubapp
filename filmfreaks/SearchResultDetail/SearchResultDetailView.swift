@@ -12,6 +12,9 @@ struct SearchResultDetailView: View {
 
     let result: TMDbMovieResult
     @ObservedObject var collection: MovieSearchCollection
+    @EnvironmentObject var feedback: MovieFeedbackStore
+    @StateObject var feedbackActions = MovieFeedbackActions()
+    @State var feedbackActivation = UUID()
     let context: MovieRatingWriteContext
     @State var actionContext: MovieSearchActionContext
     let isCurrentDestination: @MainActor () -> Bool
@@ -130,7 +133,7 @@ struct SearchResultDetailView: View {
                         context: context,
                         actionContext: actionContext,
                         loadCoordinator: injectedMetadata.map { MovieMetadataLoadCoordinator(dependencies: $0) },
-                        isCurrentDestination: isCurrentDestination
+                        isCurrentDestination: { isCurrentContext && metadataDetailResult == result }
                     )
                 }
             }
@@ -142,6 +145,7 @@ struct SearchResultDetailView: View {
             recommendationFocus.finishLoading(for: result.id)
         }
         .onDisappear {
+            feedbackActivation = UUID()
             cancelRecommendationScroll()
             loadCoordinator.suspendInFlightLoads()
         }
@@ -149,6 +153,7 @@ struct SearchResultDetailView: View {
             if presented { cancelRecommendationScroll() }
         }
         .onChange(of: result.id) { _, _ in
+            feedbackActivation = UUID()
             recommendationFocus = SearchResultRecommendationFocus()
             isOverviewExpanded = false
             metadataDetailResult = nil
@@ -167,7 +172,8 @@ struct SearchResultDetailView: View {
 }
 
 #Preview {
-    let context = MovieRatingWriteContext(groupId: nil, activationID: UUID())
+    let movies = MovieStore.preview()
+    let context = movies.ratingWriteContext
     SearchResultDetailView(
         result: TMDbMovieResult(
             id: 1,
@@ -180,4 +186,6 @@ struct SearchResultDetailView: View {
         context: context
     )
     .environmentObject(DisplaySettings())
+    .environmentObject(MovieFeedbackStore(movies: movies, users: UserStore.preview(),
+        disk: MovieFeedbackDisk(root: movies.persistence.rootURL, allowsAccess: { false })))
 }

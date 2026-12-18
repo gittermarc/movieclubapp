@@ -20,6 +20,12 @@ struct MovieRecommendationCardView: View {
     let isCurrent: Bool
     let onOpenDetail: () -> Void
     let onAddToBacklog: (() -> Void)?
+    var hideAction: HideAction? = nil
+
+    struct HideAction {
+        let movieID: Int
+        let perform: @MainActor () -> Void
+    }
 
     private let cardWidth: CGFloat = 148
     private let posterHeight: CGFloat = 204
@@ -62,6 +68,20 @@ struct MovieRecommendationCardView: View {
             }
             .font(.caption2)
             .foregroundStyle(.secondary)
+
+            if let hideAction {
+                Menu {
+                    MovieFeedbackHideMenuItem(movieID: hideAction.movieID, perform: hideAction.perform)
+                } label: {
+                    Label("Vorschlag", systemImage: "ellipsis.circle")
+                        .font(.caption.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Aktionen für den Vorschlag \(title)")
+                .accessibilityIdentifier("recommendations.menu.\(hideAction.movieID)")
+            }
 
             if let onAddToBacklog, membershipState == .missing {
                 Button(action: onAddToBacklog) {

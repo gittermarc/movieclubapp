@@ -149,13 +149,22 @@ extension MovieDetailView {
         )
     }
 
-    var recommendationsPresentation: MovieRecommendationsPresentation? {
-        MovieRecommendationsPresentation.make(
-            recommendations: loadCoordinator.recommendations,
-            source: loadCoordinator.recommendationsSource,
-            currentTMDbId: movie.tmdbId,
-            watchedMovies: movieStore.movies,
-            backlogMovies: movieStore.backlogMovies
+    var recommendationFeed: MovieDetailRecommendationFeed {
+        let editor = personalInfoEditor
+        let target = editor.target
+        let sourceID = movie.tmdbId
+        let context = metadataSourceContext ?? movieStore.ratingWriteContext
+        let store = movieStore
+        let activation = feedbackActivation
+        return MovieDetailRecommendationFeed(
+            movieID: sourceID, context: context, coordinator: loadCoordinator,
+            store: feedback, actions: feedbackActions, activation: activation,
+            membership: { (store.movies, store.backlogMovies) },
+            isCurrent: {
+                guard feedbackActivation == activation, context == metadataSourceContext,
+                      store.ratingWriteContext == context, let sourceID else { return false }
+                return editor.currentMovie(for: target)?.tmdbId == sourceID
+            }
         )
     }
 

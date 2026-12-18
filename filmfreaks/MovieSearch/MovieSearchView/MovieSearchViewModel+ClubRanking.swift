@@ -11,28 +11,39 @@ extension MovieSearchViewModel {
         let date = dependencies.now()
         row = row.visible(at: date)
         club.row = row
-        guard let neutral = row.value, neutral.unfilteredResponse != nil else {
+        let feedback = discoveryFeedback
+        guard feedback.isReady else {
+            club.cancelProjection()
+            club.displayed = nil
+            let waiting = MovieDiscoveryShelfState(kind: kind, subtitle: nil, phase: .loading)
+            if discoveryStates[kind] != waiting { discoveryStates[kind] = waiting }
+            return
+        }
+        guard let neutral = row.value else {
             club.cancelProjection()
             club.displayed = nil
             if discoveryStates[kind] != row { discoveryStates[kind] = row }
             return
         }
-        if let displayed = club.displayed, displayed.job.key == read.key,
-           displayed.job.neutral.at(date) == neutral {
+        let previous = club.displayed
+        let sameSource = previous?.job.key == read.key && previous?.job.neutral.at(date) == neutral
+            && previous?.job.feedback.context == feedback.context
+        if sameSource, let displayed = previous, displayed.job.feedback == feedback {
             club.cancelProjection()
-            row.value = displayed.ranked.at(date)
+            row.showRanked(displayed.ranked.at(date))
             if discoveryStates[kind] != row { discoveryStates[kind] = row }
             return
         }
         if let pending = club.pending, pending.key == read.key, pending.neutral.at(date) == neutral,
-           pending.attempt == club.attempt { return }
+           pending.feedback == feedback, pending.attempt == club.attempt { return }
 
         club.cancelProjection()
-        let job = MovieSearchClubJob(attempt: club.attempt, epoch: activeDiscoveryToken,
-                                     key: read.key, neutral: neutral)
+        let publication = sameSource ? previous?.job.publication : nil
+        let job = MovieSearchClubJob(publication: publication ?? UUID(), attempt: club.attempt,
+            epoch: activeDiscoveryToken, key: read.key, neutral: neutral, feedback: feedback)
         club.pending = job
-        let previous = club.displayed
-        row.value = previous?.job.key == read.key ? previous?.ranked.at(date) : nil
+        let canKeep = previous?.job.key == read.key && previous?.job.feedback == feedback
+        row.value = canKeep ? previous?.ranked.at(date) : nil
         row.phase = row.value == nil ? .loading : .refreshing
         row.errorMessage = nil
         discoveryStates[kind] = row
@@ -43,10 +54,11 @@ extension MovieSearchViewModel {
             guard !Task.isCancelled else { return }
             let evidence = MovieSearchClubEvidence(request: read.request, input: input)
             let ranked: MovieDiscoveryShelfValue
-            if let previous, previous.job.neutral == neutral, previous.evidence == evidence {
+            if let previous, previous.job.neutral == neutral, previous.evidence == evidence,
+               previous.job.feedback == feedback {
                 ranked = previous.ranked
             } else {
-                ranked = await rank(neutral, read.request, input)
+                ranked = await rank(neutral, read.request, input, feedback.hiddenIDs)
             }
             guard !Task.isCancelled else { return }
             await self?.publishClub(MovieSearchClubResult(job: job, ranked: ranked, evidence: evidence))
@@ -62,7 +74,8 @@ extension MovieSearchViewModel {
         club.task = nil
         guard !Task.isCancelled, acceptsVisibleDiscovery, isCurrent(context: job.key.context),
               let read = discoveryRead, read.key == job.key, currentDiscoveryInput == read.input,
-              discoveryBinding?.permitsClub(job.key) == true, var row = club.row else {
+              discoveryBinding?.permitsClub(job.key) == true, job.feedback == discoveryFeedback,
+              var row = club.row else {
             discoveryStates[kind]?.interrupt()
             return
         }
@@ -76,14 +89,36 @@ extension MovieSearchViewModel {
             discoveryStates[kind] = row
             return
         }
+        if let previous = club.displayed, previous.job.publication == job.publication {
+            relocateHiddenAnchor(from: previous.ranked, to: ranked)
+        }
         club.displayed = result
-        row.value = ranked
+        row.showRanked(ranked)
         discoveryStates[kind] = row
+    }
+
+    private func relocateHiddenAnchor(from previous: MovieDiscoveryShelfValue, to next: MovieDiscoveryShelfValue) {
+        let key = MovieDiscoveryShelfKind.personalizedRecommendations.rawValue
+        guard let anchor = shelfScrollPositionIDs[key] else { return }
+        let updated = next.presenting(clubMode).shelf.results
+        guard !updated.contains(where: { $0.id == anchor }) else { return }
+        let old = previous.presenting(clubMode).shelf.results
+        let index = old.firstIndex(where: { $0.id == anchor }) ?? 0
+        shelfScrollPositionIDs[key] = updated.indices.contains(index) ? updated[index].id : updated.last?.id
     }
 
     func cancelClubWait(attempt: UUID, key: MovieSearchReadKey?) {
         guard club.attempt == attempt, let pending = club.pending, pending.key == key else { return }
         club.cancelProjection()
         discoveryStates[.personalizedRecommendations]?.interrupt()
+    }
+}
+
+private extension MovieDiscoveryShelfState {
+    /// Keep the neutral reducer's retry/deadline state even when all of the
+    /// locally visible cards have been hidden.
+    mutating func showRanked(_ ranked: MovieDiscoveryShelfValue?) {
+        value = ranked
+        if phase == .ready, ranked?.shelf.results.isEmpty == true { phase = .empty }
     }
 }

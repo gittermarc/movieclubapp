@@ -9,6 +9,7 @@ struct MovieSearchRecommendationCardView: View {
     let onAddToBacklog: () -> Void
     var explanation: MovieSearchClubExplanation? = nil
     var onMoreLikeThis: (() -> Void)? = nil
+    var onHide: (() -> Void)? = nil
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
@@ -35,7 +36,7 @@ struct MovieSearchRecommendationCardView: View {
             MovieSearchCardActionsView(result: result,
                 membership: MovieSearchMembershipState(isInWatched: isInWatched, isInBacklog: isInBacklog),
                 onOpenDetail: onOpenDetail, onAddToWatched: onAddToWatched, onAddToBacklog: onAddToBacklog,
-                onMoreLikeThis: onMoreLikeThis)
+                onMoreLikeThis: onMoreLikeThis, onHide: onHide)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(MovieSearchSurface())

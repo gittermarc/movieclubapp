@@ -6,6 +6,8 @@ struct MovieSearchView: View {
     let title: String
     @StateObject var viewModel: MovieSearchViewModel
     @ObservedObject var collection: MovieSearchCollection
+    @EnvironmentObject var feedback: MovieFeedbackStore
+    @StateObject var feedbackActions = MovieFeedbackActions()
     @StateObject var keyboard = KeyboardMonitor()
     @Environment(\.scenePhase) var scenePhase
     @MovieDetailAccessibility var accessibility
@@ -57,6 +59,15 @@ struct MovieSearchView: View {
             if viewModel.currentContext == collection.currentContext {
                 VStack(spacing: 0) {
                     stickySearchHeader
+                    if viewState.showsDiscovery {
+                        let context = collection.actionContext
+                        let generation = viewModel.perspectives.actions
+                        MovieFeedbackStatusView(store: feedback, actions: feedbackActions,
+                                                writeContext: context.writeContext,
+                                                origin: .discovery(context, generation: generation)) {
+                            acceptsDiscoveryAction(context) && viewModel.perspectives.actions == generation
+                        }
+                    }
                     searchContent
                         .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
                 }
@@ -130,10 +141,12 @@ struct MovieSearchView: View {
         let context = collection.actionContext
         if viewState.showsIdleSurface {
             let cards = viewModel.clubCards
+            let visibility = feedback.visibility(for: context.writeContext)
             MovieSearchIdleContentView(
                 viewState: viewState, recentQueries: viewModel.recentQueries,
                 discoveryRows: viewModel.discoveryRows,
                 clubCards: cards,
+                canHide: visibility.canHide && cards?.feedbackRevision == visibility.revision,
                 scrollPositionID: $viewModel.discoveryScrollPositionID,
                 shelfScrollPosition: { kind in
                     Binding(
@@ -162,7 +175,7 @@ struct MovieSearchView: View {
                     requestDiscovery(kind: .personalizedRecommendations)
                 },
                 onCardAction: { item, action in
-                    handleDiscoveryCard(item, action: action, context: context)
+                    handleDiscoveryCard(item, action: action, context: context, visibility: visibility)
                 }
             )
         } else {

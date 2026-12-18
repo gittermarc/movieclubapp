@@ -11,9 +11,9 @@ final class MovieSearchViewModel: ObservableObject {
         var clearRecentQueries: () -> Void
         var discovery: MovieDiscoveryClient
         var now: () -> Date
-        var rankClub: @Sendable (MovieDiscoveryShelfValue, MovieDiscoveryRequest, MovieTasteInput?)
-            async -> MovieDiscoveryShelfValue = { value, request, input in
-                value.ranked(for: request, input: input)
+        var rankClub: @Sendable (MovieDiscoveryShelfValue, MovieDiscoveryRequest, MovieTasteInput?, Set<Int>)
+            async -> MovieDiscoveryShelfValue = { value, request, input, hiddenIDs in
+                value.ranked(for: request, input: input, hiddenIDs: hiddenIDs)
             }
         var makeSearchMetadata: (@MainActor () -> MovieMetadataLoadCoordinator)? = nil
 

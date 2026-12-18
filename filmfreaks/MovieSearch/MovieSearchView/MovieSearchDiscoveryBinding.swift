@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 nonisolated struct MovieSearchReadKey: Equatable, Sendable {
@@ -34,14 +35,26 @@ nonisolated struct MovieSearchDiscoveryRead: Sendable {
 @MainActor
 final class MovieSearchDiscoveryBinding {
     weak var collection: MovieSearchCollection?
+    let feedback: MovieFeedbackStore?
+    private var feedbackObservation: AnyCancellable?
     private let defaults: UserDefaults
     private let perspectives: MovieSearchPerspectiveState
     private var prepared: (key: MovieSearchReadKey, task: Task<MovieSearchDiscoveryRead, Never>)?
 
-    init(collection: MovieSearchCollection, defaults: UserDefaults, perspectives: MovieSearchPerspectiveState) {
+    init(collection: MovieSearchCollection, defaults: UserDefaults, perspectives: MovieSearchPerspectiveState,
+         feedback: MovieFeedbackStore?, reproject: @escaping @MainActor () -> Void) {
         self.collection = collection
         self.defaults = defaults
         self.perspectives = perspectives
+        self.feedback = feedback
+        // Published emits in willSet. Read the confirmed value next turn.
+        // No changes here enter the public plan, loadRows or its retry policy.
+        feedbackObservation = feedback?.$state.dropFirst().sink { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard self != nil else { return }
+                reproject()
+            }
+        }
     }
 
     func forgetPreparedRead() {

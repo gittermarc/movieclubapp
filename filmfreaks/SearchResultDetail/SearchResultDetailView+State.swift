@@ -210,13 +210,17 @@ extension SearchResultDetailView {
         )
     }
 
-    var recommendationsPresentation: MovieRecommendationsPresentation? {
-        MovieRecommendationsPresentation.make(
-            recommendations: loadCoordinator.recommendations,
-            source: loadCoordinator.recommendationsSource,
-            currentTMDbId: result.id,
-            watchedMovies: localWatchedMovies,
-            backlogMovies: localBacklogMovies
+    func recommendationFeed(coordinator: MovieMetadataLoadCoordinator, store: MovieFeedbackStore,
+                            actions: MovieFeedbackActions) -> MovieDetailRecommendationFeed {
+        let original = actionContext
+        let activation = feedbackActivation
+        return MovieDetailRecommendationFeed(
+            movieID: result.id, context: context, coordinator: coordinator,
+            store: store, actions: actions, activation: activation,
+            membership: { [collection] in (collection.watched, collection.backlog) },
+            isCurrent: {
+                feedbackActivation == activation && isCurrentContext && collection.isCurrent(original)
+            }
         )
     }
 

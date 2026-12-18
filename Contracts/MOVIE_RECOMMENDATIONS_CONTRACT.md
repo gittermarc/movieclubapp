@@ -1,11 +1,83 @@
 # Empfehlungen für Filme
 
-Stand 18.12.2026 · Roadmap 7 · PR 07/11 · Profil 1 · Rangfolge 1 · Ablage 1
+Stand 18.12.2026 · Roadmap 7 · PR 08/11 · Profil 1 · Rangfolge 1 · Ablage 1
 
 Dieser Vertrag trennt vorhandenes Discovery-Verhalten, implementierte Berechnung
 und spätere Anschlüsse. Änderungen an Profilwerten in `MovieTasteHeuristic`
 versionieren. Für Ranggewichte, Auswahlregeln und Grenzen die Version in
 `MovieRecommendationFormula` anheben. Beispiele und Tests jeweils mitführen.
+
+## PR08 · Vorschläge ausblenden und wieder einblenden
+
+Dieser Abschnitt setzt die in PR07 angekündigte Bedienung um. Speicher,
+Zugriffsende und Löschgrenzen aus PR07 gelten weiter.
+
+### Was das ausgewählte Mitglied verändert
+
+„Für mich ausblenden“ gilt für eine positive TMDb-Film-ID im gewählten
+Profil, in der aktuellen Gruppe und auf diesem Gerät. Die Aktion wirkt
+in allen Fenstern desselben Profils. Sie ist keine Bewertung und liefert
+kein negatives Geschmackssignal.
+
+| Ansicht | Wirkung |
+| --- | --- |
+| Erste Reihe „Für euch empfohlen“ und „Für dich empfohlen“ | Vor der Auswahl in Standard und Abwechslung auslassen |
+| „Mehr wie dieser Film“ im Sammlungs- und im Suchdetail | Beide Quellen recommendations und similar vor dem Limit filtern |
+| Titelsuche, Scanner, manueller Aufruf, Filmreihe, übrige redaktionelle und Anbieterreihen | Unverändert sichtbar und bedienbar |
+| Gesehen, Backlog, Filmwahl, Abstimmung und Roulette | Bisherige Bestands- und Zugriffsregeln |
+
+Ein Mitglied kann einen ausgeblendeten Film gezielt suchen und aufnehmen.
+Die Rücknahme löscht ausschließlich die persönliche Ausblendung. Ob der
+Film wieder als Vorschlag erscheint, hängt weiter von Quelle, Gültigkeit,
+Mitgliedschaft, Rang und verfügbarem Platz ab.
+
+### Vom Bestand zur Anzeige
+
+1. Ohne gewähltes Mitglied bleibt die allgemeine Clubansicht ohne Aktion
+   nutzbar. Mit Profil wartet die persönliche Anzeige auf die erste
+   bestätigte Liste. Bei einem Lesefehler steht lokales Neuladen bereit.
+   Die übrigen Reihen und die direkte Suche bleiben nutzbar.
+2. Der Verbraucher bildet aus dem vollständigen begrenzten Bestand die
+   zulässigen Treffer. Der ID-Filter ergänzt Dubletten, Alias- und
+   Mitgliedschaftsprüfung. Es folgen die unveränderte Formel aus PR03,
+   Vielfalt und Limit. Die Detailansichten behalten ihre Reihenfolge und
+   ihre eigene Mitgliedschaftsprüfung. Gemeinsame Schlüssel, Dateien und
+   Anfragen enthalten keine Ausblendungen.
+3. Änderungen setzen bei der vorhandenen Seite an. Bei zwölf Plätzen
+   und dreizehn passenden Filmen rückt nach der ersten Ausblendung
+   ein weiterer Film nach. Eine vollständig ausgeblendete Reihe ist
+   lokal leer. Sie begründet weder einen negativen Cacheeintrag noch
+   eine Similar-Abfrage. Bestehende Fristen, Fehler und Teilantworten
+   bleiben maßgeblich.
+4. Bei späteren Ereignissen und vor Veröffentlichung eines Ranglaufs
+   gilt der aktuelle bestätigte Stand. Eine veraltete Antwort, ein
+   Fehlerfallback und ein bereits laufender Ranglauf dürfen keinen
+   ausgeschlossenen Treffer zurückbringen. Profilwechsel entwerten
+   Freigaben auch bei sofortiger Rückkehr.
+
+### Aktionen und Fehler
+
+Der Menüauftrag prüft den aktuellen Host, die ursprüngliche Karte und
+Quelle sowie Gruppen-, Profil- und Ansichtsaktivierung. Während des
+Schreibens und nach einem Fehler gilt weiter der letzte bestätigte Stand
+derselben Aktivierung. Eine Wiederholung prüft ihren Auftrag erneut.
+Eine Gruppensperre darf nicht durch Wiederholen umgangen werden.
+
+Pro Host ist die letzte bestätigte Ausblendung ohne Zeitlimit direkt
+zurücknehmbar. Der sichtbare Knopf bleibt auch nach der letzten Karte
+erreichbar. Er gehört zum auslösenden Fenster, zur ursprünglichen
+Ansicht und zur konkreten Änderungs-ID. Eine neuere Ausblendung desselben
+Films kann damit nicht aufgehoben werden. Nach einem Ansichtswechsel
+oder Neustart bleibt die Offline-Liste in den Einstellungen erreichbar.
+
+Die Einstellungssuche findet „Ausgeblendete Empfehlungen“ über allgemeine
+Begriffe. Sie indiziert keine persönlichen Titel. Angezeigt werden lokaler
+Titel und, je nach Anzeigeoption, das bekannte Jahr. Ohne Titel dient
+„Film mit TMDb-ID“ samt Nummer als Ersatz. Einzelne Einträge lassen sich
+wieder einblenden. Die letzte Rücknahme hinterlässt die gespeicherte
+leere Liste. Cacheleeren bewahrt diese Datei. Es gibt keine Sammellöschung.
+
+[Nachweis und offene Prüfungen](../PR_NOTES/TMC_EMPFEHLUNGEN_PR08.md)
 
 ## PR07 · Persönliche Ausblendungen sicher speichern
 

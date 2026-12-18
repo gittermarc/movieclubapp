@@ -63,9 +63,9 @@ final class MovieSearchClubTestWindow {
             searchMoviesPaged: { _, _ in throw TMDbError.requestFailed },
             loadRecentQueries: { [] }, addRecentQuery: { _ in }, clearRecentQueries: {},
             discovery: discovery, now: transport.clock.now,
-            rankClub: { value, request, input in
+            rankClub: { value, request, input, hiddenIDs in
                 count.record()
-                return value.ranked(for: request, input: input)
+                return value.ranked(for: request, input: input, hiddenIDs: hiddenIDs)
             }
         ))
         model.bindDiscovery(to: collection, defaults: fixture.defaults)

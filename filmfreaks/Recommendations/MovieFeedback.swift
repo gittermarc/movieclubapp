@@ -32,10 +32,12 @@ nonisolated struct MovieFeedbackEntry: Codable, Equatable, Sendable {
 
 nonisolated struct MovieFeedbackSnapshot: Equatable, Sendable {
     let entries: [MovieFeedbackEntry]
+    let hiddenIDs: Set<Int>
     let exists: Bool
 
     init(entries: [MovieFeedbackEntry], exists: Bool) {
         self.entries = entries.sorted { $0.movieID < $1.movieID }
+        hiddenIDs = Set(entries.map(\.movieID))
         self.exists = exists
     }
 }

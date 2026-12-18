@@ -60,6 +60,9 @@ struct SettingsView: View {
                 if visibleSections.contains(.display) {
                     SettingsDisplaySectionView()
                 }
+                if visibleSections.contains(.hiddenRecommendations) {
+                    SettingsHiddenRecommendationsSectionView()
+                }
                 if visibleSections.contains(.streaming) {
                     SettingsStreamingSectionView(watchProvidersRegionLabel: watchProvidersRegionLabel)
                 }
@@ -94,7 +97,7 @@ struct SettingsView: View {
                     ContentUnavailableView(
                         "Keine Einstellung gefunden",
                         systemImage: "magnifyingglass",
-                        description: Text("Versuche zum Beispiel Darstellung, Streaming, Sync oder Cache.")
+                        description: Text("Versuche zum Beispiel Darstellung, Empfehlungen, Streaming, Sync oder Cache.")
                     )
                     .accessibilityIdentifier("settings.search.empty")
                 }
@@ -126,7 +129,7 @@ struct SettingsView: View {
             Button("Abbrechen", role: .cancel) {}
             Button("Löschen", role: .destructive) { cacheState.clear() }
         } message: {
-            Text("Bereinigt lokal gespeicherte Bilder und TMDb-Metadaten. Diese können bei Bedarf erneut geladen werden. Filme, Bewertungen, Entwürfe und Avataroriginale bleiben erhalten.")
+            Text("Bereinigt lokal gespeicherte Bilder und TMDb-Metadaten. Diese können bei Bedarf erneut geladen werden. Filme, Bewertungen, Entwürfe, Ausblendungen und Avataroriginale bleiben erhalten.")
         }
         .preferredColorScheme(displaySettings.preferredColorScheme)
         .tint(displaySettings.tintColor)

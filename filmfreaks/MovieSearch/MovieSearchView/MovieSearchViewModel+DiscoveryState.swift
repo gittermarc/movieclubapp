@@ -23,8 +23,15 @@ extension MovieSearchViewModel {
                 if read.personalIssue != nil {
                     return MovieDiscoveryShelfState(kind: kind, subtitle: nil, phase: .empty)
                 }
-                if club.displayed?.job.key != read.key && row.value?.unfilteredResponse != nil {
+                // A store publication may precede the observer that schedules
+                // the new projection. Never render a row for the old snapshot.
+                let feedback = discoveryFeedback
+                guard feedback.isReady else {
+                    return MovieDiscoveryShelfState(kind: kind, subtitle: nil, phase: .loading)
+                }
+                if row.value != nil, club.displayed?.job.key != read.key || club.displayed?.job.feedback != feedback {
                     row.value = nil
+                    row.errorMessage = nil
                     row.phase = discoveryIsVisible && !isSuspended ? .loading : .idle
                     return row
                 }

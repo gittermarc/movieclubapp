@@ -13,6 +13,7 @@ struct RatingDraftUITestFixtureRoot: View {
             .frame(maxWidth: .infinity)
             .environmentObject(fixture.movieStore)
             .environmentObject(fixture.userStore)
+            .environmentObject(fixture.movieFeedback)
             .environmentObject(fixture.displaySettings)
             .environment(\.locale, Locale(identifier: "de_DE"))
             .defaultAppStorage(RatingDraftUITestConfiguration.defaults)

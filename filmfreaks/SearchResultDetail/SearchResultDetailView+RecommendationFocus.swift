@@ -47,39 +47,46 @@ extension SearchResultDetailView {
     }
 
     private func scrollContent(proxy: ScrollViewProxy?) -> some View {
-        ScrollView {
+        let feed = recommendationFeed(coordinator: loadCoordinator, store: feedback, actions: feedbackActions)
+        return ScrollView {
             MovieDetailReadableContent {
                 detailContent(onDone: closeDetail)
                 if let proxy {
-                    let matches = details?.id == result.id ? recommendationsPresentation : nil
-                    if recommendationFocus.canReveal(hasMatches: matches != nil,
+                    if recommendationFocus.canReveal(hasMatches: feed.presentation != nil || !feed.isReady,
                                                      revalidating: loadCoordinator.isRevalidatingMetadata) {
-                        focusedSection(proxy: proxy, matches: matches)
+                        focusedSection(proxy: proxy, feed: feed)
                     }
-                } else if let recommendationsPresentation {
-                    recommendationsSection(recommendationsPresentation)
+                } else if let matches = feed.presentation {
+                    recommendationsSection(matches, feed: feed)
+                } else if !feed.isReady, !loadCoordinator.recommendations.isEmpty {
+                    Text("Mehr wie dieser Film").font(.headline)
                 }
             }
         }
         .accessibilityIdentifier("search.detail.scroll")
         .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+        .safeAreaInset(edge: .bottom, spacing: 0) { feed.status }
     }
 
-    private func recommendationsSection(_ presentation: MovieRecommendationsPresentation) -> some View {
+    private func recommendationsSection(_ presentation: MovieRecommendationsPresentation,
+                                        feed: MovieDetailRecommendationFeed) -> some View {
         MovieRecommendationsSectionView(
             presentation: presentation,
             onOpenDetail: openMetadataDetail,
-            onAddToBacklog: addMetadataResultToBacklog
+            onAddToBacklog: addMetadataResultToBacklog,
+            onHide: feed.onHide
         )
     }
 
-    private func focusedSection(proxy: ScrollViewProxy, matches: MovieRecommendationsPresentation?) -> some View {
+    private func focusedSection(proxy: ScrollViewProxy, feed: MovieDetailRecommendationFeed) -> some View {
         let anchor = RecommendationSectionAnchor(movieID: result.id)
         return VStack(spacing: 0) {
-            if let matches {
-                recommendationsSection(matches)
+            if let matches = feed.presentation {
+                recommendationsSection(matches, feed: feed)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("search.detail.recommendations")
+            } else if !feed.isReady {
+                Text("Mehr wie dieser Film").font(.headline)
             } else {
                 SearchResultDetailSectionCard(title: "Mehr wie dieser Film") {
                     Text("Derzeit keine weiteren Vorschläge verfügbar")

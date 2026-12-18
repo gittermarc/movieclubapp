@@ -16,10 +16,12 @@ nonisolated struct MovieSearchClubCards: Equatable, Sendable {
     let perspective: MovieRecommendationPerspective
     let generation: UUID
     let personalIssue: MoviePersonalRecommendationIssue?
+    let feedbackRevision: UUID?
+    let awaitingFeedback: Bool
 }
 
 nonisolated enum MovieSearchDiscoveryAction: Equatable, Sendable {
-    case detail, similar, watched, backlog
+    case detail, similar, watched, backlog, hide
 }
 
 /// An action and its explanation must refer to the same row and presentation.

@@ -9,6 +9,12 @@ struct MovieRecommendationsSectionView: View {
     let presentation: MovieRecommendationsPresentation
     let onOpenDetail: (TMDbMovieResult) -> Void
     let onAddToBacklog: (TMDbMovieResult) -> Void
+    var onHide: (@MainActor (TMDbMovieResult) -> Void)? = nil
+
+    private func hideAction(for item: MovieRecommendationPresentationItem) -> MovieRecommendationCardView.HideAction? {
+        guard let onHide, item.id > 0, item.membershipState == .missing else { return nil }
+        return .init(movieID: item.id) { onHide(item.result) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -40,7 +46,8 @@ struct MovieRecommendationsSectionView: View {
                             },
                             onAddToBacklog: {
                                 onAddToBacklog(item.result)
-                            }
+                            },
+                            hideAction: hideAction(for: item)
                         )
                     }
                 }

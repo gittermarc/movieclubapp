@@ -6,6 +6,7 @@ import Combine
 final class RatingDraftUITestFixture: ObservableObject {
     let movieStore: MovieStore
     let userStore: UserStore
+    let movieFeedback: MovieFeedbackStore
     let displaySettings: DisplaySettings
     let draftStore: RatingDraftStore
     private let draftFileAccess: RatingDraftUITestDraftFileAccess
@@ -53,6 +54,9 @@ final class RatingDraftUITestFixture: ObservableObject {
             selectedUser: RatingDraftUITestConfiguration.startsWithoutProfile ? nil : Self.members[0]
         )
         userStore.currentGroupId = movieStore.currentGroupId
+        userStore.activate(context: movieStore.ratingWriteContext)
+        movieFeedback = MovieFeedbackStore(movies: movieStore, users: userStore,
+            disk: MovieFeedbackDisk(root: rootURL, allowsAccess: { DataSafetyRuntime.requiresIsolation }))
         displaySettings = DisplaySettings(defaults: defaults)
         draftStore = RatingDraftStore(
             rootURL: rootURL, fileAccess: draftAccess,
@@ -144,6 +148,7 @@ final class RatingDraftUITestFixture: ObservableObject {
             userStore.currentGroupId = nil
             movieStore.activateLocalGroup()
         }
+        userStore.activate(context: movieStore.ratingWriteContext)
         hidesPrimaryMovie = false
         personalFilter = .all
     }

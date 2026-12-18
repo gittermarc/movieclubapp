@@ -2,19 +2,35 @@ import Foundation
 
 extension MovieSearchViewModel {
     @discardableResult
-    func bindDiscovery(to collection: MovieSearchCollection, defaults: UserDefaults) -> Bool {
-        if discoveryBinding?.collection !== collection {
+    func bindDiscovery(to collection: MovieSearchCollection, defaults: UserDefaults,
+                       feedback: MovieFeedbackStore? = nil) -> Bool {
+        if discoveryBinding?.collection !== collection || discoveryBinding?.feedback !== feedback {
             let replaced = perspectives.profile.bind(to: collection.profileGuard) { [weak self] in
                 self?.retireProfile()
             }
-            if replaced, discoveryBinding != nil { retireProfile() }
+            if let binding = discoveryBinding, replaced || binding.feedback !== feedback { retireProfile() }
             discoveryBinding = MovieSearchDiscoveryBinding(collection: collection, defaults: defaults,
-                                                           perspectives: perspectives)
+                    perspectives: perspectives, feedback: feedback) { [weak self] in
+                self?.projectClub()
+            }
         }
         contextProvider = nil
         discoveryInputProvider = nil
         return updateCollection(context: collection.currentContext, watched: collection.watched,
                                 backlog: collection.backlog)
+    }
+
+    var discoveryFeedback: MovieFeedbackVisibility {
+        guard let feedback = discoveryBinding?.feedback else { return .anonymous }
+        guard let context = currentContext else { return .pending }
+        let visible = feedback.visibility(for: context)
+        guard visible.isReady, discoveryBinding?.collection?.discoveryReader.requiresActiveStores == true else {
+            return visible
+        }
+        guard visible.context?.scope.memberID == perspectives.profile.memberID(for: context) else { return .pending }
+        if let member = visible.context, let scope = discoveryRead?.key.scope,
+           member.memberActivationID != scope.memberActivationID { return .pending }
+        return visible
     }
 
     func loadBoundDiscoveryIfNeeded(isSearchFieldFocused: Bool, force: Bool = false,

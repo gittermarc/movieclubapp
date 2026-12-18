@@ -22,6 +22,13 @@ struct SettingsCacheClearFilesystemTests {
         let originalBytes = Data([6, 2, 6, 4, 3, 3, 8])
         try avatarStorage.storeAvatar(originalBytes, memberId: member, groupId: "cache-test-group")
         let avatarURL = avatarStorage.avatarURL(memberId: member, groupId: "cache-test-group")
+        let scope = MovieFeedbackScope(groupID: "cache-test-group", memberID: member)
+        let entry = MovieFeedbackEntry(movieID: 951001, changeID: UUID(), title: "Blaue Stunde", year: 2020)
+        let disk = MovieFeedbackDisk(root: support)
+        let saved = try await disk.perform(.hide(entry), scope: scope, lease: MovieFeedbackLease())
+        try #require(saved.entries == [entry])
+        let feedbackURL = disk.archive.url(for: scope)
+        let feedbackBytes = try Data(contentsOf: feedbackURL)
         var protectedURLs = [avatarURL]
         for path in ["Movies/movies.json", "Ratings/ratings.json", "Drafts/draft.json", "Journals/journal.json"] {
             let url = support.appendingPathComponent(path)
@@ -70,6 +77,10 @@ struct SettingsCacheClearFilesystemTests {
         #expect(try manager.contentsOfDirectory(atPath: metadataDirectory.path).isEmpty)
         for url in protectedURLs { #expect(try Data(contentsOf: url) == originalBytes) }
         #expect(avatarStorage.avatarData(memberId: member, groupId: "cache-test-group") == originalBytes)
+        #expect(try Data(contentsOf: feedbackURL) == feedbackBytes)
+        let reopened = MovieFeedbackDisk(root: support)
+        let snapshot = try await reopened.perform(.load, scope: scope, lease: MovieFeedbackLease())
+        #expect(snapshot == saved)
         model.disappear()
     }
 }

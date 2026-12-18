@@ -11,6 +11,7 @@ final class MovieFeedbackStore: ObservableObject {
     private let users: UserStore
     private let profile = MovieSearchProfileGuard()
     private var generation = UUID()
+    private var contentRevision = UUID()
     private var lease = MovieFeedbackLease()
     private var suspendedGroups = Set<String>()
     private var retryAction: MovieFeedbackOperation?
@@ -41,6 +42,17 @@ final class MovieFeedbackStore: ObservableObject {
         return state.snapshot?.entries ?? []
     }
 
+    func visibility(for expected: MovieRatingWriteContext) -> MovieFeedbackVisibility {
+        guard movies.ratingWriteContext == expected else { return .pending }
+        guard let id = users.selectedUser?.id,
+              users.users.lazy.filter({ $0.id == id }).prefix(2).count == 1 else { return .anonymous }
+        guard let current = context, current.writeContext == expected else { return .pending }
+        return MovieFeedbackVisibility(
+            context: current, isReady: state.snapshot != nil,
+            hiddenIDs: state.snapshot?.hiddenIDs ?? [], revision: contentRevision
+        )
+    }
+
     func load(context: MovieFeedbackContext) async {
         _ = await enqueue(.load, for: context)?.value
     }
@@ -52,16 +64,18 @@ final class MovieFeedbackStore: ObservableObject {
 
     @discardableResult
     func hide(movieID: Int, title: String? = nil, year: Int? = nil,
-              context: MovieFeedbackContext) async -> MovieFeedbackEntry? {
+              context: MovieFeedbackContext,
+              accepting: (@MainActor () -> Bool)? = nil) async -> MovieFeedbackEntry? {
         let entry = MovieFeedbackEntry(movieID: movieID, changeID: UUID(), title: title, year: year)
-        guard let snapshot = await enqueue(.hide(entry), for: context)?.value,
+        guard let snapshot = await enqueue(.hide(entry), for: context, accepting: accepting)?.value,
               self.context == context else { return nil }
         return snapshot.entries.first { $0.movieID == movieID }
     }
 
     @discardableResult
-    func undo(_ entry: MovieFeedbackEntry, context: MovieFeedbackContext) async -> Bool {
-        guard let snapshot = await enqueue(.undo(entry), for: context)?.value,
+    func undo(_ entry: MovieFeedbackEntry, context: MovieFeedbackContext,
+              accepting: (@MainActor () -> Bool)? = nil) async -> Bool {
+        guard let snapshot = await enqueue(.undo(entry), for: context, accepting: accepting)?.value,
               self.context == context else { return false }
         return !snapshot.entries.contains { $0.movieID == entry.movieID }
     }
@@ -104,7 +118,7 @@ final class MovieFeedbackStore: ObservableObject {
     // Chain publication as well as file operations. A completed older reply
     // must not replace the next window's newer snapshot on the main actor.
     private func enqueue(_ operation: MovieFeedbackOperation, for expected: MovieFeedbackContext,
-                         retryRevision: UUID? = nil) -> Reply? {
+                         retryRevision: UUID? = nil, accepting: (@MainActor () -> Bool)? = nil) -> Reply? {
         guard context == expected else { return nil }
         if operation == .load, let tail, tail.operation == .load { return tail.reply }
         let previous = tail?.reply
@@ -114,6 +128,8 @@ final class MovieFeedbackStore: ObservableObject {
             guard let self, self.context == expected else { return nil }
             defer { if self.tail?.id == id { self.tail = nil } }
             if let retryRevision, self.state.revision != retryRevision { return nil }
+            // A card or its membership can change while another window writes.
+            if let accepting, !accepting() { return nil }
             return await self.execute(operation, in: expected)
         }
         tail = (id, operation, reply)
@@ -141,6 +157,7 @@ final class MovieFeedbackStore: ObservableObject {
             }
             let result = try await disk.perform(operation, scope: expected.scope, lease: permission)
             guard context == expected else { return nil }
+            if previous != result { contentRevision = UUID() }
             state = MovieFeedbackState(context: expected, snapshot: result, phase: .ready)
             return result
         } catch {

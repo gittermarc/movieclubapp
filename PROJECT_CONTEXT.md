@@ -1,5 +1,25 @@
 # PROJECT_CONTEXT.md
 
+## Empfehlungen 08/11 · Persönlich ausblenden und zurücknehmen · 18.12.2026
+
+In „Für euch empfohlen“, „Für dich empfohlen“ und „Mehr wie dieser Film“
+gibt es für das gewählte Mitglied die Menüaktion „Für mich ausblenden“.
+Sie gilt auch mit Abwechslung, nur in dieser Gruppe auf diesem Gerät.
+Andere Profile können den Film weiter als Empfehlung sehen. Titelsuche,
+Aufnahme in den Backlog, weitere Reihen und Filmwahl bleiben unabhängig.
+
+Alle Fenster verwenden den bestätigten Stand aus PR07. Der nächste
+passende Treffer rückt aus der vorhandenen Seite nach. „Rückgängig“
+bleibt im auslösenden Fenster auch nach der letzten Karte erreichbar.
+Unter Einstellungen → Ausgeblendete Empfehlungen lassen sich einzelne
+Filme nach einem Neustart ohne Netz wieder einblenden.
+
+Marc hat die Prüfungen für PR07 als bestanden zurückgemeldet. Die
+Simulatorprüfung für PR08 ist offen. Der Lieferordner enthält einen
+Suchstarter mit den bisherigen 17 Fällen und zwei neuen Shell-Läufen.
+[Vertrag](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md) ·
+[Tests und Abnahme](PR_NOTES/TMC_EMPFEHLUNGEN_PR08.md)
+
 ## Empfehlungen 07/11 · Persönliche Ausblendungen speichern · 18.12.2026
 
 Die App stellt pro Prozess einen `MovieFeedbackStore` bereit. Eine

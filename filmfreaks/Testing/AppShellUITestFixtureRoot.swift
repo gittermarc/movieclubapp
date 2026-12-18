@@ -35,6 +35,9 @@ struct AppShellUITestContent: View {
                 AppShellUITestSearchPanel(fixture: fixture)
                 AppShellUITestRecommendationControls(source: recommendations,
                     search: fixture.searchViewModel, movies: fixture.movieStore)
+                if AppShellUITestConfiguration.probesRecommendationFeedback {
+                    AppShellUITestFeedbackProbe(store: fixture.movieFeedback.store)
+                }
             } else if AppShellUITestPlanningData.usesCalendarViewport {
                 AppShellUITestCalendarPanel(fixture: fixture, prepared: calendarPrepared)
             } else if usesSearchPanel {
@@ -167,6 +170,26 @@ private struct AppShellUITestSearchPanel: View {
         .background(.bar)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shell.fixture.search.panel")
+    }
+}
+
+/// Observe only the shell owner's confirmed snapshot. A missing file and a
+/// persisted empty list must remain distinguishable after a process restart.
+@MainActor
+private struct AppShellUITestFeedbackProbe: View {
+    @ObservedObject var store: MovieFeedbackStore
+
+    private var status: String {
+        guard store.context != nil, store.state.phase == .ready,
+              let snapshot = store.state.snapshot else { return "pending" }
+        return snapshot.exists ? "saved-\(snapshot.entries.count)" : "missing"
+    }
+
+    var body: some View {
+        Text(verbatim: status)
+            .font(.system(size: 6))
+            .lineLimit(1)
+            .accessibilityIdentifier("shell.fixture.recommendations.feedback")
     }
 }
 #endif
