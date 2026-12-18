@@ -28,9 +28,10 @@ extension MovieSearchViewModel {
     func loadRows(request: MovieDiscoveryRequest, input: MovieSearchDiscoveryInput,
                   force: Bool, kind: MovieDiscoveryShelfKind?) async {
         var kinds = dependencies.discovery.kinds.filter { kind == nil || $0 == kind }
-        if let binding = discoveryBinding, let read = discoveryRead, !binding.permitsClub(read.key) {
+        if let binding = discoveryBinding, let read = discoveryRead,
+           read.personalIssue != nil || !binding.permitsClub(read.key) {
             kinds.removeAll { $0 == .personalizedRecommendations }
-            if club.row != nil { retireClubRow() }
+            if club.row != nil || discoveryTasks[.personalizedRecommendations] != nil { retireClubRow() }
         }
         let includesClub = discoveryBinding != nil && kinds.contains(.personalizedRecommendations)
         if includesClub && club.row == nil { club.row = discoveryStates[.personalizedRecommendations] }
@@ -94,8 +95,20 @@ extension MovieSearchViewModel {
         }
         let operation = Task { @MainActor [weak self] in
             defer { self?.finishDiscovery(kind: kind, token: token) }
-            guard !Task.isCancelled else { return }
-            let stream = await client.events(request, [kind], force)
+            guard self != nil, !Task.isCancelled else { return }
+            // A profile may have changed between scheduling and start.
+            // Reuse a pending flight only if the public plan still matches.
+            let current: MovieDiscoveryRequest
+            if kind == .personalizedRecommendations, self?.discoveryBinding != nil {
+                guard let self,
+                      await self.synchronizeLiveRead(for: kind, input: input, token: token, epoch: epoch),
+                      self.acceptsDiscovery(kind: kind, token: token, epoch: epoch, input: input, context: context),
+                      let read = self.discoveryRead else { return }
+                current = read.request
+            } else {
+                current = request
+            }
+            let stream = await client.events(current, [kind], force)
             for await event in stream {
                 guard let self, !Task.isCancelled,
                       await self.synchronizeLiveRead(for: kind, input: input, token: token, epoch: epoch),

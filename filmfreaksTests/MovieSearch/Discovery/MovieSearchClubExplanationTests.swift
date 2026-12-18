@@ -31,6 +31,40 @@ struct MovieSearchClubExplanationTests {
         #expect(explain(similar).details.isEmpty)
     }
 
+    @Test func personalSourceNamesOnlyTheActualSeedAndDoesNotExtrapolateAPreference() throws {
+        let pages: [[TMDbMovieResult]] = [[], [Source.hit(201, genres: [28])]]
+        let member = try Fixture.taste(.member(Club.generous.id))
+        let match = try ranked(pages, taste: member)
+        let personal = MovieSearchClubExplanation(ranked: match, plan: request.seedPlan, perspective: .personal)
+        #expect(personal.summary == "Vorgeschlagen zu „Testfilm 12“")
+        #expect(personal.details.isEmpty)
+
+        let similar = try ranked([[Source.hit(201)]], taste: member, endpoint: .similar)
+        let fallback = MovieSearchClubExplanation(ranked: similar, plan: request.seedPlan, perspective: .personal)
+        #expect(fallback.summary == "Ähnlich wie „Testfilm 11“")
+        let wrongPlan = MovieDiscoverySeedPlan(watched: [request.existingWatched[0]])
+        let unverified = MovieSearchClubExplanation(ranked: match, plan: wrongPlan, perspective: .personal)
+        #expect(unverified.summary == "Ein Vorschlag von TMDb")
+        #expect(unverified.details.isEmpty)
+    }
+
+    @Test func personalDisclosureUsesSourcePositionsButNeverClubGenreClaims() throws {
+        let group = try Fixture.taste(.subset([Club.strict.id, Club.frequent.id]))
+        let pages = [[Source.hit(201, genres: [28])], [Source.hit(201, genres: [28])]]
+        let row = try ranked(pages, taste: group)
+        let personal = MovieSearchClubExplanation(ranked: row, plan: request.seedPlan, perspective: .personal)
+        #expect(personal.summary == "Vorgeschlagen zu „Testfilm 11“ und „Testfilm 12“")
+        #expect(personal.details == ["In beiden TMDb-Listen steht der Film auf Platz 1."])
+        #expect(explain(row).details.count == 2)
+
+        let neutral = try ranked(pages)
+        let club = explain(neutral)
+        let other = MovieSearchClubExplanation(ranked: neutral, plan: request.seedPlan, perspective: .personal)
+        #expect(club.summary == other.summary)
+        #expect(club.details == other.details)
+        #expect(club != other)
+    }
+
     @Test func titlesFollowOnlyTheActualSourcesAndPositionsPrecedeDeduplication() throws {
         let second = try ranked([[], [Source.hit(201)]])
         #expect(explain(second).summary == "TMDb empfiehlt den Film zu „Testfilm 12“")

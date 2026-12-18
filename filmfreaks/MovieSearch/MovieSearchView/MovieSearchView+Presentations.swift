@@ -3,8 +3,13 @@ internal import SwiftUI
 extension MovieSearchView {
     func applyingPresentations<Content: View>(to content: Content) -> some View {
         content
+            .onChange(of: detailPresentation.destination?.isCardCurrent?()) { _, valid in
+                if valid == false, detailPresentation.destination?.isCardCurrent?() == false {
+                    detailPresentation.destination = nil
+                }
+            }
             .sheet(item: $detailPresentation.destination) { destination in
-                if accepts(destination.context) {
+                if accepts(destination.context), destination.isCardCurrent?() != false {
                     NavigationStack {
                         SearchResultDetailView(
                             result: destination.result,

@@ -23,6 +23,12 @@ struct AppShellUITestRecommendationControls: View {
                     value("backlog", String(movies.backlogMovies.first?.tmdbId ?? 0))
                     value("held", source.held ? "1" : "0")
                     value("returned", source.returned ? "1" : "0")
+                    if AppShellUITestConfiguration.personalRecommendations {
+                        let key = MovieDiscoveryShelfKind.popular.rawValue
+                        value("popularAnchor", String(search.shelfScrollPositionIDs[key] ?? 0))
+                        value("popularSubscriptions", String(source.popularSubscriptions))
+                        value("queryEmpty", search.query.isEmpty ? "1" : "0")
+                    }
                 }
             }
             if source.holdsFirst {

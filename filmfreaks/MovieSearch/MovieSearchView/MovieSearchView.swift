@@ -129,19 +129,37 @@ struct MovieSearchView: View {
     var searchContent: some View {
         let context = collection.actionContext
         if viewState.showsIdleSurface {
+            let cards = viewModel.clubCards
             MovieSearchIdleContentView(
                 viewState: viewState, recentQueries: viewModel.recentQueries,
                 discoveryRows: viewModel.discoveryRows,
-                clubCards: viewModel.clubCards,
+                clubCards: cards,
                 scrollPositionID: $viewModel.discoveryScrollPositionID,
-                shelfScrollPositionIDs: $viewModel.shelfScrollPositionIDs,
+                shelfScrollPosition: { kind in
+                    Binding(
+                        get: { viewModel.shelfScrollPositionIDs[kind.rawValue] },
+                        set: { viewModel.updateShelfAnchor($0, for: kind, cards: cards, context: context) }
+                    )
+                },
                 membershipState: membershipState(for:),
                 onRecentQueryTap: { term in guard accepts(context) else { return }; handleRecentQueryTap(term) },
                 onClearHistory: handleClearHistory,
-                onRefreshDiscovery: { kind in guard accepts(context) else { return }; handleDiscoveryRefresh(kind: kind) },
-                onToggleMode: { mode in
+                onRefreshDiscovery: { kind in
                     guard accepts(context) else { return }
+                    if kind == nil || kind == .personalizedRecommendations {
+                        guard cards == viewModel.clubCards else { return }
+                    }
+                    handleDiscoveryRefresh(kind: kind)
+                },
+                onToggleMode: { mode in
+                    guard accepts(context), cards == viewModel.clubCards else { return }
                     viewModel.toggleClubMode(from: mode, context: context)
+                },
+                onSelectPerspective: { previous, next in
+                    guard isVisible, scenePhase == .active, detailPresentation.destination == nil,
+                          accepts(context), previous == cards,
+                          viewModel.selectPerspective(next, from: previous, context: context) else { return }
+                    requestDiscovery(kind: .personalizedRecommendations)
                 },
                 onCardAction: { item, action in
                     handleDiscoveryCard(item, action: action, context: context)

@@ -11,13 +11,14 @@ struct MovieSearchIdleContentView: View {
     let clubCards: MovieSearchClubCards?
 
     @Binding var scrollPositionID: String?
-    @Binding var shelfScrollPositionIDs: [String: Int]
+    let shelfScrollPosition: (MovieDiscoveryShelfKind) -> Binding<Int?>
 
     let membershipState: (TMDbMovieResult) -> MovieSearchMembershipState
     let onRecentQueryTap: (String) -> Void
     let onClearHistory: () -> Void
     let onRefreshDiscovery: (MovieDiscoveryShelfKind?) -> Void
     let onToggleMode: (MovieRecommendationMode) -> Void
+    let onSelectPerspective: (MovieSearchClubCards, MovieRecommendationPerspective) -> Void
     let onCardAction: (MovieSearchDiscoveryItem, MovieSearchDiscoveryAction) -> Void
 
     var body: some View {
@@ -105,17 +106,11 @@ struct MovieSearchIdleContentView: View {
 
     private func discoveryShelf(_ state: MovieDiscoveryShelfState) -> some View {
         MovieSearchDiscoveryShelfView(state: state,
-            scrollPositionID: shelfScrollPosition(for: state.kind),
+            scrollPositionID: shelfScrollPosition(state.kind),
             onRefresh: { onRefreshDiscovery($0) },
             clubCards: state.kind == .personalizedRecommendations ? clubCards : nil,
-            onToggleMode: onToggleMode, cardContent: discoveryCard)
-    }
-
-    private func shelfScrollPosition(for kind: MovieDiscoveryShelfKind) -> Binding<Int?> {
-        Binding(
-            get: { shelfScrollPositionIDs[kind.rawValue] },
-            set: { shelfScrollPositionIDs[kind.rawValue] = $0 }
-        )
+            onToggleMode: onToggleMode, onSelectPerspective: onSelectPerspective,
+            cardContent: discoveryCard)
     }
 
     private func discoveryCard(for item: MovieSearchDiscoveryItem) -> some View {

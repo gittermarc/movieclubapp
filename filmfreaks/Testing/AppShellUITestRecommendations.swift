@@ -10,6 +10,7 @@ final class AppShellUITestRecommendations: ObservableObject {
     private let root: URL
     let holdsFirst: Bool
     @Published private(set) var subscriptions = 0
+    @Published private(set) var popularSubscriptions = 0
     @Published private(set) var requests = 0
     @Published private(set) var details = 0
     @Published private(set) var quick = 0
@@ -23,12 +24,13 @@ final class AppShellUITestRecommendations: ObservableObject {
         self.holdsFirst = holdsFirst
     }
 
-    nonisolated private func makeService(using cache: TMDbMetadataCacheFileStore) -> MovieDiscoveryService {
+    nonisolated private func makeService(using cache: TMDbMetadataCacheFileStore,
+                                         popularIDs: [Int]) -> MovieDiscoveryService {
         MovieDiscoveryService(dependencies: .init(
             fetchTrendingMovies: { _, _ in throw TMDbError.requestFailed },
             fetchNowPlayingMovies: { _, _ in throw TMDbError.requestFailed },
             fetchTopRatedMovies: { _ in throw TMDbError.requestFailed },
-            fetchPopularMovies: { _ in DataSet.response([DataSet.hit(951_001)]) },
+            fetchPopularMovies: { _ in DataSet.response(popularIDs.map(DataSet.hit)) },
             fetchMovieRecommendations: { seed, page in
                 try await self.fetch(seed: seed, page: page)
             },
@@ -38,9 +40,11 @@ final class AppShellUITestRecommendations: ObservableObject {
     }
 
     func makeModel(movies: [Movie], backlog: [Movie]) -> MovieSearchViewModel {
-        let service = makeService(using: cache("Discovery"))
+        let popularIDs = AppShellUITestConfiguration.personalRecommendations
+            ? Array(953_001..<953_013) : [951_001]
+        let service = makeService(using: cache("Discovery"), popularIDs: popularIDs)
         let client = MovieDiscoveryClient(kinds: [.personalizedRecommendations, .popular]) { request, kinds, force in
-            if kinds.contains(.personalizedRecommendations) { await self.recordSubscription() }
+            await self.recordSubscriptions(kinds)
             return await service.events(request: request, kinds: kinds, forceRefresh: force)
         }
         let repository = makeRepository(forQuickAdd: false)
@@ -55,7 +59,10 @@ final class AppShellUITestRecommendations: ObservableObject {
         ))
     }
 
-    private func recordSubscription() { subscriptions += 1 }
+    private func recordSubscriptions(_ kinds: [MovieDiscoveryShelfKind]) {
+        if kinds.contains(.personalizedRecommendations) { subscriptions += 1 }
+        if kinds.contains(.popular) { popularSubscriptions += 1 }
+    }
 
     private func fetch(seed: Int, page: Int) throws -> TMDbSearchResponse {
         requests += 1

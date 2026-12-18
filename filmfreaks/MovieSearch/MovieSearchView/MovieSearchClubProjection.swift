@@ -27,6 +27,24 @@ final class MovieSearchClubProjection {
         row = nil
         displayed = nil
     }
+
+    /// Keep a still-usable public pool and its deadlines for the plan comparison.
+    /// Neither local explanations nor a seed title may survive the change.
+    func discardPresentation() {
+        cancelProjection()
+        displayed = nil
+        guard let value = row?.value else { return }
+        guard let pool = value.unfilteredResponse else {
+            row?.value = nil
+            return
+        }
+        let shelf = value.shelf
+        let neutral = MovieDiscoveryShelf(kind: shelf.kind, results: shelf.results,
+            lastUpdated: shelf.lastUpdated, freshness: shelf.freshness, errorMessage: shelf.errorMessage,
+            isPartial: shelf.isPartial, origins: shelf.origins)
+        row?.value = MovieDiscoveryShelfValue(shelf: neutral, freshUntil: value.freshUntil,
+            usableUntil: value.usableUntil, unfilteredResponse: pool)
+    }
 }
 
 nonisolated struct MovieSearchClubJob: Sendable {

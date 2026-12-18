@@ -6,6 +6,9 @@ nonisolated struct MovieSearchReadKey: Equatable, Sendable {
     let members: UUID
     let scope: MovieTasteScope?
     let preferences: MovieSearchDiscoveryPreferences
+    let perspective: MovieRecommendationPerspective
+    let generation: UUID
+    let profileActivationID: UUID
 }
 
 nonisolated struct MovieSearchDiscoveryRead: Sendable {
@@ -13,6 +16,17 @@ nonisolated struct MovieSearchDiscoveryRead: Sendable {
     let input: MovieSearchDiscoveryInput
     let request: MovieDiscoveryRequest
     let source: MovieTasteSource?
+    let personalInput: MovieTasteInput?
+
+    var personalIssue: MoviePersonalRecommendationIssue? {
+        guard key.perspective == .personal else { return nil }
+        guard personalInput != nil else { return .missingProfile }
+        return input.seedIDs.isEmpty ? .missingSeeds : nil
+    }
+
+    func rankingInput() -> MovieTasteInput? {
+        key.perspective == .personal ? personalInput : source?.input()
+    }
 }
 
 /// One window, one current read. No observer retains the model. The raw
@@ -21,11 +35,18 @@ nonisolated struct MovieSearchDiscoveryRead: Sendable {
 final class MovieSearchDiscoveryBinding {
     weak var collection: MovieSearchCollection?
     private let defaults: UserDefaults
+    private let perspectives: MovieSearchPerspectiveState
     private var prepared: (key: MovieSearchReadKey, task: Task<MovieSearchDiscoveryRead, Never>)?
 
-    init(collection: MovieSearchCollection, defaults: UserDefaults) {
+    init(collection: MovieSearchCollection, defaults: UserDefaults, perspectives: MovieSearchPerspectiveState) {
         self.collection = collection
         self.defaults = defaults
+        self.perspectives = perspectives
+    }
+
+    func forgetPreparedRead() {
+        prepared?.task.cancel()
+        prepared = nil
     }
 
     func filtersAreCurrent(_ key: MovieSearchReadKey) -> Bool {
@@ -40,8 +61,16 @@ final class MovieSearchDiscoveryBinding {
         return (!reader.requiresActiveStores || key.scope != nil) && isCurrent(key)
     }
 
+    /// A personal empty state contains no data. Even while the store is
+    /// under repair the user must be able to leave this perspective.
+    func permitsControls(_ read: MovieSearchDiscoveryRead) -> Bool {
+        read.personalIssue == nil ? permitsClub(read.key) : isCurrent(read.key)
+    }
+
     func isCurrent(_ key: MovieSearchReadKey) -> Bool {
-        guard filtersAreCurrent(key), let reader = collection?.discoveryReader,
+        guard key.generation == perspectives.generation, key.perspective == perspectives.current,
+              key.profileActivationID == perspectives.profile.activationID,
+              filtersAreCurrent(key), let reader = collection?.discoveryReader,
               reader.posted == nil, reader.memberVersion == key.members else { return false }
         return reader.capture(context: key.context)?.scope == key.scope
     }
@@ -57,18 +86,27 @@ final class MovieSearchDiscoveryBinding {
             let source = reader.capture(context: context)
             let preferences = collection.discoveryPreferences(defaults: defaults)
             let key = MovieSearchReadKey(context: context, movies: reader.movieVersion,
-                members: reader.memberVersion, scope: source?.scope, preferences: preferences)
+                members: reader.memberVersion, scope: source?.scope, preferences: preferences,
+                perspective: perspectives.current, generation: perspectives.generation,
+                profileActivationID: perspectives.profile.activationID)
             let operation: Task<MovieSearchDiscoveryRead, Never>
             if let prepared, prepared.key == key {
                 operation = prepared.task
             } else {
                 let watched = collection.watched
                 let backlog = collection.backlog
+                let member = key.perspective == .personal ? perspectives.profile.memberID(for: context) : nil
                 operation = Task.detached(priority: .userInitiated) {
+                    let personal = member.flatMap { source?.personalRecommendations(for: $0) }
+                    // nil means the ordinary club builder. An explicit empty plan
+                    // must never borrow a seed from someone else's ratings.
+                    let plan: MovieDiscoverySeedPlan? = key.perspective == .personal
+                        ? (personal?.plan ?? .empty) : nil
                     let request = MovieSearchDiscoveryInput.request(watched: watched, backlog: backlog,
-                        region: preferences.region, providers: preferences.providers)
+                        region: preferences.region, providers: preferences.providers, seedPlan: plan)
                     return MovieSearchDiscoveryRead(key: key, input: MovieSearchDiscoveryInput(request: request),
-                                                    request: request, source: source)
+                        request: request, source: key.perspective == .club ? source : nil,
+                        personalInput: personal?.input)
                 }
                 prepared = (key, operation)
             }

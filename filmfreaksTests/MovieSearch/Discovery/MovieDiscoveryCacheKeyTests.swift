@@ -4,6 +4,44 @@ import Testing
 
 struct MovieDiscoveryCacheKeyTests {
 
+    @Test func personalRequestsReusePublicKeysAndOnlyAnExplicitClubChoiceBuildsClubSeeds() throws {
+        typealias Club = MovieTasteClubFixture
+        let watched = Club.personalHistory
+        let source = try Club.source(watched)
+        func personal(_ user: User) throws -> MovieDiscoveryRequest {
+            let choice = try #require(source.personalRecommendations(for: user.id))
+            return MovieDiscoveryRequest(existingWatched: watched, existingBacklog: [],
+                localWatchedKeys: [], localBacklogKeys: [], regionCode: "DE",
+                preferredProviderIDs: [8], seedPlan: choice.plan)
+        }
+        let club = request(existingWatched: watched, preferredProviderIDs: [8])
+        let jan = try personal(Club.strict)
+        let mira = try personal(Club.generous)
+        let lea = try personal(Club.frequent)
+        let noa = try personal(Club.quiet)
+        let kind = MovieDiscoveryShelfKind.personalizedRecommendations
+        let input = MovieSearchDiscoveryInput(request: jan)
+        #expect(input.seedIDs == [11, 12])
+        #expect(input == MovieSearchDiscoveryInput(request: mira))
+        #expect(input.accepts(MovieSearchDiscoveryInput(request: lea), for: kind) == false)
+        #expect(jan.transport(for: kind) == mira.transport(for: kind))
+        #expect(jan.transport(for: kind).seedIDs == [11, 12])
+        #expect(lea.transport(for: kind).seedIDs == [13])
+        #expect(noa.transport(for: kind).seedIDs.isEmpty)
+        #expect(club.seedPlan.ids.count == 3)
+        let key = MovieDiscoveryCacheKey.cacheKey(kind: kind, request: jan)
+        #expect(key.rawValue == "v1|discovery|profile-personalizedRecommendations|variant-seeds-11-12")
+        #expect(key == MovieDiscoveryCacheKey.cacheKey(kind: kind, request: mira))
+        #expect(key != MovieDiscoveryCacheKey.cacheKey(kind: kind, request: lea))
+        #expect(MovieDiscoveryCacheKey.cacheKey(kind: kind, request: noa).variant == "no-seeds")
+        for other in MovieDiscoveryShelfKind.allCases where other != kind {
+            for value in [club, mira, lea, noa] {
+                #expect(input.accepts(MovieSearchDiscoveryInput(request: value), for: other))
+                #expect(jan.transport(for: other) == value.transport(for: other))
+            }
+        }
+    }
+
     @Test func nowPlayingKeyIncludesNormalizedRegion() {
         let key = MovieDiscoveryCacheKey.cacheKey(
             kind: .nowPlaying,

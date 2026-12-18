@@ -4,7 +4,13 @@ extension MovieSearchCollection {
     convenience init(store: MovieStore, userStore: UserStore, setsWatchedDateIfMissing: Bool = false) {
         self.init(store: store, selectedUser: { userStore.selectedUser },
                   setsWatchedDateIfMissing: setsWatchedDateIfMissing)
-        profileGuard.observe(userStore) { [weak self] in self?.refresh() }
+        profileGuard.observe(movies: store, users: userStore) { [weak self] in
+            guard let revision = self?.revision else { return }
+            Task { @MainActor [weak self] in
+                guard let self, self.revision == revision, self.discoveryReader.posted == nil else { return }
+                self.refresh()
+            }
+        }
         discoveryReader.observe(movies: store, users: userStore) { [weak self] in self?.refresh() }
     }
 

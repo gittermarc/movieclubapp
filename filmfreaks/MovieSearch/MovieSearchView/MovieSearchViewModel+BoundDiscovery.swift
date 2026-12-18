@@ -4,7 +4,12 @@ extension MovieSearchViewModel {
     @discardableResult
     func bindDiscovery(to collection: MovieSearchCollection, defaults: UserDefaults) -> Bool {
         if discoveryBinding?.collection !== collection {
-            discoveryBinding = MovieSearchDiscoveryBinding(collection: collection, defaults: defaults)
+            let replaced = perspectives.profile.bind(to: collection.profileGuard) { [weak self] in
+                self?.retireProfile()
+            }
+            if replaced, discoveryBinding != nil { retireProfile() }
+            discoveryBinding = MovieSearchDiscoveryBinding(collection: collection, defaults: defaults,
+                                                           perspectives: perspectives)
         }
         contextProvider = nil
         discoveryInputProvider = nil
@@ -21,15 +26,20 @@ extension MovieSearchViewModel {
         setDiscoveryVisible(visible)
         guard visible else { return }
         let epoch = activeDiscoveryToken
+        let selection = perspectives.generation
         guard let read = await binding.latest(for: context), binding === discoveryBinding,
               !Task.isCancelled, isCurrent(context: context), binding.isCurrent(read.key),
               epoch == activeDiscoveryToken, acceptsVisibleDiscovery else { return }
+        if kind == .personalizedRecommendations || (kind == nil && force) {
+            guard selection == perspectives.generation else { return }
+        }
         adopt(read)
         await loadRows(request: read.request, input: read.input, force: force, kind: kind)
     }
 
     private func adopt(_ read: MovieSearchDiscoveryRead) {
         prepareDiscovery(input: read.input, request: read.request)
+        pendingFilterKey = nil
         // Even when every shelf is fresh, SwiftUI must learn that the
         // collection filters have been checked for the new generation.
         if discoveryRead?.key != read.key { discoveryRead = read }
@@ -48,7 +58,7 @@ extension MovieSearchViewModel {
               activeDiscoveryToken == epoch, discoveryTokens[kind] == token,
               read.input.accepts(input, for: kind), isCurrent(context: context) else { return false }
         adopt(read)
-        if kind != .personalizedRecommendations, club.row != nil { projectClub() }
+        if kind != .personalizedRecommendations, club.row != nil, read.personalIssue == nil { projectClub() }
         return activeDiscoveryToken == epoch && discoveryTokens[kind] == token
     }
 }

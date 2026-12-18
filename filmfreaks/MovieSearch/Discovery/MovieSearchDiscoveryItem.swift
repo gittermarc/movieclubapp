@@ -1,10 +1,21 @@
 import Foundation
 
+nonisolated enum MovieRecommendationPerspective: Hashable, Sendable {
+    case club, personal
+}
+
+nonisolated enum MoviePersonalRecommendationIssue: Equatable, Sendable {
+    case missingProfile, missingSeeds
+}
+
 /// Local to the displayed club row. No rating, name or store is retained.
 nonisolated struct MovieSearchClubCards: Equatable, Sendable {
     let publication: UUID?
     let plan: MovieDiscoverySeedPlan
     let mode: MovieRecommendationMode
+    let perspective: MovieRecommendationPerspective
+    let generation: UUID
+    let personalIssue: MoviePersonalRecommendationIssue?
 }
 
 nonisolated enum MovieSearchDiscoveryAction: Equatable, Sendable {
@@ -40,6 +51,7 @@ nonisolated struct MovieSearchDiscoveryItem: Equatable, Sendable {
                   Set(origins) == Set(value.shelf.origins.filter { $0.movieID == result.id }) else { return nil }
             return entry
         }
-        explanation = MovieSearchClubExplanation(ranked: verified, plan: club.plan)
+        explanation = MovieSearchClubExplanation(ranked: verified, plan: club.plan,
+                                                 perspective: club.perspective)
     }
 }

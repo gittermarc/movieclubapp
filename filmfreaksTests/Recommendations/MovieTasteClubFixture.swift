@@ -52,15 +52,33 @@ enum MovieTasteClubFixture {
         ]
     }
 
+    /// Jan and Mira have identical public seeds and opposing tastes.
+    /// The two films without a public ID still shape the local ranking.
+    static var personalHistory: [Movie] {
+        let first = film(11, [row(71, strict, 9), row(72, generous, 9)], genre: 35)
+        let second = film(12, [row(73, strict, 9), row(74, generous, 9)], genre: 35)
+        let third = film(13, [row(75, frequent, 10)], genre: 35)
+        var action = film(14, [row(76, strict, 10), row(77, generous, 1)], genre: 28)
+        var drama = film(15, [row(78, strict, 1), row(79, generous, 10)], genre: 18)
+        action.tmdbId = nil
+        drama.tmdbId = nil
+        return [first, second, third, action, drama]
+    }
+
     static func input(
         _ watched: [Movie], users: [User] = members, backlog: [Movie] = [], groupID: String? = group
     ) throws -> MovieTasteInput {
+        try source(watched, users: users, backlog: backlog, groupID: groupID).input()
+    }
+
+    static func source(
+        _ watched: [Movie], users: [User] = members, backlog: [Movie] = [], groupID: String? = group
+    ) throws -> MovieTasteSource {
         let context = MovieRatingWriteContext(groupId: groupID, activationID: id(6))
         let source = MovieTasteSource(
             scope: .init(context: context, memberActivationID: id(7)), memberGroupID: groupID,
             watched: watched, backlog: backlog, members: users
         )
-        let snapshot = try #require(source)
-        return snapshot.input()
+        return try #require(source)
     }
 }

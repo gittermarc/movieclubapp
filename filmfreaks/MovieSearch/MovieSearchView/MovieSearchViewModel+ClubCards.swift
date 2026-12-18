@@ -2,9 +2,16 @@ import Foundation
 
 extension MovieSearchViewModel {
     var clubCards: MovieSearchClubCards? {
-        guard let read = discoveryRead else { return nil }
+        guard let binding = discoveryBinding else { return nil }
+        if let read = discoveryRead {
+            guard binding.permitsControls(read) else { return nil }
+        } else {
+            guard let key = pendingFilterKey, binding.filtersAreCurrent(key) else { return nil }
+        }
         return MovieSearchClubCards(publication: club.displayed?.job.id,
-                                    plan: read.request.seedPlan, mode: clubMode)
+            plan: discoveryRead?.request.seedPlan ?? .empty, mode: clubMode,
+            perspective: perspective, generation: perspectives.actions,
+            personalIssue: discoveryRead?.personalIssue)
     }
 
     /// The two selections live on the same bounded, already-scored value.
@@ -24,7 +31,27 @@ extension MovieSearchViewModel {
                     ? updated[position].id : updated.first?.id
             }
         }
+        perspectives.renewActions()
         clubMode = next
+    }
+
+    /// Once the sheet has opened, it can cover the search surface. Check
+    /// the live publication and its deadline without depending on focus.
+    func detailValidity(for item: MovieSearchDiscoveryItem, context: MovieSearchActionContext)
+        -> (@MainActor () -> Bool)? {
+        guard item.kind == .personalizedRecommendations else { return nil }
+        guard let source = item.club else { return { false } }
+        let generation = source.generation
+        let publication = source.publication
+        let result = item.result
+        return { [weak self] in
+            guard let self, self.discoveryBinding?.collection?.isCurrent(context) == true,
+                  let active = self.clubCards, active.generation == generation,
+                  active.publication == publication, active.personalIssue == nil else { return false }
+            return self.discoveryRows.contains {
+                $0.kind == .personalizedRecommendations && $0.shelf.results.contains(result)
+            }
+        }
     }
 
     func acceptsCard(_ item: MovieSearchDiscoveryItem, action: MovieSearchDiscoveryAction,

@@ -1,5 +1,25 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Empfehlungen 06/11 · Stand 17.12.2026
+
+Marc meldet den gezielten Nachlauf mit PR05 FIX02 erfolgreich. Damit ist
+die zuvor offene Schmalprobe für diesen Stand bestätigt. Der letzte
+gesamte Suchlauf auf FIX01 hatte 15 bestandene Fälle. Ein zusätzlicher
+Gesamtlauf auf FIX02 wird hieraus nicht abgeleitet. Die bisherigen
+Abnahmen einschließlich Abschluss-FIX10 und Messnachtrag zu Abschluss-PR 5
+bleiben in ihrem bisherigen Umfang erhalten.
+
+| Prüfpunkt | Stand für PR06 |
+|---|---|
+| Eingabe | Alle 616 im FIX02-Manifest erfassten Projektpfade stimmen. Der neuere Xcode-Fensterzustand bleibt unberührt. |
+| Profil und Sicht | Neue Tests für persönliche Auswahl, Umbenennung, fehlende und doppelte UUID, beide Fenster, aktivierte lokale Gruppe, Profil- und Gruppenrundlauf bei offener und geschlossener Suche. |
+| Öffentliche Daten | Gleiche und unterschiedliche ID-Folgen, lokale Neuwertung, abgelaufene Karten, gehaltene Seiten, alte Fehler und verzögerte Detailantworten. |
+| UI | `MovieSearchRecommendationsUITests` enthält nun sechs Methoden. Die neue wechselt vom Club zur Person und zurück. Die Schmalprobe prüft zusätzlich beide Perspektivbuttons. |
+| Lokal ausgeführt | Statische Swift-Syntaxprüfung, Modellrechnungen, 48 Tests des Simulatorwerkzeugs und 14 des Messwerkzeugs. |
+| Offen auf dem Mac | Debug-Build und isolierte Läufe `unit` und `suche` mit 17 UI-Fällen auf PR06. Release, VoiceOver und manuelle Fensterprüfung gesondert nachweisen. |
+
+[Testzuordnung und erwartete Ergebnisse](PR_NOTES/TMC_EMPFEHLUNGEN_PR06.md)
+
 ## Empfehlungen 05/11 · FIX02 · Stand 17.12.2026
 
 Für FIX01 meldet Marc `unit` erfolgreich. Der erste Suchlauf ohne

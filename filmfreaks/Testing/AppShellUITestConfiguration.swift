@@ -18,6 +18,9 @@ enum AppShellUITestConfiguration {
     static var narrowRecommendations: Bool {
         usesRecommendations && contains("-shell-ui-recommendations-narrow")
     }
+    static var personalRecommendations: Bool {
+        usesRecommendations && contains("-shell-ui-recommendations-personal")
+    }
     static var holdsRecommendationDetails: Bool {
         usesRecommendations && contains("-shell-ui-recommendations-hold")
     }

@@ -41,25 +41,34 @@ struct MovieSearchRecommendationsSkeletonView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal)
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: displaySettings.metrics.rowHStackSpacing) {
-                    ForEach(0..<6, id: \.self) { _ in
-                        VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
-                            Rectangle().aspectRatio(2.0 / 3.0, contentMode: .fit)
-                            RoundedRectangle(cornerRadius: 6).frame(height: 16)
-                            RoundedRectangle(cornerRadius: 6).frame(height: 12)
-                            RoundedRectangle(cornerRadius: 6).frame(height: 44)
-                        }
-                        .foregroundStyle(Color(.tertiarySystemFill))
-                        .modifier(MovieSearchSurface())
-                        .modifier(MovieSearchDiscoveryCardWidth())
-                    }
-                }
-                .padding(.horizontal)
+                MovieSearchRecommendationsSkeletonStrip()
             }
-            .modifier(MovieSearchSkeletonMotion())
             .accessibilityHidden(true)
             .allowsHitTesting(false)
         }
+    }
+}
+
+/// Placeholders only. The recommendation row keeps its own scroll view.
+struct MovieSearchRecommendationsSkeletonStrip: View {
+    @EnvironmentObject private var displaySettings: DisplaySettings
+
+    var body: some View {
+        HStack(alignment: .top, spacing: displaySettings.metrics.rowHStackSpacing) {
+            ForEach(0..<6, id: \.self) { _ in
+                VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
+                    Rectangle().aspectRatio(2.0 / 3.0, contentMode: .fit)
+                    RoundedRectangle(cornerRadius: 6).frame(height: 16)
+                    RoundedRectangle(cornerRadius: 6).frame(height: 12)
+                    RoundedRectangle(cornerRadius: 6).frame(height: 44)
+                }
+                .foregroundStyle(Color(.tertiarySystemFill))
+                .modifier(MovieSearchSurface())
+                .modifier(MovieSearchDiscoveryCardWidth())
+            }
+        }
+        .padding(.horizontal)
+        .modifier(MovieSearchSkeletonMotion())
     }
 }
 

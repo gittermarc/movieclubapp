@@ -1,11 +1,99 @@
 # Empfehlungen für Filme
 
-Stand 17.12.2026 · Roadmap 7 · PR 05/11 FIX02 · Profil 1 · Rangfolge 1
+Stand 17.12.2026 · Roadmap 7 · PR 06/11 · Profil 1 · Rangfolge 1
 
 Dieser Vertrag trennt vorhandenes Discovery-Verhalten, implementierte Berechnung
 und spätere Anschlüsse. Änderungen an Profilwerten in `MovieTasteHeuristic`
 versionieren. Für Ranggewichte, Auswahlregeln und Grenzen die Version in
 `MovieRecommendationFormula` anheben. Beispiele und Tests jeweils mitführen.
+
+## PR06 · „Für euch empfohlen“ und „Für dich empfohlen“
+
+### Aktive Perspektive
+
+Das Fenster beginnt mit dem Club. „Für dich“ bezeichnet ausschließlich
+das bereits in der App gewählte Mitglied. Die Reihe wechselt weder das
+Profil noch die Gruppe. Sie lädt keine persönlichen Profile auf Vorrat.
+„Diesmal etwas anderes“ bleibt eine eigene Wahl und gilt in der jeweils
+aktiven Perspektive. Ein normaler Tabwechsel erhält beide Entscheidungen.
+Beim Zurückwechseln zur vorigen Perspektive kann deren horizontaler Anker
+wiederverwendet werden. Beide Fenster entscheiden unabhängig.
+
+Die UUID muss aktuell genau einmal in der freigegebenen Mitgliederliste
+vorkommen. Es gelten derselbe Schreibkontext einschließlich seiner
+Aktivierung, dieselbe aktive Gruppe der beiden Stores, die aktuelle
+Benutzeraktivierung und die PR04-Freigabe des veröffentlichten Bestands.
+Ein lokaler Betrieb ohne Gruppen-ID bleibt nur bei übereinstimmender
+lokaler Aktivierung möglich. Namen wählen kein Profil aus. Eine
+Umbenennung derselben UUID erhält die Perspektive. Die Eindeutigkeit
+historischer Beiträge wird trotzdem unter allen Mitgliedern neu geprüft.
+
+Bei tatsächlichem Profilwechsel, Verlust oder Wiederherstellung der
+eindeutigen Mitgliedschaft oder Gruppenwechsel gilt sofort Club mit
+Standardauswahl. Persönliche Anker und Belege entfallen. Auch eine
+Rückkehr zur selben UUID vor der nächsten Anzeige oder zwischen zwei
+Öffnungen des Suchblatts macht die vorige Auswahl nicht wieder gültig.
+Alte Karten, Ankeränderungen und Detailaufträge dürfen nach einem
+Wechsel keine neue Berechtigung aus derselben Film-ID ableiten.
+
+### Persönliche Auswahlregel 1
+
+1. Die Zuordnung und Auswahl des aktuellen Beitrags folgt PR01.
+   Zuerst werden die Eigentümer im gesamten Club aufgelöst. Nur die
+   Beiträge der ausgewählten UUID gelangen in die persönliche Eingabe.
+   Alle eigenen numerischen Belege einschließlich niedriger Noten und
+   Filme ohne TMDb-ID stehen der persönlichen Vergleichsnote zur Verfügung.
+2. Als direkter Ausgangsfilm zählt eine eigene Zahl von **7 bis 10**
+   einschließlich beider Grenzen. Vorrang hat das Fazit, sonst die
+   vorhandene Umrechnung der vergebenen Kriterien. Ein neuer reiner Text
+   kann eine ältere Zahl verdrängen. Weder Text noch fremde Noten,
+   ungesicherte Entwürfe oder TMDb-Werte ergänzen die Auswahl.
+3. Nur positive TMDb-IDs sind zulässig. Sortiert wird nach eigener Note
+   absteigend. Bei Gleichstand folgen bekannte vor unbekannten Daten,
+   neuere bekannte Daten vor älteren, kleinere TMDb-ID und zuletzt die
+   lexikografisch kleinere lokale Film-UUID. `nil` bleibt unbekannt.
+   Pro TMDb-ID zählt die beste zulässige Darstellung. Maximal drei
+   verschiedene IDs gehen in der ermittelten Reihenfolge an den Loader.
+   Die konservative PR03-Regel für mehrdeutige lokale Quellen bleibt
+   bestehen. Die Clubauswahl aus kürzlichen und guten Filmen bleibt separat.
+4. Für den persönlichen Rang gelten die bisherigen Formeln mit genau
+   dieser einen Person. Ein einzelner starker Ausgangsfilm erlaubt einen
+   belegten direkten Bezug wie *Vorgeschlagen zu „Nachtzug“*. Er begründet
+   keine allgemeine Genrepräferenz. Die persönliche Ansicht übernimmt
+   keine Mehrheits- oder Genreaussage des Clubs. Ohne verlässliche Herkunft
+   bleibt die Aussage allgemein. Similar und mehrere Quellen folgen PR05.
+
+Beispiel mit zwei gleich bewerteten Ausgangsfilmen 11 und 12, jeweils
+9 Punkte. Film 11 hat ein bekanntes Datum, Film 12 keines. Zwei weitere
+Filme ohne TMDb-ID erhalten 1 für Action und 9 für Drama. Die persönliche
+Vergleichsnote ist 7. Der Plan lautet 11, 12. Zwei jeweils erstplatzierte
+Treffer zu diesen Quellen erhalten denselben Quellenanteil. Im Beispiel
+aus `MovieSearchPerspectiveExamples` kommt Drama auf 383/360 und Action
+auf 371/360. Bei vertauschten lokalen Noten wechselt die Reihenfolge
+ohne einen anderen öffentlichen Plan.
+
+### Leere, gemeinsame Antworten und Datenschutz
+
+Bei ausdrücklich gewählter persönlicher Sicht ohne gültiges Profil oder
+ohne geeignete Quelle erklärt die Reihe den jeweiligen Grund. Die Wahl
+„Für euch“ bleibt sichtbar. Eine solche Leere erzeugt keinen Abruf und
+keinen negativen Cacheeintrag. Bestätigte Leere, Fehler und Teilerfolg
+nach einer zulässigen Abfrage behalten ihre eigenen Zustände aus PR02.
+Andere Reihen bleiben nutzbar.
+
+Die erste Reihe behält `personalizedRecommendations` als technischen
+Schlüssel. Nur die geordnete öffentliche ID-Folge unterscheidet ihre
+Transportvarianten. Bei gleichen IDs und unveränderten Filtern wird
+der gültige Vorrat lokal neu gewichtet. Fristen und manuelle Aktualisierung
+bleiben wirksam. Bei anderen IDs nutzt die erste Reihe den vorhandenen
+Cache- und Netzwerkweg. Perspektive, Profil-ID, Namen, Bewertungen,
+lokale Titel, Begründungen und Abwechslung bleiben außerhalb öffentlicher
+Anfragen, gemeinsamer Antworten und Cachedateien. Die sichtbare Erläuterung
+benennt die Übermittlung der Film-IDs. Anbieterpräferenzen bleiben regionale
+Einstellungen. Eine Rückmeldungsablage und das Ausblenden gehören nicht
+zu diesem Schritt.
+
+[Nachweise und offene Abnahme](../PR_NOTES/TMC_EMPFEHLUNGEN_PR06.md).
 
 ## PR05 · FIX02 · Bedienung bis zum Kartenende
 

@@ -54,6 +54,8 @@ extension MovieSearchRecommendationsUITests {
         let scroll = app.scrollViews["discover.scroll"]
         XCTAssertLessThanOrEqual(scroll.frame.width, 321)
         let shelf = clubShelf(in: app)
+        let club = app.buttons["discover.club.perspective.club"]
+        let personal = app.buttons["discover.club.perspective.personal"]
         let choice = app.buttons["discover.club.variety"]
         let detail = shelf.buttons["discover.movie.951001.details"]
         let reason = shelf.staticTexts["discover.club.951001.reason"]
@@ -68,7 +70,15 @@ extension MovieSearchRecommendationsUITests {
             XCTAssertGreaterThanOrEqual(frame.width, 44)
             XCTAssertGreaterThanOrEqual(frame.height, 44)
         }
+        inspect(club, "Für-euch")
+        XCTAssertEqual(club.label, "Für euch empfohlen")
+        XCTAssertTrue(club.isSelected)
+        inspect(personal, "Für-dich")
+        XCTAssertEqual(personal.label, "Für dich empfohlen")
+        XCTAssertFalse(personal.isSelected)
+        XCTAssertFalse(club.frame.intersects(personal.frame))
         inspect(choice, "Abwechslung")
+        XCTAssertFalse(personal.frame.intersects(choice.frame))
         XCTAssertTrue(choice.label.contains("Diesmal etwas anderes"))
         inspect(detail, "Detail")
         XCTAssertTrue(detail.label.contains("Blaue Stunde"))

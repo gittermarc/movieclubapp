@@ -1,5 +1,78 @@
 # ARCHITECTURE_NOTES.md
 
+## Empfehlungen 06/11 · Zwei Perspektiven im selben Suchfenster
+
+### Lebensdauer und Identität
+
+`AppShellDiscoverView` und `MovieSearchSheetView` verwenden weiterhin
+`MovieSearchCollection` mit den vorhandenen Stores. Die Berechtigung
+für eine konkrete Aktion bleibt an die Collection gebunden.
+`MovieSearchProfileGuard` beobachtet dazu die ausgewählte UUID zusammen
+mit ihrer Eindeutigkeit in der gerade publizierten Mitgliederliste.
+Wechsel der UUID, Entzug oder Wiederherstellung ihrer Eindeutigkeit und
+die Gruppenaktivierungen ändern das Recht synchron im Veröffentlichungsschritt.
+Eine bloße Umbenennung lässt die Profilwahl bestehen. Die Mitgliedergeneration
+des Readers sorgt trotzdem für die erneute Auflösung alter Namen.
+
+`MovieSearchPerspectiveState` gehört genau einem `MovieSearchViewModel`.
+Sein eigener Wächter beobachtet das Storepaar auch nach Freigabe der
+modalen Collection. Beim erneuten Binden desselben Paars bleibt seine
+Aktivierung bestehen. Die nächste Collection erhält neue Aktionsrechte.
+Ein schneller Profilrundlauf kann eine frühere Freigabe weder im offenen
+noch im geschlossenen Blatt wiederherstellen. Kein weiterer Store, kein
+zweites Nutzerprofil, keine Änderung der ausgewählten Person.
+
+### Lesen, Teilen und Veröffentlichen
+
+1. `MovieSearchDiscoveryBinding.latest` wartet auf die abgeschlossene
+   Publikation. Der lokale Schlüssel enthält die bisherigen Film- und
+   Mitgliedergenerationen, Schreibkontext, Scope, Einstellungen sowie
+   Profilaktivierung und Perspektive mit Generation. Die freigegebene
+   Auswahl wird vor dem Hintergrundauftrag geprüft.
+2. Der Auftrag ermittelt über `MovieTasteSource.personalRecommendations`
+   nur bei ausdrücklicher persönlicher Wahl die persönliche Eingabe und
+   den Plan. Die Clubvariante behält den bisherigen Builder. `nil` beim
+   Aufbau des Requests wählt diesen Builder, ein explizit leerer Plan
+   bleibt leer. `MovieSearchDiscoveryInput`, Cache und Transport verwenden
+   den im Request gewählten Plan. Der öffentliche Schlüssel kennt nur IDs.
+3. Beim Wechsel entfallen vorbereiteter Lesestand, persönliche Wertung,
+   Gründe, lokale Quelltitel und der bisherige sichtbare Reiheneintrag.
+   Der letzte Filterschlüssel hält die übrigen Reihen verfügbar. Der
+   private neutrale Vorrat und laufende öffentliche Arbeit bleiben bis
+   zum Planvergleich wiederverwendbar. Andere Ausgangs-IDs beenden nur
+   die dazugehörige Subscription. Eine nicht freigegebene persönliche
+   Auswahl löst auch bei Retry keine Empfehlungsabfrage aus.
+4. Vor Transportbeginn und bei einem Ereignis wird die aktuell passende
+   öffentliche Anfrage geprüft. Die lokale Wertung verwendet ausschließlich
+   den freigegebenen Lesestand und den vollständigen ungefilterten Vorrat.
+   `MovieSearchClubProjection` erhält seine bisherigen Prüfungen für
+   Versuch, Auftrag, Sichtbarkeit, Zeit und Aktivierung. Eine verspätete
+   Wertung einer alten Wahl kann keine aktuelle Publikation ersetzen.
+5. Die Aktionskennung wechselt auch bei jeder Änderung der Abwechslung.
+   Eine alte Karte bleibt nach der Rückkehr zur selben ID gesperrt.
+   `MovieSearchDetailPresentation` prüft bei Karten der ersten Reihe
+   zusätzlich die aktuelle Generation, Publikation, den Kontext und
+   das noch vorhandene Ergebnis. Das gilt auch für verspätete Metadaten,
+   Detailaktionen und den einmaligen Sprung zu „Mehr wie dieser Film“.
+   Reguläre Suchdetails behalten ihre bisherige Gültigkeitsprüfung.
+
+### Anzeige
+
+`MovieSearchPerspectivePicker` wechselt die Sicht im bestehenden
+`personalizedRecommendations`-Host. Dessen horizontaler Scrollbereich
+bleibt auch während einer leeren oder ladenden Darstellung eingebunden.
+Platzhalter schreiben keinen Anker. Der erste horizontale Anker wird
+je Perspektive gehalten, während die übrigen Reihen eigene Einträge
+behalten. Ein vorübergehend fehlendes Scrollziel beim Ausblenden einer
+Folgereihe löscht ihren weiterhin gültigen Filmanker nicht.
+Der vertikale Host und die Höhenbehandlung aus FIX02 bleiben
+bestehen. Der Wechsel löst weder einen Tabwechsel noch einen Neuaufbau
+der gesamten Suche aus. Die leere persönliche Ansicht enthält einen
+Grund und eine Rückkehrmöglichkeit, aber keine Clubkarten.
+
+[Vertrag](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md) ·
+[Testzuordnung und offene Prüfungen](PR_NOTES/TMC_EMPFEHLUNGEN_PR06.md)
+
 ## Empfehlungen 05/11 · FIX02 · Höhe der führenden Clubreihe
 
 `MovieSearchIdleContentView` belässt die vertikale Scrollposition am

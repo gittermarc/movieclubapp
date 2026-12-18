@@ -4,8 +4,8 @@ extension MovieSearchViewModel {
     var discoveryPresentationIsCurrent: Bool {
         guard currentDiscoveryInput != nil, isCurrent(context: discoveryContext) else { return false }
         if let binding = discoveryBinding {
-            guard let read = discoveryRead else { return false }
-            return binding.filtersAreCurrent(read.key)
+            guard let filters = discoveryRead?.key ?? pendingFilterKey else { return false }
+            return binding.filtersAreCurrent(filters)
         }
         return discoveryInputProvider.map { $0() == currentDiscoveryInput } ?? true
     }
@@ -16,7 +16,13 @@ extension MovieSearchViewModel {
         return dependencies.discovery.kinds.compactMap { kind in
             guard var row = discoveryStates[kind]?.visible(at: date) else { return nil }
             if kind == .personalizedRecommendations, let binding = discoveryBinding {
-                guard let read = discoveryRead, binding.permitsClub(read.key) else { return nil }
+                if discoveryRead == nil, pendingFilterKey != nil {
+                    return MovieDiscoveryShelfState(kind: kind, subtitle: nil, phase: .loading)
+                }
+                guard let read = discoveryRead, binding.permitsControls(read) else { return nil }
+                if read.personalIssue != nil {
+                    return MovieDiscoveryShelfState(kind: kind, subtitle: nil, phase: .empty)
+                }
                 if club.displayed?.job.key != read.key && row.value?.unfilteredResponse != nil {
                     row.value = nil
                     row.phase = discoveryIsVisible && !isSuspended ? .loading : .idle
@@ -85,7 +91,7 @@ extension MovieSearchViewModel {
     func acceptsDiscovery(kind: MovieDiscoveryShelfKind, token: UUID, epoch: UUID,
                           input: MovieSearchDiscoveryInput, context: MovieRatingWriteContext?) -> Bool {
         if kind == .personalizedRecommendations, let binding = discoveryBinding {
-            guard let read = discoveryRead, binding.permitsClub(read.key) else { return false }
+            guard let read = discoveryRead, read.personalIssue == nil, binding.permitsClub(read.key) else { return false }
         }
         return activeDiscoveryToken == epoch && discoveryTokens[kind] == token
             && currentDiscoveryInput?.accepts(input, for: kind) == true && isCurrent(context: context)

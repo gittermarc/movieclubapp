@@ -9,15 +9,20 @@ nonisolated enum AppShellUITestRecommendationData {
         let members = AppShellUITestFixture.members
         let area: UInt8 = groupID == AppShellUITestFixture.groupA ? 1 : 2
         let titles = ["Nachtzug", "Küstenlicht", "Morgenrot"]
-        let scores: [Int?] = [9, 5, nil]
+        // In the perspective scenario the two members disagree. The first
+        // member's only strong starting point is Küstenlicht. Both see
+        // Morgenrot as a recent film, but neither assigned it a number.
+        let usual: [Int?] = [9, 5, nil]
+        let selected: [Int?] = AppShellUITestConfiguration.personalRecommendations ? [5, 9, nil] : usual
         let genres = [28, 18, 35]
         return titles.indices.map { index in
             let date = now.addingTimeInterval(-Double((index + 1) * 86_400))
             let ratings = members.enumerated().map { position, member in
-                Rating(id: key(area, UInt8(index * 10 + position + 1)), reviewerId: member.id,
-                       reviewerName: member.name, scores: [:],
-                       comment: scores[index] == nil ? "Gesehen im Club." : nil,
-                       fazitScore: scores[index], updatedAt: date)
+                let score = (position == 0 ? selected : usual)[index]
+                return Rating(id: key(area, UInt8(index * 10 + position + 1)), reviewerId: member.id,
+                              reviewerName: member.name, scores: [:],
+                              comment: score == nil ? "Gesehen im Club." : nil,
+                              fazitScore: score, updatedAt: date)
             }
             var movie = Movie(id: key(area, UInt8(index + 50)), title: titles[index], year: "2025",
                 ratings: ratings, watchedDate: date, tmdbId: 950_001 + index, genreIds: [genres[index]])

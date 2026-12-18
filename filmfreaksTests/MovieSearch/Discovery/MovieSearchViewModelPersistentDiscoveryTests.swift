@@ -6,6 +6,48 @@ import Testing
 struct MovieSearchViewModelPersistentDiscoveryTests {
     typealias Fixture = MovieSearchLifecycleTestSupport
 
+    @Test func equalPlansChangePersonalRankingAndReasonsWithoutAnotherSubscription() async throws {
+        typealias Example = MovieSearchPerspectiveExamples
+        let transport = MovieSearchClubTestTransport()
+        let window = try MovieSearchClubTestWindow(transport)
+        defer { window.close() }
+        Example.prepare(window.movies, window.users)
+        let model = window.model
+        await window.load()
+        let initial = try #require(window.row?.value)
+        #expect(model.perspective == .club)
+        #expect(window.ranked.map(\.result.id) == [201, 202])
+        #expect(window.ranked.first?.testedMatches.first?.signal.hasConflict == true)
+        let club = try Example.item(model, id: 202)
+        #expect(club.explanation?.summary == "TMDb empfiehlt den Film zu „Testfilm 12“")
+
+        try await Example.choose(.personal, in: window)
+        #expect(window.row?.value?.unfilteredResponse == initial.unfilteredResponse)
+        #expect(window.row?.value?.freshUntil == initial.freshUntil)
+        #expect(window.ranked.map(\.result.id) == [202, 201])
+        let mira = try #require(window.ranked.first)
+        // Mean 7, equal source contribution 1 + 1/18, drama adds (2/4)/9 × 0.5 × 0.3.
+        let score = try #require(mira.score)
+        #expect(abs(score - 383.0 / 360.0) < 1e-12)
+        #expect(mira.testedMatches.first?.signal.audienceCount == 1)
+        #expect(mira.testedMatches.first?.facts.map(\.feature) == [.genre(18)])
+        let personal = try Example.item(model, id: 202)
+        #expect(personal.explanation?.summary == "Vorgeschlagen zu „Testfilm 12“")
+        #expect(personal.explanation?.details.isEmpty == true)
+
+        window.users.selectedUser = MovieTasteClubFixture.strict
+        #expect(model.perspective == .club)
+        await window.load()
+        try await Example.choose(.personal, in: window)
+        #expect(window.ranked.map(\.result.id) == [201, 202])
+        #expect(window.ranked.first?.testedMatches.first?.facts.map(\.feature) == [.genre(28)])
+        #expect(window.ranked.first?.testedMatches.first?.signal.audienceCount == 1)
+        #expect(window.ranked.last?.testedMatches.first?.signal.negativeCount == 1)
+        #expect(window.row?.value?.unfilteredResponse == initial.unfilteredResponse)
+        #expect(transport.plans == [[11, 12]])
+        #expect(transport.calls == [11, 12])
+    }
+
     @Test func interruptedDiscoveryClearsLoadingAndRetriesWithoutReloadingCompletedShelves() async throws {
         let gate = SnapshotBuildTestGate()
         defer { gate.release() }

@@ -38,6 +38,106 @@ struct MovieSearchActionContextTests {
         }
     }
 
+    @Test func onlyOneCurrentMemberInTheActivatedGroupCanSupplyPersonalEvidence() throws {
+        try withStores { movies, users in
+            let context = movies.ratingWriteContext
+            let collection = MovieSearchCollection(store: movies, userStore: users)
+            let profile = collection.profileGuard
+            let first = try #require(users.selectedUser)
+            #expect(context.groupId == nil)
+            #expect(profile.memberID(for: context) == nil)
+            users.activate(context: context)
+            #expect(profile.memberID(for: context) == first.id)
+
+            let initial = collection.actionContext
+            users.currentGroupId = "default"
+            #expect(profile.memberID(for: context) == nil)
+            users.currentGroupId = nil
+            #expect(profile.memberID(for: context) == first.id)
+            #expect(!collection.isCurrent(initial))
+
+            let stale = movies.ratingWriteContext
+            movies.ratingGroupActivationID = UUID()
+            #expect(profile.memberID(for: stale) == nil)
+            #expect(profile.memberID(for: movies.ratingWriteContext) == nil)
+            users.activate(context: movies.ratingWriteContext)
+            #expect(profile.memberID(for: movies.ratingWriteContext) == first.id)
+        }
+    }
+
+    @Test func namesAndAvatarsDoNotInvalidateIdentityButRemovalAndDuplicateIDsDo() throws {
+        try withStores { movies, users in
+            users.activate(context: movies.ratingWriteContext)
+            let collection = MovieSearchCollection(store: movies, userStore: users)
+            let original = collection.actionContext
+            let profile = collection.profileGuard
+            var first = try #require(users.selectedUser)
+            let second = users.users[1]
+            first.name = second.name
+            first.avatarVersion = "updated"
+            users.users = [second, first]
+            users.selectedUser = first
+            #expect(collection.isCurrent(original))
+            #expect(profile.memberID(for: original.writeContext) == first.id)
+
+            users.users = [second]
+            let removed = collection.actionContext
+            #expect(original != removed)
+            #expect(profile.memberID(for: original.writeContext) == nil)
+            users.users = [first, second]
+            let restored = collection.actionContext
+            #expect(restored != removed && restored != original)
+            #expect(profile.memberID(for: original.writeContext) == first.id)
+            #expect(collection.add(Fixture.movie(id: 86), to: .backlog, actionContext: original) == nil)
+
+            users.users = [first, first, second]
+            #expect(profile.memberID(for: original.writeContext) == nil)
+            users.users = [first, second]
+            #expect(!collection.isCurrent(restored))
+            #expect(profile.memberID(for: original.writeContext) == first.id)
+            users.selectedUser = nil
+            #expect(profile.memberID(for: original.writeContext) == nil)
+        }
+    }
+
+    @Test func windowGuardSurvivesClosedSheetAndRecognizesTheSameStoresOnReopen() throws {
+        try withStores { movies, users in
+            users.activate(context: movies.ratingWriteContext)
+            let window = MovieSearchProfileGuard()
+            var changes = 0
+            weak var oldSheet: MovieSearchCollection?
+            do {
+                let sheet = MovieSearchCollection(store: movies, userStore: users)
+                oldSheet = sheet
+                let bound = window.bind(to: sheet.profileGuard) { changes += 1 }
+                #expect(bound)
+            }
+            #expect(oldSheet == nil)
+            let previous = window.activationID
+            let first = users.users[0]
+            users.selectedUser = users.users[1]
+            users.selectedUser = first
+            #expect(window.activationID != previous)
+            #expect(changes == 2)
+            users.users = [users.users[1]]
+            users.users = [first]
+            #expect(changes == 4)
+            let current = window.activationID
+
+            let reopened = MovieSearchCollection(store: movies, userStore: users)
+            let changed = window.bind(to: reopened.profileGuard) { changes += 1 }
+            #expect(!changed)
+            #expect(window.activationID == current)
+            #expect(window.memberID(for: movies.ratingWriteContext) == first.id)
+            let open = reopened.actionContext
+            users.users = []
+            users.users = [first]
+            #expect(window.activationID != current)
+            #expect(changes == 6)
+            #expect(!reopened.isCurrent(open))
+        }
+    }
+
     @Test func acceptedBacklogImmediatelyUsesExistingMembershipAndDuplicateRules() throws {
         try withStores { movies, users in
             let collection = MovieSearchCollection(store: movies, userStore: users)
@@ -109,12 +209,17 @@ struct MovieSearchActionContextTests {
     }
 
     private func withStores(_ operation: (MovieStore, UserStore) throws -> Void) throws {
+        try #require(DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices)
         let resources = DataSafetyResources(component: "search-actions")
         defer { try? resources.dispose() }
         let movies = MovieStore(useCloud: false, dependencies: MovieStoreDependencies(
             persistence: resources.persistence, defaults: resources.defaults,
-            networkIsAvailable: { false }, automaticallyStartCloudSync: false))
-        let users = UserStore(useCloud: false, persistence: resources.persistence, defaults: resources.defaults)
+            networkIsAvailable: { false }, automaticallyStartCloudSync: false,
+            automaticallyLoadInitialCloudData: false, quickAddNow: { Date(timeIntervalSince1970: 10_000) },
+            automaticallyEnrichMovieMetadata: false))
+        let users = UserStore(useCloud: false, persistence: resources.persistence, defaults: resources.defaults,
+                              automaticallyLoadInitialCloudData: false,
+                              notificationIdentity: CompletionNotificationIdentity())
         users.users = [User(name: "Profil A"), User(name: "Profil B")]
         users.selectedUser = users.users[0]
         movies.movies = []

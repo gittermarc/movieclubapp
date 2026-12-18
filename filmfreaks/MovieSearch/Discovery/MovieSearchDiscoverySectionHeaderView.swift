@@ -9,66 +9,90 @@ struct MovieSearchDiscoverySectionHeaderView: View {
     @MovieDetailAccessibility private var accessibility
 
     let state: MovieDiscoveryShelfState
+    let personal: Bool
+    let unavailable: Bool
     let onRefresh: (MovieDiscoveryShelfKind) -> Void
 
     private var shelf: MovieDiscoveryShelf { state.shelf }
+    private var title: String {
+        personal ? "Für dich empfohlen" : shelf.title
+    }
+
     private var subtitle: String? {
-        state.kind == .personalizedRecommendations ? "Filmvorschläge von TMDb für euren Club" : shelf.subtitle
+        guard state.kind == .personalizedRecommendations else { return shelf.subtitle }
+        return personal ? "Filmvorschläge von TMDb zu deinen gut bewerteten Filmen"
+                        : "Filmvorschläge von TMDb für euren Club"
     }
 
     var body: some View {
-        let statusText = Self.statusText(for: state)
         VStack(alignment: .leading, spacing: 4) {
-            MovieSearchAdaptiveRow(primaryMinimum: titleMinimum,
-                spacing: displaySettings.metrics.cardInnerSpacing,
-                forceVertical: dynamicTypeSize.isAccessibilitySize, direction: direction) {
-                Label(shelf.title, systemImage: shelf.kind.symbolName)
-                    .font(.subheadline.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityAddTraits(.isHeader)
-                Button { onRefresh(state.kind) } label: {
-                    Label(state.canRetry ? "Erneut versuchen" : "Aktualisieren", systemImage: "arrow.clockwise")
-                        .font(.caption.weight(.semibold))
+            if unavailable {
+                heading
+            } else {
+                MovieSearchAdaptiveRow(primaryMinimum: titleMinimum,
+                    spacing: displaySettings.metrics.cardInnerSpacing,
+                    forceVertical: dynamicTypeSize.isAccessibilitySize, direction: direction) {
+                    heading
+                    refreshButton
+                }
+                status
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
-                        .frame(minHeight: 44)
-                        .background(Color(.secondarySystemBackground),
-                            in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
                 }
-                .buttonStyle(.plain)
-                .disabled(state.isBusy)
-                .foregroundStyle(accessibility.increasedContrast ? Color.primary : displaySettings.tintColor)
-                .accessibilityLabel(state.canRetry ? "\(shelf.title) erneut laden" : "\(shelf.title) aktualisieren")
-                .accessibilityIdentifier("discover.shelf.\(shelf.kind.rawValue).refresh")
-            }
-            HStack(alignment: .top, spacing: 6) {
-                Group {
-                    if state.isBusy {
-                        MovieSearchLoadingIndicator(title: statusText)
-                            .accessibilityIdentifier("discover.shelf.\(state.kind.rawValue).loading")
-                    } else {
-                        Color.clear
-                    }
-                }
-                .frame(width: statusGlyphSize, height: statusGlyphSize)
-                .accessibilityHidden(true)
-                Text(statusText)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("discover.shelf.\(state.kind.rawValue).state")
-                    .accessibilityValue(state.phase.rawValue)
-            }
-            if let subtitle, !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .fontDesign(displaySettings.preferredFontDesign)
         .padding(.horizontal)
+    }
+
+    private var heading: some View {
+        Label(title, systemImage: shelf.kind.symbolName)
+            .font(.subheadline.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var refreshButton: some View {
+        Button { onRefresh(state.kind) } label: {
+            Label(state.canRetry ? "Erneut versuchen" : "Aktualisieren", systemImage: "arrow.clockwise")
+                .font(.caption.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
+                .frame(minHeight: 44)
+                .background(Color(.secondarySystemBackground),
+                    in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
+        }
+        .buttonStyle(.plain)
+        .disabled(state.isBusy)
+        .foregroundStyle(accessibility.increasedContrast ? Color.primary : displaySettings.tintColor)
+        .accessibilityLabel(state.canRetry ? "\(title) erneut laden" : "\(title) aktualisieren")
+        .accessibilityIdentifier("discover.shelf.\(shelf.kind.rawValue).refresh")
+    }
+
+    private var status: some View {
+        let statusText = Self.statusText(for: state)
+        return HStack(alignment: .top, spacing: 6) {
+            Group {
+                if state.isBusy {
+                    MovieSearchLoadingIndicator(title: statusText)
+                        .accessibilityIdentifier("discover.shelf.\(state.kind.rawValue).loading")
+                } else {
+                    Color.clear
+                }
+            }
+            .frame(width: statusGlyphSize, height: statusGlyphSize)
+            .accessibilityHidden(true)
+            Text(statusText)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("discover.shelf.\(state.kind.rawValue).state")
+                .accessibilityValue(state.phase.rawValue)
+        }
     }
 
     static func statusText(for state: MovieDiscoveryShelfState) -> String {

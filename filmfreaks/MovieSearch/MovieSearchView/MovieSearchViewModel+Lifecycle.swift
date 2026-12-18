@@ -19,6 +19,7 @@ extension MovieSearchViewModel {
         if changedContext {
             cancelSearchWork()
             invalidateDiscovery()
+            perspectives.reset()
             clubMode = .standard
             query = ""
             results = []
@@ -109,6 +110,7 @@ extension MovieSearchViewModel {
     func invalidateDiscovery() {
         cancelDiscoveryWork()
         club.reset()
+        pendingFilterKey = nil
         discoveryRead = nil
         currentDiscoveryInput = nil
         discoveryContext = nil

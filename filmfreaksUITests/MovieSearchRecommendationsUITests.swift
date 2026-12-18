@@ -122,4 +122,44 @@ final class MovieSearchRecommendationsUITests: AppShellUITestCase {
         let app = launchRecommendations(extra: ["-shell-ui-recommendations-narrow"])
         verifyNarrowCard(in: app)
     }
+
+    @MainActor
+    func testPersonalPerspectiveReturnsToClubWithQueryAndPopularAnchorIntact() {
+        let app = launchShell(arguments: ["-shell-ui-recommendations", "-shell-ui-recommendations-personal"])
+        selectTab("Entdecken", rawValue: "discover", in: app)
+        XCTAssertTrue(app.scrollViews["discover.scroll"].waitForExistence(timeout: 5))
+        waitLabel("shell.fixture.profileName", equals: "Shell-Profil Eins", in: app)
+        let club = app.buttons["discover.club.perspective.club"]
+        let personal = app.buttons["discover.club.perspective.personal"]
+        // The two members' opposite ratings cancel. The first card has
+        // two sources, followed by Küstenlicht's first suggestion.
+        let expected = [951001, 951003, 951002] + Array(951004..<951013)
+        waitOrder(expected, in: app)
+        show(club, name: "Club-Vorgabe", in: app)
+        XCTAssertTrue(club.isSelected)
+        XCTAssertEqual(club.label, "Für euch empfohlen")
+        waitProbe("requests", "3", in: app)
+        verifyLeadingCard(951001, title: "Blaue Stunde", reason: firstReason, in: app)
+        movePopularRow(in: app)
+        verifyIndependentSearch(in: app)
+
+        show(personal, name: "Persönliche-Auswahl", in: app, returning: true)
+        XCTAssertEqual(personal.label, "Für dich empfohlen")
+        personal.tap()
+        waitOrder([951003], in: app)
+        XCTAssertTrue(personal.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        verifyLeadingCard(951003, title: "Kleine Umwege", reason: "Vorgeschlagen zu „Küstenlicht“", in: app)
+        XCTAssertFalse(clubShelf(in: app).buttons["discover.movie.951001.details"].exists)
+        waitProbe("requests", "4", in: app)
+        verifyIndependentSearch(in: app)
+
+        show(club, name: "Club-Rückkehr", in: app, returning: true)
+        club.tap()
+        waitOrder(expected, in: app)
+        XCTAssertTrue(club.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        verifyLeadingCard(951001, title: "Blaue Stunde", reason: firstReason, in: app)
+        waitProbe("requests", "4", in: app)
+        verifyPopularPosition(in: app)
+        verifyIndependentSearch(in: app)
+    }
 }

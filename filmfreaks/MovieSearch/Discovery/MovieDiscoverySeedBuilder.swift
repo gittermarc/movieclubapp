@@ -8,16 +8,32 @@ import Foundation
 /// Consumer-local snapshot of the ordered recommendation calls. Keep the
 /// names aligned with the IDs without retaining full movies or ratings.
 nonisolated struct MovieDiscoverySeedPlan: Equatable, Sendable {
+    static let capacity = 3
+    static let empty = MovieDiscoverySeedPlan(ordered: [])
+
     let ids: [Int]
     let titles: [String]
 
     init(watched: [Movie]) {
+        self.init(ordered: MovieDiscoverySeedBuilder.seedMovies(from: watched))
+    }
+
+    /// Keep only the public comparison key while the next selection is read.
+    init(removingTitlesFrom plan: Self) {
+        ids = plan.ids
+        titles = Array(repeating: "", count: ids.count)
+    }
+
+    /// Both perspectives use the same public limit and preserve the order
+    /// established by their own selection rule. An empty plan stays empty.
+    init(ordered: [Movie]) {
         var ids: [Int] = []
         var titles: [String] = []
-        for movie in MovieDiscoverySeedBuilder.seedMovies(from: watched).prefix(3) {
-            guard let id = movie.tmdbId else { continue }
+        for movie in ordered {
+            guard let id = movie.tmdbId, id > 0, !ids.contains(id) else { continue }
             ids.append(id)
             titles.append(movie.title)
+            if ids.count == Self.capacity { break }
         }
         self.ids = ids
         self.titles = titles

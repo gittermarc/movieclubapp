@@ -79,6 +79,8 @@ final class MovieSearchViewModel: ObservableObject {
     var discoveryVisibilityProvider: (() -> Bool)?
     var discoveryBinding: MovieSearchDiscoveryBinding?
     @Published var discoveryRead: MovieSearchDiscoveryRead?
+    var pendingFilterKey: MovieSearchReadKey?
+    let perspectives = MovieSearchPerspectiveState()
     let club = MovieSearchClubProjection()
     var collectionMovieVersion: UUID?
     var discoverySceneIsActive = true

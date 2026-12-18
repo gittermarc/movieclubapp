@@ -23,7 +23,8 @@ nonisolated struct MovieDiscoveryRequest: Equatable, Sendable {
         localBacklogKeys: Set<String>,
         regionCode: String?,
         preferredProviderIDs: Set<Int> = [],
-        limitPerShelf: Int = 12
+        limitPerShelf: Int = 12,
+        seedPlan: MovieDiscoverySeedPlan? = nil
     ) {
         self.existingWatched = existingWatched
         self.existingBacklog = existingBacklog
@@ -32,7 +33,7 @@ nonisolated struct MovieDiscoveryRequest: Equatable, Sendable {
         self.regionCode = regionCode.flatMap { WatchProvidersRegionSettings.normalizedRegionCode($0) }
         self.preferredProviderIDs = Set(preferredProviderIDs.filter { $0 > 0 })
         self.limitPerShelf = max(1, limitPerShelf)
-        self.seedPlan = MovieDiscoverySeedPlan(watched: existingWatched)
+        self.seedPlan = seedPlan ?? MovieDiscoverySeedPlan(watched: existingWatched)
         self.orderedProviderIDs = self.preferredProviderIDs.sorted()
     }
 

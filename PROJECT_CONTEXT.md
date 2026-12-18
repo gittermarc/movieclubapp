@@ -1,5 +1,27 @@
 # PROJECT_CONTEXT.md
 
+## Empfehlungen 06/11 · Persönliche Empfehlungen · 17.12.2026
+
+Im Entdecken-Tab und im Suchblatt beginnt die erste Reihe mit „Für euch
+empfohlen“. „Für dich“ verwendet die gespeicherten Bewertungen des aktuell
+ausgewählten Mitglieds. Ein eigenes Ergebnis von mindestens 7 von 10 und
+eine gültige TMDb-ID genügen als direkter Bezug. Bei fehlendem Profil oder
+fehlendem Ausgangsfilm bleibt der bewusste Weg zurück zu „Für euch“.
+„Diesmal etwas anderes“ bleibt unabhängig davon wählbar.
+
+Die Auswahl gehört zum Suchfenster. Profil- und Gruppenwechsel löschen
+persönliche Belege und Anker auch während das Suchblatt geschlossen ist.
+Gleiche öffentliche Ausgangs-IDs erlauben lokale Neuberechnung auf dem
+vorhandenen Bestand. An TMDb gehen nur die bisherigen öffentlichen
+Abfrageparameter. Keine neue Präferenz, keine neue Gruppe, kein Cloudfeld.
+Die Anschlussarbeit für Rückmeldungen und Ausblenden bleibt späteren PRs
+vorbehalten.
+
+Marc hat die gezielte Prüfung auf PR05 FIX02 als bestanden gemeldet.
+Der native Nachweis für PR06 steht aus.
+[Vertrag](Contracts/MOVIE_RECOMMENDATIONS_CONTRACT.md) ·
+[Nachweis und Prüfschritte](PR_NOTES/TMC_EMPFEHLUNGEN_PR06.md)
+
 ## Empfehlungen 05/11 · FIX02 · 17.12.2026
 
 Bei Bedienungshilfenschrift misst die Entdecken-Ansicht ihre Überschrift

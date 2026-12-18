@@ -42,8 +42,21 @@ nonisolated struct MovieTasteSource: Sendable {
     }
 
     func input() -> MovieTasteInput {
+        input(only: nil)
+    }
+
+    /// Invalid membership and a valid member without a suitable seed are
+    /// distinct. Neither case may silently inherit the club's seed plan.
+    func personalRecommendations(for memberID: UUID) -> MoviePersonalRecommendations? {
+        MoviePersonalRecommendations(memberID: memberID, input: input(only: memberID), watched: watched)
+    }
+
+    private func input(only memberID: UUID?) -> MovieTasteInput {
         let group = RatingDraftKey.canonicalGroupId(scope.context.groupId)
         var index = MovieTasteReviewerIndex(members: members, groupID: scope.context.groupId)
+        let audience = memberID.map(MovieTasteAudience.member) ?? .club
+        let selected = audience.resolve(in: index.memberIDs)
+        guard !selected.isEmpty else { return MovieTasteInput(scope: scope, memberIDs: [], films: [:]) }
         var occupied = Set(backlog.map(\.id))
         var films: [UUID: MovieTasteFilm] = [:]
         for movie in watched {
@@ -54,13 +67,19 @@ nonisolated struct MovieTasteSource: Sendable {
             }
             let origin = RatingDraftKey.canonicalGroupId(movie.groupId)
             guard origin == nil || origin == group else { continue }
-            let contributions = index.resolve(movie.ratings)
+            // Legacy names are resolved against the complete group before
+            // narrowing. Keep the member's low scores and text reviews too.
+            var contributions = index.resolve(movie.ratings)
+            if let memberID {
+                guard let own = contributions[memberID] else { continue }
+                contributions = [memberID: own]
+            }
             guard !contributions.isEmpty else { continue }
             films[movie.id] = MovieTasteFilm(
                 watchedDate: movie.watchedDate, features: MovieTasteFeature.extract(from: movie),
                 contributions: contributions
             )
         }
-        return MovieTasteInput(scope: scope, memberIDs: index.memberIDs, films: films)
+        return MovieTasteInput(scope: scope, memberIDs: selected, films: films)
     }
 }

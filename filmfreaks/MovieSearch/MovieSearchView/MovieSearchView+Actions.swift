@@ -40,7 +40,8 @@ extension MovieSearchView {
               accepts(context), viewModel.acceptsCard(item, action: action, context: context) else { return }
         switch action {
         case .detail, .similar:
-            openDetail(item.result, context: context, focusRecommendations: action == .similar)
+            openDetail(item.result, context: context, focusRecommendations: action == .similar,
+                       isCardCurrent: viewModel.detailValidity(for: item, context: context))
         case .watched:
             handleAdd(item.result, to: .watched, context: context)
         case .backlog:
@@ -49,10 +50,11 @@ extension MovieSearchView {
     }
 
     func openDetail(_ result: TMDbMovieResult, context: MovieSearchActionContext,
-                    focusRecommendations: Bool = false) {
+                    focusRecommendations: Bool = false, isCardCurrent: (@MainActor () -> Bool)? = nil) {
         guard accepts(context) else { return }
         detailPresentation.open(result, context: context, focusRecommendations: focusRecommendations,
-                                makeCoordinator: viewModel.dependencies.makeSearchMetadata)
+                                makeCoordinator: viewModel.dependencies.makeSearchMetadata,
+                                isCardCurrent: isCardCurrent)
     }
 
     func handleAdd(_ result: TMDbMovieResult, to destination: MovieStoreAddDestination, context: MovieSearchActionContext) {

@@ -5,8 +5,12 @@ import Foundation
 nonisolated struct MovieSearchClubExplanation: Equatable, Sendable {
     let summary: String
     let details: [String]
+    // Reset the disclosure on a perspective change even for identical origins.
+    private let perspective: MovieRecommendationPerspective
 
-    init(ranked: MovieRankedDiscovery?, plan: MovieDiscoverySeedPlan) {
+    init(ranked: MovieRankedDiscovery?, plan: MovieDiscoverySeedPlan,
+         perspective: MovieRecommendationPerspective = .club) {
+        self.perspective = perspective
         guard let ranked, ranked.score?.isFinite == true, !ranked.reasons.contains(.general),
               let sources = Self.sources(for: ranked, in: plan) else {
             summary = "Ein Vorschlag von TMDb"
@@ -18,13 +22,15 @@ nonisolated struct MovieSearchClubExplanation: Equatable, Sendable {
         if sources.endpoint == .similar {
             summary = "Ähnlich wie „\(names[0])“"
         } else if names.count == 1 {
-            summary = "TMDb empfiehlt den Film zu „\(names[0])“"
+            summary = perspective == .personal
+                ? "Vorgeschlagen zu „\(names[0])“"
+                : "TMDb empfiehlt den Film zu „\(names[0])“"
         } else {
             summary = "Vorgeschlagen zu „\(names[0])“ und „\(names[1])“"
         }
 
         var extra: [String] = []
-        if let genre = Self.supportedGenre(in: ranked) {
+        if perspective == .club, let genre = Self.supportedGenre(in: ranked) {
             extra.append("Filme aus dem Genre „\(genre)“ schneiden bei euch überdurchschnittlich ab.")
         }
         if names.count == 3 {

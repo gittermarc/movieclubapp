@@ -5,7 +5,8 @@ extension MovieSearchViewModel {
     /// unranked public cards in the private reducer, never on the visible row.
     func projectClub() {
         let kind = MovieDiscoveryShelfKind.personalizedRecommendations
-        guard let read = discoveryRead, let binding = discoveryBinding, binding.permitsClub(read.key),
+        guard let read = discoveryRead, read.personalIssue == nil,
+              let binding = discoveryBinding, binding.permitsClub(read.key),
               acceptsVisibleDiscovery, !Task.isCancelled, var row = club.row else { return }
         let date = dependencies.now()
         row = row.visible(at: date)
@@ -38,7 +39,7 @@ extension MovieSearchViewModel {
         let rank = dependencies.rankClub
         club.task = Task.detached(priority: .userInitiated) { [weak self] in
             guard !Task.isCancelled else { return }
-            let input = read.source?.input()
+            let input = read.rankingInput()
             guard !Task.isCancelled else { return }
             let evidence = MovieSearchClubEvidence(request: read.request, input: input)
             let ranked: MovieDiscoveryShelfValue

@@ -7,6 +7,50 @@ struct MovieSearchViewModelProgressRaceTests {
     typealias Fixture = MovieDiscoveryProgressTestSupport
     nonisolated enum Change: CaseIterable, Equatable, Sendable { case region, providers, membership, seeds, activation, query, focus }
 
+    @Test func switchingPerspectiveRejectsBothTheHeldPageAndItsLateError() async throws {
+        typealias Club = MovieTasteClubFixture
+        let window = try MovieSearchClubRaceFixture()
+        defer { window.cleanup() }
+        try #require(window.movies.movies.first?.tmdbId == 11)
+        window.movies.movies[0].ratings = [Club.row(51, Club.strict, 9)]
+        window.users.selectedUser = Club.strict
+        let gate = SnapshotBuildTestGate()
+        window.source.gates[0] = gate
+        window.load()
+        try await dataSafetyEventually("Hold the initial public club plan.") { gate.isHolding }
+        try #require(window.source.calls.first?.request.seedPlan.ids == [11, 12, 13])
+        try MovieSearchPerspectiveExamples.select(.personal, model: window.model, collection: window.collection)
+        window.load()
+        try await dataSafetyEventually("The personal plan must be independent of the held page.") {
+            window.source.calls.count == 2
+        }
+        let request = window.source.calls[1].request
+        try #require(request.seedPlan.ids == [11])
+        let response = try MovieRecommendationFixture.response([[MovieDiscoveryOriginFixture.hit(401)]], seeds: [11])
+        let deadline = window.probe.now.addingTimeInterval(120)
+        let stored = MovieDiscoveryStoredResponse(response: response, freshness: .fresh,
+            freshUntil: deadline, usableUntil: deadline)
+        window.source.send(.loaded(stored.value(for: request)), call: 1, finish: true)
+        try await dataSafetyEventually("The new page must appear before the old request returns.") {
+            window.completed.contains(1) && window.cards == [401]
+        }
+        let publication = try #require(window.model.clubCards)
+        let old = window.source.calls[0].request
+        let obsolete = try MovieRecommendationFixture.response([[MovieDiscoveryOriginFixture.hit(999)]])
+        let late = MovieDiscoveryStoredResponse(response: obsolete, freshness: .fresh,
+            freshUntil: deadline, usableUntil: deadline)
+        window.source.send(.loaded(late.value(for: old)), call: 0)
+        window.source.send(.failed(.personalizedRecommendations, message: "Veraltet", fallback: nil),
+                           call: 0, finish: true)
+        gate.release()
+        try await dataSafetyEventually("The obsolete request must finish.") { window.completed.contains(0) }
+        #expect(window.model.clubCards == publication)
+        #expect(window.clubRow?.phase == .ready)
+        #expect(window.clubRow?.errorMessage == nil)
+        #expect(window.cards == [401])
+        #expect(window.source.calls.count == 2)
+    }
+
     @Test(arguments: Change.allCases)
     func everyPartialPublicationChecksLiveInputContextAndVisibility(_ change: Change) async throws {
         let source = MovieDiscoveryProgressTestSource()
