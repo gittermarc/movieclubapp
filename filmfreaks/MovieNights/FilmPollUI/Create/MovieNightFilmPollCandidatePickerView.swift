@@ -3,10 +3,17 @@ internal import SwiftUI
 
 struct MovieNightFilmPollCandidatePickerView: View {
     @ObservedObject var model: MovieNightFilmPollCreateModel
+    let targets: [MovieNightEvent]
     @State private var search = ""
-    @StateObject private var filters = MovieSelectionFilterSession()
+    @StateObject private var filters = MovieSelectionFilterSession.forNightPicker()
+    @StateObject private var recommendations = MovieNightRecommendationSession()
 
     var body: some View {
+        let snapshot = MovieNightPollPickerSnapshot(model: model, filters: filters, search: search, targets: targets)
+        let result = recommendations.result(for: snapshot.request)
+        let visibleRows = snapshot.rows(using: result)
+        let hiddenSelectedRows = snapshot.hiddenSelectedRows
+        let revision = recommendations.revision
         VStack(alignment: .leading, spacing: 12) {
             Text("Kandidaten zusammenstellen").font(.headline).accessibilityAddTraits(.isHeader)
             Picker("Quelle", selection: Binding(get: { model.draft.presetID }, set: { model.useSource(presetID: $0) })) {
@@ -19,60 +26,49 @@ struct MovieNightFilmPollCandidatePickerView: View {
                 }
             }
             .pickerStyle(.menu).frame(minHeight: 44)
-            MovieSelectionFilterControls(session: filters, movies: sourceMovies, searchText: search)
+            MovieSelectionFilterControls(session: filters, movies: snapshot.sourceMovies, searchText: search)
             TextField("Titel oder Jahr suchen", text: $search)
                 .textFieldStyle(.roundedBorder).frame(minHeight: 44)
                 .accessibilityIdentifier("movieNight.filmPoll.create.search")
+            MovieNightRecommendationControls(session: recommendations, request: snapshot.request, result: result)
             Text("\(model.draft.selectedMovieIDs.count) von 2 bis 20 Filmen ausgewählt")
                 .font(.subheadline.bold())
             if visibleRows.isEmpty { Text("Keine passenden Filme in dieser Quelle.").foregroundStyle(.secondary) }
             LazyVStack(alignment: .leading, spacing: 12) {
                 ForEach(visibleRows) { row in
-                    candidate(row)
+                    VStack(alignment: .leading, spacing: 4) {
+                        candidate(row, snapshot: snapshot, revision: revision)
+                        MovieNightRecommendationNote(id: row.id, result: result,
+                            unknown: snapshot.request.key.unknown.contains(row.id))
+                    }
                 }
             }
             if !hiddenSelectedRows.isEmpty {
                 Text("\(hiddenSelectedRows.count) ausgewählte Filme sind durch Filter oder Suche ausgeblendet. Sie bleiben für die Vorschau ausgewählt.")
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
-                ForEach(hiddenSelectedRows) { row in candidate(row) }
+                ForEach(hiddenSelectedRows) { row in candidate(row, snapshot: snapshot, revision: revision) }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movieNight.filmPoll.create.candidates")
-        .movieSelectionFilterSession(filters, movies: sourceMovies)
-        .onChange(of: filters.activationRevision) { _, _ in search = "" }
+        .movieSelectionFilterSession(filters, movies: snapshot.sourceMovies)
+        .modifier(MovieNightRecommendationBinding(session: recommendations, request: snapshot.request) {
+            MovieNightPollPickerSnapshot(model: model, filters: filters, search: search).request
+        })
+        .onChange(of: filters.activationRevision) { _, _ in
+            search = ""
+            recommendations.isEnabled = false
+        }
         .onChange(of: model.draft.presetID) { _, _ in filters.invalidateMetadataScope() }
     }
 
-    private var sourceMovies: [Movie] {
-        let ids = Set(model.candidateRows.filter { $0.availability == .available }.map(\.id))
-        return MovieRouletteBacklogIndex(backlogMovies: model.movies.backlogMovies,
-            activeGroupId: model.groupID).presetManagementMovies.filter { ids.contains($0.id) }
-    }
-
-    private var hiddenSelectedRows: [MovieNightFilmPollCandidateRow] {
-        let visible = Set(visibleRows.map(\.id))
-        return model.candidateRows.filter { model.draft.selectedMovieIDs.contains($0.id) && !visible.contains($0.id) }
-    }
-
-    private var visibleRows: [MovieNightFilmPollCandidateRow] {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        return model.candidateRows.filter {
-            ($0.availability != .available || filters.includes($0.id)) &&
-                (query.isEmpty || $0.ref.title.localizedCaseInsensitiveContains(query)
-                || $0.ref.year.localizedCaseInsensitiveContains(query))
-        }
-    }
-
-    private func candidate(_ row: MovieNightFilmPollCandidateRow) -> some View {
-        let selected = model.draft.selectedMovieIDs.contains(row.id)
-        let activation = filters.activationRevision
-        let decision = filters.revision
+    private func candidate(_ row: MovieNightFilmPollCandidateRow, snapshot: MovieNightPollPickerSnapshot,
+                           revision: UInt64) -> some View {
+        let selected = snapshot.selected.contains(row.id)
         return Button {
-            guard filters.canUseSelection(activation: activation),
-                  selected || filters.admitCandidate(row.id, expectedRevision: decision,
-                    expectedActivation: activation) else { return }
-            model.toggle(row.id)
+            guard recommendations.revision == revision else { return }
+            snapshot.toggle(row.id, search: search)
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 GoalPosterTileView(posterURL: row.ref.posterURL, size: .init(width: 40, height: 60), cornerRadius: 10)
@@ -93,7 +89,7 @@ struct MovieNightFilmPollCandidatePickerView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!model.canEdit || (!selected && (row.availability != .available || model.draft.selectedMovieIDs.count >= 20)))
+        .disabled(!snapshot.canToggle(row.id))
         .accessibilityLabel("\(row.ref.title), \(row.ref.year), \(selected ? "ausgewählt" : row.unavailableReason ?? "nicht ausgewählt")")
         .accessibilityHint(selected ? "Aus Auswahl entfernen" : "Zur Auswahl hinzufügen")
         .accessibilityIdentifier("movieNight.filmPoll.create.candidate.\(row.id.uuidString)")

@@ -22,6 +22,7 @@ struct AppShellUITestStage: View {
             .environment(\.movieNightCompletion,
                 AppShellUITestCompletionControl.isEnabled || AppShellUITestReminders.isEnabled
                     || AppShellUITestConfiguration.usesAcceptanceData || AppShellUITestPlanningData.usesCalendarViewport
+                    || AppShellUITestConfiguration.usesNightRecommendations
                     ? fixture.movieNightCompletion : nil)
             .environment(\.movieNightPlanningAccess, fixture.planningAccess)
             .environment(\.movieNightReminderServices, fixture.personalReminders?.services)

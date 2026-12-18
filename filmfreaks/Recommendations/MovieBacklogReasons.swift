@@ -33,6 +33,13 @@ nonisolated struct MovieBacklogReasons {
         }
         guard let feature = best?.feature else { return nil }
         let shared = description(of: feature, in: movie)
+        if case .subset = taste.audience {
+            // A small group may have only one contributor. Describe the
+            // shared fact without quoting a verdict or asserting agreement.
+            return hasMultipleFilms(for: feature)
+                ? "Grundlage sind frühere Filme \(shared)."
+                : "Grundlage ist ein früherer Film \(shared)."
+        }
         if hasMultipleFilms(for: feature) {
             return "Mehrere Filme \(shared) erhielten überdurchschnittliche Bewertungen."
         }

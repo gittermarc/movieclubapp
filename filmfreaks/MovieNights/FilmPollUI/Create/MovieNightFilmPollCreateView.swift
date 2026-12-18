@@ -20,24 +20,29 @@ struct MovieNightFilmPollCreateView: View {
          makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority?,
          onClose: @escaping () -> Void, onCreated: @escaping (UUID) -> Void,
          onPropose: (() -> Void)? = nil, onProtectionChange: ((Bool) -> Void)? = nil,
+         identity: MovieNightPresentationIdentity? = nil,
          now: @escaping @MainActor () -> Date = { Date() }) {
         _model = StateObject(wrappedValue: MovieNightFilmPollCreateModel(authority: authority,
             nights: nights, movies: movies, users: users, eventID: eventID, presetID: presetID,
-            makeAuthority: makeAuthority, now: now))
+            makeAuthority: makeAuthority, now: now, presentationIdentity: identity))
         self.onClose = onClose; self.onCreated = onCreated; self.onPropose = onPropose
         self.onProtectionChange = onProtectionChange
     }
 
     var body: some View {
+        let targets = model.targetEvents
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Filme gemeinsam abstimmen").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                targetSection
+                targetSection(targets)
                 if model.currentEvent != nil {
                     existingPolls
                     fields.disabled(!model.canEdit || !contextIsCurrent)
-                    MovieNightFilmPollCandidatePickerView(model: model).disabled(!contextIsCurrent)
+                    MovieNightFilmPollCandidatePickerView(model: model, targets: targets).disabled(!contextIsCurrent)
                     MovieNightFilmPollCreatePreviewView(model: model).disabled(!model.canEdit || !contextIsCurrent)
+                } else {
+                    Text("Wähle einen gültigen Zielabend, um Filme für die zugesagte Runde zu ordnen.")
+                        .font(.callout).fixedSize(horizontal: false, vertical: true)
                 }
                 if !contextIsCurrent {
                     Text("Gruppe, Profil oder Schreibzugang wurde geändert. Schließe das Formular und öffne es erneut. Deine Eingaben bleiben der ursprünglichen Gruppe zugeordnet.")
@@ -53,6 +58,8 @@ struct MovieNightFilmPollCreateView: View {
         }
         .background(Color(.systemGroupedBackground))
         .scrollDismissesKeyboard(.interactively)
+        // Keep the scroll identifier off the separate, pinned action.
+        .accessibilityIdentifier("movieNight.filmPoll.create")
         .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
         .navigationTitle("Filmabstimmung")
         .navigationBarTitleDisplayMode(.inline)
@@ -76,7 +83,6 @@ struct MovieNightFilmPollCreateView: View {
         .onChange(of: model.protectsDismissal) { _, value in onProtectionChange?(value) }
         .onDisappear { onProtectionChange?(false) }
         .fontDesign(displaySettings.preferredFontDesign).tint(displaySettings.tintColor)
-        .accessibilityIdentifier("movieNight.filmPoll.create")
     }
 
     private var contextIsCurrent: Bool {
@@ -84,10 +90,10 @@ struct MovieNightFilmPollCreateView: View {
         return model.isCurrent
     }
 
-    private var targetSection: some View {
+    private func targetSection(_ targets: [MovieNightEvent]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Zielabend").font(.headline).accessibilityAddTraits(.isHeader)
-            if model.targetEvents.isEmpty {
+            if targets.isEmpty {
                 Text("Du hast derzeit keinen zulässigen eigenen Filmabend. Schlage zuerst einen Abend vor; beim Veröffentlichen einer Filmabstimmung entsteht kein neuer Termin.")
                 if let onPropose {
                     Button("Filmabend vorschlagen", systemImage: "calendar.badge.plus", action: onPropose)
@@ -96,10 +102,10 @@ struct MovieNightFilmPollCreateView: View {
             } else {
                 Picker("Eigenen Filmabend wählen", selection: Binding(get: { model.draft.eventID }, set: { if let id = $0 { model.selectEvent(id) } })) {
                     Text("Filmabend wählen").tag(Optional<UUID>.none)
-                    if let id = model.draft.eventID, !model.targetEvents.contains(where: { $0.id == id }) {
+                    if let id = model.draft.eventID, !targets.contains(where: { $0.id == id }) {
                         Text("Bisheriger Zielabend nicht mehr zulässig").tag(Optional(id))
                     }
-                    ForEach(model.targetEvents) { event in
+                    ForEach(targets) { event in
                         Text("\(event.proposedStart.formatted(date: .abbreviated, time: .shortened)) · \(event.phaseTitle)")
                             .tag(Optional(event.id))
                     }
@@ -159,9 +165,9 @@ struct MovieNightFilmPollCreateView: View {
             .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.borderedProminent).disabled(!contextIsCurrent || (!model.isComplete && !model.canSave))
+        .accessibilityIdentifier("movieNight.filmPoll.create.publish")
         .padding(.horizontal, 16).padding(.vertical, 8)
         .appSectionReadableWidth(maximum: 760).movieNightBarSurface()
-        .accessibilityIdentifier("movieNight.filmPoll.create.publish")
     }
 
     private func requestClose(pollID: UUID? = nil) {

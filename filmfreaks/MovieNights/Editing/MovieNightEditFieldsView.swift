@@ -24,6 +24,13 @@ struct MovieNightEditFieldsView: View {
                     MovieNightSelectedMovieRowView(movie: movie, onClear: { model.select(nil) })
                         .disabled(!model.canEdit)
                         .accessibilityIdentifier("movieNight.edit.selected-movie")
+#if DEBUG
+                    if AppShellUITestConfiguration.usesNightRecommendations {
+                        Text(verbatim: movie.movieId.uuidString)
+                            .font(.caption2)
+                            .accessibilityIdentifier("movieNight.edit.draftMovieID")
+                    }
+#endif
                 } else { Text("Kein Film ausgewählt").foregroundStyle(.secondary) }
                 if let notice = model.historicalMovieNotice { Text(notice).font(.callout).foregroundStyle(.secondary) }
                 if let issue = model.selectionIssue { Text(issue).font(.callout) }

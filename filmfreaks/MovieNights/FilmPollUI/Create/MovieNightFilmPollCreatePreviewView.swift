@@ -14,6 +14,7 @@ struct MovieNightFilmPollCreatePreviewView: View {
             ForEach(model.selectedRows) { row in
                 VStack(alignment: .leading, spacing: 3) {
                     Text("\(row.ref.title) (\(row.ref.year))").font(.body.weight(.semibold))
+                        .accessibilityIdentifier("movieNight.filmPoll.create.preview.\(row.id.uuidString)")
                     if let reason = row.unavailableReason { Text(reason).font(.callout) }
                 }
                 .fixedSize(horizontal: false, vertical: true)

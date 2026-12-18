@@ -1,5 +1,33 @@
 # PROJECT_CONTEXT.md
 
+## Empfehlungen 10/11 · Für diesen Filmabend · 18.12.2026
+
+Wer einen eigenen Filmabend verwaltet, kann die sichtbaren Backlogfilme
+nach dem Geschmack der Mitglieder ordnen, die **für genau diesen Termin**
+zugesagt haben. Den Schalter **Für diesen Filmabend** gibt es an zwei Stellen.
+
+- **Filmabstimmung erstellen** im Abschnitt „Kandidaten zusammenstellen“.
+  Beim Einstieg ohne Ziel muss zuerst ein eigener zulässiger Abend gewählt
+  werden. Der Zielabend und die Vorschau sind weiterhin getrennt zu bestätigen.
+- **Filmabend bearbeiten → Film auswählen**. Wer einen anderen Beginn
+  einträgt, kann weiterhin selbst einen Film wählen. Für den neuen Termin
+  gelten die alten Zusagen schon im Entwurf nicht mehr.
+
+Der Schalter ist anfangs aus und gilt nur in dieser Auswahlansicht. Die
+Anzeige benennt die Zahl gültiger Zusagen und wie viele davon ein
+auswertbares Profil haben. Sie zeigt weder einzelne Noten noch Namen.
+Eine Zusage beschreibt die Absicht zur Teilnahme. Die App erfasst keine
+Anwesenheit. Ohne verwertbare Hinweise bleibt die bisherige Reihenfolge.
+Ausschalten stellt sie mit den aktuellen Such- und Filterkriterien wieder her.
+
+Auch nach einer neuen Zusage bleiben die ausgewählten Filme und ihre
+Reihenfolge in der Vorschau erhalten. Nur eine ausdrückliche Auswahl ändert
+den Entwurf. Die Empfehlung speichert und veröffentlicht nichts.
+Der Schalter fehlt beim bloßen Vorschlagen eines Abends und in laufenden
+Abstimmungen. PR09 einschließlich FIX01 bleibt Grundlage der Backlogansicht.
+
+[Änderungen und Prüfschritte](PR_NOTES/TMC_EMPFEHLUNGEN_PR10.md)
+
 ## Empfehlungen 09/11 · Aus eurem Backlog · 18.12.2026
 
 Unter **Filme → Backlog → Filter & Sortierung → Nach Clubgeschmack**

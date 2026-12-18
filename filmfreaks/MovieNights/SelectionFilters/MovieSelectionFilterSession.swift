@@ -107,6 +107,14 @@ final class MovieSelectionFilterSession: ObservableObject {
 
     func isCurrentMetadataScope() -> Bool { context.map(metadataScopeIsCurrent) == true }
 
+    /// A picker can render once between a store publication and the filter
+    /// binding's update. Never combine that new source with old filter facts.
+    func represents(_ movies: [Movie], authority: MovieNightPlanningAuthority) -> Bool {
+        context == MovieSelectionFilterContext(context: authority.context, memberID: authority.actorID,
+            profileActivationID: authority.profileActivationID)
+            && isCurrentMetadataScope() && sourceMovies == movies
+    }
+
     /// Explicit pool checks use the current clock. There is no freshness timer.
     /// An expired offer revokes the old decision even when unknown films were
     /// expressly included and membership therefore happens to remain equal.

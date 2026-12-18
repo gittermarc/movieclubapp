@@ -54,7 +54,7 @@ struct MovieNightFilmPollFlowView: View {
                     }, onPropose: {
                         guard identity.isCurrent, authority.isCurrent else { return }
                         proposing = true
-                    }, onProtectionChange: onProtectionChange, now: pollNow)
+                    }, onProtectionChange: onProtectionChange, identity: identity, now: pollNow)
             } else { unavailable("Zum Erstellen ist ein ausgewähltes Mitglied mit bestätigtem Schreibzugang erforderlich.") }
         }
         .sheet(isPresented: $proposing) {

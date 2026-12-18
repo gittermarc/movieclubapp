@@ -31,12 +31,21 @@ extension AppShellUITestFixture {
         await movieNightStore.initialLoadTask?.value
         userStore.activate(context: movieStore.ratingWriteContext)
         movieNightStore.activate(context: movieStore.ratingWriteContext)
+        let recommendations = AppShellUITestConfiguration.usesNightRecommendations
+        if recommendations {
+            movieNightClock?.now = AppShellUITestClubData.now
+            userStore.selectedUser = Self.members[0]
+        }
         let alreadySeeded = AppShellUITestConfiguration.defaults.bool(forKey: "PlanningRevision_ClubSeeded")
         for groupID in [Self.groupA, Self.groupB] where !alreadySeeded {
-            let events = AppShellUITestClubData.events(groupID: groupID)
-            movieNightStore.eventsByGroup[groupID] = movieNightClock?.events(from: events) ?? events
-            movieNightStore.responsesByGroup[groupID] = AppShellUITestClubData.responses()
-            movieNightStore.activityByGroup[groupID] = AppShellUITestClubData.activities(groupID: groupID)
+            if recommendations {
+                prepareRecommendationNight(groupID: groupID)
+            } else {
+                let events = AppShellUITestClubData.events(groupID: groupID)
+                movieNightStore.eventsByGroup[groupID] = movieNightClock?.events(from: events) ?? events
+                movieNightStore.responsesByGroup[groupID] = AppShellUITestClubData.responses()
+                movieNightStore.activityByGroup[groupID] = AppShellUITestClubData.activities(groupID: groupID)
+            }
             goalsStore.persistYearlyGoals(AppShellUITestClubVisualData.goals, groupId: groupID)
         }
         goalsStore.activate(context: movieStore.ratingWriteContext)

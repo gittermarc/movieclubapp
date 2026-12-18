@@ -34,6 +34,7 @@ enum MovieNightViewport: String {
     case detail = "Filmabend"
     case edit = "Filmabend bearbeiten"
     case picker = "Film auswählen"
+    case poll = "Filmabstimmung"
 
     static func area(window: CGRect, scroll: CGRect, top: CGFloat, tabs: CGRect?,
                      save: CGRect?) -> CGRect? {
@@ -53,6 +54,10 @@ enum MovieNightViewport: String {
         case .club: return app.scrollViews["shell.tab.club"]
         case .detail: return app.scrollViews["movieNight.detail.scroll"]
         case .edit: return app.scrollViews["movieNight.edit.form"]
+        case .poll:
+            let scroll = app.scrollViews["movieNight.filmPoll.create"]
+            if scroll.exists { return scroll }
+            return app.scrollViews.containing(.button, identifier: "movieNight.filmPoll.create.confirmTarget").firstMatch
         case .picker:
             // Either adjacent row identifies this List even if the other
             // scrolls out of the accessibility tree.
@@ -92,23 +97,39 @@ extension MovieNightCompletionUITestCase {
         }
         XCTAssertTrue(scroll.waitForExistence(timeout: 5), file: file, line: line)
         let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch
-        let save = app.buttons["movieNight.edit.save"]
+        let hasFooter = route == .edit || route == .poll
+        let saveID = route == .poll ? "movieNight.filmPoll.create.publish" : "movieNight.edit.save"
+        let save = app.buttons[saveID]
         let window = app.windows.firstMatch
         let tabs = app.tabBars.firstMatch
         var motion = NightActionScroll(onClub: route == .club)
         var form = MovieNightFormGesture()
         let limit = 40
         for attempt in 0..<(limit + 1) {
-            guard bar.exists, scroll.exists, route != .edit || save.exists else {
+            guard bar.exists, scroll.exists else {
                 viewportEvidence("PR02-FIX04-Ansicht", in: app)
                 XCTFail("Filmabendansicht gewechselt · \(route.rawValue)", file: file, line: line)
+                return
+            }
+            guard !hasFooter || save.exists else {
+                if route == .poll {
+                    // Report exact lookup counts in the shared log. Never substitute
+                    // a text match for the required button or expose the hierarchy.
+                    let elements = app.descendants(matching: .any).matching(identifier: saveID).count
+                    let label = NSPredicate(format: "label == %@", "Filmabstimmung veröffentlichen")
+                    let labels = app.buttons.matching(label).count
+                    let inherited = app.buttons.matching(identifier: "movieNight.filmPoll.create").count
+                    print("TMC-PR10-FIX01 · Publish-ID \(elements) · Buttontext \(labels) · Formular-ID an Buttons \(inherited)")
+                }
+                viewportEvidence("PR10-FIX01-Fussleiste", in: app)
+                XCTFail("Feste Aktion fehlt · \(route.rawValue) · \(saveID)", file: file, line: line)
                 return
             }
             let bounds = window.frame
             let top = max(bar.frame.maxY, header.exists ? header.frame.maxY : bounds.minY)
             guard let area = MovieNightViewport.area(window: bounds, scroll: scroll.frame, top: top,
                                                     tabs: tabs.exists ? tabs.frame : nil,
-                                                    save: route == .edit ? save.frame : nil) else {
+                                                    save: hasFooter ? save.frame : nil) else {
                 viewportEvidence("PR02-FIX04-Bereich", in: app)
                 XCTFail("Kein bedienbarer Bereich · \(route.rawValue) · \(scroll.frame) · \(top)",
                         file: file, line: line)
@@ -128,7 +149,7 @@ extension MovieNightCompletionUITestCase {
             }
             let offset = target.isEmpty ? area.height : target.midY - area.midY
             let proposed = motion.next(offset: offset, height: area.height, width: area.width)
-            let step = route == .edit ? form.adjust(proposed, in: area, target: target) : proposed
+            let step = hasFooter ? form.adjust(proposed, in: area, target: target) : proposed
             let origin = window.coordinate(withNormalizedOffset: .zero)
             let x = area.minX - bounds.minX + step.x
             let y = area.midY - bounds.minY

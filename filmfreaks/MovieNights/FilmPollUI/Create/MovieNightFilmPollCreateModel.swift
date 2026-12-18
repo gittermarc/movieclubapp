@@ -11,7 +11,15 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
     let makeAuthority: @MainActor () -> MovieNightPlanningAuthority?
     let now: @MainActor () -> Date
     let perform: @MainActor (MovieNightPollCommand, MovieNightPlanningAuthority) async -> MovieNightPollOutcome
-    @Published private(set) var draft: MovieNightFilmPollCreateDraft
+    let pickerChanges: MovieNightPickerChanges
+    let presentationIdentity: MovieNightPresentationIdentity?
+    @Published private(set) var draft: MovieNightFilmPollCreateDraft {
+        didSet {
+            if oldValue.eventID != draft.eventID || oldValue.presetID != draft.presetID {
+                pickerChanges.advance()
+            }
+        }
+    }
     @Published private(set) var isSaving = false
     @Published private(set) var isComplete = false
     @Published private(set) var message: String?
@@ -32,8 +40,11 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
          users: UserStore, eventID: UUID? = nil, presetID: UUID? = nil,
          makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority?,
          now: @escaping @MainActor () -> Date = { Date() },
+         presentationIdentity: MovieNightPresentationIdentity? = nil,
          perform: (@MainActor (MovieNightPollCommand, MovieNightPlanningAuthority) async -> MovieNightPollOutcome)? = nil) {
         openingAuthority = authority
+        self.presentationIdentity = presentationIdentity
+        pickerChanges = MovieNightPickerChanges(nights: nights, users: users, observesPresets: true)
         self.nights = nights; self.movies = movies; self.users = users
         self.makeAuthority = makeAuthority; self.now = now
         self.perform = perform ?? { command, authority in await nights.performPoll(command, authority: authority, now: now()) }
@@ -50,6 +61,11 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
         selectedRefs = Dictionary(uniqueKeysWithValues: candidates.eligibleRefs.map { ($0.movieId, $0) })
         for publisher in [movies.objectWillChange, users.objectWillChange, nights.objectWillChange] {
             observations.append(publisher.sink { [weak self] _ in self?.objectWillChange.send() })
+        }
+        if let presentationIdentity {
+            observations.append(presentationIdentity.objectWillChange.sink { [weak self] _ in
+                self?.objectWillChange.send()
+            })
         }
         observations.append(nights.$eventsByGroup.dropFirst().sink { [weak self] values in
             guard let self, let eventID = self.draft.eventID, !self.isComplete else { return }
@@ -85,15 +101,24 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
         let counts = Dictionary(grouping: events, by: \.id).mapValues(\.count)
         return events.filter { counts[$0.id] == 1 && isEligible($0) }.sorted { $0.proposedStart < $1.proposedStart }
     }
+
+    /// currentEvent enforces the same uniqueness as targetEvents. After a
+    /// suspension only the selected evening needs the journal check.
+    func permitsCurrentTarget(_ event: MovieNightEvent?) -> Bool {
+        guard let event, currentEvent == event, !targetWasInvalidated else { return false }
+        return isEligible(event)
+    }
+
     var presets: [MovieRoulettePreset] { nights.roulettePresets(for: groupID) }
     var currentPreset: MovieRoulettePreset? { draft.presetID.flatMap { nights.roulettePreset(for: groupID, presetId: $0) } }
     var candidateRows: [MovieNightFilmPollCandidateRow] {
-        var rows = MovieNightFilmPollCandidateCatalog.rows(candidates: candidates,
+        let currentCandidates = candidates
+        var rows = MovieNightFilmPollCandidateCatalog.rows(candidates: currentCandidates,
             preset: draft.presetID == nil ? nil : currentPreset ?? sourceSnapshot)
         let sourceIDs = Set(rows.map(\.id))
         for id in draft.selectedMovieIDs where !sourceIDs.contains(id) {
             if let ref = selectedRefs[id] {
-                rows.append(.init(ref: ref, availability: candidates.availability(movieID: id),
+                rows.append(.init(ref: ref, availability: currentCandidates.availability(movieID: id),
                     sourceIssue: "Nicht mehr in dieser Quelle · vor Veröffentlichung entfernen"))
             }
         }

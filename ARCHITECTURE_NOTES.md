@@ -1,5 +1,67 @@
 # ARCHITECTURE_NOTES.md
 
+## Empfehlungen 10/11 · Filmauswahl für einen bestehenden Abend
+
+### Besitzer und Eingaben
+
+`MovieNightFilmPollFlowView` reicht die bestehende
+`MovieNightPresentationIdentity` zusammen mit der ursprünglichen
+`MovieNightPlanningAuthority` an das Formular weiter. Die drei Einstiege
+über Detail, Hub und gespeicherte Auswahl teilen sich diesen Weg.
+`MovieNightFilmPollCreateView` löst `targetEvents` einmal pro Aufbau auf.
+Beim erneuten Prüfen vergleicht `permitsCurrentTarget` das eindeutige
+`currentEvent` mit dem erwarteten Eintrag und verwendet dasselbe `isEligible`.
+Das begrenzt den bestehenden Zugriff auf die Abschlusssperre im Journal
+auf den betroffenen Abend. Der Rechner kennt kein Journal.
+
+Im Editor bleiben `MovieNightEditFormModel` und seine Präsentationsidentität
+zuständig. Der Abgleich mit der eindeutigen aktuellen Version über
+`MovieNightEventChange.matches` ergänzt `canEdit`, `requiresReview` und
+`currentIssue`. Die kanonische Startzeit im Entwurf entscheidet zusätzlich,
+ob die ursprüngliche Runde verwendet werden darf. Das blockiert keine
+manuelle Filmwahl allein wegen einer geplanten Terminänderung.
+
+`MovieNightPollPickerSnapshot` und `MovieNightEditPickerSnapshot` trennen
+die normale Quellliste für `MovieSelectionFilterSession` von der sichtbaren
+Reihenfolge. `represents` schließt die Lücke zwischen einer Store-Publikation
+und dem Nachführen der Filterdaten, auch wenn dieselbe Film-UUID andere
+Merkmale bekommt. Anbieterfrische und unbekannte Angaben prüft der
+bestehende Filter. Es entsteht kein eigener Abruf und kein neues Budget.
+
+### Berechnung und Gültigkeit
+
+`MovieNightPickerChanges` zählt Änderungen an Antworten, Abenden,
+Mitgliedern und im Poll an Presets direkt bei Veröffentlichung. Hinzu
+kommen die lokale Ziel- bzw. Quellenwahl und im Editor die Startänderung.
+Die Formularmodelle leiten ihre vorhandenen Store-Beobachtungen weiter.
+`MovieNightRecommendationRequest.Key` hält außerdem Formular, Kontext,
+Akteur, Aktivierungen, `libraryRevision`, Termin, Preset, Suche,
+Filterrevision, Filteraktivierung, zugelassene IDs, ungeprüfte IDs und
+Verfügbarkeit der Eingabe fest. Ein Rückwechsel auf dieselbe Gruppe oder
+dasselbe Profil belebt die alte Berechtigung nicht wieder.
+
+Die Ansicht besitzt die `MovieNightRecommendationSession`. Die Bindung
+sitzt an der gesamten Auswahl, damit eine aus dem Bild gescrollte Kopfzeile
+keine Berechnung abbricht. Nur bei eingeschalteter Option startet die Session
+mit unveränderlichen `MovieNightRecommendationInput`-Werten eine Berechnung
+außerhalb des MainActor. Die Eingabe nutzt die publizierten Arrays per
+Copy-on-write. Eine indizierte Auswertung der Gruppenantworten liefert die
+Teilmenge. `MovieTasteCalculator` und `MovieBacklogRanking` übernehmen Profil
+und Rangfolge. Zurück kommen nur Film-IDs, aggregierte Angaben und Gründe.
+
+Ein neuer Auftrag storniert den Vorgänger. Vor der Übernahme müssen Generation
+und frisch aus dem Formular gelesener Schlüssel passen. Die Anzeige liest
+Ergebnisse ausschließlich für ihren Schlüssel. Ein Tap prüft zusätzlich die
+dargestellte Generation und die aktuelle Zulässigkeit. Nur Hinzufügen
+braucht `admitCandidate`. Ausgeblendete Auswahlen und „ohne Film“ können
+auch bei abgelaufenem Anbieterbeleg entfernt werden. `model.toggle`,
+`model.select`, Movie-Lease und die ursprünglichen Speicherprüfungen bleiben
+die einzigen Wege in die Auswahl bzw. zur dauerhaften Änderung.
+
+Keine neue Navigation, Domaininstanz, Ablage, Hintergrundaktualisierung
+oder Cloud-Repräsentation. Die DEBUG-Testumgebung verwendet eine lokale
+Gruppe mit fixierter Uhr. [Zuordnung der Tests](PR_NOTES/TMC_EMPFEHLUNGEN_PR10.md)
+
 ## Empfehlungen 09/11 · Sortierung im Bibliothekssnapshot
 
 ### Besitz und Auslöser

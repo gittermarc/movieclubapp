@@ -15,7 +15,12 @@ final class MovieNightEditFormModel: ObservableObject, Identifiable {
     let makeAuthority: @MainActor () -> MovieNightPlanningAuthority
     let now: @MainActor () -> Date
     @Published private(set) var baseline: MovieNightEvent
-    @Published private(set) var draft: MovieNightEditDraft
+    let pickerChanges: MovieNightPickerChanges
+    @Published private(set) var draft: MovieNightEditDraft {
+        didSet {
+            if oldValue.start != draft.start { pickerChanges.advance() }
+        }
+    }
     @Published private(set) var requiresReview = false
     @Published private(set) var isSaving = false
     @Published private(set) var outcome: MovieNightPlanningOutcome?
@@ -25,6 +30,7 @@ final class MovieNightEditFormModel: ObservableObject, Identifiable {
     private(set) var submission: MovieNightEventChange?
     private var selectionPermit: MovieNightCompletionPermit?
     private var selectionLease: MovieNightCompletionMovieLease?
+    private(set) var pickerSelectionRevision: UInt64 = 0
     private var observations: [AnyCancellable] = []
 
     init(event: MovieNightEvent, movies: MovieStore, users: UserStore, nights: MovieNightStore,
@@ -35,6 +41,7 @@ final class MovieNightEditFormModel: ObservableObject, Identifiable {
         self.users = users
         self.nights = nights
         self.completion = completion
+        pickerChanges = MovieNightPickerChanges(nights: nights, users: users, observesPresets: false)
         makeAuthority = authority
         let initialAuthority = authority()
         openingAuthority = initialAuthority
@@ -127,6 +134,7 @@ final class MovieNightEditFormModel: ObservableObject, Identifiable {
 
     func select(_ movie: MovieNightMovieRef?) {
         guard canEdit else { return }
+        pickerSelectionRevision &+= 1
         edit { $0.movie = movie.map { .set($0) } ?? .remove }
         selectionLease = nil
         selectionPermit = nil

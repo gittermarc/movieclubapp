@@ -80,7 +80,8 @@ final class AppShellUITestFixture: ObservableObject {
         movieNightClock = nightClock
         let defaults = AppShellUITestConfiguration.defaults
         let root = AppShellUITestConfiguration.rootURL
-        let backlogTaste = performance == nil && AppShellUITestConfiguration.usesBacklogTaste
+        let backlogTaste = performance == nil && (AppShellUITestConfiguration.usesBacklogTaste
+            || AppShellUITestConfiguration.usesNightRecommendations)
         let scenario = performance == nil && AppShellUITestConfiguration.usesRecommendations
             ? AppShellUITestRecommendations(root: root,
                 holdsFirst: AppShellUITestConfiguration.holdsRecommendationDetails) : nil
@@ -319,7 +320,7 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     private static func fixtureBacklog(groupID: String) -> [Movie] {
-        if AppShellUITestConfiguration.usesBacklogTaste {
+        if AppShellUITestConfiguration.usesBacklogTaste || AppShellUITestConfiguration.usesNightRecommendations {
             return AppShellUITestBacklogTaste.backlog(groupID: groupID)
         }
         if AppShellUITestConfiguration.usesRecommendations { return [] }
@@ -333,6 +334,9 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     private static func movies(groupID: String) -> [Movie] {
+        if AppShellUITestConfiguration.usesNightRecommendations {
+            return nightRecommendationHistory(groupID: groupID)
+        }
         if AppShellUITestConfiguration.usesBacklogTaste {
             return AppShellUITestBacklogTaste.watched(groupID: groupID)
         }

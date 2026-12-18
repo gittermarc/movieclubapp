@@ -45,6 +45,12 @@ nonisolated struct MovieTasteSource: Sendable {
         input(only: nil)
     }
 
+    /// A picker can only narrow the audience of its own complete snapshot.
+    /// Comparing the roster before name resolution also protects legacy reviews.
+    func matches(members: [User], watched: [Movie], backlog: [Movie]) -> Bool {
+        self.members == members && self.watched == watched && self.backlog == backlog
+    }
+
     /// Invalid membership and a valid member without a suitable seed are
     /// distinct. Neither case may silently inherit the club's seed plan.
     func personalRecommendations(for memberID: UUID) -> MoviePersonalRecommendations? {

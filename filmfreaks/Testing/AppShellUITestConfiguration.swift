@@ -28,6 +28,10 @@ enum AppShellUITestConfiguration {
         isEnabled && DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices
             && contains("-shell-ui-backlog-taste") && !contains("-tmc-performance")
     }
+    static var usesNightRecommendations: Bool {
+        isEnabled && DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices
+            && usesClubHomeData && clubScenario == "night-recommendations" && !contains("-tmc-performance")
+    }
     static var holdsRecommendationDetails: Bool {
         usesRecommendations && contains("-shell-ui-recommendations-hold")
     }

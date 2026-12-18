@@ -6,7 +6,15 @@ nonisolated enum MovieBacklogRanking {
     static func make(source: MovieTasteSource?, backlog: [Movie], watched: [Movie],
                      ordered: [ContentMovieItem]) -> (items: [ContentMovieItem], hasEvidence: Bool) {
         guard let source, !ordered.isEmpty else { return (ordered, false) }
-        let eligible = eligibleOffsets(backlog: backlog, watched: watched, groupID: source.scope.context.groupId)
+        return make(groupID: source.scope.context.groupId, backlog: backlog, watched: watched, ordered: ordered,
+                    profile: MovieTasteCalculator.calculate(source.input(), for: .club))
+    }
+
+    /// The library builds the profile lazily. The night picker already has
+    /// the subset profile for its coverage count. Both use the same local order.
+    static func make(groupID: String?, backlog: [Movie], watched: [Movie], ordered: [ContentMovieItem],
+                     profile: @autoclosure () -> MovieTasteResult) -> (items: [ContentMovieItem], hasEvidence: Bool) {
+        let eligible = eligibleOffsets(backlog: backlog, watched: watched, groupID: groupID)
         var offsets: [UUID: Int] = [:]
         var candidates: [MovieLocalCandidate] = []
         for (index, item) in ordered.enumerated() {
@@ -16,8 +24,8 @@ nonisolated enum MovieBacklogRanking {
         }
         guard !candidates.isEmpty else { return (ordered, false) }
 
-        let taste = MovieTasteCalculator.calculate(source.input(), for: .club)
-        guard !taste.features.isEmpty else { return (ordered, false) }
+        let taste = profile()
+        guard taste.scope.context.groupId == groupID, !taste.features.isEmpty else { return (ordered, false) }
         let ranker = MovieRecommendationRanker(taste: taste, mode: .standard)
         var reasons = MovieBacklogReasons(taste: taste)
         var items = ordered

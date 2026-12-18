@@ -1,5 +1,26 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Empfehlungen 10/11 · Stand 18.12.2026
+
+PR09 FIX01 ist vollständig im Eingang enthalten. Alle 1.222 Vergleichspfade
+stimmen überein. Marc meldete beide korrigierten Backlog-UI-Tests als
+bestanden. Sechs weitere Fälle des ursprünglichen Backloglaufs waren
+bereits grün. Das sind getrennte Läufe. Für PR10 stehen der native Build
+und die Simulatorabnahme noch aus.
+
+| Prüfschritt | Abnahmekriterium |
+| --- | --- |
+| `unit` mit `Tools/TMCSimulator/TEST.command` | Bestehende und neue Fälle bestehen ohne Auslassungen. Lokale Zusage dreht A vor B zu B vor A. Späte Ergebnisse und veraltete Taps greifen nicht. |
+| `FILMABEND.command` aus der PR10-Lieferung | Genau zwei UI-Fälle bestehen. Die Vorschau behält die Auswahlreihenfolge. Der Editor zeigt die gewählte Film-UUID und kann den Entwurf speichern. Beide Wege ohne Refresh. |
+| Umgebung | `TMC-Deutsch`, dedizierter iOS-Simulator und DataSafety. Sprachreihenfolge vor und nach jedem Lauf gleich, keine CFPreferences-Zugriffsfehler. Keine Liveabhängigkeit. |
+| Zusätzliche Sichtprüfung | Schmale Breite, große Schrift, VoiceOver und iPad. Schalter, Status, Grund und Warnungen lesbar. Ausgeblendete Auswahl und „ohne Film“ erreichbar. |
+| Übergänge | Einstieg ohne Ziel, Presetwechsel, geänderter Beginn, aktuelle Neuzusage, Konflikt, Abschluss, Transfer und Aktivierungswechsel führen zu keiner stillen Auswahl oder Veröffentlichung. |
+
+Die bestehenden Abnahmen einschließlich FIX10, der Messmatrix und des
+Messnachtrags zu Abschluss-PR 5 bleiben erhalten. Die Prüfungen der
+Python-Werkzeuge sind keine App-Messung. PR10 schließt die Gesamtserie
+noch nicht ab. [Testfälle und Rückgabe](PR_NOTES/TMC_EMPFEHLUNGEN_PR10.md)
+
 ## Empfehlungen 09/11 · Stand 18.12.2026
 
 Marc hat für PR08 `unit` und `suche` als fehlerfrei gemeldet. Die 1.087

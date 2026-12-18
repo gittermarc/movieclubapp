@@ -1,11 +1,107 @@
 # Empfehlungen für Filme
 
-Stand 18.12.2026 · Roadmap 7 · PR 09/11 · Profil 1 · Rangfolge 1 · Ablage 1
+Stand 18.12.2026 · Roadmap 7 · PR 10/11 · Profil 1 · Rangfolge 1 · Ablage 1
 
 Dieser Vertrag trennt vorhandenes Discovery-Verhalten, implementierte Berechnung
 und spätere Anschlüsse. Änderungen an Profilwerten in `MovieTasteHeuristic`
 versionieren. Für Ranggewichte, Auswahlregeln und Grenzen die Version in
 `MovieRecommendationFormula` anheben. Beispiele und Tests jeweils mitführen.
+
+## PR10 · Für diesen Filmabend
+
+### Geltungsbereich und Rechte
+
+Freiwillige Reihenfolge beim Erstellen einer Filmabstimmung und bei der
+direkten Filmauswahl im Bearbeitungsentwurf. Die Ansicht startet in der
+üblichen Ordnung. Schließen verwirft die Wahl. Das Ausschalten zeigt die
+normale aktuelle Trefferliste. Abwahl, Quelle, Bestätigungen, Vorschau und
+Speicherung folgen weiter den Planungs-, Filter- und Abstimmungsverträgen.
+
+- In der Abstimmung muss `draft.eventID` eindeutig zu `currentEvent` führen.
+  Der Abend muss zu `targetEvents` gehören und `targetWasInvalidated` muss
+  falsch sein. Gruppenzugehörigkeit, Vorschlagsrecht, Bearbeitbarkeit und
+  Sperren sind verbindlich. Bei Wegfall und Rückkehr eines ungültig
+  gewordenen Ziels gilt weiter die erforderliche erneute Wahl. Die
+  Reihenfolge bestätigt keinen Zielabend.
+- Im Editor gelten die ursprüngliche Autorisierung und Präsentation,
+  `canEdit`, eine eindeutige unveränderte Basis, `!requiresReview` und
+  `currentIssue == nil`. Ein anderer Start in kanonischen Millisekunden
+  sperrt die alte Runde schon vor dem Speichern. Nach Verschiebung wird
+  nur die neue Terminidentität ausgewertet, auch bei Rückkehr zur alten Uhrzeit.
+- Bei fehlender eindeutiger Zuordnung, veralteter Berechtigung oder
+  Konflikt gibt es keine Rundenbegründung. Es gibt keine automatische
+  Wahl des nächsten Abends. `ProposeMovieNightSheet` bleibt unverändert.
+
+### Wer zählt
+
+Die Antwortdaten kommen aus dem Gruppenbestand des Abends. Nur heute
+eindeutig vorhandene Mitglieds-UUIDs gehen in den Index ein. Pro UUID
+entscheidet aus allen Antworten zu dieser Event-ID dieselbe Kombination
+aus `MovieNightEffectiveResponses.project` und `prefers` wie bei
+`MovieNightStore.effectiveResponse`. Erst nach dieser Auswahl zählen
+`validity == .current` und `decision == .accepted`. Damit kann eine
+aktuelle Absage oder offene Antwort eine Zusage ersetzen. Eine zeitlich
+neuere Antwort zu einem alten Termin verdrängt keine gültige Antwort.
+
+Der Antwortkontext muss zu Gruppe, Abend, Revision, kanonischem Beginn,
+Mitglied, Entscheidung und Antwortzeit passen. Legacy-Antworten ohne
+Kontext sind nur ohne Terminrevision zulässig. Namen ersetzen keine
+UUID. Ausgeschiedene, offene, abgelehnte und erneut zu beantwortende
+Einladungen zählen nicht. Vorschlag, Profilwahl, Pollstimme, Kalender
+und Erinnerung belegen keine Zusage. Es gibt keine Anwesenheitserfassung.
+
+### Bewertung, Aussage und Beispiel
+
+PR01 löst Bewertung und Identität im vollständigen aktuellen Club auf.
+Erst danach beschränkt `.subset` die Auswertung auf die gültigen Zusagen.
+PR09 verwendet die lokale PR03-Rangfolge mit gleichem Gewicht je
+belegtem Mitglied. Persönliche Ausblendungen, eigene Einzelnoten als
+Gruppenurteil, Online-Quellen und die allgemeine Clubreihenfolge spielen
+in der Teilmenge keine Rolle.
+
+Die Anzeige nennt alle gültigen Zusagen und die Zahl der Profile mit
+mindestens einer berechenbaren Merkmalsaffinität. Diese Abdeckung sagt
+noch nichts über die Passung zu einem bestimmten Kandidaten. Ein
+neutraler Wert oder ein Widerspruch kann die Datenlage trotz Abdeckung
+offenlassen. Ein einzelnes Profil wird als einzelne Perspektive erklärt.
+Gründe nennen nur belegte Merkmale früherer Filme oder den Widerspruch,
+ohne Mitglieder, Noten oder Kommentare. Ohne Zusage, Profilbeleg oder
+von null abweichenden Treffer bleibt die normale Reihenfolge erhalten.
+
+Im Beispiel bewerten Jan und Mira Action mit 9 und Drama mit 1, Lea
+umgekehrt. Noa hat keine Zahl. Die Vergleichsnote ist jeweils 5.
+Die Abweichung 4 ergibt nach Dämpfung und Normierung `4 / (4 × 9) = 1/9`.
+Im Club führt Actionfilm A mit `(1/9 + 1/9 − 1/9) / 3 × 3/4 × 1/2 = 1/72`.
+Nur Lea und Noa sagen zu. Für den Abend führt Drama B mit
+`1/9 × 1/2 = 1/18`. Die Anzeige nennt zwei Zusagen und eine auswertbare
+Perspektive. Noa liefert keine Gegenstimme.
+
+### Zulässige Zeilen und Wirkungsgrenze
+
+Suche und `MovieSelectionFilterSession.includes` bestimmen zuerst die
+Treffer. Genre, Laufzeit, Land, Dienst, Angebotstyp und `includeUnknown`
+bleiben beim Filter. Eine Dienstpräferenz belegt kein Angebot. Nur die
+vorhandenen Anbieterfakten und ihre aktuelle Frische gelten. Unbekannte
+Treffer bleiben gekennzeichnet. Die normale Quelle und ihre Reihenfolge
+bestimmen weiterhin das Metadatenbudget.
+
+Im Poll dürfen nur eindeutige sichtbare, verfügbare `candidateRows`
+ohne `sourceIssue` aus der aktuellen Quelle wandern. Ein Preset muss
+eindeutig zur Gruppe gehören. Historische und nicht verfügbare Zeilen
+behalten ihre Plätze und Warnungen. Ausgeblendete ausgewählte Zeilen
+bleiben abwählbar. Im Editor ist `MovieNightEditMovieCatalog.choices`
+maßgeblich. Eine Rangfolge ersetzt nur die zulässigen Plätze mit exakt
+derselben ID-Menge. Gründe gelten nur für das aktuelle Ergebnis.
+
+Antwort-, Bewertungs-, Ziel-, Quellen-, Such- und Filteränderungen sowie
+Aktivierungswechsel entwerten alte Ergebnisse und Bedienelemente. Beim
+Tippen gelten erneut die vorhandenen Auswahlprüfungen. Kein neuer Film
+wird vorausgewählt, keine Auswahl umsortiert oder automatisch veröffentlicht.
+Es bleiben 2 bis 20 Kandidaten in der Reihenfolge der Auswahl. Keine Wirkung
+auf Stimmen, Sieger, Roulette, Abschluss oder Bewertungsübergabe. Spätere
+Abnahme und Messungen sind von diesem Implementierungsstand getrennt.
+
+[Nachweis und offene Prüfungen](../PR_NOTES/TMC_EMPFEHLUNGEN_PR10.md)
 
 ## PR09 · Aus eurem Backlog
 
