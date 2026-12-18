@@ -1,5 +1,26 @@
 # ARCHITECTURE_NOTES.md
 
+## Rückblicke 01/09 · Gemeinsame lokale Jahresquelle · 18.12.2026
+
+`YearInReviewSource.capture` liest auf dem MainActor nach der Veröffentlichung
+über die Zulassung von `MovieTasteSource.capture`. Die beiden Filmlisten und
+der vollständige Kader bleiben kurzlebige Copy-on-write-Werte. Bei späterer
+Wiederverwendung prüft `isCurrent` Aktivierungen, Leserecht, Listenrevision
+und Kader erneut. Ein Kaderwechsel allein kann die Altzuordnung ändern.
+
+Die vom MainActor unabhängige Projektion prüft zuerst sämtliche Film-UUIDs.
+Ein vollständiger `MovieTasteReviewerIndex` löst die Beiträge auf.
+`YearInReviewIndex` hält je Film nur reduzierte Fakten. Die Jahresmengen
+verweisen über IDs auch auf Monate und beitragende Mitglieder. Nur für das
+laufende Jahr entsteht im selben Durchgang die zusätzlich verkürzte
+Vorjahresmenge. Eine leere Jahreslücke wird beim Vergleich nie übersprungen.
+
+Die Berechnung erhält ihren eigenen eingefrorenen `YearInReviewCalendar`.
+Eine spätere Hintergrundausführung und Veröffentlichung gehört dem jeweiligen
+Verbraucher. Die bisherigen Builder für Statistik, Timeline und Clubansicht,
+Empfehlungen, Refresh, Persistenz und Shell bleiben unverändert.
+[Zeit- und Identitätsregeln](Contracts/YEAR_IN_REVIEW_CONTRACT.md)
+
 ## Empfehlungen 11/11 · Nachweis an beiden UI-Testwegen · 18.12.2026
 
 Die Simulatorprotokolle auf FIX02 bestätigen den sichtbaren Trefferpunkt

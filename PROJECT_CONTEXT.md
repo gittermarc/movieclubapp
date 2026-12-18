@@ -1,5 +1,22 @@
 # PROJECT_CONTEXT.md
 
+## Roadmappunkt 8 · Rückblicke 01/09 · 18.12.2026
+
+Die gemeinsame lokale Quelle für „Unser Jahr“ und „Mein Jahr“ ist umgesetzt.
+`YearInReviewSource.capture` verlangt die ursprüngliche Zuordnung von
+MovieStore und UserStore. Aus den veröffentlichten Werten entsteht ein
+Jahresindex auch für einen Club ohne Mitglieder oder Bewertungen. Ein
+unlesbarer oder nicht ausgerichteter Stand liefert keine Momentaufnahme.
+Auswahl und Vergleich folgen allein dem lokalen Sichtungstag.
+
+[Vertrag](Contracts/YEAR_IN_REVIEW_CONTRACT.md) und
+[PR01 mit Sollwerten und Tests](PR_NOTES/TMC_RUECKBLICK_PR01.md)
+beschreiben den neuen Stand. Die App hat weiterhin fünf Tabs. Es gibt
+noch keinen sichtbaren Rückblick, keine Jahresprofile auf Disk und keine
+Kartenfreigabe. Der nächste fachliche Anschluss sind die Clubkennzahlen.
+Der isolierte Unit-Lauf für PR01 ist offen. Die folgenden Nachweise
+für die Empfehlungsserie und frühere Serien bleiben erhalten.
+
 ## Roadmappunkt 7 · Automatisierte Nachweise bis PR11 FIX02 · 18.12.2026
 
 Alle elf Schritte sind integriert. Für jede der 2.914 Methoden aus dem

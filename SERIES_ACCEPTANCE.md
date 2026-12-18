@@ -1,5 +1,27 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Rückblicke 01/09 · Lokale Jahresquelle · 18.12.2026
+
+**Native Abnahme offen.** Im Projektordner
+`Tools/TMCSimulator/TEST.command --mode unit` ausführen. Nur einen
+iOS-Simulator aus der geprüften Auswahl nutzen. Der unveränderte Modus
+umfasst das gesamte Unit-Target unter `TMC-Deutsch`. Kein Full- oder
+UI-Lauf erforderlich. Die folgenden Gruppen im Ergebnis einzeln bestätigen.
+
+| Prüfung | Erfolgskriterium |
+| --- | --- |
+| Debug und Warnungen | App und Tests kompilieren, keine neuen Compilerwarnungen |
+| Isolation | `DataSafetyHostedXCTestTests` und `DataSafetyIsolationTests` bestätigen den gesperrten Live-Start und die lokale Ablage |
+| Fünf neue Suites | `YearInReviewIndexTests`, `YearInReviewCalendarTests`, `YearInReviewSourceTests`, `YearInReviewOwnershipTests`, `YearInReviewStoreTests` mit allen 25 Methoden, einschließlich beider Storevarianten |
+| Bestand und Beiträge | `MovieTasteSourceTests`, `MovieTasteOwnershipTests`, `MovieTasteStoreTests`, `OwnMovieRatingResolverTests`, `RatingCalculationTests` |
+| Datum und bestehende Auswertungen | `MovieWatchedDateContextTests`, `TimelineSnapshotBuilderTests`, `ClubHomeGoalAndTimeTests`, `StatsSnapshotParityTests` |
+| Gesamtes Unit-Target | Keine Fehler oder Auslassungen. Sprachreihenfolge unverändert, keine CFPreferences-Zugriffsfehler. Diagnosehinweise separat auswerten |
+
+[PR01](PR_NOTES/TMC_RUECKBLICK_PR01.md) dokumentiert die Handwerte und
+Zuordnungsfälle. Die folgenden Nachweise für Empfehlungen PR11 FIX02,
+Abschluss FIX10 und den PR5-Messnachtrag betreffen die jeweiligen
+Ausgangsstände. Sie sind kein Laufnachweis für die neuen Tests.
+
 ## Empfehlungen 11/11 · Automatisierte Nachweise vollständig · 18.12.2026
 
 | Lauf | Bestanden | Fehler | Ausgelassen | Einordnung |
