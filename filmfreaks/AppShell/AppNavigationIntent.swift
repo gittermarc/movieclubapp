@@ -53,6 +53,7 @@ nonisolated enum AppStatisticsDestination: Hashable, Sendable {
     case tasteDynamics
     case timeline
     case goals
+    case yearInReview(UUID)
 }
 
 /// This selection also supplies the future split-view detail column on iPad.

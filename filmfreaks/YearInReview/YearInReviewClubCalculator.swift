@@ -5,6 +5,14 @@ nonisolated enum YearInReviewClubCalculator {
     static func calculate(
         index: YearInReviewIndex, year: Int, period: YearInReviewPeriod = .selected
     ) -> YearInReviewClubReport? {
+        calculate(index: index, year: year, period: period, checkpoint: {})
+    }
+
+    static func calculate(
+        index: YearInReviewIndex, year: Int, period: YearInReviewPeriod,
+        checkpoint: () throws -> Void
+    ) rethrows -> YearInReviewClubReport? {
+        try checkpoint()
         guard let selection = index.selection(for: year) else { return nil }
         let slice = period == .selected ? selection.selected : selection.previous
         let range = period == .selected ? selection.periods.selected : selection.periods.previous
@@ -20,7 +28,8 @@ nonisolated enum YearInReviewClubCalculator {
             } else {
                 phase = month == calendar.currentMonth ? .current : .upcoming
             }
-            guard window.append(month: month, phase: phase, slice: slice, index: index) else {
+            guard try window.append(month: month, phase: phase, slice: slice, index: index,
+                                    checkpoint: checkpoint) else {
                 return nil
             }
         }
@@ -68,8 +77,10 @@ private nonisolated struct YearInReviewWindow {
 
     /// The month sets partition the window. Sort only keys to fix the summation order.
     mutating func append(
-        month: Int, phase: YearInReviewMonth.Phase, slice: YearInReviewSlice, index: YearInReviewIndex
-    ) -> Bool {
+        month: Int, phase: YearInReviewMonth.Phase, slice: YearInReviewSlice, index: YearInReviewIndex,
+        checkpoint: () throws -> Void
+    ) rethrows -> Bool {
+        try checkpoint()
         guard phase != .upcoming && phase != .outsideComparison else {
             months.append(YearInReviewMonth(month: month, phase: phase, totals: nil))
             return true
@@ -78,6 +89,7 @@ private nonisolated struct YearInReviewWindow {
         var active: Set<UUID> = []
         let ids = slice.byMonth[month, default: []]
         for id in ids.sorted(by: { $0.uuidString < $1.uuidString }) {
+            try checkpoint()
             guard let film = index.films[id] else { return false }
             let evidence = YearInReviewFilmEvidence(film) { _ = active.insert($0) }
             counts.add(evidence)

@@ -1,3 +1,4 @@
+import Foundation
 internal import SwiftUI
 
 extension StatsView {
@@ -76,6 +77,13 @@ extension StatsView {
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
                     .accessibilityIdentifier("shell.stats.goals")
+                    Button { onNavigate(.yearInReview(UUID())) } label: {
+                        Label("Jahresrückblick", systemImage: "calendar.badge.clock")
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityIdentifier("shell.stats.yearInReview")
                 }
                 .buttonStyle(.bordered)
             }

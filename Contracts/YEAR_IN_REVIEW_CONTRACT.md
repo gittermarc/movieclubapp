@@ -1,6 +1,6 @@
 # Persönliche Club-Rückblicke und teilbare Karten
 
-Stand 18.12.2026 · Roadmap 8 · PR 02/09 · Datenquelle und Clubregeln jeweils Version 1
+Stand 18.12.2026 · Roadmap 8 · PR 03/09 · Datenquelle, Clubregeln und Jahreswahl jeweils Version 1
 
 ## Vom Gesehen-Bestand zur Karte
 
@@ -9,14 +9,14 @@ Stand 18.12.2026 · Roadmap 8 · PR 02/09 · Datenquelle und Clubregeln jeweils 
 | Lokaler Bestand | Die gemeinsame Momentaufnahme bindet die veröffentlichten Filme und Mitglieder an dieselbe Aktivierung. | PR01 |
 | Jahresdaten | Ein Index trennt Sichtungen nach Jahr und Monat, ordnet Beiträge zu und hält die entsprechenden Vorjahresmengen bereit. | PR01 |
 | Unser Jahr | Clubkennzahlen aus den ausgewählten Film-IDs und ihren bereinigten Beiträgen ableiten. Je Kennzahl den Nenner und die belastbaren Belege behalten. | PR02 |
-| Jahreswahl | Nur angebotene Jahre verwenden. Vor Übernahme und Anzeige die ursprüngliche Quelle, den lokalen Tag und das aktuelle Fenster prüfen. | Später |
+| Jahreswahl | Nur angebotene Jahre verwenden. Vor Übernahme und Anzeige die ursprüngliche Quelle, den lokalen Tag und das aktuelle Fenster prüfen. | PR03 |
 | Mein Jahr | Das aktuelle Profil anhand der eindeutigen Mitglieds-ID prüfen. Nur dessen zugeordnete Beiträge verwenden. Ein Beitrag belegt keine Teilnahme am Filmabend. | Später |
 | Vergleich | Die gleichen Regeln auf beide Zeitfenster anwenden. Lücken, fehlende Zahlen und echte Nullwerte auseinanderhalten. | Später |
 | Karte | Nur ausdrücklich erlaubte Werte in eine eigene Vorschau übernehmen. Interne Schlüssel, Namen und private Belege bleiben in der App. Vor der bewussten Freigabe den Kontext erneut prüfen. | Später |
 
-Die Schritte PR01 und PR02 starten keine Berechnung beim Appstart, bei
-einem Refresh oder beim Wechsel eines Tabs. Nur Tests rufen den Rechner auf.
-Sichtbare Navigation, Bildaufbereitung und Teilen folgen separat.
+Die Auswertung beginnt beim Öffnen des Jahresrückblicks in der Statistik.
+Appstart, Clubaufbau und das normale Dashboard starten keine Jahresberechnung.
+Persönliche Auswertung, Vergleich, Bildaufbereitung und Teilen folgen separat.
 Änderungen an den fachlichen Regeln und ihren Beispielen hier versionieren.
 
 ## Leserecht und Gültigkeit
@@ -44,7 +44,7 @@ Sichtbare Navigation, Bildaufbereitung und Teilen folgen separat.
   auch bei `.savedPendingSync`. Schlägt die lokale Annahme fehl, bleibt der
   veröffentlichte Beitrag maßgeblich. Keine Wiederholung von Datei-, Cloud-,
   Entwurfs- oder Journalzugriffen und keine Synchronisationsaktion.
-- Ein späterer asynchroner Verbraucher muss zusätzlich seine Generation,
+- Jeder asynchrone Verbraucher muss zusätzlich seine Generation,
   die gewählte Perspektive und den Kalenderstand prüfen. Bei Tages- oder
   Zonenwechsel die Zeitzuordnung neu aufbauen. Eine unveränderte
   Store-Revision allein sagt nichts über den heutigen Tag aus.
@@ -230,3 +230,82 @@ Reihenfolge der Bewertungszeilen entschieden.
 | `noKnownGenres` | Kein Film hat einen zuordenbaren Genreeintrag |
 
 [Handrechnung, Abgrenzung zur Statistik und Tests für PR02](../PR_NOTES/TMC_RUECKBLICK_PR02.md)
+
+## Jahreswahl und Darstellung · Version 1 · PR03
+
+### Geltung pro Öffnung
+
+1. Im Statistik-Tab unter „Weitere Ansichten“ öffnet „Jahresrückblick“
+   das Ziel „Unser Jahr“. Der normale Shell-Pfad behält Gruppenkontext
+   und Toolbar. Es entsteht kein Scrollauftrag im Dashboard. Dessen
+   Zeitraum, Ort, geöffnete Bereiche und bisheriges Scrollziel bleiben
+   Eigentum derselben Statistikansicht.
+2. Jedes neue Ziel startet mit der automatischen Auswahl des aktuellen
+   lokalen Jahres. Das Menü zeigt dieses Jahr auch ohne Film und danach
+   nur die belegten früheren Jahre in absteigender Reihenfolge.
+3. Eine bewusste Auswahl gilt nur für diese Öffnung in diesem Fenster.
+   Auch das Antippen des bereits angezeigten aktuellen Jahres ist eine
+   bewusste Wahl. Tab- und Größenwechsel behalten sie. Beim Jahreswechsel
+   folgt die automatische Auswahl dem neuen Jahr. Eine ausdrückliche
+   Auswahl bleibt bestehen, solange sie weiter angeboten wird.
+4. Entfällt das ausdrücklich gewählte Jahr, wechselt die Ansicht zur
+   automatischen aktuellen Auswahl und erklärt den Wechsel. Der Hinweis
+   endet mit der nächsten bewussten Wahl oder wenn das Jahr wieder verfügbar
+   ist. Seine Rückkehr erzwingt keinen zweiten Wechsel.
+5. Zurück, Zielersetzung, Fensterende und neue Gruppenaktivierung beenden
+   die Öffnung. Ein späteres Ergebnis oder eine alte Menüaktion kann sie
+   weder wiederherstellen noch die Wahl eines neuen Ziels überschreiben.
+   Zwei Fenster teilen die Domain-Stores und entscheiden unabhängig.
+
+### Gültigkeit zwischen Eingabe und Anzeige
+
+Die synchronen Veröffentlichungen von `movies`, `backlogMovies`,
+`currentGroupId` des MovieStore, `ratingGroupActivationID`,
+`isRepairingMovieCache`, `users` und `groupActivationID` entwerten
+die alte Generation vor der Übernahme neuer Werte. Beim UserStore
+signalisiert die Aktivierung den Gruppenwechsel. Die Wahl eines einzelnen
+Profils ändert die gemeinsame Auswertung nicht.
+
+Nach der zusammengehörigen Veröffentlichung erfasst nur der jüngste Auftrag
+die PR01-Quelle. Er führt Indizierung und Berechnung außerhalb des
+MainActors aus. Beide Stufen haben Abbruchpunkte. Vor der Übernahme
+müssen die ursprüngliche Generation, Quelle samt Kader, Gruppenbindung,
+Mitgliederaktivierung, Listenrevision und Zeitgrenzen weiterhin gelten.
+Der View-Body vergleicht keine Filmlisten. Vor jeder Anzeige und Jahreswahl
+werden Leserecht, Aktivierungen, Revision und Tag live geprüft. Ein altes
+Menü verliert mit seiner Generation die Berechtigung. Ein gültiger Index
+bleibt für weitere Jahreswahlen desselben Ziels verwendbar.
+
+Beim lokalen Tageswechsel, beim Wechsel der Systemzeitzone, bei einer
+wesentlichen Zeitänderung sowie beim Aktivwerden des Fensters prüft
+die Shell die lokale Uhr erneut. Bei einem anderen Tag oder einer
+anderen Zone wird der Index neu aufgebaut. Uhrzeitänderungen innerhalb
+desselben Kalendertags ändern die Tagesgrenze nicht. Ein bereits laufender
+Auftrag prüft den Tag auch unmittelbar vor der Übernahme.
+
+### Sichtbare Zustände und Erklärungen
+
+| Lage | Anzeige |
+| --- | --- |
+| Erstaufbau oder ungültig gewordener Auftrag | „Wird berechnet“. Frühere Belege und Aktionen sind entzogen |
+| Nicht ausgerichtet, Reparatur oder Lesefehler | „Daten nicht verfügbar“. „Erneut versuchen“ prüft ausschließlich den lokalen Stand |
+| Lesbar, aber kein Film im gewählten Jahr | Null Filme und eine weiterhin erreichbare Jahreswahl |
+| Bis zum Stichtag nur undatierte Filme | Eigener Hinweis und undatierter Clubbestand außerhalb der Jahreszahlen |
+| Filme ohne gesicherte Beiträge oder ohne eindeutige Mitglieder | Film- und Monatszahlen bleiben sichtbar. Die Erklärung unterscheidet Kader und Beiträge |
+| Nur Text | Beiträge bleiben sichtbar, Mittelwert und Zahlenrang fehlen mit Erklärung |
+| Offline mit lesbarem Bestand | Gewöhnliche lokale Berechnung einschließlich lokal angenommener Änderungen |
+
+Die Ansicht beginnt mit Jahr, Stichtag beziehungsweise abgeschlossenem
+Jahr und Filmzahl. Danach folgen Aktivität, stärkster Monat und alle
+Monate mit lesbaren Textwerten, Jahresmittel mit Basis, Spitzenfilm,
+Streuung, Genrehäufigkeit mit Abdeckung und Beiträge. Mittlere Werte
+und Streuungen werden erst für die deutsche Anzeige auf höchstens drei
+Nachkommastellen gerundet. Berechnungsregeln, Stimmennachweise und
+Gleichstände bleiben die von PR02. Beiträge stammen von heute
+zuordenbaren Mitgliedern und erlauben keine Aussage über Anwesenheit.
+Die Ansicht löst aus dem ursprünglichen Bestand nur die für die
+Beispiele benötigten Titel sowie gegebenenfalls den eindeutigen Namen
+auf. Keine Verbindung zu optionaler Personenanreicherung, TMDb,
+Statistikfiltern oder dem gewählten Bewertungsanzeigemodus.
+
+[Anschlüsse, Beispiele und Abnahme von PR03](../PR_NOTES/TMC_RUECKBLICK_PR03.md)

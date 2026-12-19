@@ -29,7 +29,7 @@ nonisolated struct StatsPresentationState {
             guard localSnapshotIsReady, expandedSections.contains(.taste),
                   tasteAnchorContext == context else { return nil }
             return .tasteDynamics
-        case .timeline, .goals:
+        case .timeline, .goals, .yearInReview:
             return nil
         }
     }

@@ -40,6 +40,12 @@ extension AppShellView {
                 switch destination {
                 case .timeline: TimelineView()
                 case .goals: GoalsView()
+                case .yearInReview(let id):
+                    if let opening = navigation.yearInReviewOpening, opening.id == id,
+                       opening.context == movieStore.ratingWriteContext {
+                        YearInReviewDestination(opening: opening, clock: yearInReviewClock)
+                            .id(ObjectIdentifier(opening))
+                    }
                 case .overview, .tasteDynamics: EmptyView()
                 }
             }

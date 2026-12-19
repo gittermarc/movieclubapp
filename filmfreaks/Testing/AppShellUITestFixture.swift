@@ -20,6 +20,7 @@ final class AppShellUITestFixture: ObservableObject {
     let recommendations: AppShellUITestRecommendations?
     let discoveryProgress: AppShellUITestDiscoveryProgress?
     let statsProgress: AppShellUITestStatsProgress?
+    let yearInReview: AppShellUITestYearInReview?
     let statsViewModel: StatsViewModel?
     let statsPersonDetailsModel: StatsPersonDetailsModel?
     let clubHomeModel: ClubHomeModel
@@ -76,6 +77,9 @@ final class AppShellUITestFixture: ObservableObject {
 
     init(performance: PerformanceRun? = nil) {
         self.performance = performance
+        let review = performance == nil && AppShellUITestConfiguration.usesYearInReview
+            ? AppShellUITestYearInReview() : nil
+        yearInReview = review
         let nightClock = AppShellUITestMovieNightClock.makeIfRequested()
         movieNightClock = nightClock
         let defaults = AppShellUITestConfiguration.defaults
@@ -151,14 +155,15 @@ final class AppShellUITestFixture: ObservableObject {
         let castService = performance?.cast.makeService()
         performance?.readings.movieStarted()
         let movieStore = MovieStore(useCloud: false, dependencies: MovieStoreDependencies(
-            persistence: persistence, defaults: defaults, networkIsAvailable: { false },
+            persistence: persistence, defaults: defaults, ratingTiming: review, networkIsAvailable: { false },
             automaticallyStartCloudSync: false,
             quickAddEnrichmentQueue: scenario?.quickAddQueue(),
             quickAddNow: {
+                if let review { return review.now }
                 if backlogTaste { return AppShellUITestClubData.now }
                 return scenario == nil ? Date() : AppShellUITestRecommendationData.now
             },
-            optionalMetadataService: castService, automaticallyEnrichMovieMetadata: !backlogTaste
+            optionalMetadataService: castService, automaticallyEnrichMovieMetadata: !backlogTaste && review == nil
         ), launchSelection: selection)
         performance?.readings.movieFinished()
         self.movieStore = movieStore
@@ -167,12 +172,15 @@ final class AppShellUITestFixture: ObservableObject {
             ? AppShellUITestReminderReader(persistence: persistence, nights: nightPersistence) : nil
         userStore = UserStore(useCloud: false, persistence: persistence, defaults: defaults,
             memberReader: reminderReader, launchSelection: selection)
-        if scenario != nil || backlogTaste { userStore.activate(context: movieStore.ratingWriteContext) }
+        if scenario != nil || backlogTaste || review != nil {
+            userStore.activate(context: movieStore.ratingWriteContext)
+        }
         movieNightStore = MovieNightStore(useCloud: false, persistence: nightPersistence,
             defaults: defaults, cloudReader: reminderReader, beforeInitialLoad: reminderRead.beforeInitialLoad)
         goalsStore = GoalsStore.appShellUITest(defaults: defaults, movieStore: movieStore)
         goalsStore.activate(context: movieStore.ratingWriteContext)
-        clubHomeModel = nightClock?.makeModel() ?? AppShellUITestClubData.makeModel(measuring: performance != nil)
+        clubHomeModel = review?.makeClubModel() ?? nightClock?.makeModel()
+            ?? AppShellUITestClubData.makeModel(measuring: performance != nil)
         groupStore = CloudKitGroupStore(reader: self.discoveryReader, defaults: defaults)
         performance?.storesLoaded(movies: movieStore, users: userStore, home: clubHomeModel)
         movieFeedback = resources.makeMovieFeedback(movies: movieStore, users: userStore, groups: groupStore)
@@ -212,7 +220,8 @@ final class AppShellUITestFixture: ObservableObject {
         searchViewModel = scenario?.makeModel(movies: movieStore.movies, backlog: movieStore.backlogMovies)
             ?? AppShellUITestSearch.makeModel(movies: movieStore.movies,
             backlog: movieStore.backlogMovies, discovery: progress?.client)
-        let stats = AppShellUITestStatsProgress.isEnabled ? AppShellUITestStatsProgress() : nil
+        let stats = AppShellUITestStatsProgress.isEnabled || AppShellUITestConfiguration.holdsYearInReviewPeople
+            ? AppShellUITestStatsProgress() : nil
         statsProgress = stats
         let statsClient = stats?.client ?? StatsPopularityClient(snapshot: { [:] }, preload: { _ in .available })
         statsViewModel = performance?.makeStatsModel(context: movieStore.ratingWriteContext,
@@ -223,8 +232,13 @@ final class AppShellUITestFixture: ObservableObject {
                 Task { @MainActor [weak self] in self?.draftWriteHeld = true }
             }
         }
-        // This scenario seeds Fazit scores and no criterion scores.
-        if stats != nil { displaySettings.ratingDisplayMode = .fazitAverage }
+        if review != nil {
+            fixtureNetworkAvailable = false
+            // Deliberately use a different mode on the dashboard than in the review.
+            displaySettings.ratingDisplayMode = .ratingAverage
+        } else if stats != nil {
+            displaySettings.ratingDisplayMode = .fazitAverage
+        }
         prepareSettingsErrorData()
         if AppShellUITestConfiguration.narrowRecommendations { forcedWidth = 320 }
         if AppShellUITestConfiguration.usesLongLayoutContext {
@@ -305,14 +319,17 @@ final class AppShellUITestFixture: ObservableObject {
     static let movieID = UUID(uuidString: "A29D3723-EF99-4F96-BD93-A221C603A400")!
     static let ratedMovieID = UUID(uuidString: "53678330-A695-4141-A8AA-AB52404F08CA")!
     static let backlogID = UUID(uuidString: "5AD68207-8C90-4690-BD61-14A741EC5DCB")!
-    static var members: [User] { [
-        User(id: UUID(uuidString: "322334E4-7671-4443-B50B-D159BEE8EC05")!,
-             name: AppShellUITestConfiguration.usesLongLayoutContext
-                ? "Shell-Profil mit einem besonders langen Anzeigenamen" : "Shell-Profil Eins",
-             avatarVersion: avatarVersion),
-        User(id: UUID(uuidString: "F9A2A089-FDBB-4324-8B25-C2A3747D078A")!, name: "Shell-Profil Zwei",
-             avatarVersion: avatarVersion)
-    ] }
+    static var members: [User] {
+        if AppShellUITestConfiguration.usesYearInReview { return AppShellUITestYearInReview.members }
+        return [
+            User(id: UUID(uuidString: "322334E4-7671-4443-B50B-D159BEE8EC05")!,
+                 name: AppShellUITestConfiguration.usesLongLayoutContext
+                    ? "Shell-Profil mit einem besonders langen Anzeigenamen" : "Shell-Profil Eins",
+                 avatarVersion: avatarVersion),
+            User(id: UUID(uuidString: "F9A2A089-FDBB-4324-8B25-C2A3747D078A")!, name: "Shell-Profil Zwei",
+                 avatarVersion: avatarVersion)
+        ]
+    }
 
     private static var avatarVersion: String? {
         guard let scenario = AppShellUITestConfiguration.clubAvatarScenario, scenario != "missing" else { return nil }
@@ -320,6 +337,7 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     private static func fixtureBacklog(groupID: String) -> [Movie] {
+        if AppShellUITestConfiguration.usesYearInReview { return [] }
         if AppShellUITestConfiguration.usesBacklogTaste || AppShellUITestConfiguration.usesNightRecommendations {
             return AppShellUITestBacklogTaste.backlog(groupID: groupID)
         }
@@ -340,6 +358,10 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     private static func movies(groupID: String) -> [Movie] {
+        if AppShellUITestConfiguration.usesYearInReview {
+            return AppShellUITestYearInReview.movies(groupID: groupID,
+                holdPeople: AppShellUITestConfiguration.holdsYearInReviewPeople)
+        }
         if AppShellUITestConfiguration.usesNightRecommendations {
             return nightRecommendationHistory(groupID: groupID)
         }

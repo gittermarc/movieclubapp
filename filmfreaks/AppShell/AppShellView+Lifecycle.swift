@@ -31,6 +31,7 @@ extension AppShellView {
 
     func disappear() {
         hasAppeared = false
+        navigation.endYearInReview()
         ratingContinuation.stop()
         ratingDraftCatalog.stop()
         clubHomeModel.stop()
@@ -42,6 +43,11 @@ extension AppShellView {
         activePush = nil
         reminderOpeningSession = nil
         pushInbox.release(windowID: windowID)
+    }
+
+    func refreshLocalTime() {
+        navigation.yearInReviewOpening?.model?.refreshTime()
+        clubHomeModel.refresh()
     }
 
     func coordinateStartup() {

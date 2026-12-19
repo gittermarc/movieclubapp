@@ -1,5 +1,26 @@
 # PROJECT_CONTEXT.md
 
+## Roadmappunkt 8 · Rückblicke 03/09 · 18.12.2026
+
+Im Tab **Statistik** führt **Weitere Ansichten → Jahresrückblick** zu
+**Unser Jahr**. Der Rückblick startet im laufenden Kalenderjahr und bietet
+frühere Jahre mit datierten Filmen an. Es gelten die veröffentlichten
+lokalen Clubdaten und die Regeln aus PR01 und PR02. Filter, Anzeigeoptionen
+und offene Bereiche der Statistik bleiben auf dem Rückweg erhalten.
+
+Ein Fenster behält die Wahl über Tab- und Breitenwechsel hinweg. Beim
+Zurückgehen endet die laufende Auswertung. Das nächste Öffnen startet neu.
+Ein unlesbarer Bestand wird als nicht verfügbar angezeigt. Das persönliche
+Jahr, ein Zugang im Club, Vorjahresvergleich und Karten folgen später.
+
+PR02 wurde mit 2.692 erfolgreichen Unit-Methoden abgenommen. Für PR03
+sind der native Build, der Unit-Lauf und die gezielten UI-Läufe auf
+iPhone- und iPad-Simulator offen.
+
+[Regeln und Anzeige](Contracts/YEAR_IN_REVIEW_CONTRACT.md) ·
+[Implementierung und Tests](PR_NOTES/TMC_RUECKBLICK_PR03.md) ·
+[Abnahme](SERIES_ACCEPTANCE.md)
+
 ## Roadmappunkt 8 · Rückblicke 02/09 · 18.12.2026
 
 „Unser Jahr“ hat jetzt einen lokalen Rechner. `YearInReviewClubCalculator`

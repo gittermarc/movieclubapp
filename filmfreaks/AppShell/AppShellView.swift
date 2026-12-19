@@ -39,6 +39,7 @@ struct AppShellView: View {
     let pushServices: AppPushNavigationServices?
     let statsViewModel: StatsViewModel?
     let statsPersonDetailsModel: StatsPersonDetailsModel?
+    let yearInReviewClock: YearInReviewClock
 
     init(shellState: AppShellState? = nil, draftStore: RatingDraftStore? = nil,
          pushInbox: AppPushInbox? = nil, isReady: Bool = true,
@@ -47,6 +48,7 @@ struct AppShellView: View {
          ratingDraftCatalog: RatingDraftCatalogModel? = nil,
          statsViewModel: StatsViewModel? = nil,
          statsPersonDetailsModel: StatsPersonDetailsModel? = nil,
+         yearInReviewClock: YearInReviewClock? = nil,
          pushServices: AppPushNavigationServices? = nil,
          onLocalSetup: @escaping AppStartupPresentation.Completion = {},
          onRefresh: @escaping @MainActor () async -> Void = {}) {
@@ -66,6 +68,7 @@ struct AppShellView: View {
         self.pushServices = pushServices
         self.statsViewModel = statsViewModel
         self.statsPersonDetailsModel = statsPersonDetailsModel
+        self.yearInReviewClock = yearInReviewClock ?? .live
     }
 
     var onboarding: ContentOnboarding.State {
@@ -142,11 +145,11 @@ struct AppShellView: View {
             .onChange(of: movieNightStore.localPersistenceError) { _, _ in drainPushInbox() }
             .onReceive(NotificationCenter.default.publisher(for: .pushDeepLinkRequested)) { _ in drainPushInbox() }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { clubHomeModel.refresh() }
+                if phase == .active { refreshLocalTime() }
             }
-            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in clubHomeModel.refresh() }
-            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in clubHomeModel.refresh() }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in clubHomeModel.refresh() }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in refreshLocalTime() }
+            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in refreshLocalTime() }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in refreshLocalTime() }
             .environment(\.posterImageScope,
                          clubHomeModel.posterImageScope(movieStore: movieStore, userStore: userStore))
     }

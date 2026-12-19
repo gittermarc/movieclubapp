@@ -14,7 +14,8 @@ struct AppShellUITestStage: View {
         // Resolve the test clock once without conditionally wrapping the entire shell.
         let usesClubTime = fixture.performance != nil || AppShellUITestReminders.isEnabled
             || fixture.recommendations != nil || AppShellUITestConfiguration.usesBacklogTaste
-        let calendar = fixture.movieNightClock?.calendar ?? (usesClubTime ? AppShellUITestClubData.calendar : .current)
+        let calendar = fixture.yearInReview?.calendar ?? fixture.movieNightClock?.calendar
+            ?? (usesClubTime ? AppShellUITestClubData.calendar : .current)
         AppShellUITestMountedShell(fixture: fixture, isReleased: isReleased, shellDidMount: shellDidMount)
             .environment(\.appShellUITestRecommendations, fixture.recommendations)
             .environment(\.clubRatingDraftUITestActions, ClubRatingDraftUITestData.isEnabled
@@ -71,6 +72,7 @@ private struct AppShellUITestMountedShell: View {
                      searchViewModel: fixture.searchViewModel, clubHomeModel: fixture.clubHomeModel,
                      ratingDraftCatalog: ClubRatingDraftUITestData.isEnabled ? fixture.continuationCatalog : nil,
                      statsViewModel: fixture.statsViewModel, statsPersonDetailsModel: fixture.statsPersonDetailsModel,
+                     yearInReviewClock: fixture.yearInReview?.clock ?? .live,
                      pushServices: AppShellUITestReminders.isEnabled ? nil : fixture.pushServices,
                      onLocalSetup: shellDidMount,
                      onRefresh: fixture.refreshForTesting)

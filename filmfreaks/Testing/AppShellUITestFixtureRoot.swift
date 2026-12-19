@@ -43,6 +43,8 @@ struct AppShellUITestContent: View {
         VStack(spacing: 0) {
             if let run = fixture.performance {
                 PerformanceControls(run: run, shell: fixture.shellState)
+            } else if fixture.yearInReview != nil {
+                AppShellUITestYearInReviewControls(fixture: fixture, shell: fixture.shellState)
             } else if let recommendations = fixture.recommendations {
                 AppShellUITestSearchPanel(fixture: fixture)
                 AppShellUITestRecommendationControls(source: recommendations,

@@ -11,6 +11,20 @@ enum AppShellUITestConfiguration {
     static var restoresLaunchSelection: Bool { isEnabled && contains("-shell-ui-launch-selection") }
     static var omitsLaunchPreferences: Bool { restoresLaunchSelection && contains("-shell-ui-missing-preferences") }
     static var testsDisplayPersistence: Bool { isEnabled && contains("-shell-ui-display-persistence") }
+    static var usesYearInReview: Bool {
+        #if targetEnvironment(simulator)
+        return isEnabled && DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices
+            && contains("-shell-ui-year-in-review") && !contains("-tmc-performance")
+            && !contains("-tmc-discovery-measure")
+        #else
+        return false
+        #endif
+    }
+
+    static var holdsYearInReviewPeople: Bool {
+        usesYearInReview && contains("-shell-ui-year-in-review-hold-people")
+    }
+
     static var usesRecommendations: Bool {
         isEnabled && DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices
             && contains("-shell-ui-recommendations") && !contains("-tmc-performance")

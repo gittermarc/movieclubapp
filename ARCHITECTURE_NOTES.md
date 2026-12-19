@@ -1,5 +1,42 @@
 # ARCHITECTURE_NOTES.md
 
+## Rückblicke 03/09 · Jahreswahl und Lebensdauer im Statistikpfad · 18.12.2026
+
+`StatsView.secondaryDestinations` bietet die Schaltfläche nur bei gesetztem
+`onNavigate` an. Über `statsStack`, `AppNavigationIntent.statistics` und
+den vorhandenen Handoff gelangt `.yearInReview(UUID)` in den `statsPath`
+des aktiven Fensters. Die UUID bezeichnet eine Öffnung. Kontextleiste und
+Toolbar kommen aus `statsDestination`. Der modale `StatsView()`, der Scrollauftrag
+der Statistik und die fünf Tab-Identitäten bleiben unverändert.
+
+`AppShellState` hält eine `YearInReviewOpening` nur für dieses Pfadelement.
+Erst `YearInReviewDestination.onAppear` bindet ein `YearInReviewModel` an
+die beiden vorhandenen Stores. Ein erneutes Erscheinen desselben Ziels
+erhält Jahr und Index. Beim Entfernen oder Ersetzen des Pfads entwertet
+`willSet` den Besitzer. Fensterende und Gruppenwechsel schließen ihn
+ebenfalls. Ein bloßes Verschwinden der untergeordneten View kann auch durch
+einen Tabwechsel entstehen und beendet den Besitzer deshalb nicht.
+
+`YearInReviewObservation` beobachtet beide Filmlisten, Filmgruppe,
+Filmaktivierung, Reparatur, Kader und Mitgliederaktivierung. Jede
+Veröffentlichung entwertet die Generation synchron. Der verbleibende
+Auftrag liest nach der Veröffentlichung die PR01-Quelle. `YearInReviewJob`
+übergibt nur Werte an die abgekoppelte Berechnung. Ein Abbruch wird an
+den Auftrag weitergereicht. Die neuen Abbruchpunkte bewahren die
+synchronen APIs von PR01 und PR02. Zeit, Generation und `isCurrent` der
+Ausgangsquelle schützen die Übernahme auch nach verspäteten Antworten.
+
+Für die Darstellung werden nur die begrenzten Titelbelege und der
+eindeutige Spitzenname aufgelöst. Die Live-Prüfung liest Aktivierungen,
+Revision und Leserecht ohne Vergleich großer Listen. Die Jahreswahl prüft
+auch die Generation des ursprünglichen Menüs. Die Uhr ist injizierbar.
+Die vier vorhandenen Zeit- und Aktivitätsanschlüsse der Shell stoßen bei
+geändertem Kalendertag oder geänderter Zone die lokale Neubildung an.
+Die optionale Statistik-Personenabfrage läuft unabhängig davon.
+
+[Vertrag](Contracts/YEAR_IN_REVIEW_CONTRACT.md) ·
+[PR03 und Testzuordnung](PR_NOTES/TMC_RUECKBLICK_PR03.md)
+
 ## Rückblicke 02/09 · Rechner für „Unser Jahr“ · 18.12.2026
 
 `YearInReviewClubCalculator.calculate(index:year:period:)` erhält den

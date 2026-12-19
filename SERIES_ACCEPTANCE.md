@@ -1,5 +1,81 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Rückblicke 03/09 · FIX02 · Statistiktest für den Ort Kino · 19.12.2026
+
+**FIX01 bestätigt die Rückblickanzeige.** Auf dem iPhone 17 Pro und dem
+iPad Pro 13 Zoll (M5) unter iOS 26.5 bestanden jeweils alle vier
+Rückblickmethoden. Die UI-Läufe bestätigen beide Jahresmittel, Tabwechsel,
+Größenwechsel und die Rückkehr ins aktuelle Jahr nach Datumskorrektur.
+Deutsch blieb in allen drei Läufen an erster Stelle, die Sprachreihenfolge
+unverändert. Kein Test wurde übersprungen.
+
+| Lauf auf FIX01 | Ergebnis | Befund |
+| --- | --- | --- |
+| Unit | 2.717/2.717, darunter alle 100 gezielten Methoden | 49 CFPreferences-Schreibfehler in neun isolierten Testdomänen der Filmabendabschluss-Tests. Die separate Simulatorbeobachtung ist damit offen |
+| iPhone | 10/11 | Die vorhandene Statistikprüfung erreichte den Ort Kino nach der Genreliste nicht. Eine Neustartmeldung des Runners und Fehler 72 beim Sammeln der Diagnose |
+| iPad | 4/4 | Vollständiger Testbaum und unauffällige Beobachtung. Kein Neustart und kein Diagnosefehler |
+
+**Offen für PR03.** Nach Neustart des iPhone-Simulators den Unit-Lauf
+mit null CFPreferences-Fehlern und die elf iPhone-UI-Methoden mit dem
+Prüfwerkzeug von FIX02 bestätigen. Alle übrigen Kriterien sind im
+Abschnitt zu PR03 unten aufgeführt. Der [angepasste Test](PR_NOTES/TMC_RUECKBLICK_PR03.md)
+ist ausschließlich Teil der iPhone-Auswahl. App, Unit-Tests, Rückblicktests
+und iPad-Auswahl sind unverändert. Die iPad-Abnahme gilt fort.
+
+## Rückblicke 03/09 · FIX01 · 19.12.2026
+
+**Stand vor FIX01.** Der Unit-Lauf belegt 2.717 von 2.717 Methoden,
+darunter alle 100 gezielt geprüften Kennungen. 234 parametrisierte
+Methoden mit 811 Ausführungen ergeben insgesamt 3.294 Einzelausführungen.
+Auf dem iPhone 17 Pro bestanden 9 von 11 UI-Methoden, auf dem iPad Pro
+13 Zoll (M5) 2 von 4. Beide Simulatoren liefen mit iOS 26.5. Alle
+geforderten Kennungen waren vorhanden, keine wurde übersprungen.
+Auf beiden Geräten scheiterten dieselben zwei Vergleiche des Jahresmittels.
+Alle sieben zusätzlichen Statistiktests auf dem iPhone bestanden.
+
+Bei allen drei Läufen blieb Deutsch an erster Stelle, die Reihenfolge
+unverändert und die Zahl der CFPreferences-Fehler bei null. Die
+Zusammenfassungen melden keine Laufzeitwarnungen. In beiden UI-Läufen
+gab es je zwei Neustartmeldungen des Runners und anschließend Fehler 72
+beim Sammeln der Diagnose. Ein App-Absturz ist dadurch nicht belegt.
+
+**Abnahme von FIX01 offen.** Nach der [Korrektur der Zahlenanzeige](PR_NOTES/TMC_RUECKBLICK_PR03.md)
+den Unit-Lauf und beide UI-Auswahlen aus dem folgenden Abschnitt mit
+dem Prüfwerkzeug aus FIX01 wiederholen. Die Sollzahlen bleiben unverändert.
+Auf beiden Geräten müssen „6,714 von 10“ und „8,333 von 10“ sowie die
+nachfolgenden Prüfschritte bestätigt sein. Den Diagnosebefund separat prüfen.
+
+## Rückblicke 03/09 · Unser Jahr in der Statistik · 18.12.2026
+
+**PR02 ist nachträglich bestätigt.** Der Unit-Lauf im iPhone-17-Pro-
+Simulator mit iOS 26.5 belegt 2.692 von 2.692 Methoden, darunter alle 82
+ausgewählten Methoden und die 22 neuen PR02-Fälle. Keine Fehler oder
+Auslassungen, keine Laufzeitwarnungen, keine neuen Compilerwarnungen
+gegenüber dem früheren Buildlog, Deutsch unverändert, null CFPreferences-
+Fehlerzeilen. Dieser Nachweis aktualisiert den offenen PR02-Lieferstand.
+
+**PR03 ist nativ offen.** Zuerst im Projektordner
+`Tools/TMCSimulator/TEST.command --mode unit` verwenden. Anschließend die
+Lieferbeilage `PRUEFEN.command` jeweils mit `--mode iphone` und `--mode ipad`
+sowie dem absoluten Projektordner aufrufen. Der feste Modus `ui` des
+Projektstarters umfasst die neuen Rückblicktests nicht. Alle automatischen
+Tests ausschließlich mit isoliertem Host oder isolierter AppShell-Fixture
+auf einem iOS-Simulator durchführen. Keine automatischen Wiederholungen.
+
+| Prüfung | Erwarteter Beleg |
+| --- | --- |
+| Debug und Isolation | `filmfreaks`, `TMC-Deutsch`, Swift-Typprüfung und Build erfolgreich, keine neuen Warnungen, DataSafety aktiv, keine produktiven Zugriffe |
+| Unit insgesamt | 2.717 deklarierte Methoden, keine Fehler oder Auslassungen. Parametrisierung separat zählen |
+| Auswahl im Unit-Lauf | 100 Methoden. 25 neue aus PR03, 47 aus PR01 und PR02, 22 Statistik- und Shell-Regressionen, sechs aus `DataSafetyHostedXCTestTests` und `DataSafetyIsolationTests` |
+| Regressionen | `StatsLiveInputGateTests`, `StatsIncrementalRaceTests`, `StatsPresentationStateTests`, `StatsPresentationNavigationTests`, `StatsPresentationLayoutTests` und `AppShellStateTests` |
+| iPhone-UI | 11 Methoden. Vier in `YearInReviewUITests`, vier in `StatsPresentationUITests` und drei in `StatsIncrementalUITests` |
+| iPad-UI | Dieselben vier `YearInReviewUITests` zusätzlich auf dem iPad. Breite und schmale Darstellung sowie Rückweg prüfen |
+| Je Lauf | Ergebnisbaum und Methodenauswahl vollständig, keine neuen Compiler- oder Laufzeitwarnungen, keine Abstürze, Runnerneustarts oder Diagnosefehler 72. Sprachreihenfolge vor und nach dem Lauf lesbar und gleich, null CFPreferences-Fehlerzeilen |
+
+[PR03](PR_NOTES/TMC_RUECKBLICK_PR03.md) ordnet die neuen Tests einzeln
+zu. Abnahmen für Empfehlungen PR11 mit FIX02 und Abnahmepaket sowie
+Abschluss FIX10 mit PR5-Messnachtrag bleiben eigenständige Nachweise.
+
 ## Rückblicke 02/09 · Clubkennzahlen und Höhepunkte · 18.12.2026
 
 **PR01 nachträglich bestätigt.** Der Wiederholungslauf nach dem Neustart

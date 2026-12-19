@@ -57,10 +57,22 @@ nonisolated struct YearInReviewSource: Sendable {
     }
 
     func index(calendar: YearInReviewCalendar) -> YearInReviewIndex {
+        index(calendar: calendar, checkpoint: {})
+    }
+
+    func index(
+        calendar: YearInReviewCalendar, checkpoint: () throws -> Void
+    ) rethrows -> YearInReviewIndex {
         // Establish uniqueness before inspecting group, dates or reviewers.
         var counts: [UUID: Int] = [:]
-        for movie in watched { counts[movie.id, default: 0] += 1 }
-        for movie in backlog { counts.removeValue(forKey: movie.id) }
+        for movie in watched {
+            try checkpoint()
+            counts[movie.id, default: 0] += 1
+        }
+        for movie in backlog {
+            try checkpoint()
+            counts.removeValue(forKey: movie.id)
+        }
 
         let group = RatingDraftKey.canonicalGroupId(scope.context.groupId)
         var reviewers = MovieTasteReviewerIndex(members: members, groupID: scope.context.groupId)
@@ -70,7 +82,9 @@ nonisolated struct YearInReviewSource: Sendable {
         var films: [UUID: YearInReviewFilm] = [:]
         var undated: Set<UUID> = []
         var future: Set<UUID> = []
-        for movie in watched where counts[movie.id] == 1 {
+        for movie in watched {
+            try checkpoint()
+            guard counts[movie.id] == 1 else { continue }
             let origin = RatingDraftKey.canonicalGroupId(movie.groupId)
             guard origin == nil || origin == group else { continue }
 

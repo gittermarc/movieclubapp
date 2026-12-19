@@ -52,7 +52,11 @@ final class StatsPresentationUITests: AppShellUITestCase {
         XCTAssertTrue(filmTitle(1, in: "genre", app: app).exists)
         app.navigationBars["Drama"].buttons["Fertig"].tap()
         let location = app.buttons["stats.location.Kino"]
-        seek(location, in: app)
+        // The actors card separates genre and location. A swipe can pass Kino.
+        // Follow the measured button and use the next section only for orientation.
+        revealInViewport(location, name: "stats.location.Kino", scroll: statsScroll(in: app),
+                         in: app, attempts: 40, successor: app.buttons["stats.section.members"])
+        XCTAssertTrue(location.isHittable)
         location.tap()
         XCTAssertTrue(app.navigationBars["Kino"].waitForExistence(timeout: 5))
         XCTAssertTrue(filmTitle(1, in: "location", app: app).exists)

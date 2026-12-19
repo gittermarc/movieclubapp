@@ -20,7 +20,20 @@ final class AppShellState: ObservableObject {
     @Published var movieCompactColumn: NavigationSplitViewColumn = .sidebar
     var movieNavigationRevision = UUID()
     // Timeline contributes its own typed film destinations to this same stack.
-    @Published var statsPath = NavigationPath()
+    @Published var statsPath = NavigationPath() {
+        willSet {
+            guard let opening = yearInReviewOpening,
+                  newValue != NavigationPath([AppStatisticsDestination.yearInReview(opening.id)]) else { return }
+            opening.close()
+            yearInReviewOpening = nil
+        }
+    }
+    private(set) var yearInReviewOpening: YearInReviewOpening?
+
+    func endYearInReview() {
+        if yearInReviewOpening != nil { statsPath = NavigationPath() }
+    }
+
     @Published var settingsPath: [SettingsDestination] = []
     @Published var presentation: AppShellPresentation?
     @Published private(set) var context: MovieRatingWriteContext?
@@ -117,6 +130,10 @@ final class AppShellState: ObservableObject {
                 statsPath = NavigationPath()
                 statsScrollRequest = AppStatisticsScrollRequest(target: destination, context: capturedContext)
             case .timeline, .goals:
+                statsPath = NavigationPath([destination])
+            case .yearInReview(let id):
+                yearInReviewOpening?.close()
+                yearInReviewOpening = YearInReviewOpening(id: id, context: capturedContext)
                 statsPath = NavigationPath([destination])
             }
         }
