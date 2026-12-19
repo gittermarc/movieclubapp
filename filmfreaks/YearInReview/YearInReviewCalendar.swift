@@ -56,6 +56,13 @@ nonisolated struct YearInReviewCalendar: Equatable, Sendable {
         return Periods(selected: start..<end, previous: previousStart..<previousEnd)
     }
 
+    /// Recover the inclusive local boundary without subtracting a fixed duration.
+    func lastDay(in period: Range<Date>) -> (month: Int, day: Int)? {
+        guard let last = calendar.date(byAdding: .day, value: -1, to: period.upperBound),
+              period.contains(last) else { return nil }
+        return (calendar.component(.month, from: last), calendar.component(.day, from: last))
+    }
+
     private func yearStart(_ year: Int) -> Date? {
         let first = DateComponents(year: year, month: 1, day: 1)
         guard let date = calendar.date(from: first) else { return nil }

@@ -39,4 +39,5 @@ nonisolated struct YearInReviewPersonalSnapshot: Equatable, Sendable {
     let report: YearInReviewPersonalReport
     let filmTitles: [UUID: String]
     let peerNames: [UUID: String]
+    var comparison: YearInReviewComparison? = nil
 }

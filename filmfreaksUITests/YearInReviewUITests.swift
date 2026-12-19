@@ -129,7 +129,7 @@ final class YearInReviewUITests: AppShellUITestCase {
     }
 }
 
-/// Only the two isolated review suites use these navigation and measurement steps.
+/// Shared navigation and measurement steps for the isolated review suites.
 protocol YearInReviewUIFlow {}
 
 extension YearInReviewUITests: YearInReviewUIFlow {}

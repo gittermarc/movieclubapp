@@ -58,10 +58,15 @@ struct YearInReviewPageView: View {
                     } else {
                         loading
                     }
-                } else if snapshot.report.totals.filmCount > 0 {
-                    YearInReviewMonthsView(report: snapshot.report)
-                    YearInReviewScoresView(snapshot: snapshot)
-                    YearInReviewCommunityView(snapshot: snapshot)
+                } else {
+                    if let comparison = snapshot.comparison {
+                        YearInReviewComparisonView(comparison: comparison)
+                    }
+                    if snapshot.report.totals.filmCount > 0 {
+                        YearInReviewMonthsView(report: snapshot.report)
+                        YearInReviewScoresView(snapshot: snapshot)
+                        YearInReviewCommunityView(snapshot: snapshot)
+                    }
                 }
             }
         }

@@ -22,7 +22,9 @@ struct AppShellUITestYearInReviewControls: View {
                     Text("Isoliert").accessibilityIdentifier("shell.fixture.ready")
                 }
                 Text(shell.selectedTab.rawValue).accessibilityIdentifier("shell.fixture.selectedTab")
-                Text(String(shell.statsPath.count)).accessibilityIdentifier("shell.fixture.statsPathCount")
+                Text(String(shell.statsPath.count))
+                    .accessibilityIdentifier("shell.fixture.statsPathCount")
+                    .accessibilityValue(Text(verbatim: shell.yearInReviewOpening?.id.uuidString ?? ""))
                 Text(fixture.forcedWidth == nil ? "window" : "320").accessibilityIdentifier("shell.fixture.width")
                 Text(fixture.fixtureNetworkAvailable ? "online" : "offline")
                     .accessibilityIdentifier("shell.fixture.network")
@@ -45,6 +47,8 @@ struct AppShellUITestYearInReviewControls: View {
                     action("Profil B", "selectB") { selectMember(History.b.id) }
                     action("Profil C", "selectC") { selectMember(History.c.id) }
                     action("Abwählen", "deselect") { fixture.userStore.selectedUser = nil }
+                    action("Nur Vorjahr", "pastOnly") { keepEarlierFilms() }
+                    action("Genrevergleich", "genres") { prepareGenreComparison() }
                 }
             }
             .accessibilityIdentifier("shell.fixture.controls")
@@ -102,6 +106,29 @@ struct AppShellUITestYearInReviewControls: View {
             var corrected = film
             if previous.contains(film.id) { corrected.watchedDate = nil }
             return corrected
+        }
+    }
+
+    private func keepEarlierFilms() {
+        let current = Set([History.id(11), History.id(12), History.id(13), History.id(14), History.id(15)])
+        fixture.movieStore.movies.removeAll { current.contains($0.id) }
+    }
+
+    /// Opt in after launch so PR01–04 keep their original history. Bring Eis
+    /// inside the cutoff and supply four independent credits for the prior year.
+    private func prepareGenreComparison() {
+        let ids = [History.id(21): 53, History.id(22): 18, History.id(23): 28, History.id(24): 35]
+        let previous = fixture.movieStore.movies
+        guard let date = previous.first(where: { $0.id == History.id(23) })?.watchedDate else {
+            failure = "Stichtag der Testhistorie fehlt"
+            return
+        }
+        fixture.movieStore.movies = previous.map { film in
+            guard let genre = ids[film.id] else { return film }
+            var copy = film
+            if film.id == History.id(24) { copy.watchedDate = date }
+            copy.genreIds = [genre]
+            return copy
         }
     }
 

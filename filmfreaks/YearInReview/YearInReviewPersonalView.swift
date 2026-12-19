@@ -4,11 +4,15 @@ internal import SwiftUI
 /// The shared header owns the year and profile. These sections use only personal facts.
 struct YearInReviewPersonalView: View {
     let snapshot: YearInReviewPersonalSnapshot
+    @EnvironmentObject private var displaySettings: DisplaySettings
 
     private var report: YearInReviewPersonalReport { snapshot.report }
 
     var body: some View {
         activity
+        if let comparison = snapshot.comparison {
+            YearInReviewComparisonView(comparison: comparison)
+        }
         if report.filmCount > 0 {
             busiestMonths
             if report.numericCount > 0 {
@@ -36,14 +40,17 @@ struct YearInReviewPersonalView: View {
                     .foregroundStyle(.secondary)
                 Divider()
                 if let mean = report.average {
-                    Text(verbatim: YearInReviewPersonalText.averageTitle(report.numericCount))
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("yearInReview.personal.averageTitle")
-                    Text(verbatim: YearInReviewPersonalText.score(mean))
-                        .font(.title.bold())
-                        .monospacedDigit()
-                        .accessibilityIdentifier("yearInReview.personal.average")
+                    VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
+                        Text(verbatim: YearInReviewPersonalText.averageTitle(report.numericCount))
+                            .font(.headline)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("yearInReview.personal.averageTitle")
+                        Text(verbatim: YearInReviewPersonalText.score(mean))
+                            .font(.title.bold())
+                            .monospacedDigit()
+                            .accessibilityIdentifier("yearInReview.personal.average")
+                    }
+                    .accessibilityElement(children: .contain)
                     Text("Pro Film zählt dein Fazit. Fehlt es, zählt der Schnitt deiner vergebenen Kriterien.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

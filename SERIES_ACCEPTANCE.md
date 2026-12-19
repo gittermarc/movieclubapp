@@ -1,5 +1,39 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Rückblicke 05/09 · Vergleich und Einstieg aus dem Club · 19.12.2026
+
+**PR04 als Ausgangsstand bestätigt.** Alle 134 Dateien und Referenzen
+des PR04-Manifests stimmen mit dem Eingang überein. Im vorliegenden
+Unit-Ergebnis sind 2.753 von 2.753 Methoden erfolgreich, davon alle 152
+gezielten Kennungen. 3.334 Ausführungen schließen die Parameterfälle ein.
+Die UI-Auswahl auf dem iPhone 17 Pro bestand 10/10. Auf dem iPad Pro
+13 Zoll (M5) brach der erste Lauf nach vier Erfolgen mit längeren
+Unterbrechungen, einem Timeout beim Tabnachweis und Verbindungsverlust
+ab. Dieses Ergebnis bleibt verworfen. Der eigenständige Lauf nach dem
+Simulatorneustart bestätigt 7/7. In den gewerteten Läufen auf iOS 26.5
+blieben die Sprachreihenfolge unverändert und die CFPreferences-Fehlerzahl
+bei null. Kein übersprungener Test, Runnerneustart oder Diagnosefehler 72
+in diesen Erfolgsbelegen. Frühere Warnungen in Bestandsdateien sind
+dadurch nicht allgemein bereinigt.
+
+**PR05 geliefert, native Abnahme offen.** Getrennt nachweisen
+
+1. Debug-Build und Swift-Typprüfung von App und Tests ohne neue Warnungen.
+2. Isolierter Unit-Lauf mit 2.787 Methoden. Gezielte 215 Methoden laut
+   `UNIT_AUSWAHL.txt` einschließlich 34 neuer Methoden und Hostingtests.
+3. Isolierte UI-Auswahl auf iPhone mit 18 und auf großem iPad mit 12
+   Methoden. Je Gerät vollständiger Testbaum, echte Rotation, Rückkehr zur
+   Statistik, neue Cluböffnung und Auswertung der Simulatorumgebung.
+4. Sichtprüfung von Umbrüchen und VoiceOver für beide Perspektiven und
+   den Clubzugang. Die Messung im Hosting ersetzt diese Prüfung nicht.
+
+Nur lokale Testabhängigkeiten und iOS-Simulatoren verwenden. Geänderte
+Sprache, CFPreferences, Testfehler und Runnerprobleme getrennt ausweisen.
+Die bisherigen Abnahmen einschließlich Abschluss-FIX10, Messnachtrag
+zu PR5 und Empfehlungen bis PR11 mit FIX02 und Abnahmepaket gelten fort.
+Die [PR05-Notiz](PR_NOTES/TMC_RUECKBLICK_PR05.md) trennt die Auswahl von
+den bisherigen Nachweisen.
+
 ## Rückblicke 04/09 · Mein Jahr · 19.12.2026
 
 **Ausgangsstand PR03 einschließlich FIX02 bestätigt.** Beim erneuten

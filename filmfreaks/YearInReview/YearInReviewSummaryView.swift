@@ -21,6 +21,7 @@ struct YearInReviewSummaryView: View {
             yearMenu
             Text(YearInReviewViewText.cutoff(snapshot))
                 .font(.subheadline)
+                .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("yearInReview.cutoff")
             if let year = snapshot.fallbackFromYear {
                 Text(verbatim: "Für \(year) gibt es keine Filme mehr. Ihr seht wieder \(report.year).")
@@ -89,7 +90,7 @@ struct YearInReviewSummaryView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.bordered)
-        .accessibilityLabel("Jahr wählen")
+        .accessibilityLabel(Text(verbatim: YearInReviewComparisonText.yearMenu(snapshot, perspective: perspective)))
         .accessibilityValue(Text(verbatim: String(report.year)))
         .accessibilityIdentifier("yearInReview.year")
     }

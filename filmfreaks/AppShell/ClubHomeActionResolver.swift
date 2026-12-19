@@ -30,6 +30,12 @@ nonisolated enum ClubHomeActionResolver {
         case .discover: return .navigate(.discover(focusSearch: true))
         case .activity: return .navigate(.activity)
         case .goals: return .navigate(.statistics(.goals))
+        case .yearInReview:
+            guard input.sourceState.canOpenYearInReview(in: input.context) else {
+                return .unavailable(ClubHomeSourceState.yearInReviewUnavailable)
+            }
+            // An explicit Club entry starts a new opening in the existing statistics path.
+            return .navigate(.statistics(.yearInReview(UUID())))
         case .tasteDynamics:
             guard input.sourceState.isCollectionAvailable,
                   ClubHomeSnapshotBuilder.build(input: input).insight != nil else {

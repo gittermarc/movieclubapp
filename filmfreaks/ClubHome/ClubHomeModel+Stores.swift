@@ -31,7 +31,8 @@ extension ClubHomeModel {
                 areGoalsAvailable: goalsStore?.activeContext == context.writeContext,
                 activity: activityModel?.snapshot(for: context.personalRatingContext),
                 ratingDisplayMode: displaySettings?.ratingDisplayMode ?? .ratingAverage,
-                sourceState: Self.sourceState(movieStore: movieStore, movieNightStore: movieNightStore, userStore: userStore),
+                sourceState: Self.sourceState(movieStore: movieStore, movieNightStore: movieNightStore,
+                                              userStore: userStore, expected: context.writeContext),
                 now: self?.now() ?? Date(), calendar: self?.calendar() ?? .current,
                 timeZone: self?.timeZone() ?? .current
             )
@@ -45,6 +46,8 @@ extension ClubHomeModel {
         observe(movieStore.$movieCacheRecoveryState)
         observePersonalContext(userStore.$users)
         observePersonalContext(userStore.$selectedUser)
+        observePersonalContext(userStore.$groupActivationID)
+        observePersonalContext(movieStore.$ratingGroupActivationID)
         observe(userStore.$lastCloudSyncErrorMessage)
         observe(movieNightStore.$isLoaded)
         observe(movieNightStore.$localPersistenceError)
@@ -88,7 +91,8 @@ extension ClubHomeModel {
     }
 
     private static func sourceState(
-        movieStore: MovieStore?, movieNightStore: MovieNightStore?, userStore: UserStore?
+        movieStore: MovieStore?, movieNightStore: MovieNightStore?, userStore: UserStore?,
+        expected: MovieRatingWriteContext
     ) -> ClubHomeSourceState {
         let groupID = movieStore?.currentGroupId ?? ""
         let cacheAvailable = movieStore.map { $0.cacheLoadErrors[$0.groupKey($0.currentGroupId)] == nil } ?? false
@@ -108,10 +112,19 @@ extension ClubHomeModel {
         } else {
             message = nil
         }
+        // Check the shared read gate only. No indexing, rating resolution or year calculation here.
+        let canReadReview: Bool
+        if let movieStore, let userStore {
+            canReadReview = MovieTasteSource.capture(movies: movieStore, users: userStore,
+                expected: expected, memberActivationID: userStore.groupActivationID) != nil
+        } else {
+            canReadReview = false
+        }
         return ClubHomeSourceState(
             isLoading: (movieNightStore?.isLoaded != true && movieNightStore?.localPersistenceError == nil)
                 || movieStore?.isRepairingMovieCache == true,
-            refreshMessage: message, isCollectionAvailable: cacheAvailable
+            refreshMessage: message, isCollectionAvailable: cacheAvailable,
+            isYearInReviewAvailable: canReadReview
         )
     }
 }

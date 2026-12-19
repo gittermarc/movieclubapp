@@ -104,7 +104,7 @@ final class YearInReviewPersonalUITests: AppShellUITestCase {
 
 extension YearInReviewPersonalUITests: YearInReviewUIFlow {}
 
-private extension YearInReviewPersonalUITests {
+extension YearInReviewUIFlow where Self: AppShellUITestCase {
     @MainActor
     func tapPerspective(_ id: String, in app: XCUIApplication) {
         let button = app.buttons["yearInReview.\(id)"]

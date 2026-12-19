@@ -16,4 +16,5 @@ nonisolated struct YearInReviewSnapshot: Equatable, Sendable {
     let fallbackFromYear: Int?
     let leadingMemberName: String?
     let filmTitles: [UUID: String]
+    var comparison: YearInReviewComparison? = nil
 }

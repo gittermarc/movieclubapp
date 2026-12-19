@@ -78,14 +78,24 @@ nonisolated struct ClubHomeSourceState: Equatable, Sendable {
     let isLoading: Bool
     let refreshMessage: String?
     let isCollectionAvailable: Bool
+    private let isYearInReviewAvailable: Bool
 
-    init(isLoading: Bool = false, refreshMessage: String? = nil, isCollectionAvailable: Bool = true) {
+    init(isLoading: Bool = false, refreshMessage: String? = nil, isCollectionAvailable: Bool = true,
+         isYearInReviewAvailable: Bool = true) {
         self.isLoading = isLoading
         self.refreshMessage = refreshMessage
         self.isCollectionAvailable = isCollectionAvailable
+        self.isYearInReviewAvailable = isYearInReviewAvailable
+    }
+
+    /// Valid empty groups and groups without a selected profile can open the club report.
+    func canOpenYearInReview(in context: ClubHomeContext) -> Bool {
+        isCollectionAvailable && isYearInReviewAvailable && context.hasCurrentMembers
     }
 
     static let ready = ClubHomeSourceState()
+    static let yearInReviewUnavailable =
+        "Der Jahresrückblick ist verfügbar, sobald Filme und Mitglieder eurer Gruppe wieder zuverlässig zugeordnet sind."
 }
 
 nonisolated struct ClubHomeSnapshot: Sendable {

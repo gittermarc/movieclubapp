@@ -1,5 +1,25 @@
 # PROJECT_CONTEXT.md
 
+## Roadmappunkt 8 · Rückblicke 05/09 · 19.12.2026
+
+„Unser Jahr“ und „Mein Jahr“ vergleichen das gewählte Filmjahr mit seinem
+direkten Vorjahr. Beide Stände beruhen auf der heutigen Sammlung und den
+heute zuordenbaren Beiträgen. Im laufenden Jahr endet der Vergleich am
+gleichen lokalen Kalendertag. Die Ansicht zeigt die Zeiträume, Filme,
+Noten und ihre Basis sowie die stärksten Änderungen der Genreanteile.
+Im Profil zählen Filme mit eigenem Beitrag, auch wenn dieser nur Text enthält.
+
+Neben „Jahresziel ansehen“ in „Euer Filmjahr“ führt „Jahresrückblick“
+zur selben Statistikansicht. Ein neuer Einstieg beginnt mit „Unser Jahr“
+im laufenden Jahr. Ein gewöhnlicher Tab- oder Größenwechsel erhält die
+Auswahl im jeweiligen Fenster. Ein lesbarer Club braucht dafür kein
+ausgewähltes Profil und keinen Eintrag im laufenden Jahr. Die bestehende
+Clubzählung bleibt eigenständig. Karten und Freigabe folgen später.
+
+PR04 ist am gelieferten Stand geprüft. Für PR05 sind die nativen
+Läufe noch offen. Siehe [Vertrag](Contracts/YEAR_IN_REVIEW_CONTRACT.md),
+[PR05](PR_NOTES/TMC_RUECKBLICK_PR05.md) und [Abnahme](SERIES_ACCEPTANCE.md).
+
 ## Roadmappunkt 8 · Rückblicke 04/09 · 19.12.2026
 
 Im Jahresrückblick der Statistik öffnet sich weiterhin „Unser Jahr“.

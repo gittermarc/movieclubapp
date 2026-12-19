@@ -62,7 +62,10 @@ nonisolated struct YearInReviewJob: Sendable {
         guard let report = await work.report(index, year), !Task.isCancelled,
               report.year == year, report.period == .selected, report.scope == source.scope,
               report.libraryRevision == source.libraryRevision,
-              report.range == moment.calendar.periods(for: year)?.selected else { return nil }
+              report.range == moment.calendar.periods(for: year)?.selected,
+              let comparison = try? YearInReviewComparisonCalculator.calculate(
+                  index: index, club: report, checkpoint: { try Task.checkCancellation() }
+              ), !Task.isCancelled else { return nil }
 
         var titles: [UUID: String] = [:]
         for example in report.bestRated.examples + report.mostDivisive.examples {
@@ -75,7 +78,8 @@ nonisolated struct YearInReviewJob: Sendable {
             report: report, years: index.availableYears, currentYear: current,
             currentMonth: moment.calendar.currentMonth, currentDay: moment.day.number,
             fallbackFromYear: unavailable ? choice : previousNotice,
-            leadingMemberName: source.leadingMemberName(for: report), filmTitles: titles
+            leadingMemberName: source.leadingMemberName(for: report), filmTitles: titles,
+            comparison: comparison
         )
         return YearInReviewResult(index: index, snapshot: snapshot, directory: source.directory)
     }

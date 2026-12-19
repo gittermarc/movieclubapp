@@ -1,6 +1,6 @@
 # Persönliche Club-Rückblicke und teilbare Karten
 
-Stand 19.12.2026 · Roadmap 8 · PR 04/09 · Datenquelle, Clubregeln, Jahreswahl und persönliche Auswertung jeweils Version 1
+Stand 19.12.2026 · Roadmap 8 · PR 05/09 · Datenquelle, Clubregeln, Jahreswahl, persönliche Auswertung und Vergleich jeweils Version 1
 
 ## Vom Gesehen-Bestand zur Karte
 
@@ -11,13 +11,13 @@ Stand 19.12.2026 · Roadmap 8 · PR 04/09 · Datenquelle, Clubregeln, Jahreswahl
 | Unser Jahr | Clubkennzahlen aus den ausgewählten Film-IDs und ihren bereinigten Beiträgen ableiten. Je Kennzahl den Nenner und die belastbaren Belege behalten. | PR02 |
 | Jahreswahl | Nur angebotene Jahre verwenden. Vor Übernahme und Anzeige die ursprüngliche Quelle, den lokalen Tag und das aktuelle Fenster prüfen. | PR03 |
 | Mein Jahr | Das aktuelle Profil anhand der eindeutigen Mitglieds-ID prüfen. Nur dessen zugeordnete Beiträge verwenden. Ein Beitrag belegt keine Teilnahme am Filmabend. | PR04 |
-| Vergleich | Die gleichen Regeln auf beide Zeitfenster anwenden. Lücken, fehlende Zahlen und echte Nullwerte auseinanderhalten. | Später |
+| Vergleich | Die gleichen Regeln auf beide Zeitfenster anwenden. Lücken, fehlende Zahlen und echte Nullwerte auseinanderhalten. | PR05 |
 | Karte | Nur ausdrücklich erlaubte Werte in eine eigene Vorschau übernehmen. Interne Schlüssel, Namen und private Belege bleiben in der App. Vor der bewussten Freigabe den Kontext erneut prüfen. | Später |
 
-Die Auswertung beginnt beim Öffnen des Jahresrückblicks in der Statistik.
+Die Auswertung beginnt beim Öffnen der Statistik-Destination über Statistik oder Club.
 Appstart, Clubaufbau und das normale Dashboard starten keine Jahresberechnung.
 Die persönliche Auswertung startet nach ausdrücklichem Wechsel zu „Mein Jahr“.
-Vorjahresvergleich, Bildaufbereitung und Teilen folgen separat.
+Bildaufbereitung und Teilen folgen separat.
 Änderungen an den fachlichen Regeln und ihren Beispielen hier versionieren.
 
 ## Leserecht und Gültigkeit
@@ -394,8 +394,90 @@ bleiben getrennt. Nur Personen auf mindestens zwei Filmen derselben Rolle
 können führen. Häufigkeit erlaubt keine Aussage über Beliebtheit.
 Keine externen Personen-, Beliebtheits- oder Bilddaten werden nachgeladen.
 
-Die Ansicht stellt keine Vorjahresdifferenz dar. Persönliche Ergebnisse
+Bis einschließlich PR04 zeigt die Ansicht keine Vorjahresdifferenz. Persönliche Ergebnisse
 und Namen begründen keinerlei Freigabe. Ein späterer Kartenentwurf benötigt
 eine eigene Positivliste und eine bewusste Freigabe.
 
 [Handrechnung, Testzuordnung und offene Prüfungen](../PR_NOTES/TMC_RUECKBLICK_PR04.md)
+
+## PR05 · Vergleich Version 1 und zweiter Einstieg
+
+### Eine Sammlung für zwei Zeiträume
+
+Für beide Seiten gelten dieselbe veröffentlichte Quelle, Aktivierung,
+Revision, heutige Zuordnung der Beiträge und lokale Uhr aus PR01.
+Nachträgliche Berichtigungen können beide Werte ändern. Es gibt keine
+gespeicherten Zwischenstände des früheren Jahres. Beide Seiten zeigen
+das Intervall vom 1. Januar bis zum letzten eingeschlossenen Datum.
+Intern bleiben die oberen Grenzen exklusiv.
+
+- Abgeschlossenes Jahr Y gegen das gesamte Jahr Y minus eins.
+- Laufendes Jahr gegen das Vorjahr bis einschließlich desselben lokalen
+  Monatstags. Am 29. Februar endet das nicht schaltende Vorjahr am 28.
+  Februar. Der Hinweis steht bei den Daten. Der 28. Februar erhält im
+  schaltenden Vorjahr keinen zusätzlichen Tag.
+- Ein fehlendes Vorjahr bleibt leer. Die Auswertung überspringt keine
+  Lücke. Unbekannte Daten und künftige Kalendertage liefern keine Basis.
+  Wechsel des Tages oder der Zeitzone erneuern beide Zeitfenster gemeinsam.
+
+### Filmzahl und Noten
+
+„Unser Jahr“ zählt alle eindeutigen gültigen Filme. „Mein Jahr“ zählt
+die Filme mit eigenem gesicherten Beitrag, Text eingeschlossen. Differenz
+ist Auswahl minus Vorjahr. Fehlt im Vorjahr ein Filmbeleg, entfällt die
+Differenz. Bei belegtem Vorjahr darf das laufende Jahr null Filme haben.
+
+Die Clubnote gewichtet jede individuelle Zahl einmal. Die persönliche Note
+verwendet nur die Zahlen der gewählten Mitglieds-UUID. Maßgeblich bleiben
+die Regeln aus PR01, PR02 und PR04. Pro Zeitraum gehören Notensumme,
+Anzahl der Noten und Anzahl verschiedener Filme mit Note zusammen.
+Ohne Zahl ist der Schnitt unbekannt. Für eine Differenz braucht es pro
+Seite mindestens drei verschiedene Filme mit Note. Mehrere Stimmen zum
+selben Film erfüllen diese Bedingung allein nicht. Kleinere Stichproben
+erscheinen als Einzelstände mit Basis. Verglichen wird vor dem Runden,
+mit der Toleranz aus PR02 für Gleichheit. Persönliche Aussagen beschreiben
+nur die vergebenen Noten in dieser Filmauswahl. Keine Wachstumsquote
+oder Folgerung über den Charakter eines Mitglieds.
+
+### Filme mit zuordenbaren Genres
+
+Die jeweils gleiche Filmmenge wie bei der Filmzahl durchläuft die
+Genrezuordnung aus PR02. Der Nenner umfasst jeden Film mit mindestens
+einem identifizierten Genre genau einmal. Der Zähler umfasst jeden
+dieser Filme mit der jeweiligen Katalog-ID genau einmal. Ohne positive
+IDs ist die bekannte exakte Namensauflösung zulässig. Unbekannte IDs
+werden nicht aus danebenstehenden Namen ergänzt. Mehrfachgenres können
+zusammen über 100 Prozent ergeben.
+
+Erst bei mindestens drei abgedeckten Filmen auf **jeder** Seite ist eine
+Änderung belegbar. Für das Genre g seien a und b seine Filmzahlen, A und B
+die Nenner in Auswahl und Vorjahr. Die Änderung in Prozentpunkten ist
+`100 × (a × B − b × A) / (A × B)`. Bei ausreichender Abdeckung darf ein
+einzelnes Genre auf einer Seite fehlen. Für die größte Verschiebung zählt
+der Betrag des ungerundeten gemeinsamen Zählers. Beide Richtungen können
+gleichauf liegen. Anzahl aller Treffer und höchstens drei Beispiele nach
+aufsteigender ID mit Richtung und beiden Brüchen anzeigen. Durchgehend
+gleiche Anteile ergeben keinen Gewinner. Fehlende Angaben sagen nichts
+über Ablehnung oder Beliebtheit aus.
+
+### Öffnung, Lesbarkeit und Lebensdauer
+
+Unter „Euer Filmjahr“ bleiben Jahresziel, bisheriger Jahreszähler, Hinweis
+auf undatierte Filme und Einblick erhalten. Der Club zählt weiterhin nach
+seinen Kalenderregeln. Der Rückblick prüft zusätzlich Datum und eindeutige
+lokale Film-ID. Die Werte können abweichen. Die Schaltfläche braucht
+einen lesbaren, ausgerichteten Bestand, aber weder eine Profilwahl noch
+eine eigene Note oder einen Film im laufenden Jahr. Ein Leseproblem
+sperrt den Einstieg mit einem Hinweis.
+
+Für jede Clubaktion gilt der ursprüngliche Kontext des sichtbaren
+Snapshots bis nach Sicherung des Entwurfs und tatsächlichem Schließen
+der Präsentationen. Profilwechsel und Gruppenwechsel, auch mit Rückkehr
+zur alten Auswahl, entwerten die Aktion. Eine neuere Navigation hat Vorrang.
+Ein ausdrücklicher Einstieg öffnet pro Fenster eine frische Statistikroute
+mit „Unser Jahr“ im laufenden Jahr. Reiner Tabwechsel, Breitenwechsel
+und Rotation bewahren die geöffnete Auswahl. VoiceOver benennt Perspektive,
+Zeitraum und Jahr. Die Vergleichsdaten bleiben lokal in der App. Für eine
+Karte oder Weitergabe besteht weiterhin keine Freigabe.
+
+[Handrechnung, Tests und offene Prüfungen zu PR05](../PR_NOTES/TMC_RUECKBLICK_PR05.md)

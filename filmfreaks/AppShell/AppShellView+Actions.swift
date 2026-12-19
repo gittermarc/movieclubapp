@@ -13,6 +13,13 @@ extension AppShellView {
             reportUnavailableHomeCommand(command.intent)
             return
         }
+        if case .club(let request) = command.intent, request.action == .yearInReview {
+            let entry = YearInReviewClubHandoff(navigation: navigation, home: clubHomeModel, movies: movieStore)
+            entry.start(request, using: ratingHandoff) { open in
+                afterClosingSheet { open() }
+            }
+            return
+        }
         guard admitDraftCommand(command.intent) else { return }
         if case .club(let request) = command.intent, request.action == .startRatingRun {
             startRatingContinuation(request)

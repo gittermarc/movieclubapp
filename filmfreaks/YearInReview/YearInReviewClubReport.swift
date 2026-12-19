@@ -45,6 +45,8 @@ nonisolated struct YearInReviewClubReport: Equatable, Sendable {
     let undatedClubFilmCount: Int
     let memberCount: Int
     let totals: YearInReviewTotals
+    /// Distinct local films with at least one individual number.
+    let numericFilmCount: Int
     let months: [YearInReviewMonth]
     let busiestMonths: YearInReviewLeaders<YearInReviewFrequency<Int>>
     let mostContributions: YearInReviewLeaders<YearInReviewFrequency<UUID>>

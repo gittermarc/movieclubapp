@@ -1,5 +1,37 @@
 # ARCHITECTURE_NOTES.md
 
+## Rückblicke 05/09 · Vorjahr und Clubaktion · 19.12.2026
+
+- `YearInReviewJob` und `YearInReviewPersonalJob` erzeugen den
+  Vergleich im selben abbrechbaren Worker wie den zugehörigen Bericht.
+  `YearInReviewComparisonCalculator` prüft Aktivierung, Bibliotheksrevision,
+  Zeitraum und Filmbasis. `YearInReviewClubCalculator` zählt Filme mit
+  mindestens einer Zahl im bestehenden Durchlauf mit. Im Profil genügt
+  die Zahl der eigenen numerischen Beiträge wegen der Eindeutigkeit aus PR01.
+- Nur die Vorjahresmenge des `YearInReviewIndex` wird zusätzlich durchlaufen.
+  Die Monatsmengen werden im Profil mit der Mitgliedsmenge geschnitten.
+  `YearInReviewFilmEvidence` und `YearInReviewGenreCounter` bleiben dieselben.
+  Es entsteht kein zweites Personenranking. Die Snapshots tragen den fertigen
+  Vergleich. Ein verworfener Auftrag veröffentlicht keinen Teilstand.
+- `YearInReviewComparisonView` und `YearInReviewComparisonText` teilen
+  die Darstellung beider Perspektiven. Die lokalen Endtage stammen aus
+  der eingefrorenen Kalenderinstanz. Breite und Dynamic Type bestimmen
+  die Anzahl der Spalten. Die Jahreswahl benennt Perspektive, Grenzen
+  und Jahr auch für VoiceOver.
+- `ClubHomeModel` prüft über `MovieTasteSource.capture` die Lesbarkeit.
+  Die Clubaktivierung wird auch bei Wiederkehr derselben Gruppe oder
+  desselben Profils erneuert. `ClubHomeProgressView` sendet den ursprünglichen
+  `ClubHomeActionRequest`. `ClubHomeSnapshotBuilder` bleibt unverändert.
+- `AppShellView.consume` führt die Aktion über `YearInReviewClubHandoff`
+  und den vorhandenen `AppRatingHandoffCoordinator`. Der Resolver prüft
+  die Bindung vor der Übergabe, nach der Entwurfssicherung und nach dem
+  tatsächlichen Schließen erneut. Nur die letzte zugelassene Navigation
+  erreicht `AppShellState.apply` mit einer frischen Statistiköffnung.
+  Ein Wechsel der Navigationsrevision entwertet wartende Aktionen.
+  Gemeinsame Stores, Fensterbesitz und vorhandene Scrollaufträge bleiben erhalten.
+
+[Details und Nachweise](PR_NOTES/TMC_RUECKBLICK_PR05.md)
+
 ## Rückblicke 04/09 · Perspektive pro geöffnetem Jahresrückblick · 19.12.2026
 
 - `YearInReviewOpening` behält den bisherigen fensterlokalen `YearInReviewModel`.

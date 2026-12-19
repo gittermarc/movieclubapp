@@ -25,6 +25,7 @@ struct ClubHomeProgressView: View {
             }
             ClubHomeSecondaryButton(title: "Jahresziel ansehen", systemImage: "target") { open(.goals) }
                 .accessibilityIdentifier("shell.club.yearly-goal")
+            yearInReview
             if snapshot.sourceState.isCollectionAvailable, let insight = snapshot.insight {
                 Divider()
                 ClubHomeInsightView(insight: insight) { open(.tasteDynamics) }
@@ -32,6 +33,26 @@ struct ClubHomeProgressView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .modifier(ClubHomeSurface())
+    }
+
+    @ViewBuilder
+    private var yearInReview: some View {
+        let available = snapshot.sourceState.canOpenYearInReview(in: snapshot.context)
+        ClubHomeSecondaryButton(title: "Jahresrückblick", systemImage: "calendar.badge.clock") {
+            open(.yearInReview)
+        }
+        .disabled(!available)
+        .accessibilityIdentifier("shell.club.yearInReview")
+        .accessibilityHint(Text(verbatim: available
+            ? "Öffnet „Unser Jahr“ in der Statistik. Dort könnt ihr auch frühere Jahre wählen."
+            : ClubHomeSourceState.yearInReviewUnavailable))
+        if !available {
+            Text(ClubHomeSourceState.yearInReviewUnavailable)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("shell.club.yearInReview.unavailable")
+        }
     }
 
     private func open(_ action: ClubHomeAction) {

@@ -54,7 +54,7 @@ nonisolated enum YearInReviewClubCalculator {
             scope: index.scope, libraryRevision: index.libraryRevision,
             year: period == .selected ? year : year - 1, period: period, range: range,
             undatedClubFilmCount: index.undatedFilmIDs.count, memberCount: index.memberIDs.count,
-            totals: totals, months: window.months,
+            totals: totals, numericFilmCount: window.numericFilms, months: window.months,
             busiestMonths: YearInReviewFrequency<Int>.leaders(in: window.monthCounts, ifEmpty: .noFilms),
             mostContributions: YearInReviewFrequency<UUID>.leaders(in: members, ifEmpty: activityReason),
             genres: window.genres.summary(),
@@ -70,6 +70,7 @@ private nonisolated struct YearInReviewWindow {
     var months: [YearInReviewMonth] = []
     var monthCounts: [YearInReviewFrequency<Int>] = []
     var genres = YearInReviewGenreCounter()
+    var numericFilms = 0
     var eligible = 0
     var comparable = 0
     var best = YearInReviewFilmPeak()
@@ -94,6 +95,7 @@ private nonisolated struct YearInReviewWindow {
             let evidence = YearInReviewFilmEvidence(film) { _ = active.insert($0) }
             counts.add(evidence)
             year.add(evidence)
+            if evidence.individualCount > 0 { numericFilms += 1 }
             genres.record(film)
             if let rating = evidence.rating, rating.isEligible {
                 eligible += 1

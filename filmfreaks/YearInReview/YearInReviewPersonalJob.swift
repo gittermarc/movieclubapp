@@ -24,11 +24,15 @@ nonisolated struct YearInReviewPersonalJob: Sendable {
               let report = await work.personal(index, year, memberID), !Task.isCancelled,
               report.memberID == memberID, report.year == year, report.period == .selected,
               report.scope == index.scope, report.libraryRevision == index.libraryRevision,
-              report.range == index.calendar.periods(for: year)?.selected else { return nil }
+              report.range == index.calendar.periods(for: year)?.selected,
+              let comparison = try? YearInReviewComparisonCalculator.calculate(
+                  index: index, personal: report, checkpoint: { try Task.checkCancellation() }
+              ), !Task.isCancelled else { return nil }
         var titles: [UUID: String] = [:]
         for id in report.filmIDs { titles[id] = index.films[id]?.title }
         var peers: [UUID: String] = [:]
         for id in report.peerIDs where id != memberID { peers[id] = directory.uniqueNames[id] }
-        return YearInReviewPersonalSnapshot(report: report, filmTitles: titles, peerNames: peers)
+        return YearInReviewPersonalSnapshot(report: report, filmTitles: titles, peerNames: peers,
+                                            comparison: comparison)
     }
 }

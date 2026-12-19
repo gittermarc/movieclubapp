@@ -17,6 +17,7 @@ nonisolated enum ClubHomeAction: Equatable, Sendable {
     case ratingDrafts
     case activity
     case goals
+    case yearInReview
     case tasteDynamics
     case calendar
     case roulette

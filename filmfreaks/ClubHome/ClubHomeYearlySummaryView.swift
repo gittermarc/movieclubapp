@@ -5,7 +5,11 @@ struct ClubHomeYearlySummaryView: View {
     let undatedMovieCount: Int
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var displaySettings: DisplaySettings
-    @ScaledMetric(relativeTo: .body) private var ringSize: CGFloat = 82
+    @ScaledMetric(relativeTo: .body) private var scaledRingSize: CGFloat = 82
+
+    // Keep room for the card margins at the largest text sizes. The full count
+    // and goal remain in the naturally wrapping summary beside or below the ring.
+    private var ringSize: CGFloat { min(scaledRingSize, 180) }
 
     var body: some View {
         layout {
