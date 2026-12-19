@@ -1,6 +1,6 @@
 # Persönliche Club-Rückblicke und teilbare Karten
 
-Stand 18.12.2026 · Roadmap 8 · PR 03/09 · Datenquelle, Clubregeln und Jahreswahl jeweils Version 1
+Stand 19.12.2026 · Roadmap 8 · PR 04/09 · Datenquelle, Clubregeln, Jahreswahl und persönliche Auswertung jeweils Version 1
 
 ## Vom Gesehen-Bestand zur Karte
 
@@ -10,13 +10,14 @@ Stand 18.12.2026 · Roadmap 8 · PR 03/09 · Datenquelle, Clubregeln und Jahresw
 | Jahresdaten | Ein Index trennt Sichtungen nach Jahr und Monat, ordnet Beiträge zu und hält die entsprechenden Vorjahresmengen bereit. | PR01 |
 | Unser Jahr | Clubkennzahlen aus den ausgewählten Film-IDs und ihren bereinigten Beiträgen ableiten. Je Kennzahl den Nenner und die belastbaren Belege behalten. | PR02 |
 | Jahreswahl | Nur angebotene Jahre verwenden. Vor Übernahme und Anzeige die ursprüngliche Quelle, den lokalen Tag und das aktuelle Fenster prüfen. | PR03 |
-| Mein Jahr | Das aktuelle Profil anhand der eindeutigen Mitglieds-ID prüfen. Nur dessen zugeordnete Beiträge verwenden. Ein Beitrag belegt keine Teilnahme am Filmabend. | Später |
+| Mein Jahr | Das aktuelle Profil anhand der eindeutigen Mitglieds-ID prüfen. Nur dessen zugeordnete Beiträge verwenden. Ein Beitrag belegt keine Teilnahme am Filmabend. | PR04 |
 | Vergleich | Die gleichen Regeln auf beide Zeitfenster anwenden. Lücken, fehlende Zahlen und echte Nullwerte auseinanderhalten. | Später |
 | Karte | Nur ausdrücklich erlaubte Werte in eine eigene Vorschau übernehmen. Interne Schlüssel, Namen und private Belege bleiben in der App. Vor der bewussten Freigabe den Kontext erneut prüfen. | Später |
 
 Die Auswertung beginnt beim Öffnen des Jahresrückblicks in der Statistik.
 Appstart, Clubaufbau und das normale Dashboard starten keine Jahresberechnung.
-Persönliche Auswertung, Vergleich, Bildaufbereitung und Teilen folgen separat.
+Die persönliche Auswertung startet nach ausdrücklichem Wechsel zu „Mein Jahr“.
+Vorjahresvergleich, Bildaufbereitung und Teilen folgen separat.
 Änderungen an den fachlichen Regeln und ihren Beispielen hier versionieren.
 
 ## Leserecht und Gültigkeit
@@ -309,3 +310,92 @@ auf. Keine Verbindung zu optionaler Personenanreicherung, TMDb,
 Statistikfiltern oder dem gewählten Bewertungsanzeigemodus.
 
 [Anschlüsse, Beispiele und Abnahme von PR03](../PR_NOTES/TMC_RUECKBLICK_PR03.md)
+
+## PR04 · Mein Jahr · Regeln Version 1
+
+### Wer die persönliche Ansicht öffnen kann
+
+Der Einstieg ist „Unser Jahr“. Maßgeblich ist die UUID aus `selectedUser`
+im aktuell lesbaren Gruppenkontext. Sie muss im heutigen Mitgliederbestand
+genau einmal vorkommen. Name, Benachrichtigungsidentität, Entwurf und
+historische Bewertung begründen keine Auswahl. Ohne gültiges Profil bleiben
+Club und Jahreswahl bedienbar. „Mehr“ und „Mitglieder & Profil“ führen zur
+vorhandenen Auswahl. Es gibt keine zweite Profilwahl.
+
+Die Perspektive gilt für eine Öffnung in einem Fenster. Beim Umschalten
+bleiben Jahr, gültiger Index und Clubergebnis erhalten. Eine Änderung der
+ausgewählten ID oder ihrer Eindeutigkeit entzieht sofort persönliche Inhalte,
+offene Aktionen und ausstehende persönliche Ergebnisse. Alle offenen Fenster
+kehren zum Club ihres eigenen Jahres zurück. Das gilt auch bei A → B → A
+im selben Actor-Durchlauf und nach Entfernen und Wiedereinfügen derselben ID.
+Die ursprüngliche Gruppenbindung aus PR03 gilt weiterhin.
+
+Eine bloße Umbenennung bei gleichbleibender eindeutiger ID erhält die
+Perspektive. Jede Änderung des Kaders kann die Zuweisung alter Beiträge
+verändern. Bis zur neuen Auflösung sind alte Namen und Ergebnisse entzogen.
+Profil und Anzeigenamen folgen der aktuellen Mitgliederliste. Bei fehlendem
+eindeutigem Namen eines Gegenübers bleibt die Bezeichnung neutral.
+Gruppen- und Mitglieds-IDs verlassen die interne Auswertung nicht.
+
+### Beiträge und persönliche Zahlen
+
+Zuerst löst PR01 alle Beiträge mit dem **vollständigen** Kader auf. Für
+die persönliche Menge zählt danach jede lokale Film-ID im Jahresfenster
+genau einmal, wenn ein solcher Beitrag der gewählten UUID vorliegt.
+Das Sichtungsdatum bestimmt auch den Monat. Unbekannte Daten bleiben im
+separaten Clubbestand. Ein Text zählt für Filmzahl, Monat und Häufigkeiten.
+Er stellt weder eine Nullnote noch einen Beleg für Teilnahme dar.
+
+Die Anzahl der eigenen Zahlen ist der Nenner des eigenen Mittels. Jede
+individuelle Note folgt dem Fazit mit Kriterienersatz aus PR01. Der stärkste
+Monat folgt der Filmzahl mit eigenem Beitrag, die höchste Wertung der
+eigenen Note. Kein Beitrag, nur Text und ein einziger Zahlenfilm sind
+getrennte Zustände. Im letzten Fall erscheint ausdrücklich der Einzelwert.
+Bei fehlenden Zahlen entfallen Zahlenrang und Vergleich.
+
+### Vergleich mit anderen individuellen Noten
+
+- Für einen Zahlenfilm ist mindestens eine weitere individuelle Zahl nötig.
+  Von der eigenen Note wird der Mittelwert **aller übrigen** individuellen
+  Zahlen desselben Films abgezogen. Das Vorzeichen zeigt höher oder niedriger.
+  Der maximale Betrag entscheidet. Für jeden Beleg bleiben eigener Wert,
+  fremder Mittelwert und Zahl fremder Stimmen erhalten. Bei einer Stimme
+  lautet der Bezug „eine andere Bewertung“. Ohne vergleichbaren Film fehlt
+  die Basis. Bei durchweg null Abstand wird Übereinstimmung erklärt.
+- Für jedes andere Mitglied zählen nur Filme mit Zahlen beider Mitglieder.
+  Die Summe der absoluten paarweisen Differenzen geteilt durch die gemeinsame
+  Filmzahl ist der Abstand. Ab drei gemeinsamen Filmen und höchstens 1,4
+  Punkten qualifiziert sich ein Paar. Der kleinste Abstand führt. Null ist
+  hier zulässig. Keine globale Paarsuche. Fehlende gemeinsame Filme und
+  zu große Abstände werden getrennt erklärt.
+- Es gelten ungerundete Werte und die absolute Toleranz aus PR02 von
+  `1e-9` Punkten. Sie schützt auch die inklusive Grenze bei Kriterien in
+  Dritteln. Liegt nur das Rechenrauschen darüber, wird der Beleg auf 1,4
+  begrenzt. Gleichstände beziehen sich jeweils auf das tatsächliche Extrem.
+  Die Ausgabe nennt die Gesamtzahl und zeigt bis zu drei Beispiele,
+  geordnet nach Monat, Film- oder Mitglieds-UUID beziehungsweise Sach-ID.
+  Erst die deutsche Anzeige rundet auf bis zu drei Nachkommastellen.
+
+### Häufigkeiten in der persönlichen Menge
+
+Der Nenner für jeden Abdeckungswert ist die Zahl der Filme mit eigenem
+Beitrag. Für Genres gelten Katalog und Ersatzregel aus PR02 unverändert.
+Regie und Besetzung werten alle lokal verknüpften Einträge separat aus,
+einschließlich der Besetzung nach dem fünften Platz. Eine positive
+Personen-ID zählt je Film und Rolle höchstens einmal. Je Rolle gilt ein
+Film mit wenigstens einem verwendbaren Eintrag als abgedeckt.
+
+Innerhalb eines Films zählt pro ID der erste verwendbare, beschnittene
+Name. Leerraum, reine Satzzeichen und die Platzhalter „unbekannt“,
+„unknown“, „keine Angabe“ und „n/a“ entfallen unabhängig von Großschreibung.
+Zwischen Filmen gilt je Rolle der jüngste verwendbare Beleg nach Sichtung,
+bei gleichem Zeitpunkt die kleinere lokale Film-UUID. Gleichnamige IDs
+bleiben getrennt. Nur Personen auf mindestens zwei Filmen derselben Rolle
+können führen. Häufigkeit erlaubt keine Aussage über Beliebtheit.
+Keine externen Personen-, Beliebtheits- oder Bilddaten werden nachgeladen.
+
+Die Ansicht stellt keine Vorjahresdifferenz dar. Persönliche Ergebnisse
+und Namen begründen keinerlei Freigabe. Ein späterer Kartenentwurf benötigt
+eine eigene Positivliste und eine bewusste Freigabe.
+
+[Handrechnung, Testzuordnung und offene Prüfungen](../PR_NOTES/TMC_RUECKBLICK_PR04.md)

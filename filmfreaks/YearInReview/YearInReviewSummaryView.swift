@@ -4,6 +4,9 @@ internal import SwiftUI
 struct YearInReviewSummaryView: View {
     let snapshot: YearInReviewSnapshot
     let onSelect: (Int) -> Void
+    let profile: YearInReviewProfile?
+    let perspective: YearInReviewPerspective
+    let onPerspective: (YearInReviewPerspective) -> Void
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.layoutDirection) private var direction
@@ -14,41 +17,46 @@ struct YearInReviewSummaryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
+            YearInReviewPerspectiveView(profile: profile, selection: perspective, choose: onPerspective)
             yearMenu
             Text(YearInReviewViewText.cutoff(snapshot))
                 .font(.subheadline)
                 .accessibilityIdentifier("yearInReview.cutoff")
-            Text(YearInReviewViewText.films(totals.filmCount))
-                .font(.largeTitle.bold())
-                .monospacedDigit()
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("yearInReview.films")
             if let year = snapshot.fallbackFromYear {
                 Text(verbatim: "Für \(year) gibt es keine Filme mehr. Ihr seht wieder \(report.year).")
                     .accessibilityIdentifier("yearInReview.yearChanged")
             }
-            if totals.filmCount == 0 {
-                Text(YearInReviewViewText.emptyYear(snapshot))
-                    .accessibilityIdentifier("yearInReview.empty")
-            } else {
-                activity
-                Text("Jeder Film mit Sichtungsdatum zählt einmal, auch ohne Bewertung. Die Statistikfilter gelten hier nicht.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            if report.undatedClubFilmCount > 0 {
-                Divider()
-                Text(YearInReviewViewText.films(report.undatedClubFilmCount) + " ohne Sichtungsdatum")
-                    .font(.subheadline.bold())
-                    .accessibilityIdentifier("yearInReview.undated")
-                Text("Diese Angabe gilt für den gesamten Club. Filme ohne Datum bleiben außerhalb der Jahreszahlen.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            if perspective == .club { clubSummary }
         }
         .padding(displaySettings.metrics.cardPadding + 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .statsCardSurface()
+    }
+
+    @ViewBuilder private var clubSummary: some View {
+        Text(YearInReviewViewText.films(totals.filmCount))
+            .font(.largeTitle.bold())
+            .monospacedDigit()
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("yearInReview.films")
+        if totals.filmCount == 0 {
+            Text(YearInReviewViewText.emptyYear(snapshot))
+                .accessibilityIdentifier("yearInReview.empty")
+        } else {
+            activity
+            Text("Jeder Film mit Sichtungsdatum zählt einmal, auch ohne Bewertung. Die Statistikfilter gelten hier nicht.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        if report.undatedClubFilmCount > 0 {
+            Divider()
+            Text(YearInReviewViewText.films(report.undatedClubFilmCount) + " ohne Sichtungsdatum")
+                .font(.subheadline.bold())
+                .accessibilityIdentifier("yearInReview.undated")
+            Text("Diese Angabe gilt für den gesamten Club. Filme ohne Datum bleiben außerhalb der Jahreszahlen.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private var yearMenu: some View {

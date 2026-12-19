@@ -129,7 +129,12 @@ final class YearInReviewUITests: AppShellUITestCase {
     }
 }
 
-private extension YearInReviewUITests {
+/// Only the two isolated review suites use these navigation and measurement steps.
+protocol YearInReviewUIFlow {}
+
+extension YearInReviewUITests: YearInReviewUIFlow {}
+
+extension YearInReviewUIFlow where Self: AppShellUITestCase {
     @MainActor
     func launchStatistics(holdPeople: Bool = false) -> XCUIApplication {
         let extra = holdPeople ? ["-shell-ui-year-in-review-hold-people"] : []

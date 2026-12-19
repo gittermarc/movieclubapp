@@ -1,5 +1,35 @@
 # ARCHITECTURE_NOTES.md
 
+## Rückblicke 04/09 · Perspektive pro geöffnetem Jahresrückblick · 19.12.2026
+
+- `YearInReviewOpening` behält den bisherigen fensterlokalen `YearInReviewModel`.
+  Die Ansicht übergibt Perspektive und Generation. Die zulässige Mitglieds-ID
+  ermittelt ausschließlich das Modell aus dem bestehenden `MovieSearchProfileGuard`.
+  Dessen lokale Instanz beobachtet die gemeinsamen Stores direkt und benötigt
+  weder Suchmodell noch Dienst. Profilwahl und Statistikfilter bleiben unberührt.
+- `YearInReviewObservation` trennt Wechsel von ID oder Eindeutigkeit von
+  Inhaltsänderungen. Die erste Art verwirft in `willSet` persönliche Belege
+  und Menüaktionen. `clubGeneration` bleibt bestehen. Eine gleichzeitig laufende
+  Indizierung darf für den Club fertig werden. Jede Kaderveröffentlichung
+  verwirft zusätzlich die bisherige Zuordnung aller Altbeiträge. Der jüngste
+  Auftrag liest erst nach Veröffentlichung. Bei unveränderter gültiger ID bleibt
+  der Wunsch nach „Mein Jahr“ erhalten.
+- `YearInReviewJob` stellt Index, Clubansicht und separates lokales
+  `YearInReviewDirectory` bereit. `YearInReviewPersonalJob` verarbeitet nur
+  die gültige Auswahl aus diesem Index außerhalb des MainActors. Der Job
+  prüft Bereich, Jahr, Mitglied, Quelle und Revision. Bei Übernahme gelten
+  zusätzlich Perspektivgeneration, Profilaktivierung, Tagesgrenze, aktuelle
+  Leserechte und Lebensdauer des Ziels. Auch vor der Anzeige prüft das Modell
+  die Bindung. Abbruch allein ist kein Gültigkeitsnachweis.
+- `YearInReviewPersonalCalculator` schneidet die zugeordneten Film-IDs mit
+  den Monatsmengen. `YearInReviewPersonalScores` bildet nur Paare mit der
+  ausgewählten ID. `YearInReviewPeopleCounter` zählt die beiden Rollen
+  getrennt. Titel und Namen der Vergleichsmitglieder werden erst für die
+  begrenzten Beispiele in `YearInReviewPersonalSnapshot` übernommen.
+  Es gibt keine neue Route, Persistenz, Bildarbeit oder Personenabfrage.
+
+[Regeln und Belege](Contracts/YEAR_IN_REVIEW_CONTRACT.md) · [Testzuordnung](PR_NOTES/TMC_RUECKBLICK_PR04.md)
+
 ## Rückblicke 03/09 · Jahreswahl und Lebensdauer im Statistikpfad · 18.12.2026
 
 `StatsView.secondaryDestinations` bietet die Schaltfläche nur bei gesetztem

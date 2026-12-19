@@ -41,7 +41,12 @@ nonisolated struct YearInReviewFilm: Equatable, Sendable {
         var names: [Int: String] = [:]
         for person in rows ?? [] where person.personId > 0 {
             let name = person.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !name.isEmpty, names[person.personId] == nil else { continue }
+            guard names[person.personId] == nil,
+                  name.rangeOfCharacter(from: .alphanumerics) != nil else { continue }
+            switch name.lowercased() {
+            case "unbekannt", "unknown", "keine angabe", "n/a": continue
+            default: break
+            }
             names[person.personId] = name
         }
         return names

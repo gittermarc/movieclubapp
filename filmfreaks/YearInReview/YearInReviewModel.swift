@@ -15,7 +15,11 @@ final class YearInReviewModel: ObservableObject {
     private var index: YearInReviewIndex?
     private var explicitYear: Int?
     private var fallbackFromYear: Int?
-    private(set) var generation = UUID()
+    private var directory: YearInReviewDirectory?
+    private var requestedMember: UUID?
+    private var clubGeneration = UUID()
+    @Published private(set) var generation = UUID()
+    @Published private var detail: YearInReviewPersonalSnapshot?
     private(set) var task: Task<Void, Never>?
     @Published private var phase = YearInReviewPhase.loading
 
@@ -42,13 +46,29 @@ final class YearInReviewModel: ObservableObject {
         return result
     }
 
+    var perspective: YearInReviewPerspective { requestedMember == nil ? .club : .personal }
+
+    var profile: YearInReviewProfile? {
+        guard snapshot != nil, let id = observation?.profile.memberID(for: expected),
+              index?.memberIDs.contains(id) == true else { return nil }
+        return directory?.profile(for: id)
+    }
+
+    var personal: YearInReviewPersonalSnapshot? {
+        guard let requestedMember, let detail, requestedMember == detail.report.memberID,
+              profile?.id == requestedMember, snapshot?.report.year == detail.report.year else { return nil }
+        return detail
+    }
+
     func start() {
         guard !closed else { return }
         guard observation == nil else {
             refreshTime()
             return
         }
-        observation = YearInReviewObservation(movies: movies, users: users) { [weak self] in
+        observation = YearInReviewObservation(movies: movies, users: users, profileChanged: { [weak self] in
+            self?.returnToClub()
+        }) { [weak self] in
             self?.schedule()
         }
         schedule()
@@ -57,6 +77,10 @@ final class YearInReviewModel: ObservableObject {
     func close() {
         guard !closed else { return }
         closed = true
+        clubGeneration = UUID()
+        requestedMember = nil
+        detail = nil
+        directory = nil
         generation = UUID()
         observation = nil
         task?.cancel()
@@ -97,6 +121,37 @@ final class YearInReviewModel: ObservableObject {
         select(year: year)
     }
 
+    func select(perspective next: YearInReviewPerspective, generation token: UUID) {
+        guard token == generation, next != perspective, snapshot != nil else { return }
+        guard next == .personal else {
+            returnToClub()
+            return
+        }
+        guard let id = profile?.id else { return }
+        requestedMember = id
+        generation = UUID()
+        guard let job = personalJob() else {
+            returnToClub()
+            return
+        }
+        task = Task { @MainActor [weak self] in
+            let result = await job.run()
+            self?.publishPersonal(result, job: job)
+        }
+    }
+
+    /// Called in willSet. A profile change never cancels a shared club build.
+    private func returnToClub() {
+        guard !closed else { return }
+        if requestedMember != nil, case .ready = phase {
+            task?.cancel()
+            task = nil
+        }
+        requestedMember = nil
+        detail = nil
+        generation = UUID()
+    }
+
     private func capture() -> YearInReviewSource? {
         YearInReviewSource.capture(movies: movies, users: users, expected: expected,
                                    memberActivationID: users.groupActivationID)
@@ -107,7 +162,10 @@ final class YearInReviewModel: ObservableObject {
         guard !closed else { return }
         task?.cancel()
         let token = UUID()
+        clubGeneration = token
         generation = token
+        detail = nil
+        directory = nil
         index = reuse
         phase = .loading
         task = Task { @MainActor [weak self] in
@@ -115,11 +173,15 @@ final class YearInReviewModel: ObservableObject {
             let result = await job.run()
             guard !Task.isCancelled else { return }
             self?.publish(result, job: job, token: token)
+            if let personal = self?.personalJob(for: token) {
+                let detail = await personal.run()
+                self?.publishPersonal(detail, job: personal)
+            }
         }
     }
 
     private func prepare(_ token: UUID) -> YearInReviewJob? {
-        guard token == generation, !closed else { return nil }
+        guard token == clubGeneration, !closed else { return nil }
         let moment = clock.read()
         if day != moment.day { index = nil }
         day = moment.day
@@ -133,7 +195,7 @@ final class YearInReviewModel: ObservableObject {
     }
 
     private func publish(_ result: YearInReviewResult?, job: YearInReviewJob, token: UUID) {
-        guard !closed, generation == token else { return }
+        guard !closed, clubGeneration == token else { return }
         guard job.moment.day == clock.read().day else {
             schedule()
             return
@@ -144,8 +206,34 @@ final class YearInReviewModel: ObservableObject {
             return
         }
         index = result.index
+        directory = result.directory
         fallbackFromYear = result.snapshot.fallbackFromYear
         if fallbackFromYear != nil { explicitYear = nil }
         phase = .ready(result.snapshot)
+    }
+
+    private func personalJob(for token: UUID? = nil) -> YearInReviewPersonalJob? {
+        guard token == nil || token == clubGeneration, let requestedMember,
+              let index, let directory, let observation, let snapshot,
+              profile?.id == requestedMember else { return nil }
+        return YearInReviewPersonalJob(index: index, directory: directory, year: snapshot.report.year,
+                                       memberID: requestedMember, activationID: observation.profile.activationID,
+                                       generation: generation, work: work)
+    }
+
+    private func publishPersonal(_ result: YearInReviewPersonalSnapshot?, job: YearInReviewPersonalJob) {
+        guard !closed, !Task.isCancelled, generation == job.generation,
+              observation?.profile.activationID == job.activationID, requestedMember == job.memberID else { return }
+        guard day == clock.read().day else {
+            schedule()
+            return
+        }
+        guard let result, profile?.id == job.memberID, let report = snapshot?.report,
+              report.year == job.year, report.scope == job.index.scope,
+              report.libraryRevision == job.index.libraryRevision else {
+            phase = .unavailable
+            return
+        }
+        detail = result
     }
 }

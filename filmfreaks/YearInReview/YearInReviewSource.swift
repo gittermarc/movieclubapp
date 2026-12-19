@@ -50,6 +50,8 @@ nonisolated struct YearInReviewSource: Sendable {
     }
 
     /// For local display only. Ambiguous identities have no label.
+    var directory: YearInReviewDirectory { YearInReviewDirectory(members: members) }
+
     var memberDisplayNames: [UUID: String] {
         Dictionary(grouping: members, by: \.id).compactMapValues { rows in
             rows.count == 1 ? rows.first?.name : nil

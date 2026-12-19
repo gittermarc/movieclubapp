@@ -3,6 +3,10 @@ import Foundation
 nonisolated struct YearInReviewWork: Sendable {
     let index: @Sendable (YearInReviewSource, YearInReviewCalendar) async -> YearInReviewIndex?
     let report: @Sendable (YearInReviewIndex, Int) async -> YearInReviewClubReport?
+    var personal: @Sendable (YearInReviewIndex, Int, UUID) async -> YearInReviewPersonalReport? = { index, year, id in
+        try? YearInReviewPersonalCalculator.calculate(index: index, year: year, memberID: id,
+                                                      checkpoint: { try Task.checkCancellation() })
+    }
 
     static let local = Self(
         index: { source, calendar in
@@ -18,6 +22,7 @@ nonisolated struct YearInReviewWork: Sendable {
 nonisolated struct YearInReviewResult: Sendable {
     let index: YearInReviewIndex
     let snapshot: YearInReviewSnapshot
+    let directory: YearInReviewDirectory
 }
 
 /// The detached job owns no store, observer, view or window.
@@ -72,6 +77,6 @@ nonisolated struct YearInReviewJob: Sendable {
             fallbackFromYear: unavailable ? choice : previousNotice,
             leadingMemberName: source.leadingMemberName(for: report), filmTitles: titles
         )
-        return YearInReviewResult(index: index, snapshot: snapshot)
+        return YearInReviewResult(index: index, snapshot: snapshot, directory: source.directory)
     }
 }

@@ -26,6 +26,7 @@ struct AppShellUITestYearInReviewControls: View {
                 Text(fixture.forcedWidth == nil ? "window" : "320").accessibilityIdentifier("shell.fixture.width")
                 Text(fixture.fixtureNetworkAvailable ? "online" : "offline")
                     .accessibilityIdentifier("shell.fixture.network")
+                YearInReviewSelectionProbe(users: fixture.userStore)
             }
             if let progress = fixture.statsProgress {
                 AppShellUITestStatsProgressControls(source: progress)
@@ -40,6 +41,10 @@ struct AppShellUITestYearInReviewControls: View {
                     action("Daten korrigieren", "dates") { clearPreviousDates() }
                     action("Schmal", "narrow") { fixture.forcedWidth = 320 }
                     action("Breit", "wide") { fixture.forcedWidth = nil }
+                    action("Name", "rename") { renameSelectedMember() }
+                    action("Profil B", "selectB") { selectMember(History.b.id) }
+                    action("Profil C", "selectC") { selectMember(History.c.id) }
+                    action("Abwählen", "deselect") { fixture.userStore.selectedUser = nil }
                 }
             }
             .accessibilityIdentifier("shell.fixture.controls")
@@ -55,6 +60,25 @@ struct AppShellUITestYearInReviewControls: View {
             .buttonStyle(.bordered)
             .frame(minHeight: 44)
             .accessibilityIdentifier("shell.fixture.year.\(id)")
+    }
+
+    private func selectMember(_ id: UUID) {
+        let store = fixture.userStore
+        guard let member = store.users.first(where: { $0.id == id }) else {
+            failure = "Testprofil fehlt"
+            return
+        }
+        store.selectedUser = member
+    }
+
+    private func renameSelectedMember() {
+        let store = fixture.userStore
+        guard let id = store.selectedUser?.id, let index = store.users.firstIndex(where: { $0.id == id }) else {
+            failure = "Kein aktuelles Testprofil"
+            return
+        }
+        // Deliberately leave the name on the selected value stale. The roster is authoritative.
+        store.users[index].name = "Alex"
     }
 
     private func changeRating(delete: Bool) {
@@ -125,6 +149,19 @@ struct AppShellUITestYearInReviewControls: View {
             failure = error.localizedDescription
         }
         #endif
+    }
+}
+
+/// Stable fixture codes reflect the actual store selection, independent of display names.
+@MainActor
+private struct YearInReviewSelectionProbe: View {
+    @ObservedObject var users: UserStore
+
+    var body: some View {
+        let selected = users.selectedUser?.id
+        let code = AppShellUITestYearInReview.members.first { $0.id == selected }?.name
+        Text(verbatim: selected == nil ? "Abgewählt" : (code ?? "Unbekannt"))
+            .accessibilityIdentifier("shell.fixture.year.selected")
     }
 }
 #endif

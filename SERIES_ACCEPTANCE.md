@@ -1,5 +1,34 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Rückblicke 04/09 · Mein Jahr · 19.12.2026
+
+**Ausgangsstand PR03 einschließlich FIX02 bestätigt.** Beim erneuten
+Unit-Lauf nach Simulatorneustart bestanden 2.717 von 2.717 Methoden,
+darunter alle 100 gezielt geprüften. Auf dem iPhone 17 Pro bestanden
+11 von 11 UI-Methoden einschließlich der Ortsauswahl „Kino“. Für das
+iPad Pro 13 Zoll (M5) gelten die 4 von 4 Methoden aus FIX01 weiter.
+FIX02 berührte nur den iPhone-Statistiktest und Dokumentation.
+Unter iOS 26.5 blieben Deutsch und die Sprachreihenfolge erhalten.
+Die herangezogenen Läufe zeigen keine übersprungenen Tests, keine
+CFPreferences-Fehlerzeilen, keinen Runnerneustart und keinen Diagnosefehler 72.
+Alle 97 in FIX02 gebundenen Projektdateien stimmen mit dem Eingang überein.
+
+**PR04 ist umgesetzt. Die native Abnahme steht aus.** Die folgenden
+Sollzahlen sind unabhängig von der Bestätigung des Vorgängers.
+
+| Prüfung | Soll und offene Prüfung |
+| --- | --- |
+| Xcode | Debug, App, Unit- und UI-Target mit `filmfreaks` und `TMC-Deutsch` kompilieren. Neue Warnungen ausschließen |
+| Unit | 2.753 Methoden, davon 152 gezielt. Persönliche Handwerte, Identität, verspätete Ergebnisse, Fenster, Layout und bisherige Regressionen |
+| iPhone-Simulator | 10 Methoden. Vier Clubabläufe, drei persönliche Abläufe, drei bestehende AppShell-Zustandsprüfungen |
+| iPad-Simulator | 7 Methoden. Sämtliche Club- und Profilabläufe mit der bestehenden Größenänderung |
+| Umgebung | Je Lauf vollständige Auswahl, keine Auslassungen oder Wiederholungen, keine Laufzeitwarnung. Sprachreihenfolge, CFPreferences, Neustarts und Diagnose getrennt prüfen |
+| Bedienung | Schmale Breite, große Schrift, VoiceOver und „Bewegung reduzieren“ im Simulator prüfen |
+
+[Details und spätere Anschlüsse](PR_NOTES/TMC_RUECKBLICK_PR04.md).
+Die Abnahmen bis Abschluss-FIX10, der PR5-Messnachtrag, Empfehlungen-PR11
+mit FIX02 und Abnahmepaket sowie Rückblicke PR01 bis PR03 bleiben erhalten.
+
 ## Rückblicke 03/09 · FIX02 · Statistiktest für den Ort Kino · 19.12.2026
 
 **FIX01 bestätigt die Rückblickanzeige.** Auf dem iPhone 17 Pro und dem

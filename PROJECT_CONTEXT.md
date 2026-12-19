@@ -1,5 +1,27 @@
 # PROJECT_CONTEXT.md
 
+## Roadmappunkt 8 · Rückblicke 04/09 · 19.12.2026
+
+Im Jahresrückblick der Statistik öffnet sich weiterhin „Unser Jahr“.
+Mit eindeutig ausgewähltem Profil kann jedes Fenster zu „Mein Jahr“
+wechseln. Die Jahreswahl bleibt dabei erhalten. Ohne Profil erklärt die
+Ansicht den Weg über „Mehr“ und „Mitglieder & Profil“. Der Rückblick
+schreibt weder die Auswahl noch Einstellungen der Statistik.
+
+„Mein Jahr“ zeigt Filme mit eigenem Beitrag, Noten, Einzelwert oder Mittel,
+stärkste Sichtungsmonate und höchste eigene Wertungen. Hinzu kommen der
+Abstand zu anderen Noten, ähnlich bewertende Mitglieder sowie häufige
+Genres, Regie und Besetzung mit Datenabdeckung. Ein Text zählt als Beitrag.
+Die Auswertung macht keine Aussage zur Anwesenheit.
+
+Ein Profilwechsel entfernt persönliche Daten in allen offenen Rückblicken.
+Die Clubansicht bleibt ohne erneuten Aufbau des gemeinsamen Index verfügbar.
+Eine Umbenennung löst die Zuordnung mit dem aktuellen Kader erneut auf.
+Alle Daten bleiben lokal und flüchtig. Vorjahresvergleich, Kartenvorschau
+und Freigabe folgen später.
+
+[Vertrag](Contracts/YEAR_IN_REVIEW_CONTRACT.md) · [Umsetzung und offene Abnahme](PR_NOTES/TMC_RUECKBLICK_PR04.md)
+
 ## Roadmappunkt 8 · Rückblicke 03/09 · 18.12.2026
 
 Im Tab **Statistik** führt **Weitere Ansichten → Jahresrückblick** zu

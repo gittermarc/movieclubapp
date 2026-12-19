@@ -6,11 +6,17 @@ struct YearInReviewContentView: View {
     let phase: YearInReviewPhase
     let onSelect: (Int) -> Void
     let onRetry: () -> Void
+    let profile: YearInReviewProfile?
+    let personal: YearInReviewPersonalSnapshot?
+    let isPersonalRequested: Bool
+    let onPerspective: (YearInReviewPerspective) -> Void
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
         ScrollView {
-            YearInReviewPageView(phase: phase, onSelect: onSelect, onRetry: onRetry)
+            YearInReviewPageView(phase: phase, onSelect: onSelect, onRetry: onRetry,
+                                 profile: profile, personal: personal,
+                                 isPersonalRequested: isPersonalRequested, onPerspective: onPerspective)
                 .appSectionReadableWidth()
                 .padding()
         }
@@ -25,6 +31,10 @@ struct YearInReviewPageView: View {
     let phase: YearInReviewPhase
     let onSelect: (Int) -> Void
     let onRetry: () -> Void
+    var profile: YearInReviewProfile? = nil
+    var personal: YearInReviewPersonalSnapshot? = nil
+    var isPersonalRequested = false
+    var onPerspective: (YearInReviewPerspective) -> Void = { _ in }
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
 
@@ -32,21 +42,23 @@ struct YearInReviewPageView: View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
             switch phase {
             case .loading:
-                HStack(spacing: displaySettings.metrics.cardInnerSpacing) {
-                    if accessibility.reduceMotion {
-                        Image(systemName: "hourglass").accessibilityHidden(true)
-                    } else {
-                        ProgressView().accessibilityHidden(true)
-                    }
-                    Text("Wird berechnet")
-                        .accessibilityIdentifier("yearInReview.loading")
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                loading
             case .unavailable:
                 unavailable
             case .ready(let snapshot):
-                YearInReviewSummaryView(snapshot: snapshot, onSelect: onSelect)
-                if snapshot.report.totals.filmCount > 0 {
+                let mine = profile != nil && (isPersonalRequested || personal != nil)
+                YearInReviewSummaryView(snapshot: snapshot, onSelect: onSelect, profile: profile,
+                                        perspective: mine ? .personal : .club, onPerspective: onPerspective)
+                if mine {
+                    if let personal, personal.report.memberID == profile?.id,
+                       personal.report.scope == snapshot.report.scope,
+                       personal.report.libraryRevision == snapshot.report.libraryRevision,
+                       personal.report.year == snapshot.report.year {
+                        YearInReviewPersonalView(snapshot: personal)
+                    } else {
+                        loading
+                    }
+                } else if snapshot.report.totals.filmCount > 0 {
                     YearInReviewMonthsView(report: snapshot.report)
                     YearInReviewScoresView(snapshot: snapshot)
                     YearInReviewCommunityView(snapshot: snapshot)
@@ -55,6 +67,19 @@ struct YearInReviewPageView: View {
         }
         .lineLimit(nil)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var loading: some View {
+        HStack(spacing: displaySettings.metrics.cardInnerSpacing) {
+            if accessibility.reduceMotion {
+                Image(systemName: "hourglass").accessibilityHidden(true)
+            } else {
+                ProgressView().accessibilityHidden(true)
+            }
+            Text("Wird berechnet")
+                .accessibilityIdentifier("yearInReview.loading")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var unavailable: some View {

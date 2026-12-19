@@ -5,8 +5,11 @@ import Foundation
 @MainActor
 final class YearInReviewObservation {
     private var subscriptions = Set<AnyCancellable>()
+    let profile = MovieSearchProfileGuard()
 
-    init(movies: MovieStore, users: UserStore, invalidate: @escaping @MainActor () -> Void) {
+    init(movies: MovieStore, users: UserStore, profileChanged: @escaping @MainActor () -> Void,
+         invalidate: @escaping @MainActor () -> Void) {
+        profile.observe(movies: movies, users: users, onChange: profileChanged)
         @MainActor func watch<Value>(_ publisher: Published<Value>.Publisher) {
             publisher.dropFirst().sink { _ in invalidate() }.store(in: &subscriptions)
         }
