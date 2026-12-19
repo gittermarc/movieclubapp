@@ -1,5 +1,41 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Rückblicke 06/09 · Karteninhalt · 19.12.2026
+
+**PR05 als Eingang bestätigt.** Die 196 Projektdateien und Referenzen des
+abgenommenen Pakets stimmen mit dem Eingang überein. Der erste Unit-Lauf
+bestand alle Tests. Zwei Schreibfehler in derselben isolierten Testdomäne
+für Filmabendabschlüsse ließen die Simulatorbeobachtung offen. Nach dem
+Neustart des iPhone-Simulators bestätigte der separate Unit-Nachlauf
+2.787/2.787 Methoden mit 3.378 Ausführungen. Alle 215 gezielten Methoden
+sind im Protokoll genau einmal erfolgreich belegt.
+
+Die beiden gewerteten UI-Läufe blieben gültig. Auf dem iPhone 17 Pro
+bestanden 18/18 und auf dem iPad Pro 13 Zoll (M5) 12/12 einschließlich
+Rotation. Beide vollständigen Ergebnisbäume stimmen mit der Auswahl
+überein. In allen drei gewerteten Läufen auf iOS 26.5 blieben Deutsch
+und die Sprachreihenfolge erhalten. Null CFPreferences-Schreibfehler,
+keine übersprungenen Tests, Laufzeitwarnungen, Runnerneustarts oder
+Diagnosefehler 72. Die bisherigen Xcode-Diagnosen zur Betriebssystemversion
+blieben ohne Auswirkung auf das Testergebnis.
+
+**PR06 geliefert, nativ noch offen**
+
+| Nachweis | Soll |
+| --- | --- |
+| Debug-Build | App und beide Testtargets kompilieren, keine neuen Warnungen |
+| Unit im isolierten Simulator | 2.818 Methoden, davon 251 gezielt geprüft. Die 31 neuen Methoden umfassen die Positivliste, Auswahl, Lebensdauer und die Hostingtests |
+| iPhone-UI | 22/22 einschließlich aller 18 PR05-Kennungen und der vier Kartenabläufe |
+| iPad-UI | 16/16 einschließlich aller 12 PR05-Kennungen und derselben vier Kartenabläufe im großen Vollbildfenster |
+| Umgebung | Ergebnismengen, Testbaum, Laufzeitmeldungen, unveränderte Sprachreihenfolge und null CFPreferences-Schreibfehler für jeden Lauf separat |
+| Manuell | Umbruch, Fokus, vollständige VoiceOver-Ausgabe, Titelhinweis, Auswahlgrenze und sichere Rückkehr bei größter Schrift |
+
+Der [PR06-Nachweis](PR_NOTES/TMC_RUECKBLICK_PR06.md) beschreibt die
+Handrechnung und die Grenzen der lokalen Prüfungen. Die bisherigen
+Abnahmen einschließlich Abschluss-FIX10, PR5-Messnachtrag sowie
+Empfehlungen-PR11 mit FIX02 und Abnahmepaket bleiben bestehen.
+Bildgestaltung und Übergabe sind spätere Schritte.
+
 ## Rückblicke 05/09 · Vergleich und Einstieg aus dem Club · 19.12.2026
 
 **PR04 als Ausgangsstand bestätigt.** Alle 134 Dateien und Referenzen

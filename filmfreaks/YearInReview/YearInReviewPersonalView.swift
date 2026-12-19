@@ -4,12 +4,16 @@ internal import SwiftUI
 /// The shared header owns the year and profile. These sections use only personal facts.
 struct YearInReviewPersonalView: View {
     let snapshot: YearInReviewPersonalSnapshot
+    var onOpenCard: (() -> Void)? = nil
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     private var report: YearInReviewPersonalReport { snapshot.report }
 
     var body: some View {
         activity
+        if report.filmCount > 0, let onOpenCard {
+            YearInReviewCardEntry(open: onOpenCard)
+        }
         if let comparison = snapshot.comparison {
             YearInReviewComparisonView(comparison: comparison)
         }

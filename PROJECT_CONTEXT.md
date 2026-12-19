@@ -1,5 +1,27 @@
 # PROJECT_CONTEXT.md
 
+## Roadmappunkt 8 · Rückblicke 06/09 · 19.12.2026
+
+„Karte zusammenstellen“ öffnet aus „Unser Jahr“ und „Mein Jahr“ einen
+Editor innerhalb des Jahresrückblicks. Er zeigt die vollständige Textfassung
+für das gewählte Jahr. Ohne Jahresfilm beziehungsweise eigenen Beitrag
+entfällt der Einstieg. Der Kartentext kann auch allein aus Schriftzug,
+Perspektive, Jahr, gegebenenfalls Stichtag und Filmzahl bestehen.
+
+Bis zu drei Highlights sind möglich. Anfangs sind nur ein eindeutig
+stärkster Monat und ein eindeutig häufigstes Genre ausgewählt, soweit
+vorhanden. Durchschnitt und Spitzenfilmtitel erfordern jeweils genügend
+Belege und eine eigene ausdrückliche Wahl. Vor der Titelwahl stehen der
+konkrete Titel und ein Hinweis auf mögliche persönliche Rückschlüsse.
+„Zurück zum Rückblick“ verwirft den Auftrag. Jeder neue Auftrag beginnt
+mit den sicheren Vorgaben. Die Wahl bleibt flüchtig und fensterlokal.
+
+PR05 ist anhand des Unit-Nachlaufs sowie beider UI-Ergebnisse bestätigt.
+Die native Abnahme von PR06 steht aus. Die Bildgestaltung ist PR07, die
+tatsächliche Übergabe PR08 vorbehalten. Gruppeneinladungen bleiben unabhängig.
+
+[Vertrag](Contracts/YEAR_IN_REVIEW_CONTRACT.md) · [Umsetzung und Tests](PR_NOTES/TMC_RUECKBLICK_PR06.md) · [Abnahme](SERIES_ACCEPTANCE.md)
+
 ## Roadmappunkt 8 · Rückblicke 05/09 · 19.12.2026
 
 „Unser Jahr“ und „Mein Jahr“ vergleichen das gewählte Filmjahr mit seinem

@@ -22,7 +22,7 @@ nonisolated struct YearInReviewFilmEvidence: Equatable, Sendable {
     }
 
     /// Also usable for a single film without retaining an annual list of all scores.
-    init(_ film: YearInReviewFilm, recordMember: (UUID) -> Void = { _ in }) {
+    init(_ film: YearInReviewFilm, recordMember: (UUID, Bool) -> Void = { _, _ in }) {
         filmID = film.id
         contributionCount = film.contributions.count
         var count = 0
@@ -32,8 +32,9 @@ nonisolated struct YearInReviewFilmEvidence: Equatable, Sendable {
         var mean = 0.0
         var squaredDifferences = 0.0
         for id in film.contributions.keys.sorted(by: { $0.uuidString < $1.uuidString }) {
-            recordMember(id)
-            guard let row = film.contributions[id], let value = row.value else { continue }
+            guard let row = film.contributions[id] else { continue }
+            recordMember(id, row.value != nil)
+            guard let value = row.value else { continue }
             count += 1
             sum += value
             if row.source == .fazit {

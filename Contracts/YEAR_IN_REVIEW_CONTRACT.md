@@ -1,6 +1,6 @@
 # Persönliche Club-Rückblicke und teilbare Karten
 
-Stand 19.12.2026 · Roadmap 8 · PR 05/09 · Datenquelle, Clubregeln, Jahreswahl, persönliche Auswertung und Vergleich jeweils Version 1
+Stand 19.12.2026 · Roadmap 8 · PR 06/09 · Datenquelle, Clubregeln, Jahreswahl, persönliche Auswertung, Vergleich und Karteninhalt jeweils Version 1
 
 ## Vom Gesehen-Bestand zur Karte
 
@@ -12,7 +12,9 @@ Stand 19.12.2026 · Roadmap 8 · PR 05/09 · Datenquelle, Clubregeln, Jahreswahl
 | Jahreswahl | Nur angebotene Jahre verwenden. Vor Übernahme und Anzeige die ursprüngliche Quelle, den lokalen Tag und das aktuelle Fenster prüfen. | PR03 |
 | Mein Jahr | Das aktuelle Profil anhand der eindeutigen Mitglieds-ID prüfen. Nur dessen zugeordnete Beiträge verwenden. Ein Beitrag belegt keine Teilnahme am Filmabend. | PR04 |
 | Vergleich | Die gleichen Regeln auf beide Zeitfenster anwenden. Lücken, fehlende Zahlen und echte Nullwerte auseinanderhalten. | PR05 |
-| Karte | Nur ausdrücklich erlaubte Werte in eine eigene Vorschau übernehmen. Interne Schlüssel, Namen und private Belege bleiben in der App. Vor der bewussten Freigabe den Kontext erneut prüfen. | Später |
+| Karteninhalt | Eigene Positivliste für Club und Profil. Vollständigen Text prüfen, bis zu drei Highlights wählen und Einwilligungen bei jeder neuen Auswahl zurücksetzen. | PR06 |
+| Bild | Ausschließlich die erlaubte Ausgabe gestalten. | PR07 vorgesehen |
+| Übergabe | Vor einer bewussten Freigabe den Kontext erneut prüfen. | PR08 vorgesehen |
 
 Die Auswertung beginnt beim Öffnen der Statistik-Destination über Statistik oder Club.
 Appstart, Clubaufbau und das normale Dashboard starten keine Jahresberechnung.
@@ -152,6 +154,7 @@ tatsächliche Jahr des Fensters und die halboffenen lokalen Datumsgrenzen.
 | `filmCount` | Verschiedene lokale Gesehen-UUIDs im Zeitraum, auch ohne Beiträge |
 | `filmsWithContributions` | Filme mit mindestens einer gesichert zugeordneten Beitragszeile |
 | `contributionCount` | Pro Film und aktueller Mitglieds-UUID höchstens ein Beitrag, auch bei reinem Text |
+| `numericMemberCount` im Clubbericht ab PR06 | Verschiedene aktuelle Mitglieds-UUIDs mit mindestens einer individuellen Zahl im Zeitraum |
 | `numericCount` und `scoreSum` | Anzahl und Summe der individuellen Zahlen. Nur bei positivem Nenner ist `average` definiert |
 | `activeMemberCount` | Verschiedene Mitglieder mit mindestens einem Beitrag im jeweiligen Zeitraum |
 | `memberCount` | Eindeutige Mitglieder des gebundenen heutigen Kaders, auch inaktive |
@@ -395,8 +398,8 @@ können führen. Häufigkeit erlaubt keine Aussage über Beliebtheit.
 Keine externen Personen-, Beliebtheits- oder Bilddaten werden nachgeladen.
 
 Bis einschließlich PR04 zeigt die Ansicht keine Vorjahresdifferenz. Persönliche Ergebnisse
-und Namen begründen keinerlei Freigabe. Ein späterer Kartenentwurf benötigt
-eine eigene Positivliste und eine bewusste Freigabe.
+und Namen begründen keinerlei Freigabe. Für den Karteninhalt gilt ab PR06
+die gesonderte Positivliste. Eine externe Freigabe steht weiter aus.
 
 [Handrechnung, Testzuordnung und offene Prüfungen](../PR_NOTES/TMC_RUECKBLICK_PR04.md)
 
@@ -481,3 +484,99 @@ Zeitraum und Jahr. Die Vergleichsdaten bleiben lokal in der App. Für eine
 Karte oder Weitergabe besteht weiterhin keine Freigabe.
 
 [Handrechnung, Tests und offene Prüfungen zu PR05](../PR_NOTES/TMC_RUECKBLICK_PR05.md)
+
+## PR06 · Karteninhalt Version 1
+
+### Geltung und Grundlage
+
+„Karte zusammenstellen“ erscheint in der jeweiligen Jahresansicht bei
+mindestens einem Film im Club bzw. mindestens einem Film mit eigenem
+zugeordneten Beitrag. Reiner Text genügt für den persönlichen Filmbeleg.
+Für einen Club mit Filmen sind weder ein Profil noch eine Bewertung nötig.
+Eine ausstehende persönliche Berechnung hat keine Ersatzkarte aus Clubwerten.
+Es gilt immer die ausgewählte Periode. Das Vorjahr aus dem Vergleich
+dient nicht als Quelle einer Karte für das gewählte Jahr.
+
+### Vollständige Positivliste
+
+`YearInReviewCardContent` enthält nur `year`, `perspective`, `cutoff`,
+`filmCount` und `highlights`. Der feste Schriftzug „The Movie Club“ gehört
+zur kontrollierten Ausgabe. „Unser Jahr“ oder „Mein Jahr“ bezeichnet die
+Perspektive. Das laufende Jahr erhält den lokalen Stichtag als Monat und
+Tag aus derselben Berechnung. Ein abgeschlossenes Jahr erhält keinen
+Stichtag. Die Beschriftung der Filmzahl ist „Filme im Club“ oder
+„Filme mit meinem Beitrag“. Die Karte darf mit diesen Angaben allein stehen.
+
+Genau diese vier Arten von Highlights sind zulässig, in der folgenden
+Reihenfolge und mit zusammen höchstens drei gewählten Einträgen.
+
+| Art | Ausgabe | Zulassung und Startwert |
+| --- | --- | --- |
+| Monat | Monat und Filmzahl | Ein einziger stärkster Monat nach Filmzahl der Perspektive. Dann anfangs an. |
+| Genre | Katalogname und Filmzahl | Genau ein häufigstes Genre nach PR02 bzw. PR04. Pro Film einmal je bekannter ID. Dann anfangs an. |
+| Durchschnitt | Mittelwert, Anzahl individueller Zahlen und Anzahl verschiedener Filme mit Note | Club mit mindestens drei unterschiedlichen numerisch beitragenden Profilen **und** drei Zahlenfilmen. Persönlich mindestens drei Filme mit eigener Zahl. Anfangs aus. |
+| Spitzenfilm | Genau ein unveränderter lokaler Filmtitel | Club mit genau einem Sieger nach PR02 und mindestens zwei tatsächlich in seine Filmwertung eingeflossenen Stimmen. Persönlich genau ein Sieger nach PR04 bei mindestens zwei Filmen mit eigener Zahl. Anfangs aus. |
+
+Für Gleichstände zählt die vollständige Anzahl Führender vor Begrenzung
+der Beispiele. Ein Gleichstand entfernt die betreffende Möglichkeit.
+Es gibt keinen Ersatz aus einer anderen Rangliste. Die Clubnote gewichtet
+jede bereinigte individuelle Zahl einmal. Die drei Zahlenfilme und die
+drei Profile müssen sich nicht auf dieselben Filme beziehen. Im Profil
+entspricht eine eigene Zahl genau einem Film. Für beide Perspektiven wird
+erst bei der Ausgabe auf höchstens drei Nachkommastellen gerundet.
+Eine Einzelwertung, ein Stimmenverlauf oder ein Vergleich mit anderen
+gehört nie zum Karteninhalt.
+
+### Titel und bewusste Auswahl
+
+Jeder Auftrag beginnt erneut mit den zulässigen Standardwerten. Titel und
+Durchschnitt benötigen voneinander unabhängige Aktionen. Ist die Grenze
+erreicht, erklärt die Ansicht direkt bei der verbleibenden Option, dass
+zuerst ein Highlight abgewählt werden muss. Die Zulassung gilt auch bei
+direktem Aufruf der Auswahllogik. Es wird nichts automatisch verdrängt.
+
+Vor Aktivierung erscheinen der genaue Titel und die Warnung, dass er
+auf der Karte sichtbar wird und etwas Persönliches verraten kann. Auch
+eine Karte ohne Namen bietet keine Garantie für Anonymität. Der Titel
+ist der einzige frei formulierte Wert. Er stammt vom eindeutigen
+Filmbeleg in der jeweiligen Perspektive. Keine Eingabe, Ergänzung,
+Verkürzung, Ersetzung oder Neuinterpretation als Link. Leere und rein
+unsichtbare Titel, Rand-Leerraum, Zeilenumbrüche, Steuerzeichen,
+Richtungsmanipulationen und irreführende unsichtbare Zeichenfolgen
+sperren die Titeloption. Sinnvolle Schriftverbindungen, kombinierte
+Zeichen und Emoji-Folgen bleiben erhalten. Für zugelassene Titel gibt es
+keine Kürzung nach Zeichenzahl. Die Darstellung muss umbrechen können.
+
+### Verbotene Felder und Folgeschritte
+
+Die vollständige Textfassung einschließlich VoiceOver entsteht ausschließlich
+aus der erlaubten Ausgabe und fester lokaler Formatierung. Die lokale
+Titelvorschau ist ein getrenntes Bedienelement. Ungewählte Kandidaten,
+Gruppen- oder Mitgliedsnamen, Personenvergleiche, Orte, Kommentare, IDs,
+Vorschlagende, Entwürfe, Poster, URLs, interne Hinweise und Rohmodelle
+gehören weder in die Karte noch in Dateinamen, Systemvorschauen,
+Bildbeschreibungen, Metadaten oder Diagnosen. Der Renderer darf später
+nur `YearInReviewCardContent` und die kontrollierte Formatierung erhalten.
+Auch zu Diagnosezwecken werden keine Karteninhalte protokolliert.
+Einladung und Zugriff auf die Gruppe bleiben getrennt.
+
+### Lebensdauer
+
+- Die bestehende Statistiköffnung besitzt genau den aktuellen Auftrag.
+  Auftrags-ID, Generation, Leserecht und Profilbindung bleiben lokal.
+  Ein späterer Rückruf muss zum ursprünglichen Auftrag passen.
+- Ein Wechsel der Aktivierung, des Profils oder der Mitgliedschaft,
+  eine Änderung des veröffentlichten Film- oder Backlogbestands, der
+  Jahreswahl, des Stichtags, der Zone, der Perspektive oder des Ziels
+  verwirft die Auswahl. Das gilt auch bei Rückkehr zum alten Wert.
+  Erkennbarer Verlust des Leserechts verwirft die Auswahl unmittelbar.
+- Schließen, Verlassen des Statistik-Tabs, neue Shell-Präsentation,
+  Ersetzung des Ziels und Fensterende entfernen den Auftrag. Beim bloßen
+  Tabwechsel bleiben Jahreswahl und Perspektive des Rückblicks erhalten.
+  Fensterbreite, Rotation und Dynamic Type ändern die Zulassung nicht.
+  Zwei Fenster führen unabhängig voneinander eigene Aufträge.
+- Es gibt keine dauerhafte Ablage und keine Freigabe im Hintergrund.
+  PR06 endet bei kontrollierbarem Text. PR07 übernimmt die Bildgestaltung.
+  PR08 benötigt eine gesonderte bewusste Übergabe mit erneuter Prüfung.
+
+[Handrechnungen, Testfälle und offene Nachweise zu PR06](../PR_NOTES/TMC_RUECKBLICK_PR06.md)

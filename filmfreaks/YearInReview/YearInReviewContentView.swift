@@ -10,13 +10,15 @@ struct YearInReviewContentView: View {
     let personal: YearInReviewPersonalSnapshot?
     let isPersonalRequested: Bool
     let onPerspective: (YearInReviewPerspective) -> Void
+    var onOpenCard: (() -> Void)? = nil
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
         ScrollView {
             YearInReviewPageView(phase: phase, onSelect: onSelect, onRetry: onRetry,
                                  profile: profile, personal: personal,
-                                 isPersonalRequested: isPersonalRequested, onPerspective: onPerspective)
+                                 isPersonalRequested: isPersonalRequested, onPerspective: onPerspective,
+                                 onOpenCard: onOpenCard)
                 .appSectionReadableWidth()
                 .padding()
         }
@@ -35,6 +37,7 @@ struct YearInReviewPageView: View {
     var personal: YearInReviewPersonalSnapshot? = nil
     var isPersonalRequested = false
     var onPerspective: (YearInReviewPerspective) -> Void = { _ in }
+    var onOpenCard: (() -> Void)? = nil
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
 
@@ -54,11 +57,14 @@ struct YearInReviewPageView: View {
                        personal.report.scope == snapshot.report.scope,
                        personal.report.libraryRevision == snapshot.report.libraryRevision,
                        personal.report.year == snapshot.report.year {
-                        YearInReviewPersonalView(snapshot: personal)
+                        YearInReviewPersonalView(snapshot: personal, onOpenCard: onOpenCard)
                     } else {
                         loading
                     }
                 } else {
+                    if snapshot.report.totals.filmCount > 0, let onOpenCard {
+                        YearInReviewCardEntry(open: onOpenCard)
+                    }
                     if let comparison = snapshot.comparison {
                         YearInReviewComparisonView(comparison: comparison)
                     }

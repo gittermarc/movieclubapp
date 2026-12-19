@@ -54,7 +54,8 @@ nonisolated enum YearInReviewClubCalculator {
             scope: index.scope, libraryRevision: index.libraryRevision,
             year: period == .selected ? year : year - 1, period: period, range: range,
             undatedClubFilmCount: index.undatedFilmIDs.count, memberCount: index.memberIDs.count,
-            totals: totals, numericFilmCount: window.numericFilms, months: window.months,
+            totals: totals, numericFilmCount: window.numericFilms,
+            numericMemberCount: window.numericMembers.count, months: window.months,
             busiestMonths: YearInReviewFrequency<Int>.leaders(in: window.monthCounts, ifEmpty: .noFilms),
             mostContributions: YearInReviewFrequency<UUID>.leaders(in: members, ifEmpty: activityReason),
             genres: window.genres.summary(),
@@ -71,6 +72,7 @@ private nonisolated struct YearInReviewWindow {
     var monthCounts: [YearInReviewFrequency<Int>] = []
     var genres = YearInReviewGenreCounter()
     var numericFilms = 0
+    var numericMembers = Set<UUID>()
     var eligible = 0
     var comparable = 0
     var best = YearInReviewFilmPeak()
@@ -92,7 +94,10 @@ private nonisolated struct YearInReviewWindow {
         for id in ids.sorted(by: { $0.uuidString < $1.uuidString }) {
             try checkpoint()
             guard let film = index.films[id] else { return false }
-            let evidence = YearInReviewFilmEvidence(film) { _ = active.insert($0) }
+            let evidence = YearInReviewFilmEvidence(film) { member, hasNumber in
+                active.insert(member)
+                if hasNumber { numericMembers.insert(member) }
+            }
             counts.add(evidence)
             year.add(evidence)
             if evidence.individualCount > 0 { numericFilms += 1 }

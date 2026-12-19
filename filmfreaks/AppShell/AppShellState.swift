@@ -7,6 +7,7 @@ internal import SwiftUI
 final class AppShellState: ObservableObject {
     @Published var selectedTab: AppTab = .club {
         didSet {
+            if oldValue == .stats, selectedTab != .stats { yearInReviewOpening?.model?.leaveCardTarget() }
             if selectedTab != .club, pendingActivityFeedback != nil { pendingActivityFeedback = nil }
         }
     }
@@ -35,7 +36,11 @@ final class AppShellState: ObservableObject {
     }
 
     @Published var settingsPath: [SettingsDestination] = []
-    @Published var presentation: AppShellPresentation?
+    @Published var presentation: AppShellPresentation? {
+        didSet {
+            if presentation != nil, presentation != oldValue { yearInReviewOpening?.model?.leaveCardTarget() }
+        }
+    }
     @Published private(set) var context: MovieRatingWriteContext?
     @Published private(set) var discoverFocusRequestID: UUID?
     @Published private(set) var libraryNavigationRequest: MovieLibraryNavigationRequest?

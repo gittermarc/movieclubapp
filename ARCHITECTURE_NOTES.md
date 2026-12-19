@@ -1,5 +1,41 @@
 # ARCHITECTURE_NOTES.md
 
+## Rückblicke 06/09 · Karteninhalt und flüchtige Auswahl · 19.12.2026
+
+- `YearInReviewFilmEvidence` meldet dem bestehenden Clubdurchlauf für jede
+  aktuelle Mitglieds-ID, ob ein Zahlenwert vorliegt. Nur die Zahl verschiedener
+  solcher Profile gelangt als `numericMemberCount` in den internen Clubbericht.
+  Aktivität einschließlich Text, individuelle Wertung und Gruppennote
+  behalten ihre bisherigen Regeln. Der Zähler benötigt keinen zweiten Scan.
+- `YearInReviewCardProjector` prüft die gewählte Periode und bei persönlicher
+  Sicht die Übereinstimmung von Quelle, Revision, Jahr und Zeitfenster.
+  `YearInReviewCardFacts` beschränkt die Kandidaten pro Perspektive.
+  `YearInReviewCardTitle` lässt den unveränderten Titel zu oder schließt ihn aus.
+  `YearInReviewCardEditor` kapselt Verfügbarkeit, Reihenfolge und Höchstzahl.
+  Ungewählte Kandidaten sind ausschließlich im lokalen Editor sichtbar.
+- `YearInReviewCardContent` mit `YearInReviewCardCutoff` und
+  `YearInReviewCardHighlight` ist die unveränderliche Ausgabe. Ihr Initialisierer
+  bleibt auf die Datei der Projektion beschränkt. `YearInReviewCardText`
+  formatiert nur diese Ausgabe. Statischer Schriftzug, deutsche Monatsnamen
+  und die Dezimalformatierung aus PR03-FIX01 erfordern keine Store-Abfrage.
+- `YearInReviewModel` besitzt pro Öffnung eine `YearInReviewCardSession`.
+  Der lokale Auftrag enthält eine eigene UUID und die Modellgeneration.
+  Keine von beiden gehört zum Karteninhalt. Der Zugriff prüft die aktuellen
+  Lese- und Profilbedingungen der Jahresansicht erneut. Veraltete Aktionen
+  erreichen weder die Auswahl noch den Schließen-Befehl eines Folgeauftrags.
+- `YearInReviewDestination` ersetzt nur den Seiteninhalt. `AppShellState`
+  verwirft beim Verlassen des Statistik-Tabs oder einer neuen Präsentation
+  den Kartenauftrag. Jahreswahl, Perspektive und laufende Berechnungen des
+  Rückblicks bleiben dabei erhalten. Eine Ersetzung des Statistikpfads beendet
+  weiterhin die gesamte Öffnung. Ein Größenwechsel erzeugt keinen neuen Auftrag.
+- `YearInReviewCardEditorView` zeigt die lokale Wahl. Die Textansicht darin
+  nimmt ausschließlich `YearInReviewCardContent` an. Keine weitere
+  Präsentation, Speicherung, URL, Bildanforderung, Freigabe oder Änderung
+  an `GroupShareSheetView`, `CloudSharingControllerView` und
+  `CloudKitShareCoordinator`.
+
+[Positivliste und Lebensdauer](Contracts/YEAR_IN_REVIEW_CONTRACT.md) · [Testzuordnung](PR_NOTES/TMC_RUECKBLICK_PR06.md)
+
 ## Rückblicke 05/09 · Vorjahr und Clubaktion · 19.12.2026
 
 - `YearInReviewJob` und `YearInReviewPersonalJob` erzeugen den

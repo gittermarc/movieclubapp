@@ -18,7 +18,10 @@ final class YearInReviewModel: ObservableObject {
     private var directory: YearInReviewDirectory?
     private var requestedMember: UUID?
     private var clubGeneration = UUID()
-    @Published private(set) var generation = UUID()
+    let cardSession = YearInReviewCardSession()
+    @Published private(set) var generation = UUID() {
+        willSet { cardSession.discard() }
+    }
     @Published private var detail: YearInReviewPersonalSnapshot?
     private(set) var task: Task<Void, Never>?
     @Published private var phase = YearInReviewPhase.loading
@@ -37,8 +40,15 @@ final class YearInReviewModel: ObservableObject {
         guard !closed else { return .unavailable }
         guard case .ready(let value) = phase else { return phase }
         guard let source = capture(), source.scope == value.report.scope,
-              source.libraryRevision == value.report.libraryRevision else { return .unavailable }
-        return day == clock.read().day ? phase : .loading
+              source.libraryRevision == value.report.libraryRevision else {
+            cardSession.discard()
+            return .unavailable
+        }
+        guard day == clock.read().day else {
+            cardSession.discard()
+            return .loading
+        }
+        return phase
     }
 
     var snapshot: YearInReviewSnapshot? {
@@ -103,6 +113,14 @@ final class YearInReviewModel: ObservableObject {
     func retry() {
         guard !closed, observation != nil else { return }
         schedule()
+    }
+
+    /// Keep a ready report and its year when leaving the editor. Retire
+    /// callbacks without interrupting an outstanding personal calculation.
+    func leaveCardTarget() {
+        cardSession.discard()
+        guard !closed, case .ready = phase, requestedMember == nil || detail != nil else { return }
+        generation = UUID()
     }
 
     func select(year: Int) {
