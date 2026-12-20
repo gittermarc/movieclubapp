@@ -78,6 +78,9 @@ final class YearInReviewModel: ObservableObject {
         }
         observation = YearInReviewObservation(movies: movies, users: users, profileChanged: { [weak self] in
             self?.returnToClub()
+        }, readInterrupted: { [weak self] in
+            guard let self, self.cardSession.hasDraft else { return }
+            self.leaveCardTarget()
         }) { [weak self] in
             self?.schedule()
         }

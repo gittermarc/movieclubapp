@@ -70,7 +70,7 @@ struct YearInReviewPreviewAction: View {
     }
 }
 
-private struct YearInReviewPreviewButton: View {
+struct YearInReviewPreviewButton: View {
     let label: String
     let id: String
     let action: () -> Void

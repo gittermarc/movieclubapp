@@ -110,9 +110,20 @@ class MovieStore: ObservableObject {
     var cacheRecoveryContext: MovieRatingWriteContext?
     var ratingSyncCoordinator: RatingCloudSyncCoordinator?
     var restoredRatingGroups = Set<String>()
-    var ratingRestoreErrors: [String: String] = [:]
+    // A transient loss must revoke even a delayed card read. Do not publish
+    // the dictionaries to the UI or change the store's refresh behaviour.
+    let localReadInterrupted = PassthroughSubject<Void, Never>()
+    var ratingRestoreErrors: [String: String] = [:] {
+        didSet {
+            if ratingRestoreErrors[groupKey(currentGroupId)] != nil { localReadInterrupted.send() }
+        }
+    }
     var ratingDiscoveryError: String?
-    var cacheLoadErrors: [String: String] = [:]
+    var cacheLoadErrors: [String: String] = [:] {
+        didSet {
+            if cacheLoadErrors[groupKey(currentGroupId)] != nil { localReadInterrupted.send() }
+        }
+    }
     var ratingOperationErrors: [String: String] = [:]
     var ratingDeliveryContexts: [UUID: MovieRatingWriteContext] = [:]
     @Published var ratingGroupActivationID = UUID()

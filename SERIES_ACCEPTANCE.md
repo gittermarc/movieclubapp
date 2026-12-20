@@ -1,5 +1,33 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Rückblicke 08/09 · Freigabe · 20.12.2026
+
+**Eingang PR07.** Alle 267 durch FIX03 gebundenen Projektdateien stimmen
+überein. Nach dem früheren iPhone-Ergebnis 23/24 wurde die offene Methode
+`YearInReviewCardUITests/testLargestTextKeepsChoicesAndReturnReachable`
+mit FIX03 auf dem iPhone 17 Pro unter iOS 26.5 einzeln bestanden (1/1).
+Sprachreihenfolge unverändert, null CFPreferences-Fehler, kein unerwarteter
+Neustart und keine Diagnose 72. Das ist ein gezielter Nachweis.
+Ein neuer Gesamtlauf mit 24/24 ist damit nicht belegt. Die getrennten
+FIX02-Nachweise für Unit und iPad bleiben erhalten.
+
+**Soll für PR08, nativ offen.** Debug-Build und Warnungsvergleich,
+2.866 Unit-Methoden einschließlich 313 expliziter Kennungen, iPhone 26,
+iPad 20. Je Ziel einen vollständigen erfolgreichen Testbaum ohne fehlende,
+zusätzliche oder wiederholte Methoden der UI-Auswahl verlangen.
+Laufzeitwarnungen, Neustarts, Diagnose 72, Sprachreihenfolge und
+CFPreferences getrennt prüfen. Automatisierte Freigabetests enden beim
+isolierten lokalen Empfänger. Ein reales Systemblatt auf dem iPhone, das
+iPad-Popover und lokales Sichern unter „In Dateien sichern“ sind drei
+gesonderte manuelle Prüfungen mit synthetischen Karten. Bildkontrolle
+und VoiceOver für beide Perspektiven bleiben separat offen.
+
+Abschluss-FIX10 und PR5-Messnachtrag sowie Empfehlungen PR11 mit FIX02
+und Abnahmepaket behalten ihren bisherigen Nachweisstand. Die übergreifende
+Rückblickabnahme folgt in PR09.
+
+[Zuordnung der Prüfungen](PR_NOTES/TMC_RUECKBLICK_PR08.md)
+
 ## Rückblicke 07/09 · FIX03 · 20.12.2026
 
 Nach FIX02 bestanden 2.842/2.842 Unit-Methoden einschließlich aller

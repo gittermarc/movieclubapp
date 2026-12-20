@@ -1,5 +1,24 @@
 # PROJECT_CONTEXT.md
 
+## Roadmappunkt 8 · Rückblicke 08/09 · 20.12.2026
+
+Nach „Vorschau erstellen“ können Nutzerinnen und Nutzer die fertige
+Jahreskarte mit „Karte teilen“ im selben Fenster an die iOS-Freigabe
+übergeben. Das gilt für „Unser Jahr“ und „Mein Jahr“. Bild, Textkontrolle
+und Korrektur bleiben verfügbar. Es gibt keinen automatischen Versand.
+
+Die App bietet ein einziges PNG aus der geprüften Vorschau mit neutralem
+Dateinamen an. Die Freigabe erteilt keinen Gruppenzugriff. Wer den Titel
+aktiviert, macht ihn auf dem Bild sichtbar. Bereits übergebene Kopien
+kann die App nicht zurückholen. Ein Abbruch lässt die gültige Vorschau
+stehen. Ein technischer Fehler ermöglicht einen ausdrücklich neuen Versuch.
+
+PR07 FIX03 ist integriert. In isolierten Simulatorläufen liest ausschließlich
+der lokale Empfänger der Rückblick-Fixture. Die native Prüfung von PR08
+und die spätere Serienabnahme bleiben getrennt.
+
+[Vertrag](Contracts/YEAR_IN_REVIEW_CONTRACT.md) · [Umsetzung und Nachweise](PR_NOTES/TMC_RUECKBLICK_PR08.md)
+
 ## Roadmappunkt 8 · Rückblicke 07/09 · 19.12.2026
 
 Nach „Karte zusammenstellen“ erzeugt „Vorschau erstellen“ eine lokale

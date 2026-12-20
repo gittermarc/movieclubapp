@@ -1,6 +1,6 @@
 # Persönliche Club-Rückblicke und teilbare Karten
 
-Stand 19.12.2026 · Roadmap 8 · PR 07/09 · Datenquelle, Clubregeln, Jahreswahl, persönliche Auswertung, Vergleich, Karteninhalt, Textformat und Ticketlayout jeweils Version 1
+Stand 20.12.2026 · Roadmap 8 · PR 08/09 · Datenquelle, Clubregeln, Jahreswahl, persönliche Auswertung, Vergleich, Karteninhalt, Textformat und Ticketlayout jeweils Version 1
 
 ## Vom Gesehen-Bestand zur Karte
 
@@ -14,12 +14,12 @@ Stand 19.12.2026 · Roadmap 8 · PR 07/09 · Datenquelle, Clubregeln, Jahreswahl
 | Vergleich | Die gleichen Regeln auf beide Zeitfenster anwenden. Lücken, fehlende Zahlen und echte Nullwerte auseinanderhalten. | PR05 |
 | Karteninhalt | Eigene Positivliste für Club und Profil. Vollständigen Text prüfen, bis zu drei Highlights wählen und Einwilligungen bei jeder neuen Auswahl zurücksetzen. | PR06 |
 | Bild | Nur die erlaubte Ausgabe gestalten, das erzeugte PNG dekodieren und mit der vollständigen Textfassung prüfen. | PR07 |
-| Übergabe | Vor einer bewussten Freigabe den Kontext erneut prüfen. | PR08 vorgesehen |
+| Übergabe | Nach „Karte teilen“ genau die gültige PNG im auslösenden Fenster anbieten. | PR08 · Version 1 |
 
 Die Auswertung beginnt beim Öffnen der Statistik-Destination über Statistik oder Club.
 Appstart, Clubaufbau und das normale Dashboard starten keine Jahresberechnung.
 Die persönliche Auswertung startet nach ausdrücklichem Wechsel zu „Mein Jahr“.
-Bildaufbereitung und Teilen folgen separat.
+Bildaufbereitung und Teilen erfordern jeweils eine eigene Aktion.
 Änderungen an den fachlichen Regeln und ihren Beispielen hier versionieren.
 
 ## Leserecht und Gültigkeit
@@ -665,3 +665,67 @@ Seite bildet eine eigene zugängliche Gruppe im Editor. Der Kartentext
 bleibt ein einziges lesbares Element. Die Grafik selbst hat keine weitere
 Ansage. Die Prüfung umfasst die vollständige Inhaltsgruppe und kontrolliert
 die Einmaligkeit des Textes zusätzlich über den gesamten Scrollbereich.
+
+## PR08 · Verbindliche Übergabe der geprüften Karte · Version 1
+
+Dieser Abschnitt konkretisiert die in PR06 und PR07 noch ausstehende
+Übergabe. Die Zulassung, Zahlen, Textfassung und Bildgestaltung bleiben
+unverändert.
+
+### Was den Rückblick verlassen darf
+
+1. Nur die fertige, aktuell zulässige Bildvorschau enthält „Karte teilen“.
+   Die Person löst jeden Versuch selbst aus. Weder Öffnen noch Rendern,
+   Wiederkehr, Fehler oder Freigabe eines Fensters starten einen Versuch.
+2. Genau ein Objekt mit einer Datenrepräsentation vom Typ `public.png`.
+   Dessen Inhalt sind unverändert die Bytes der angezeigten Vorschau
+   (1.080 × 1.350 Pixel, sRGB, deckend). Als Dateinamen schlägt die App
+   `Filmjahr-2026.png` mit dem jeweiligen Kartenjahr vor.
+3. Kein Beitritt, Freigabelink, Sammlungsexport, Zusatztext, Betreff,
+   Personenbezug im Dateinamen, weiteres Vorschaubild, Screenshot oder
+   alternativer Bildtyp. Die App erzeugt keine Übergabedatei. Ein explizit
+   gewählter Filmtitel ist auf dem Bild sichtbar. Eine Karte kann persönliche
+   Vorlieben verraten.
+4. Eine Ziel-App kann bereits erhaltene Daten behalten, umbenennen oder
+   umwandeln. Widerruf sperrt weitere Abrufe. Bereits ausgegebene Kopien
+   lassen sich nicht zurückholen. Es gibt keine Versandbestätigung,
+   Empfängerhistorie oder Inhaltsprotokollierung.
+
+### Wann ein Versuch gilt
+
+Die App prüft vor der Reservierung, nach der Unterbrechung zum Anzeigen,
+unmittelbar vor der Anzeige und bei jedem Abruf den konkreten Versuch.
+Er gehört genau einer Statistiköffnung, einem Fenster und dessen
+Übergabekoordinator. Aktivierung der kanonischen Gruppe, aktuelle
+Mitgliedschaft und Profil, Lesbarkeit einschließlich Reparatur, Cache
+und Journal, Revision beider Filmlisten, Jahr, lokaler Tag und Zone,
+Perspektive, Inhaltswahl, Format- und Layoutversion, Renderauftrag
+und Identität des angezeigten Ergebnisses müssen erhalten bleiben.
+Eine Rückkehr zu denselben Werten belebt keine frühere Berechtigung.
+
+Der sichtbare Anker stammt aus der gedrückten Taste. Ein fremder,
+fehlender oder belegter Host verhindert die Anzeige. Nach dem Öffnen
+darf eine Systemaktivität die Taste verdecken oder das Fenster vorübergehend
+inaktiv machen. Die Zuordnung zum selben Host und zur selben Öffnung bleibt
+erforderlich. Verlust entzieht die Berechtigung sofort und beendet die eigene
+Präsentation geordnet. Die App öffnet keine andere Präsentation als Ersatz.
+
+### Besitzer und Ende
+
+| Ereignis | Verbindliche Wirkung |
+| --- | --- |
+| Tipp bei gültigem Zustand | Einen Versuch mit eigener ID im auslösenden Fenster reservieren. Doppeltipps ignorieren. |
+| Anzeige abgelehnt oder vor Montage entwertet | Bytes sperren und nur die eigene unmontierte Reservierung zurücknehmen. |
+| Anzeige angenommen | Montage beim bestehenden Handoff bestätigen. Nur jetzt darf der Anbieter bei positiver Prüfung Daten liefern. |
+| System meldet ein Ergebnis | Weitere Abrufe sperren. Die Registrierung bleibt bis zum Dialogende bestehen. |
+| Tatsächliches Ende ohne Ergebnis | Fenster freigeben. Ein spätes Ergebnis darf ausschließlich den noch unveränderten letzten Versuch betreffen. |
+| Abbruch oder technischer Fehler | Abbruch still behandeln. Fehler lokal anzeigen. Nur mit weiter gültiger Vorschau und erneutem Tipp wiederholen. |
+| Push, Erinnerung oder andere Navigation | Die vorhandene Übergabe darf die Karte schließen. Eigene Entwurfsprüfungen der Bewertungseditoren bleiben wirksam. |
+
+Die Kartenaktion selbst löst keinen globalen Kontextwechsel aus.
+Live-Zugriff erfordert die Produktionsumgebung und eine erneute positive
+DataSafety-Prüfung an der Systemgrenze. In automatisierten Prüfungen
+bleiben sämtliche realen Übergaben gesperrt. Der lokale Empfänger prüft
+Typ, Anzahl, Dateinamen und den vollständigen Inhalt.
+
+[Implementierung und Prüfzuordnung](../PR_NOTES/TMC_RUECKBLICK_PR08.md)

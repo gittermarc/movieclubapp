@@ -40,6 +40,9 @@ struct YearInReviewCardEditorPage: View {
             if let result = preview.state.result {
                 VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
                     YearInReviewPreviewView(result: result, onEdit: preview.discard)
+                    if let sharing = preview.sharing {
+                        YearInReviewShareButton(ticket: sharing.ticket, session: sharing.session)
+                    }
                     readback(result.text)
                     close
                 }

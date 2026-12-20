@@ -6,12 +6,14 @@ struct YearInReviewPreviewControls {
     let state: YearInReviewPreviewState
     let generate: () -> Void
     let discard: () -> Void
+    var sharing: (ticket: YearInReviewShareTicket, session: YearInReviewShareSession)? = nil
 }
 
 /// One non-persistent slot per card session. Only this slot, never the PNG,
 /// knows the window's current request. A new request always gets a fresh ID.
 @MainActor
 final class YearInReviewPreviewSession {
+    let share = YearInReviewShareSession()
     var renderer = YearInReviewPreviewRenderer.local
     var version = YearInReviewPreviewVersion.current
     private(set) var controlID = UUID()
@@ -22,6 +24,7 @@ final class YearInReviewPreviewSession {
     var task: Task<Void, Never>?
 
     func reset() {
+        share.invalidate()
         request = nil
         task?.cancel()
         task = nil
@@ -50,7 +53,8 @@ extension YearInReviewModel {
             discard: { [weak self] in
                 guard let self, self.preview.controlID == revision else { return }
                 self.discardPreview(cardID: cardID)
-            }
+            },
+            sharing: YearInReviewShareTicket(model: self, cardID: cardID).map { ($0, preview.share) }
         )
     }
 

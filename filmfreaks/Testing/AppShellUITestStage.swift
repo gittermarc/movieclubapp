@@ -76,6 +76,9 @@ private struct AppShellUITestMountedShell: View {
                      pushServices: AppShellUITestReminders.isEnabled ? nil : fixture.pushServices,
                      onLocalSetup: shellDidMount,
                      onRefresh: fixture.refreshForTesting)
+            #if targetEnvironment(simulator)
+            .environment(\.yearInReviewSharePresenter, fixture.yearInReview == nil ? nil : .localReceiver)
+            #endif
             .frame(maxWidth: fixture.forcedWidth)
             .frame(maxWidth: .infinity)
             .environmentObject(fixture.movieStore)

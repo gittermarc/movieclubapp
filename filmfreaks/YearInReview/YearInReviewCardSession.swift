@@ -12,6 +12,7 @@ final class YearInReviewCardSession {
     }
 
     fileprivate var draft: Draft?
+    var hasDraft: Bool { draft != nil }
     let preview = YearInReviewPreviewSession()
 
     /// Also used while reading a failed gate. Clear synchronously without

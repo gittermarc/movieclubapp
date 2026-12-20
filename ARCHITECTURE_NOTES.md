@@ -1,5 +1,33 @@
 # ARCHITECTURE_NOTES.md
 
+## Rückblicke 08/09 · Freigabe im Ursprungsfenster · 20.12.2026
+
+- Jede Öffnung besitzt über die vorhandene Vorschau eine
+  `YearInReviewShareSession`. Ein `YearInReviewShareTicket` bindet die
+  Schaltfläche an das fertige Bild, den Renderauftrag und die aktuelle
+  Zulassung. Das Ticket bleibt außerhalb der PNG und des Providers.
+- Die Statistik-Destination verbindet `YearInReviewShareRoute` mit der
+  vorhandenen Shell und deren Handoff. `YearInReviewShareAnchor` ermittelt
+  den Controller über die Responder-Kette der Taste. Die View im Hintergrund
+  der Taste liefert auch bei Größenwechseln den Popover-Bezug. Vor dem
+  Start müssen Host, Öffnung, Sichtbarkeit und freies Fenster stimmen.
+- Der fensterlokale `AppRatingHandoffCoordinator` hält die Sitzung
+  vom Reservieren bis zur Ablehnung oder zum bestätigten Dialogende.
+  Der Rückweg ist schwach. Eine laufende Navigation sperrt den Abruf.
+  Ein Systemergebnis allein gibt das Fenster nicht frei.
+- `YearInReviewSharePresenter` ist standardmäßig leer. Nur die Live-Wurzel
+  bietet den geschützten UIKit-Adapter an. Die Rückblick-Fixture injiziert
+  im isolierten Debug-Simulator einen lokalen Empfänger. Beide verwenden
+  dieselbe PNG-Repräsentation und dieselbe Berechtigungsprüfung.
+- Zwei flüchtige Combine-Signale schließen die bisherige Beobachtungslücke
+  bei kurzzeitigem Cache-/Journalfehler der aktiven Gruppe oder geändertem
+  Lesekontext des Mitgliederbestands. Sie übertragen keine Nutzdaten.
+  Die bestehende Beobachtung verwirft eine offene Karte synchron, bevor
+  ein späterer Providerabruf wieder einen scheinbar gültigen Stand sieht.
+  Kein zusätzlicher Refresh und keine Änderung an Speicherung oder Sync.
+
+[Zustandswechsel, Grenzen und Testfälle](PR_NOTES/TMC_RUECKBLICK_PR08.md)
+
 ## Rückblicke 07/09 · Lokale PNG-Vorschau · 19.12.2026
 
 - `YearInReviewDestination` bindet die Vorschau an die bestehende

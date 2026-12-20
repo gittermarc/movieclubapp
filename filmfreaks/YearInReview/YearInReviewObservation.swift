@@ -8,8 +8,12 @@ final class YearInReviewObservation {
     let profile = MovieSearchProfileGuard()
 
     init(movies: MovieStore, users: UserStore, profileChanged: @escaping @MainActor () -> Void,
+         readInterrupted: @escaping @MainActor () -> Void,
          invalidate: @escaping @MainActor () -> Void) {
         profile.observe(movies: movies, users: users, onChange: profileChanged)
+        movies.localReadInterrupted.merge(with: users.memberReadContextChanged)
+            .sink { _ in readInterrupted() }
+            .store(in: &subscriptions)
         @MainActor func watch<Value>(_ publisher: Published<Value>.Publisher) {
             publisher.dropFirst().sink { _ in invalidate() }.store(in: &subscriptions)
         }

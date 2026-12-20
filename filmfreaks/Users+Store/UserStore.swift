@@ -99,7 +99,10 @@ class UserStore: ObservableObject {
         didSet { if oldValue != currentGroupId { groupActivationID = UUID() } }
     }
     @Published var groupActivationID = UUID()
-    var activeRefreshContext: MovieRatingWriteContext?
+    let memberReadContextChanged = PassthroughSubject<Void, Never>()
+    var activeRefreshContext: MovieRatingWriteContext? {
+        didSet { if oldValue != activeRefreshContext { memberReadContextChanged.send() } }
+    }
     /// One personal observer; local cache publications are not membership proofs.
     var reminderDomainDidChange: (@MainActor (MovieNightReminderDomainEvidence) -> Void)?
     let contextProvider: (() -> MovieRatingWriteContext)?

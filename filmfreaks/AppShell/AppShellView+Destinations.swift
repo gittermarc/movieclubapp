@@ -44,6 +44,9 @@ extension AppShellView {
                     if let opening = navigation.yearInReviewOpening, opening.id == id,
                        opening.context == movieStore.ratingWriteContext {
                         YearInReviewDestination(opening: opening, clock: yearInReviewClock)
+                            .environment(\.yearInReviewShareRoute, YearInReviewShareRoute(
+                                navigation: navigation, opening: opening, handoff: ratingHandoff
+                            ))
                             .id(ObjectIdentifier(opening))
                     }
                 case .overview, .tasteDynamics: EmptyView()
