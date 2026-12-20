@@ -1,5 +1,26 @@
 # PROJECT_CONTEXT.md
 
+## Roadmappunkt 8 · Rückblicke 07/09 · 19.12.2026
+
+Nach „Karte zusammenstellen“ erzeugt „Vorschau erstellen“ eine lokale
+Kinokarte. „Unser Jahr“ und „Mein Jahr“ zeigen nur die gerade erlaubten
+Werte. Die vollständige deutsche Textfassung bleibt vergrößerbar und ist
+zugleich die einmalige Ansage des Karteninhalts. Auf dem Bild stehen keine
+Bedienelemente. „Auswahl ändern“ verwirft die Grafik und behält die Wahl.
+„Zurück zum Rückblick“ beendet den Auftrag einschließlich der Freigaben.
+
+Die Karte liegt als deckende sRGB-PNG mit 1080 × 1350 Pixeln im Speicher.
+Angezeigt wird die Dekodierung dieser Bytes. Passt der Titel nicht lesbar,
+kann man ihn ausdrücklich abwählen. Die App kürzt ihn nicht. Erst PR08
+soll die bereits geprüften Bytes nach einer weiteren bewussten Entscheidung
+übergeben. In PR07 gibt es keinen Export, keine Bildablage und keine Änderung
+der Gruppeneinladungen.
+
+Die drei PR06-Simulatorläufe sind bestätigt. Für PR07 stehen die nativen
+Tests und die Sichtkontrolle beider Karten noch aus.
+
+[Vertrag](Contracts/YEAR_IN_REVIEW_CONTRACT.md) · [Gestaltung und Tests](PR_NOTES/TMC_RUECKBLICK_PR07.md) · [Abnahme](SERIES_ACCEPTANCE.md)
+
 ## Roadmappunkt 8 · Rückblicke 06/09 · 19.12.2026
 
 „Karte zusammenstellen“ öffnet aus „Unser Jahr“ und „Mein Jahr“ einen

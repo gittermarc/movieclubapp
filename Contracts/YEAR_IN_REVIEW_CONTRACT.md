@@ -1,6 +1,6 @@
 # Persönliche Club-Rückblicke und teilbare Karten
 
-Stand 19.12.2026 · Roadmap 8 · PR 06/09 · Datenquelle, Clubregeln, Jahreswahl, persönliche Auswertung, Vergleich und Karteninhalt jeweils Version 1
+Stand 19.12.2026 · Roadmap 8 · PR 07/09 · Datenquelle, Clubregeln, Jahreswahl, persönliche Auswertung, Vergleich, Karteninhalt, Textformat und Ticketlayout jeweils Version 1
 
 ## Vom Gesehen-Bestand zur Karte
 
@@ -13,7 +13,7 @@ Stand 19.12.2026 · Roadmap 8 · PR 06/09 · Datenquelle, Clubregeln, Jahreswahl
 | Mein Jahr | Das aktuelle Profil anhand der eindeutigen Mitglieds-ID prüfen. Nur dessen zugeordnete Beiträge verwenden. Ein Beitrag belegt keine Teilnahme am Filmabend. | PR04 |
 | Vergleich | Die gleichen Regeln auf beide Zeitfenster anwenden. Lücken, fehlende Zahlen und echte Nullwerte auseinanderhalten. | PR05 |
 | Karteninhalt | Eigene Positivliste für Club und Profil. Vollständigen Text prüfen, bis zu drei Highlights wählen und Einwilligungen bei jeder neuen Auswahl zurücksetzen. | PR06 |
-| Bild | Ausschließlich die erlaubte Ausgabe gestalten. | PR07 vorgesehen |
+| Bild | Nur die erlaubte Ausgabe gestalten, das erzeugte PNG dekodieren und mit der vollständigen Textfassung prüfen. | PR07 |
 | Übergabe | Vor einer bewussten Freigabe den Kontext erneut prüfen. | PR08 vorgesehen |
 
 Die Auswertung beginnt beim Öffnen der Statistik-Destination über Statistik oder Club.
@@ -580,3 +580,88 @@ Einladung und Zugriff auf die Gruppe bleiben getrennt.
   PR08 benötigt eine gesonderte bewusste Übergabe mit erneuter Prüfung.
 
 [Handrechnungen, Testfälle und offene Nachweise zu PR06](../PR_NOTES/TMC_RUECKBLICK_PR06.md)
+
+## PR07 · Verbindliche Bildvorschau, Textformat 1 und Ticketlayout 1
+
+### Auswahl und Datenbegrenzung
+
+Nur „Vorschau erstellen“ oder der ausdrücklich gewählte Neuversuch löst
+eine Berechnung aus. Die gesamte Positivliste von PR06 gilt weiter.
+Keine Ergänzung durch Bilder, Personen, Titelkandidaten, private Fakten
+oder Kennungen. Reihenfolge und Inhalte sind dieselben wie im Text.
+Der Trennpunkt zwischen Beschriftung und Wert wird auf der Karte durch
+die räumliche Trennung ersetzt. Ein Punkt im Titel bleibt Titelbestandteil.
+Zahlen, Monatsnamen, Stichtag und Basis der Durchschnittsnote stammen
+aus dem gemeinsamen deutschen Format. Auch bei 5000 Filmen bleiben alle
+Ziffern sichtbar. Volle frühere Jahre haben keine Stichtagszeile.
+
+### Darstellung und Korrektur
+
+Es gibt genau eine deckende sRGB-PNG in 1080 × 1350 Pixeln mit 8 Bit
+je Farbkanal. Diese Ausgabe ist unabhängig von Fenster, Geräteskalierung,
+Darstellungsmodus, Kontrast- und Schriftgrößeneinstellung. Das Ticket
+trägt den festen Schriftzug, ausgeschriebene Perspektive und Jahr, die
+Filmzahl mit ihrer Bedeutung und nur die gewählten Highlights. Die
+Grundversion nutzt ihren eigenen Platz für die Zahl. Keine leeren Felder.
+Die PNG entsteht aus einem neuen Bitmap ohne Eigenschaften eines fremden
+Bilds. Technische Farbraum- und Kodierungsinformationen sind erlaubt,
+Textmetadaten, Personenbezug, Ortsdaten und unsichtbare Textlagen nicht.
+
+Das Layout misst die tatsächlich verwendeten Glyphen. Die äußerste
+Textfläche liegt mindestens 86 Pixel von den Seiten und 66 Pixel vom
+oberen Rand entfernt. Der untere Rand bleibt ab y = 1238 für die
+Filmperforation frei. Kein Text unter 32 Pixel Schriftgröße. Wortumbruch
+geht vor einem Umbruch innerhalb eines langen Wortes. Zusammengehörige
+Zeichen bleiben ganz. Die Anzeige ersetzt und verkürzt keinen Titel.
+Die Textfassung aus PR06 bleibt auch dann vollständig, wenn der Satz
+eines Titels scheitert. Bis zu fünf Layoutvarianten sind möglich.
+Als Arbeitsgrenze für den Bildsatz gelten 4096 UTF-16-Einheiten pro Wert
+und zwölf Zeilen, die tatsächliche Passung hängt vom gemessenen Platz ab.
+Bei Überschreitung oder fehlenden darstellbaren Glyphen gibt es kein Bild.
+Der Nutzer kann den Titel abwählen, die übrige Auswahl anpassen oder
+zurückkehren. Die Freigabe wird nie automatisch erweitert oder verkleinert.
+
+Die Vorschau zeigt nur das in Originalgröße aus den erzeugten PNG-Daten
+dekodierte Bild im Verhältnis 4:5. Die komplette lesbare Textfassung folgt
+in der Ansicht und wächst mit Dynamic Type. Sie ist die einzige Ansage
+der Karteninhalte. Das Bild ist für VoiceOver dekorativ. Die Aktionen
+bleiben separat zugänglich. „Auswahl ändern“ behält die Wahl und verwirft
+das Ergebnis. Ein technischer Fehler bewahrt die Wahl und lässt einen
+expliziten Neuversuch zu. Ohne gültige Dekodierung keine Vorschau.
+
+### Besitz und Ende des Auftrags
+
+Auftrags-, Bedien- und Versionsmerkmale bleiben außerhalb der Grafik.
+Pro Statistiköffnung gibt es höchstens einen aktuellen Bildauftrag und
+ein aktuelles Ergebnis. Wiederholte Tipps starten keine Bildserie.
+Eine Änderung von Freigabe, Daten, lokaler Zeitgrundlage, Gruppe, Profil,
+Mitgliedschaft, Perspektive, Jahr, Ziel, Auswahl, Textformat oder
+Layoutversion entwertet das Ergebnis bereits während der Berechnung.
+Das gilt auch bei A → B → A. Veraltete Rückgaben und Fehler bleiben
+wirkungslos. Abbruch, Korrektur und Verlassen geben die gehaltenen
+Bilddaten frei. Es gibt keinen Disk- oder Prozesscache für Karten.
+
+PR07 endet bei der lokalen Kontrolle. PR08 benötigt eine neue bewusste
+Aktion und eine erneute Prüfung durch denselben Fensterbesitzer. Grundlage
+sind dann genau die bereits betrachteten PNG-Daten. Keine erneute Rasterung,
+keine Gruppenfreigabe und kein Zugriff auf die Filmsammlung über die Karte.
+
+[Gestaltung, Nachweise und Grenzen von PR07](../PR_NOTES/TMC_RUECKBLICK_PR07.md)
+
+### PR07 FIX02 · Endgültige PNG-Struktur und Lesefassung
+
+Für beide Perspektiven wird nur ein lokal in sRGB gezeichnetes Raster
+verarbeitet. In die Vorschau gelangen PNG-Signatur, ein IHDR für das
+deckende 8-Bit-RGB-Bild, genau eine sRGB-Kennzeichnung, die ursprünglichen
+IDAT-Blöcke und IEND. Diese engere Regel ersetzt die allgemeine Zulassung
+technischer Zusatzblöcke. Der Encoder darf weitere Eigenschaften erzeugen.
+Sie werden nicht in die endgültigen Bytes übernommen. Transparenz,
+Animationsblöcke, ein unbekannter kritischer Block oder eine unvollständige
+Struktur verhindern die Vorschau. Die Dekodierung prüft die endgültigen
+Bytes. Eine spätere Übergabe muss genau diese Daten verwenden.
+
+Die Grafik wird aus diesem dekodierten Ergebnis gezeichnet. Die fertige
+Seite bildet eine eigene zugängliche Gruppe im Editor. Der Kartentext
+bleibt ein einziges lesbares Element. Die Grafik selbst hat keine weitere
+Ansage. Die Prüfung umfasst die vollständige Inhaltsgruppe und kontrolliert
+die Einmaligkeit des Textes zusätzlich über den gesamten Scrollbereich.

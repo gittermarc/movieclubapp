@@ -3,66 +3,79 @@ internal import SwiftUI
 
 struct YearInReviewCardEditorView: View {
     let editor: YearInReviewCardEditor
+    let preview: YearInReviewPreviewControls
     let onToggle: (YearInReviewCardOption, Bool) -> Void
     let onClose: () -> Void
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
         ScrollView {
-            YearInReviewCardEditorPage(editor: editor, onToggle: onToggle, onClose: onClose)
+            YearInReviewCardEditorPage(editor: editor, preview: preview, onToggle: onToggle, onClose: onClose)
                 .appSectionReadableWidth(maximum: 760)
                 .padding()
         }
+        // Only a completed preview or a return to editing starts at the top.
+        .id(preview.state.result != nil)
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
         .fontDesign(displaySettings.preferredFontDesign)
         .accessibilityIdentifier("yearInReview.card.scroll")
-        .accessibilityAction(.escape) { onClose() }
+        .accessibilityAction(.escape) {
+            switch preview.state {
+            case .rendering, .ready: preview.discard()
+            case .idle, .failed: onClose()
+            }
+        }
     }
 }
 
-/// Intrinsic content for the scroll view and isolated layout checks.
-/// Selection lives on the opening's owner. This page never keeps a draft of its own.
 struct YearInReviewCardEditorPage: View {
     let editor: YearInReviewCardEditor
+    let preview: YearInReviewPreviewControls
     let onToggle: (YearInReviewCardOption, Bool) -> Void
     let onClose: () -> Void
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
-            Button(action: onClose) {
-                Text("Zurück zum Rückblick")
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(.bordered)
-            .accessibilityHint("Verwirft deine Auswahl.")
-            .accessibilityIdentifier("yearInReview.card.close")
-
-            StatsDashboardCard(title: YearInReviewCardText.heading(for: editor.content)) {
-                Text("Wähle bis zu drei Highlights. Du kannst auch alle abwählen.")
-                    .font(.subheadline)
-                ForEach(YearInReviewCardOption.allCases, id: \.self) { option in
-                    Divider()
-                    YearInReviewCardEditorChoice(option: option, editor: editor, onToggle: onToggle)
+            if let result = preview.state.result {
+                VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
+                    YearInReviewPreviewView(result: result, onEdit: preview.discard)
+                    readback(result.text)
+                    close
                 }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("yearInReview.card.previewContent")
+            } else {
+                close
+                StatsDashboardCard(title: YearInReviewCardText.heading(for: editor.content)) {
+                    Text("Wähle bis zu drei Highlights. Du kannst auch alle abwählen.")
+                        .font(.subheadline)
+                    ForEach(YearInReviewCardOption.allCases, id: \.self) { option in
+                        Divider()
+                        YearInReviewCardEditorChoice(option: option, editor: editor, onToggle: onToggle)
+                    }
+                }
+                YearInReviewPreviewAction(controls: preview) { onToggle(.title, false) }
+                readback(YearInReviewCardText.plainText(for: editor.content))
             }
-
-            YearInReviewCardEditorText(content: editor.content)
         }
         .lineLimit(nil)
         .fixedSize(horizontal: false, vertical: true)
     }
-}
 
-/// The entire readback, including its VoiceOver label, comes from the approved value.
-private struct YearInReviewCardEditorText: View {
-    let content: YearInReviewCardContent
-    @EnvironmentObject private var displaySettings: DisplaySettings
+    private var close: some View {
+        Button(action: onClose) {
+            Text("Zurück zum Rückblick")
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityHint("Verwirft deine Auswahl und die Vorschau.")
+        .accessibilityIdentifier("yearInReview.card.close")
+    }
 
-    var body: some View {
-        let text = YearInReviewCardText.plainText(for: content)
+    private func readback(_ text: String) -> some View {
         StatsDashboardCard(title: "Text der Karte") {
             Text(verbatim: text)
                 .font(.body)

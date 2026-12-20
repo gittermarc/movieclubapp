@@ -1,4 +1,5 @@
 #if targetEnvironment(simulator)
+import CoreGraphics
 import Foundation
 import XCTest
 
@@ -213,13 +214,36 @@ extension YearInReviewUIFlow where Self: AppShellUITestCase {
         let scroll = app.scrollViews["yearInReview.scroll"]
         XCTAssertTrue(scroll.waitForExistence(timeout: 8))
         let row = app.staticTexts[identifier]
-        revealInViewport(row, name: identifier, scroll: scroll, in: app, attempts: 24, initiallyForward: forward)
+        revealReviewValue(row, identifier: identifier, scroll: scroll, in: app, forward: forward)
         waitLabel(identifier, equals: expected, in: app)
         if !row.isHittable {
             // A loading phase can return the scroll view to its top while the label changes.
-            revealInViewport(row, name: identifier, scroll: scroll, in: app, attempts: 24)
+            revealReviewValue(row, identifier: identifier, scroll: scroll, in: app, forward: true)
         }
         XCTAssertTrue(row.isHittable)
+    }
+
+    @MainActor
+    private func revealReviewValue(_ row: XCUIElement, identifier: String, scroll: XCUIElement,
+                                   in app: XCUIApplication, forward: Bool) {
+        // After closing the editor at large type the film count can be below the tabs.
+        // Move along the same free margin used to reach the card entry on this page.
+        if identifier == "yearInReview.films", row.exists {
+            let window = app.windows.firstMatch.frame
+            let tabs = app.tabBars.firstMatch
+            let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch
+            if header.exists, let area = ShellViewportGesture.visibleArea(
+                window: window, scroll: scroll.frame, pinnedBottom: header.frame.maxY,
+                tabBar: tabs.exists ? tabs.frame : nil
+            ), row.frame.midY >= area.maxY {
+                viewportLog(identifier, scroll: scroll, inset: nil, in: app)
+                revealForMeasurement(row, scroll: scroll, below: header, in: app,
+                                     attempts: 24, centerWrappedStats: true)
+                return
+            }
+        }
+        revealInViewport(row, name: identifier, scroll: scroll, in: app,
+                         attempts: 24, initiallyForward: forward)
     }
 }
 #endif

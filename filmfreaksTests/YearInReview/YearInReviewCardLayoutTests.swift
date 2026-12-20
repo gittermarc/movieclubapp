@@ -85,7 +85,8 @@ struct YearInReviewCardLayoutTests {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = Locale(identifier: "de_DE")
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        let content = YearInReviewCardEditorPage(editor: editor, onToggle: { _, _ in }, onClose: {})
+        let controls = YearInReviewPreviewControls(state: .idle, generate: {}, discard: {})
+        let content = YearInReviewCardEditorPage(editor: editor, preview: controls, onToggle: { _, _ in }, onClose: {})
             .appSectionReadableWidth(maximum: 760)
             .padding()
             .environmentObject(DisplaySettings.transient())

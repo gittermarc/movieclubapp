@@ -12,10 +12,14 @@ final class YearInReviewCardSession {
     }
 
     fileprivate var draft: Draft?
+    let preview = YearInReviewPreviewSession()
 
     /// Also used while reading a failed gate. Clear synchronously without
     /// publishing a second view update during the current render.
-    func discard() { draft = nil }
+    func discard() {
+        preview.reset()
+        draft = nil
+    }
 }
 
 extension YearInReviewModel {
@@ -56,12 +60,17 @@ extension YearInReviewModel {
               !enabled || !draft.editor.isAtLimit else { return }
         draft.editor.set(option, enabled: enabled)
         objectWillChange.send()
+        cardSession.preview.reset()
         cardSession.draft = draft
     }
 
     func closeCard(cardID: UUID) {
         guard cardForAction(cardID) != nil else { return }
         leaveCardTarget()
+    }
+
+    func contentForPreview(_ id: UUID) -> YearInReviewCardContent? {
+        cardForAction(id)?.editor.content
     }
 
     private func cardForAction(_ id: UUID) -> YearInReviewCardSession.Draft? {

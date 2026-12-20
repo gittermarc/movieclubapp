@@ -111,12 +111,25 @@ final class YearInReviewCardUITests: AppShellUITestCase {
 
 extension YearInReviewCardUITests: YearInReviewUIFlow {}
 
+extension YearInReviewUIFlow where Self: AppShellUITestCase {
+    /// Full-width controls at accessibility sizes can intercept the initial drag.
+    /// Use the same leading inset as the wrapped statistics measurements.
+    @MainActor
+    func visibleCardEntry(in app: XCUIApplication) -> XCUIElement {
+        let review = app.scrollViews["yearInReview.scroll"]
+        let button = app.buttons["yearInReview.card.open"]
+        let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch
+        revealForMeasurement(button, scroll: review, below: header, in: app,
+                             attempts: 40, centerWrappedStats: true)
+        XCTAssertTrue(button.isHittable)
+        return button
+    }
+}
+
 @MainActor
 private extension YearInReviewCardUITests {
     func openCard(in app: XCUIApplication) {
-        let review = app.scrollViews["yearInReview.scroll"]
-        let button = app.buttons["yearInReview.card.open"]
-        revealInViewport(button, name: "Karte zusammenstellen", scroll: review, in: app, attempts: 40)
+        let button = visibleCardEntry(in: app)
         XCTAssertEqual(button.label, "Karte zusammenstellen")
         XCTAssertGreaterThanOrEqual(button.frame.height, 44)
         button.tap()

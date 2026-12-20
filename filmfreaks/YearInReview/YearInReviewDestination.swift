@@ -29,6 +29,7 @@ private struct YearInReviewScreen: View {
         if let editor = model.cardEditor, let id = model.cardID {
             YearInReviewCardEditorView(
                 editor: editor,
+                preview: model.previewControls(cardID: id),
                 onToggle: { model.setCardOption($0, enabled: $1, cardID: id) },
                 onClose: { model.closeCard(cardID: id) }
             )

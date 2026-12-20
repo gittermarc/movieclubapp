@@ -1,5 +1,77 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Rückblicke 07/09 · FIX03 · 20.12.2026
+
+Nach FIX02 bestanden 2.842/2.842 Unit-Methoden einschließlich aller
+278 gezielten Kennungen. Das Unit-Log und die Zusammenfassung stimmen
+überein. Das iPad bestand 18/18 UI-Fälle, das iPhone 23/24. Beide
+Vorschautests bestanden auf beiden Simulatoren. In allen drei Läufen
+blieb die Sprachreihenfolge unverändert und die Zahl der
+CFPreferences-Fehler bei null.
+
+Offen ist die Filmzahl nach dem Schließen des Editors bei maximaler
+Schrift auf dem iPhone. FIX03 ändert ausschließlich die Scrollhilfe
+im UI-Testtarget und die Dokumentation. Der gezielte Nachweis umfasst
+eine Methode. Ein vollständiger neuer iPhone-Lauf umfasst weiterhin
+24 Methoden. Beide Nachweise getrennt ausweisen. Die manuelle Kontrolle
+von Bild und Sprachausgabe bleibt separat.
+
+[Befund und Testzuordnung](PR_NOTES/TMC_RUECKBLICK_PR07.md)
+
+## Rückblicke 07/09 · FIX02 · 20.12.2026
+
+FIX01 beseitigte den Importfehler der Unit-Tests. Der erste vollständige
+Lauf danach ist nicht abgenommen. Unit 2.835/2.840, iPhone 21/24,
+iPad 16/18. Fünf PNG-Prüfungen, die Bildabfrage in vier UI-Fällen
+und der iPhone-Einstieg bei maximaler Schrift blieben offen.
+
+FIX02 begrenzt die PNG-Blöcke, prüft die zugängliche Inhaltsgruppe der
+Vorschau und verwendet für den Karteneinstieg die vorhandene Randgeste.
+Die Prüfzahlen für den nächsten Durchgang sind 2.842/2.842 Unit-Methoden
+mit 278 gezielten Kennungen, 24/24 auf dem iPhone und 18/18 auf dem iPad.
+Zusätzlich Debug-Build, Warnungsvergleich, Testbaum, Sprache, CFPreferences,
+Runnerneustarts, Diagnose 72, Bildkontrolle und VoiceOver einzeln prüfen.
+Keine Freigabe für PR08 aus den fehlgeschlagenen Läufen ableiten.
+
+[Befund und Testzuordnung](PR_NOTES/TMC_RUECKBLICK_PR07.md)
+
+## Rückblicke 07/09 · Bildvorschau · 19.12.2026
+
+**PR06 als Eingang bestätigt.** Die 236 Bindungen des PR06-Manifests
+und der Vergleich aller 2.408 Projektdateien stimmen überein. Das
+Unit-Ergebnis vom 19.12.2026 (180321) belegt 2.818/2.818 Methoden
+und 3.416 Ausführungen. Der Logabgleich bestätigt alle 251 gezielten
+Kennungen einschließlich der 31 Kartenmethoden genau einmal. Die
+vollständigen UI-Bäume und Protokolle enthalten am iPhone 17 Pro
+(184802) 22/22 und am iPad Pro 13 Zoll M5 (191730) 16/16 auf iOS 26.5.
+Keine Auslassung, zusätzliche UI-Methode, Wiederholung, Laufzeitwarnung,
+neue Compilerwarnstelle, kein unerwarteter Neustart oder Diagnosefehler 72.
+In allen drei Beobachtungen blieb Deutsch vorn, die Reihenfolge gleich
+und der CFPreferences-Fehlerzähler null. Die bekannte Xcode-Meldung
+zur Buildnummer blieb ohne Einfluss. Manuelles VoiceOver ist durch die
+Protokolle nicht belegt.
+
+**PR07 geliefert, native Abnahme offen**
+
+| Nachweis | Soll |
+| --- | --- |
+| Debug-Build | App und beide Testtargets im isolierten Simulator, keine neuen Compilerwarnungen |
+| Unit | 2.840/2.840 Methoden, davon 276 gezielt. Alle bisherigen Kennungen, drei zusätzliche Scroll-Regressionen und 22 neue Methoden |
+| PNG und Hosting | Beide Perspektiven, vollständige Geometrie, deckendes sRGB, Abgrenzung gegen leeres Bild, Titelgrenzen, Abbruch, Neuversuch, Wechsel und zwei Fenster |
+| iPhone-UI | 24/24 mit allen 22 bisherigen und beiden neuen Vorschauabläufen |
+| iPad-UI | 18/18 mit allen 16 bisherigen und beiden neuen Vorschauabläufen, breiter Vollbildsimulator mit Rotation |
+| Laufbeobachtung | Je Lauf vollständige Auswahl, keine Auslassung oder Wiederholung, keine Laufzeitwarnung, kein Runnerneustart, keine Diagnose 72, unveränderte Sprachreihenfolge und null CFPreferences-Fehler |
+| Sichtkontrolle am Mac | Club und Profil jeweils ohne und mit drei Highlights, Titel, Schrift, Kontrast, Korrektur, Rückkehr und einmalige VoiceOver-Lesung |
+
+Nur die isolierten Simulatoren, DataSafety und lokale Testabhängigkeiten
+verwenden. Der feste UI-Modus bleibt unverändert. `PRUEFEN.command` ist
+eine Beilage für die beiden gezielten UI-Läufe. Der nächste Schritt ist
+die ausdrückliche Übergabe in PR08. Ältere Abnahmen einschließlich Abschluss-
+FIX10, PR5-Messnachtrag sowie Empfehlungen-PR11 mit FIX02 und Abnahmepaket
+gelten fort.
+
+[Testzuordnung und Handprüfung](PR_NOTES/TMC_RUECKBLICK_PR07.md)
+
 ## Rückblicke 06/09 · Karteninhalt · 19.12.2026
 
 **PR05 als Eingang bestätigt.** Die 196 Projektdateien und Referenzen des

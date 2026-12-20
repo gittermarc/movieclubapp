@@ -1,5 +1,39 @@
 # ARCHITECTURE_NOTES.md
 
+## Rückblicke 07/09 · Lokale PNG-Vorschau · 19.12.2026
+
+- `YearInReviewDestination` bindet die Vorschau an die bestehende
+  `YearInReviewCardSession` der Statistiköffnung. Sie besitzt einen
+  `YearInReviewPreviewSession`-Zustand je Fenster. Es gibt keinen
+  separaten Store, Präsentationsweg oder dauerhaften Bildspeicher.
+- `YearInReviewPreviewControls` bindet Aktionen an den Kartenauftrag und
+  den konkreten Bedienzustand. Die laufende Aufgabe hat eine eigene UUID.
+  Neue Auswahl, Format- oder Layoutversion, Korrektur und Abbruch widerrufen
+  sie synchron. Die bestehende Verwerfung der Auswahl beendet auch die
+  Bildarbeit bei Profil-, Quellen-, Zeit-, Aktivierungs- oder Zielwechsel.
+  Die Rückkehr zum vorigen Wert stellt keine Berechtigung wieder her.
+  Vor jeder Ergebnisübernahme einschließlich Fehlern prüfen die Aktionen
+  auf dem MainActor erneut Auftrag, Inhalt und aktuelle Lesebedingungen.
+- `YearInReviewPreviewRenderer` erhält ausschließlich
+  `YearInReviewCardContent` und `YearInReviewPreviewVersion`.
+  `YearInReviewCardText` liefert Beschriftungen und Werte für die
+  Bildgestaltung und die Textfassung aus denselben Formatfunktionen.
+  Der Renderer kennt keine ungewählten Kandidaten.
+- `YearInReviewRasterWorker` serialisiert die synchronen Abschnitte über
+  alle Fenster. `YearInReviewTicketType` misst und formt die Zeilen mit
+  Core Text. `YearInReviewTicketLayout` und `YearInReviewTicketDetails`
+  platzieren sie. `YearInReviewTicketDrawing` zeichnet Kontur und Schrift
+  mit Core Graphics. ImageIO kodiert genau ein Bild in Arbeitsspeicher
+  und dekodiert die erzeugten Bytes in Originalgröße. Der Entwurfsbitmap
+  belegt 5.832.000 Byte. Er gehört nur zum Kodierabschnitt.
+- `YearInReviewPreview` bindet unveränderliche PNG-Daten, das dekodierte
+  `PreparedImageBitmap` und die Textfassung. `YearInReviewPreviewView`
+  verwendet dessen CGImage direkt. Der resultierende Wert trägt keine
+  Besitzerkennung. PR08 muss die Berechtigung am Besitzer neu prüfen und
+  genau dieses aktuelle PNG verwenden. Eine Übergabe ist noch nicht angebunden.
+
+[PR07 mit Testzuordnung](PR_NOTES/TMC_RUECKBLICK_PR07.md)
+
 ## Rückblicke 06/09 · Karteninhalt und flüchtige Auswahl · 19.12.2026
 
 - `YearInReviewFilmEvidence` meldet dem bestehenden Clubdurchlauf für jede
