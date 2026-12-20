@@ -25,8 +25,12 @@ class UserStore: ObservableObject {
 
     // MARK: - Public state
 
+    /// Process-local identity for roster publications and profile changes within one activation.
+    private(set) var memberStateRevision: UInt64 = 1
+
     @Published var users: [User] = [] {
         didSet {
+            memberStateRevision &+= 1
             if let groupID = currentGroupId {
                 reminderDomainDidChange?(.membersChanged(groupID: groupID))
             }
@@ -41,6 +45,7 @@ class UserStore: ObservableObject {
     /// Wer gerade bewertet etc.
     @Published var selectedUser: User? {
         didSet {
+            if oldValue != selectedUser { memberStateRevision &+= 1 }
             #if DEBUG
             if isIsolatedRatingTestStore { return }
             #endif

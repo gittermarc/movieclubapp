@@ -1,10 +1,25 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Export PR01/08 · Abnahme des Gruppenbestands · 20.12.2026
+
+**Implementiert, native Abnahme offen.** Aus den Quellen ergeben sich 2.876 bisherige und 28 neue Unit-Methoden. Soll für einen isolierten Debug-Lauf auf einem geprüften iPhone-Simulator sind 2.904 Methoden mit insgesamt 3.517 Einzelausführungen. Die 246 parametrisierten Methoden enthalten 859 Varianten. Die Varianten sind in den 3.517 enthalten.
+
+| Gezielte Kontrolle innerhalb desselben Unit-Laufs | Methoden | Einzelausführungen |
+| --- | ---: | ---: |
+| Sechs neue Export-Suites | 28 | 34 |
+| Acht vorhandene Regressionen | 42 | 43 |
+| DataSafety-Host und Isolation | 6 | 6 |
+| Insgesamt | 76 | 83 |
+
+Erst nach Prüfung von Summary, vollständigem Testbaum, einzelnen Parametern, Compilerwarnungen, Abbrüchen und Neustarts freigeben. Sprachreihenfolge und CFPreferences separat aus Beobachtung und Log bewerten. Keine ausgelassenen oder unerwartet mehrfach ausgeführten Fälle. Datenbestand und Detail-Sperre müssen unverändert bleiben. Geräte, UI, Messungen und Full gehören nicht zu diesem Lauf. [Zuordnung und Grenzen](PR_NOTES/TMC_EXPORT_PR01.md)
+
+Die früheren Nachweise zu Abschluss-FIX10 und PR5-Messnachtrag, Empfehlungen-PR11 einschließlich FIX02 und Abnahmepaket sowie Rückblick-PR09 einschließlich FIX01 bleiben ihrem jeweiligen Stand zugeordnet.
+
 ## Rückblicke PR09 · FIX01 · 20.12.2026
 
 **Vor der Korrektur** bestätigten Zusammenfassung und Protokoll 2.876/2.876 Unit-Methoden einschließlich der 380 ausgewählten Kennungen. Die beiden UI-Testbäume bestätigen 30/30 auf dem iPhone und 33/33 auf dem iPad. Alle drei Läufe meldeten unveränderte Sprachreihenfolge und null einschlägige CFPreferences-Zeilen. Die vollständige Aufstellung steht im [Abnahmenachweis](PR_NOTES/TMC_RUECKBLICK_PR09_ABNAHME.md).
 
-**Für FIX01 offen** ist der erneute isolierte Unit-Lauf mit Kontrolle des Protokolls auf UIKit-Übergänge der Rückblicktests und das fehlende Filmabendsymbol. Vorherige grüne Testzahlen allein belegen die Korrektur nicht. Die 16 älteren Übergangsmeldungen außerhalb dieser Tests sind ein eigener Befund. Messungen und Full-Lauf bleiben bis nach den weiteren Roadmappunkten zurückgestellt. Die bisherigen Nachweise bleiben unverändert zugeordnet.
+**Früherer Nachlauf nach FIX01.** Der vorangegangene Ergebnisnachweis bestätigte 2.876/2.876 Unit-Methoden, 380/380 in der Auswahl, null Rückblick-Übergangsmeldungen und null Symbolfehler. 16 übrige Übergangsmeldungen blieben separat bestehen. Diese Werte betreffen den Eingang vor Export-PR01. Messungen und Full-Lauf bleiben bis nach den weiteren Roadmappunkten zurückgestellt. Die bisherigen Nachweise bleiben unverändert zugeordnet.
 
 ## Rückblicke 09/09 · 20.12.2026
 

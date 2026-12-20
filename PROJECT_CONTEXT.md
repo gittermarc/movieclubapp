@@ -1,10 +1,20 @@
 # PROJECT_CONTEXT.md
 
+## Roadmap 11 · Sammlung exportieren · PR01/08 · 20.12.2026
+
+Die neue Lesequelle erfasst beide veröffentlichten Filmlisten der aktuellen Gruppe. Sie erhält auch Filme ohne Datum, mehrere Beiträge derselben Person, reine Texte und im Backlog gespeicherte Bewertungen. Ein leerer Club ist von fehlender Ausrichtung, beschädigten Daten und ungeklärtem Zugriff unterscheidbar. Fremde Filme oder doppelte Film-UUIDs stoppen den gesamten Auftrag.
+
+Lokal angenommene Bewertungen und Löschungen zählen bereits vor der Cloud-Bestätigung. Für eine benannte Gruppe ist ein aktueller, eindeutiger Lesebeleg erforderlich. Ein ausgewähltes Profil erteilt keine Berechtigung. Der Export stößt keine Synchronisation an. Die Detailansicht behält ihre Backlog-Sperre.
+
+PR01 enthält die interne Quelle und Simulator-Tests. Feldauswahl, JSON, CSV, Vorschau, Einstellungen und Übergabe folgen getrennt. Es gibt noch keinen Exportknopf und keine erzeugte Datei. Die native Unit-Prüfung dieses PRs ist offen.
+
+[Vertrag und Reihenfolge](Contracts/COLLECTION_EXPORT_CONTRACT.md) · [Testzuordnung](PR_NOTES/TMC_EXPORT_PR01.md)
+
 ## Rückblicke 09/09 · Serienabschluss im Code · 20.12.2026
 
 Der Rückblick führt aus Club und Statistik zur Jahreswahl, zum persönlichen Vergleich und zur bewusst geprüften PNG. PR09 ergänzt den Nachweis über Jahreswechsel, Speicherung, zwei Fenster, Layout und einen lokalen Empfänger. Es gibt keine zusätzliche Nutzerfunktion. Die fünf Tabs, die gemeinsamen Stores und die Übergaben bleiben bestehen.
 
-Der Eingang entspricht PR08 einschließlich der Korrekturen. Für diesen Stand liegen 2.866 bestandene Unit-Methoden sowie 26 iPhone- und 20 iPad-Methoden vor. PR09 bestand 2.876 Unit-Methoden sowie die Auswahlen mit 30 iPhone- und 33 iPad-Methoden. FIX01 korrigiert den Testfenster-Lebenszyklus und das Symbol für „Ohne Film abschließen“. Der Unit-Nachlauf von FIX01 ist noch offen. Messungen und Gesamtlauf sind zurückgestellt. Die Praxisabnahme bleibt getrennt. [Abnahmematrix](PR_NOTES/TMC_RUECKBLICK_PR09_ABNAHME.md) und [Praxischeck](PR_NOTES/TMC_RUECKBLICK_PR09_PRAXISCHECK.md) trennen die Nachweise.
+Der Eingang entspricht PR08 einschließlich der Korrekturen. Für diesen Stand liegen 2.866 bestandene Unit-Methoden sowie 26 iPhone- und 20 iPad-Methoden vor. PR09 bestand 2.876 Unit-Methoden sowie die Auswahlen mit 30 iPhone- und 33 iPad-Methoden. FIX01 korrigiert den Testfenster-Lebenszyklus und das Symbol für „Ohne Film abschließen“. Der inzwischen vorliegende frühere FIX01-Nachlauf bestätigte 2.876/2.876 Unit-Methoden und 380/380 in der Auswahl. Er betraf den Stand vor Export-PR01. Messungen und Gesamtlauf sind zurückgestellt. Die Praxisabnahme bleibt getrennt. [Abnahmematrix](PR_NOTES/TMC_RUECKBLICK_PR09_ABNAHME.md) und [Praxischeck](PR_NOTES/TMC_RUECKBLICK_PR09_PRAXISCHECK.md) trennen die Nachweise.
 
 [Die Rückblickmessung](Tools/TMCYearInReview/README.md) verwendet einen eigenen Simulatorstarter und den unveränderten Datenbestand v1. Weder Unit noch Full starten die Messreihe. Die älteren Messreihen und ihre jeweiligen Versionsbezüge bleiben erhalten.
 

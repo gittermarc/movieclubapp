@@ -1,5 +1,15 @@
 # ARCHITECTURE_NOTES.md
 
+## Sammlung exportieren · PR01/08 · 20.12.2026
+
+- `CollectionExportSource.capture` erhält die vorhandenen Movie-, User- und Gruppenstores, den erwarteten `MovieRatingWriteContext` und die Mitgliederaktivierung. Auf dem MainActor prüft `CollectionExportValidity.read` die gemeinsame Lesegrenze über `MovieTasteSource.capture`. In derselben synchronen Operation erfasst die Quelle beide Arrays, Mitglieder und Profil. Eine gesperrte Quelle liefert einen typisierten Fehler.
+- `CollectionExportAccess.check` trennt diese lokale Konsistenz vom Exportrecht. Bei Cloud-Gruppen werden beide Scopes, Rootprobleme, Konto, Zielkontext, gespeicherte Route und das aktuelle Discovery-Ticket geprüft. Das ist eine Leseentscheidung ohne neue Anfrage oder Schreibprobe. Das Profil ist nur Eingang für die spätere Auswahl.
+- `UserStore.memberStateRevision` ergänzt die bestehende `MovieStore.libraryRevision`. Der flüchtige Zähler erhöht sich bei jeder Veröffentlichung des Mitgliederarrays und bei Wechsel des ausgewählten Profilwerts. Damit erkennen wir auch Rundläufe innerhalb derselben Aktivierung ohne Listenvergleich. Keine weitere Veröffentlichung, Speicherung oder Subscription. Beide Domain-Sitzungen und die drei Ticketbestandteile gehören zur punktuellen Gültigkeit.
+- Die unselektierten Listen bleiben privat, bis `validated()` mit `@concurrent` außerhalb des MainActors beide vollständig geprüft hat. Aufwand linear in der Filmzahl mit lokalen UUID-Mengen. Die unveränderten Rating-Arrays benötigen keine weitere Kopie oder Normalisierung. Die geprüften Daten und der Gültigkeitswert dienen ausschließlich der lokalen Projektion.
+- PR05 ergänzt den fensterbezogenen Auftrag und die dauernde Beobachtung einschließlich `localReadInterrupted` und `memberReadContextChanged`. Noch kein Aufruf beim Start, im Refresh, aus einer View oder bei einer Dateifreigabe. Die Verträge der Rückblick-PNG und der übrigen Domainabläufe bleiben bestehen.
+
+[Entscheidungstabelle und Grenzen](Contracts/COLLECTION_EXPORT_CONTRACT.md) · [PR01](PR_NOTES/TMC_EXPORT_PR01.md)
+
 ## Rückblicke 09/09 · Nachweis an den bestehenden Grenzen · 20.12.2026
 
 - Die lokale Abnahme verbindet die existierende Abendübernahme, die Bewertungssitzung, die Wiederherstellung aus isolierter Persistenz und den Datumseditor über `YearInReviewOpening`. Jede Kontrolle öffnet einen frischen Rückblick auf den aktuellen Stores. `YearInReviewJourneyState` vergleicht Veröffentlichungen, Entwürfe, Journal, Tokens und Warteschlangen an mehreren Grenzen. Für die Karte liest nur der lokale Empfänger die freigegebenen PNG-Bytes.
