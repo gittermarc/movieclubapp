@@ -1,5 +1,15 @@
 # ARCHITECTURE_NOTES.md
 
+## Sammlung exportieren · PR03/08 · 20.12.2026
+
+- `CollectionExportJSON.encode(_:byteLimit:)` übernimmt ausschließlich das unveränderliche `projection.document` aus PR02. Der Einstieg läuft über `@concurrent`. Der Encoder liest die Auswahl, die bereits formatierten Zeiten und die geordneten Arrays. Er wählt keine Beiträge neu aus. Die internen Zähler und die Zugriffsprüfung bleiben beim Aufrufer.
+- `CollectionExportJSON` schreibt Wurzel und Auswahl. `CollectionExportJSONFilm` legt Film-, Bewertungs- und Kriterienfelder fest. `CollectionExportJSONValues` überträgt skalare Werte und Zeichenlisten direkt als UTF-8. Feste Feldreihenfolge und explizites `null` vermeiden Abhängigkeiten von Codable, Cacheformat, Enum-Anzeigenamen und Dictionary-Reihenfolge.
+- `CollectionExportBytes.build` ermittelt die kodierte Länge vor der Dateireservierung. Der zweite Durchlauf verwendet dieselbe Eingabe, die gezählte Länge als Grenze und einen 4.096-Byte-Puffer. Beide Durchläufe prüfen Budget und Abbruch. Erst nach Abschluss und Längenvergleich entsteht eine unveränderliche `CollectionExportFile` mit Format, Daten, Bytezahl, Endung und neutralem Namensvorschlag. Die gemeinsame Grenze steht PR04 zur Verfügung.
+- `CollectionExportFileError` meldet ausschließlich `cancelled`, `byteLimitExceeded` oder `encodingFailed`. Die Ausgabe enthält keine technische Fehlermeldung. Weder ein Dateipfad noch ein zweiter Store oder ein Hintergrundauftrag wird erzeugt.
+- PR05 muss die Gültigkeit der ursprünglichen Quelle auch nach dem asynchronen Schreiben prüfen und Unterbrechungen durchgehend beobachten. Eine fertige Datei bestätigt keine Zugriffsrechte. PR06 und PR07 übernehmen Bedienung und Übergabe im Ursprungsfenster.
+
+[JSON-Vertrag](Contracts/COLLECTION_EXPORT_CONTRACT.md#json-v1) · [PR03 und Testzuordnung](PR_NOTES/TMC_EXPORT_PR03.md)
+
 ## Sammlung exportieren · PR02/08 · 20.12.2026
 
 - Einziger Eingang für die Projektion ist das von `CollectionExportSource.validated()` gelieferte `CollectionExportInventory` mit der flüchtigen Auswahl und den festgehaltenen Zeitangaben. `CollectionExportProjector.project(_:options:time:)` läuft über `@concurrent`, prüft Abbruch und liest keine Stores nach. Alle Eingaben und Ergebnisse sind transportierbare Werte.

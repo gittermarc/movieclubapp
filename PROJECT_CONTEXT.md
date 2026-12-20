@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## Roadmap 11 · Sammlung exportieren · PR03/08 · 20.12.2026
+
+Die App kann aus der geprüften Auswahl eine vollständige JSON-Datei der Version 1 im Arbeitsspeicher erstellen. Der neutrale Namensvorschlag lautet `Sammlung.json`. Filme und Einzelbeiträge bleiben in Quellreihenfolge. Fehlende Werte, leere Listen, leere Texte und eine eingetragene Null bleiben unterscheidbar. Das [Schema mit vollständigem Beispiel](Contracts/COLLECTION_EXPORT_CONTRACT.md#json-v1) enthält nur synthetische Daten.
+
+Die Datei darf standardmäßig höchstens 32 MiB umfassen. Abbruch, Übergröße oder ein Kodierfehler liefern keine Teildatei. Es gibt keine Änderung an gespeicherten Filmen, Bewertungen, Entwürfen oder der Backlog-Sperre. Die native Abnahme steht aus.
+
+PR04 ergänzt CSV. Vorschau, Einstellungen und bewusste Übergabe folgen in eigenen Schritten. Aktuell wird keine Datei dauerhaft gespeichert, angezeigt oder geteilt. [Technische Entscheidungen und Tests](PR_NOTES/TMC_EXPORT_PR03.md)
+
 ## Roadmap 11 · Sammlung exportieren · PR02/08 · 20.12.2026
 
 Die Auswahl startet bei jeder Verwendung mit beiden Listen und nur den Filmen. Wer Bewertungen wählt und den Backlog berücksichtigt, muss die dort verborgenen Beiträge ausdrücklich ein- oder ausschließen. Das gilt auch bei leerem Backlog. Namen, vollständige Kommentare und Sichtungsorte sind einzeln freizugeben. Ohne Namensfeld können Kürzel und Inhalte weiterhin Rückschlüsse auf Personen erlauben.

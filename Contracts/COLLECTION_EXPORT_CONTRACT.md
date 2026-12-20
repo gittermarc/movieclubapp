@@ -1,6 +1,6 @@
 # Sammlung und Bewertungen exportieren
 
-Roadmap 11 · Vertrag v1 · 20.12.2026 · PR02/08
+Roadmap 11 · Vertrag v1 · 20.12.2026 · PR03/08
 
 ## Umfang und Reihenfolge
 
@@ -10,14 +10,14 @@ Eine Person startet den Export der aktuell aktiven Gruppe bewusst. Der Auftrag b
 | --- | --- | --- |
 | 01 · Bestand | Ursprüngliche Aktivierungen, Lesbarkeit und Gruppenzugriff bestätigen. Beide Listen vollständig prüfen und als unveränderte lokale Werte bereitstellen. | Implementiert, native Prüfung offen |
 | 02 · Felder | Gesehen, Backlog oder beide. Start mit „Nur Filme“. Alternativ eigene oder alle Clubbewertungen. Namen, vollständige Kommentare und Sichtungsorte einzeln wählen. Genau eine gemeinsame Projektion für beide Formate. | Implementiert, native Prüfung offen |
-| 03 · JSON | Versionierte UTF-8-Datei mit Auswahl, Zeitbezug, Filmen und geordneten Bewertungsarrays. Nur freigegebene Felder und dateiinterne Zuordnungen. Fehlende Werte und Originaltexte erhalten. | Offen |
+| 03 · JSON | Versionierte UTF-8-Datei mit Auswahl, Zeitbezug, Filmen und geordneten Bewertungsarrays. Nur freigegebene Felder und dateiinterne Zuordnungen. Fehlende Werte und Originaltexte erhalten. | Implementiert, native Prüfung offen |
 | 04 · CSV | Eine Tabelle mit Semikolon oder Komma. Jede zugelassene Bewertung erhält eine Zeile. Filme ohne Beiträge bleiben enthalten. Anführungszeichen, Zeilenumbrüche, Trennzeichen und Tabellenformeln kontrollieren. | Offen |
 | 05 · Datei und Vorschau | Einen Auftrag im Ursprungsfenster halten, Änderungen beobachten und ungültige Arbeit abbrechen. Datei einmal vorbereiten und prüfen. Vorschau, Auswahl, Anzahl und geprüfte Bytes gehören zusammen. | Offen |
 | 06 · Einstellungen | „Sammlung exportieren“ öffnet die Auswahl im vorhandenen Fenster. „Datei vorbereiten“ zeigt effektiven Umfang, ausgeschlossene Inhalte und Fehler. Keine still fortgeschriebene Freigabe. | Offen |
 | 07 · Sichern und Teilen | Erst „Sichern oder teilen“ bietet genau eine geprüfte Datei im selben Fenster an. Berechtigung bis zum Abruf erneut prüfen. Abbruch, Dialogende und Bereinigung behandeln. Bereits übergebene Kopien bleiben beim Empfänger. | Offen |
 | 08 · Abnahme | Vollständigen Ablauf mit synthetischen Daten, Formatvergleich, Rechtewechsel, Fensterwechsel, Abbruch, Neustart und lokalem Empfänger prüfen. Praxisprüfung gesondert dokumentieren. | Offen |
 
-Die späteren Formate und UI-Schritte sind Planungsstand. PR01 und PR02 liefern Quelle und Projektion. Es gibt noch keine Datei, Ansicht oder Systemübergabe.
+PR01 bis PR03 liefern Quelle, Projektion und die JSON-Datei im Speicher. CSV, Bedienung und Systemübergabe sind noch offen.
 
 ## Was vollständig bedeutet
 
@@ -111,9 +111,124 @@ Mit `CollectionExportOptions()` beginnt jeder Auftrag bei `both` und `none`. Nam
 | Bewertung | `ratingKey`, `profileKey`, `reviewerName`, `updatedAt`, `fazitScore`, `scores`, `comment` |
 | Kriterien in CSV-Reihenfolge | `action`, `suspense`, `emotion`, `humor`, `music`, `ambition`, `erotic` |
 
-- `films` und `ratings` sind immer Arrays. Fehlende und abgewählte optionale Werte entsprechen `nil` und später JSON-`null`. Leere Listen, leere Zeichenketten und explizite Nullen bleiben erhalten. Alle sieben Kriterien bleiben auch bei fehlenden Einzelwerten vorhanden. Üblich sind 1 bis 3 Sterne, 0 für nicht vergebene Sterne und 1 bis 10 beim Fazit. Historische Abweichungen bleiben unverändert.
+- `films` und `ratings` sind immer Arrays. Fehlende und abgewählte optionale Werte entsprechen `nil` und JSON-`null`. Leere Listen, leere Zeichenketten und explizite Nullen bleiben erhalten. Alle sieben Kriterien bleiben auch bei fehlenden Einzelwerten vorhanden. Üblich sind 1 bis 3 Sterne, 0 für nicht vergebene Sterne und 1 bis 10 beim Fazit. Historische Abweichungen bleiben unverändert.
 - Zeiten verwenden UTC mit drei Millisekundenstellen und `Z`. Die Rundung bleibt innerhalb der ursprünglichen Sekunde, höchstens bei 999 Millisekunden. `watchedDay` folgt dem tatsächlichen Sichtungszeitpunkt in der festgehaltenen Zeitzone, gregorianisch `yyyy-MM-dd`. Der Zeitpunkt kann auch im Backlog historisch vorhanden sein. Fehlende Sichtungen bleiben undatiert. Nicht darstellbare Zeitpunkte führen zu `unrepresentableDate`.
 - Genres, Regie und Besetzung bestehen ausschließlich aus den lokalen Namen in Quellreihenfolge. Der Ort gilt nur für Gesehen. `reviewerName` ist bei Freigabe die gespeicherte Schreibweise an der Bewertung. Freigegebene Kommentare bleiben einschließlich Leerraum, Zeilenumbrüchen und Unicode vollständig.
 - Ausgeschlossen bleiben insbesondere Vorschlagende, hinzufügende Personen, interne Schlüssel, Gruppen-, Konto- und Personendaten außerhalb der Positivliste, technische Metadaten, CloudKit-Felder, Freigabelinks, TMDb-Noten, Bilder, Pfade, Rohmodelle und Prüfinformationen. Ab PR03 verwenden die Encoder ausschließlich `CollectionExportDocument`.
 
-[Quelle und Zugriff in PR01](../PR_NOTES/TMC_EXPORT_PR01.md) · [Auswahl und Nachweise in PR02](../PR_NOTES/TMC_EXPORT_PR02.md) · [Serienabnahme](../SERIES_ACCEPTANCE.md)
+## JSON v1
+
+Stand PR03, 20.12.2026. Die Datei enthält genau ein JSON-Objekt in UTF-8 ohne BOM. Dateiendung `.json`, neutraler Namensvorschlag `Sammlung.json`. Der Stand ist die lokal veröffentlichte Auswahl der ursprünglichen Gruppe. Lokal angenommene, noch ausstehende Änderungen sind enthalten. Vollständigkeit gilt für die aufgenommenen Arraypositionen. Es gibt keine Versionshistorie, Wiederherstellung gelöschter Zeilen oder Ergänzung aus Cloud, Cache oder Entwürfen.
+
+**Versionierung.** Der einzige zulässige Schemawert ist die Ganzzahl 1. In v1 sind sämtliche angegebenen Schlüssel Pflicht und die Mengen abgeschlossen. Neue, entfernte oder umbenannte Felder sowie geänderte Typen, Einheiten oder Bedeutungen erfordern eine neue Versionsnummer. Unbekannte Versionen dürfen nicht als v1 interpretiert werden.
+
+### Aufbau und Typen
+
+`Text?`, `Zahl?` und `Liste?` erlauben zusätzlich JSON-`null`. Dieser Wert steht für unbekannt oder nicht freigegeben. Ein leerer Text bleibt `""`, eine explizit leere Liste bleibt `[]`. Alle Zahlen sind ganze Dezimalzahlen. Boolesche Werte werden als `true` oder `false` geschrieben. Die Reihenfolge unten ist die feste Schreibreihenfolge. Für Leser entscheidet bei Objekten die exakte Menge der Schlüssel. Bei Arrays zählt die Reihenfolge.
+
+| Objekt | Schlüssel | Typ und Bedeutung |
+| --- | --- | --- |
+| Wurzel | `schemaVersion` | Zahl 1 |
+| | `exportedAt` | UTC-Zeitpunkt des Auftrags |
+| | `timeZone` | Text mit der festgehaltenen Zeitzonenkennung |
+| | `selection` | Objekt mit genau den sechs folgenden Auswahlfeldern |
+| | `films` | Array von Filmobjekten, auch bei leerer Auswahl vorhanden |
+| Auswahl | `movies` | Text `both`, `watched` oder `backlog` |
+| | `ratings` | Text `none`, `mine` oder `all` |
+| | `backlogRatings` | Boolesch. Bewertungen der vorgemerkten Filme ausdrücklich eingeschlossen |
+| | `reviewerNames` | Boolesch. An der Bewertung gespeicherte Namen freigegeben |
+| | `comments` | Boolesch. Vollständige Kommentare freigegeben |
+| | `locations` | Boolesch. Orte der gesehenen Filme freigegeben |
+| Film | `filmKey` | Text, laufendes Filmkürzel |
+| | `list` | Text `watched` oder `backlog` aus der veröffentlichten Liste |
+| | `title`, `year` | Jeweils Text in gespeicherter Schreibweise. Das Jahr bleibt auch bei ungewöhnlicher Schreibweise Text. |
+| | `tmdbId` | Zahl? Nur positive TMDb-Film-ID |
+| | `watchedDate` | UTC-Zeitpunkt? Tatsächliche Sichtung |
+| | `watchedDay` | Text? Gregorianischer Tag `yyyy-MM-dd` dieser Sichtung in `timeZone` |
+| | `watchedLocation` | Text? Nur bei Gesehen und Freigabe |
+| | `addedAt` | UTC-Zeitpunkt? Aufnahme in die Sammlung |
+| | `genres`, `directors`, `cast` | Jeweils Liste? Array lokaler Namen als Texte in Quellreihenfolge |
+| | `ratings` | Array von Bewertungsobjekten, auch ohne passende Beiträge vorhanden |
+| Bewertung | `ratingKey` | Text, laufendes Beitragskürzel |
+| | `profileKey` | Text? Laufendes Profilkürzel bei gesicherter Zuordnung |
+| | `reviewerName` | Text? Gespeicherter Bewertungsname einschließlich früherer Schreibweise |
+| | `updatedAt` | UTC-Zeitpunkt? Gespeicherte Änderung der Bewertung |
+| | `fazitScore` | Zahl? Fazit üblicherweise 1 bis 10 Punkte |
+| | `scores` | Objekt mit den sieben Kriterien |
+| | `comment` | Text? Ungekürzter gespeicherter Kommentar |
+| Kriterien | `action`, `suspense`, `emotion`, `humor`, `music`, `ambition`, `erotic` | Sieben einzelne Felder vom Typ Zahl? Üblicherweise 1 bis 3 Sterne, ausdrücklich gespeicherte 0 für nicht vergeben, `null` für fehlend. Historische Abweichungen bleiben erhalten. |
+
+Zeitpunkte tragen genau drei Millisekundenstellen und das UTC-Kennzeichen `Z`. Die Zeitwerte stammen aus PR02. Für den Sichtungstag zählt der ursprüngliche Zeitpunkt. Ohne Sichtung sind Datum und Tag gemeinsam `null`. `addedAt` und `updatedAt` bleiben unabhängige Angaben. Keine Ersetzung durch heutige Daten oder Platzhalter.
+
+Die Filmfolge beginnt bei Gesehen und setzt sich im Backlog fort. Es gelten jeweils die Listenfolge und je Film die ursprünglichen Bewertungspositionen. `F000001` und `R000001` beginnen je Datei neu. `P000001` und weitere Profilkürzel folgen der ersten gesicherten Zuordnung in der Ausgabe. Sie sind nur innerhalb dieser Datei verwendbar. Gleiche Kürzel in mehreren Dateien sind kein Identitätsbeleg. Namen, persönliche Texte, Kürzel, Zeiten und Orte können Rückschlüsse ermöglichen. Es gibt keine Anonymitätszusage.
+
+JSON maskiert Anführungszeichen, Backslash und Steuerzeichen unter U+0020. Nach dem Lesen bleiben Leerraum, Absätze, Unicode-Schreibweisen und Formelanfänge wie `=` unverändert. Die Kriterien sind ein Objekt mit englischen Schlüsseln. Interne IDs, Personendatensätze, technische Felder und Prüfinformationen sind ausgeschlossen.
+
+### Vollständiges synthetisches Beispiel
+
+Das folgende Beispiel ist für die Dokumentation eingerückt. In kompakter Schreibweise entspricht es der handgeschriebenen 712-Byte-Referenz der Tests. Der Film wurde nach Berliner Ortszeit am 1. Januar gesehen. In UTC war es noch der 31. Dezember. Der Name und der Ort wurden abgewählt. Die 0 bei Action, das fehlende Kriterium Emotion und die leere Regieliste haben unterschiedliche Bedeutungen.
+
+```json
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-09-30T12:00:00.000Z",
+  "timeZone": "Europe/Berlin",
+  "selection": {
+    "movies": "watched",
+    "ratings": "all",
+    "backlogRatings": false,
+    "reviewerNames": false,
+    "comments": true,
+    "locations": false
+  },
+  "films": [
+    {
+      "filmKey": "F000001",
+      "list": "watched",
+      "title": "März 🎬",
+      "year": "1998/99",
+      "tmdbId": 27,
+      "watchedDate": "2025-12-31T23:15:00.125Z",
+      "watchedDay": "2026-01-01",
+      "watchedLocation": null,
+      "addedAt": null,
+      "genres": [
+        "Drama"
+      ],
+      "directors": [],
+      "cast": null,
+      "ratings": [
+        {
+          "ratingKey": "R000001",
+          "profileKey": "P000001",
+          "reviewerName": null,
+          "updatedAt": null,
+          "fazitScore": 8,
+          "scores": {
+            "action": 0,
+            "suspense": 3,
+            "emotion": null,
+            "humor": null,
+            "music": 2,
+            "ambition": null,
+            "erotic": null
+          },
+          "comment": "=Echo\n\"Ja\" \\ 🎬"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Dateigrenze und Fehler
+
+`CollectionExportJSON.encode(_:byteLimit:)` verarbeitet ausschließlich `CollectionExportDocument`. Die kompakte Datei hat keinen abschließenden Zeilenumbruch. Der erste Durchlauf zählt die tatsächlichen UTF-8-Bytes einschließlich aller Maskierungen und Satzzeichen bis zum einstellbaren Limit. Erst bei Erfolg reserviert der zweite Durchlauf die ermittelte Länge und schreibt dieselbe Darstellung blockweise. Der zusätzliche Ausgabepuffer fasst höchstens 4.096 Bytes. Es gibt keinen Gesamttext neben der Datei.
+
+Das Standardbudget beträgt **32 MiB beziehungsweise 33.554.432 Bytes**. Es begrenzt die Dateigröße. Der gesamte Arbeitsspeicherbedarf umfasst zusätzlich die bestehende Projektion und den Speicher der Laufzeitumgebung. Die [Herleitung aus der 5.000er-Rezeptur](../PR_NOTES/TMC_EXPORT_PR03.md#bytebudget) ist eine statische Abschätzung. Einzelne lange Kommentare können das Limit auch bei einer kleineren Sammlung erreichen.
+
+Der exakt passende Umfang ist zulässig. Schon ein weiteres Byte oder ein nicht positives Limit führt zu `byteLimitExceeded`. Task-Abbruch ergibt `cancelled`. Ein ungeeigneter Schemawert, ein Widerspruch zu den Freigaben, eine falsche Zeitform oder ein Kodierfehler ergibt `encodingFailed`. Bei jedem Fehler entfällt das gesamte Ergebnis. Keine Inhalte in Fehlern, Protokollen oder Dateinamen.
+
+PR03 liefert die fertigen Bytes lokal im Arbeitsspeicher. Für Vorschau und spätere Übergabe bleibt die Überprüfung der ursprünglichen Gruppe, des Fensters und des unveränderten Auftrags erforderlich. Der Export erteilt keine Berechtigung und löst keine Speicherung oder Freigabe aus.
+
+[PR01 · Quelle](../PR_NOTES/TMC_EXPORT_PR01.md) · [PR02 · Auswahl](../PR_NOTES/TMC_EXPORT_PR02.md) · [PR03 · JSON](../PR_NOTES/TMC_EXPORT_PR03.md) · [Serienabnahme](../SERIES_ACCEPTANCE.md)
