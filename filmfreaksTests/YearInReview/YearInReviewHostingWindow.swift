@@ -12,6 +12,8 @@ import UIKit
 final class YearInReviewHostingWindow {
     typealias Part = YearInReviewLayoutPart
     private let window: UIWindow
+    private let host: YearInReviewHostingController
+    private(set) var verifiedLayoutCount = 0
     private let viewport: CGSize
     private let calendar: Calendar
     private let display: DisplaySettings
@@ -24,6 +26,7 @@ final class YearInReviewHostingWindow {
         let preferred = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
         let scene = try #require(preferred)
         window = UIWindow(windowScene: scene)
+        host = YearInReviewHostingController(rootView: AnyView(EmptyView()))
         viewport = CGSize(width: CGFloat(width), height: 760)
         var fixed = Calendar(identifier: .gregorian)
         fixed.locale = Locale(identifier: "de_DE")
@@ -36,6 +39,23 @@ final class YearInReviewHostingWindow {
     func close() {
         window.isHidden = true
         window.rootViewController = nil
+    }
+
+    /// Geometry can arrive before UIKit completes the first appearance.
+    /// Keep that controller attached for the entire width and reset only SwiftUI state.
+    private func mount<V: View>(_ page: V) async throws -> UIView {
+        host.rootView = AnyView(page.id(verifiedLayoutCount))
+        if verifiedLayoutCount == 0 {
+            window.rootViewController = host
+            window.isHidden = false
+            try await dataSafetyEventually("Das Rückblick-Testfenster muss vollständig erschienen sein.") {
+                self.host.appearances > 0 && self.host.viewIfLoaded?.window === self.window
+            }
+        }
+        try #require(window.rootViewController === host && !window.isHidden)
+        try #require(host.viewIfLoaded?.window === window)
+        try #require(host.appearances == 1 && host.departures == 0)
+        return try #require(host.viewIfLoaded)
     }
 
     /// Keep contrast and reduced motion independent of the color scheme
@@ -64,17 +84,30 @@ final class YearInReviewHostingWindow {
                             .environment(\.colorScheme, color)
                             .environment(\.movieDetailAccessibilityOverride, settings)
                             .ignoresSafeArea()
-                        let host = UIHostingController(rootView: page)
-                        window.rootViewController = host
-                        window.isHidden = false
-                        defer { close() }
-                        host.loadViewIfNeeded()
-                        let root = try #require(host.viewIfLoaded)
+                        let root = try await mount(page)
                         try await frames.verify(label, root: root, viewport: viewport, actions: actions, texts: texts)
+                        try #require(root.window === window && host.appearances == 1 && host.departures == 0)
+                        verifiedLayoutCount += 1
                     }
                 }
             }
         }
+    }
+}
+
+@MainActor
+private final class YearInReviewHostingController: UIHostingController<AnyView> {
+    private(set) var appearances = 0
+    private(set) var departures = 0
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        appearances += 1
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        departures += 1
     }
 }
 #endif

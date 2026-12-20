@@ -1,5 +1,11 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Rückblicke PR09 · FIX01 · 20.12.2026
+
+**Vor der Korrektur** bestätigten Zusammenfassung und Protokoll 2.876/2.876 Unit-Methoden einschließlich der 380 ausgewählten Kennungen. Die beiden UI-Testbäume bestätigen 30/30 auf dem iPhone und 33/33 auf dem iPad. Alle drei Läufe meldeten unveränderte Sprachreihenfolge und null einschlägige CFPreferences-Zeilen. Die vollständige Aufstellung steht im [Abnahmenachweis](PR_NOTES/TMC_RUECKBLICK_PR09_ABNAHME.md).
+
+**Für FIX01 offen** ist der erneute isolierte Unit-Lauf mit Kontrolle des Protokolls auf UIKit-Übergänge der Rückblicktests und das fehlende Filmabendsymbol. Vorherige grüne Testzahlen allein belegen die Korrektur nicht. Die 16 älteren Übergangsmeldungen außerhalb dieser Tests sind ein eigener Befund. Messungen und Full-Lauf bleiben bis nach den weiteren Roadmappunkten zurückgestellt. Die bisherigen Nachweise bleiben unverändert zugeordnet.
+
 ## Rückblicke 09/09 · 20.12.2026
 
 **Bestätigter Eingang PR08** umfasst alle 317 gebundenen Projektdateien. Der Unit-Lauf meldet 2.866/2.866 Methoden. Das Protokoll enthält 313/313 ausgewählte Kennungen. Beide UI-Testbäume bestätigen 26/26 am iPhone und 20/20 am iPad einschließlich der Übergaben an den lokalen Empfänger. In allen drei Beobachtungen blieb Deutsch vorn, ohne CFPreferences-Fehlerzeilen.

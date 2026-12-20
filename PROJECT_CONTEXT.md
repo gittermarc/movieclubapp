@@ -4,7 +4,7 @@
 
 Der Rückblick führt aus Club und Statistik zur Jahreswahl, zum persönlichen Vergleich und zur bewusst geprüften PNG. PR09 ergänzt den Nachweis über Jahreswechsel, Speicherung, zwei Fenster, Layout und einen lokalen Empfänger. Es gibt keine zusätzliche Nutzerfunktion. Die fünf Tabs, die gemeinsamen Stores und die Übergaben bleiben bestehen.
 
-Der Eingang entspricht PR08 einschließlich der Korrekturen. Für diesen Stand liegen 2.866 bestandene Unit-Methoden sowie 26 iPhone- und 20 iPad-Methoden vor. Für PR09 sind die nativen Läufe, die Messzeiten und die Praxisabnahme noch offen. [Abnahmematrix](PR_NOTES/TMC_RUECKBLICK_PR09_ABNAHME.md) und [Praxischeck](PR_NOTES/TMC_RUECKBLICK_PR09_PRAXISCHECK.md) trennen die Nachweise.
+Der Eingang entspricht PR08 einschließlich der Korrekturen. Für diesen Stand liegen 2.866 bestandene Unit-Methoden sowie 26 iPhone- und 20 iPad-Methoden vor. PR09 bestand 2.876 Unit-Methoden sowie die Auswahlen mit 30 iPhone- und 33 iPad-Methoden. FIX01 korrigiert den Testfenster-Lebenszyklus und das Symbol für „Ohne Film abschließen“. Der Unit-Nachlauf von FIX01 ist noch offen. Messungen und Gesamtlauf sind zurückgestellt. Die Praxisabnahme bleibt getrennt. [Abnahmematrix](PR_NOTES/TMC_RUECKBLICK_PR09_ABNAHME.md) und [Praxischeck](PR_NOTES/TMC_RUECKBLICK_PR09_PRAXISCHECK.md) trennen die Nachweise.
 
 [Die Rückblickmessung](Tools/TMCYearInReview/README.md) verwendet einen eigenen Simulatorstarter und den unveränderten Datenbestand v1. Weder Unit noch Full starten die Messreihe. Die älteren Messreihen und ihre jeweiligen Versionsbezüge bleiben erhalten.
 

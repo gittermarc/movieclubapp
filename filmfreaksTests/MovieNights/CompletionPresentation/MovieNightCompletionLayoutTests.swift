@@ -8,6 +8,8 @@ import Testing
 struct MovieNightCompletionLayoutTests {
     @Test(arguments: [CGFloat(280), 360, 540], [false, true])
     func realFieldsAndFeedbackGrowWithinTheOfferedWidth(width: CGFloat, large: Bool) async throws {
+        let icon = UIImage(systemName: MovieNightCompletionFieldsView.withoutMovieSymbol)
+        #expect(icon != nil, "Das System muss das Symbol für „Ohne Film abschließen“ laden können.")
         let f = try CompletionWorkflowFixture()
         try await f.seed()
         var movie = f.backlog

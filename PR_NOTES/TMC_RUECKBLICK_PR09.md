@@ -45,3 +45,15 @@ Die Unterbrechungstests halten Rendering, Datenlesen und Bewertungsübergabe gez
 `YearReviewMeasurementCommand` und `YearReviewMeasurementRequest` prüfen die Aufrufgrenzen. `YearReviewMeasurementRoot` und `YearReviewMeasurementSession` führen von Vorbereitung über Messung zur eigenen Bereinigung. `YearReviewMeasurementRun` benutzt die produktive Öffnung und den echten Datumseditor. `YearReviewMeasurementMeter` umschließt die lokale Arbeit. `YearReviewMeasurementSources` zählt zusätzlich angeforderte Quellen. Die temporäre Methode `YearReviewPerformanceUITests/testYearReviewMeasurement` prüft die Ansicht und liefert getrennte Bedienzeiten. [Aufruf, Sollzahlen und Messgrenzen](../Tools/TMCYearInReview/README.md).
 
 Statisch geprüft sind Quellstand und Integration der Werkzeugwege. Nativ offen bleiben Debug-Build und Compilerbefund, Unit einschließlich Hosting, beide UI-Gruppen, Messprobe, Messreihe und der einmalige Gesamtlauf. Manuelle Nachweise stehen im Praxischeck. Es liegen keine neuen App-Zeiten vor.
+
+## FIX01 · Lebenszyklus des Testfensters und sichtbares Symbol · 20.12.2026
+
+Vor FIX01 durchliefen die drei Hostingmethoden alle zwölf Breitenvarianten erfolgreich. Im Rohprotokoll meldete UIKit dennoch 422 unausgeglichene Erscheinungsübergänge in dieser Suite. Stabile SwiftUI-Geometrie konnte früher vor dem Ende des UIKit-Übergangs vorliegen. Der Test blendete sein Fenster nach jeder Variante wieder aus und entfernte den Controller.
+
+Jetzt besitzt jede Kombination aus Testmethode und Breite einen einzelnen, nur vom Test verwendeten `YearInReviewHostingController`. Das Fenster bleibt bis zum Ende dieser Kombination montiert und wird nicht zum Schlüsselfenster gemacht. Vor der ersten Prüfung wartet der Test mit der vorhandenen Frist auf `viewDidAppear` und die Zugehörigkeit der View zum Fenster. Jede Variante erhält eine eigene SwiftUI-Identität und einen neuen Geometrieempfänger. Die Controller- und Fensterbindung wird kontrolliert. Der Test verlangt genau ein Erscheinen und keinen begonnenen Abgang während der Prüfungen. Die bisherige Aufräumroutine auf Testebene greift auch bei Fehlern. Es gibt keine erzwungenen UIKit-Aufrufe, pauschalen Wartezeiten oder unterdrückten Logmeldungen.
+
+Die drei Methoden kontrollieren zusätzlich 96, 128 und 64 erfolgreiche Layoutprüfungen je Breite. Insgesamt bleiben es 1.152. Prüfungen der realen Scrollposition, vollständigen Lesefassung, Mindestgrößen und Bildproportionen bleiben erhalten.
+
+Die einzige Änderung in der App betrifft das Label „Ohne Film abschließen“ in `MovieNightCompletionFieldsView`. Es verwendet `xmark.circle` wie die beiden vorhandenen Aktionen für eine Auswahl ohne Film. `MovieNightCompletionLayoutTests` lädt genau die vom Label verwendete Konstante über `UIImage(systemName:)`. Auswahl, Texte, Accessibility-Kennung, Bestätigung und Speicherweg bleiben unverändert.
+
+Der [Abnahmenachweis](TMC_RUECKBLICK_PR09_ABNAHME.md) ordnet die früheren Ergebnisse und den noch ausstehenden Nachlauf zu.

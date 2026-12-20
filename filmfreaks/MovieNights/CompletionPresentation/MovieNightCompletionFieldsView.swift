@@ -1,6 +1,8 @@
 internal import SwiftUI
 
 struct MovieNightCompletionFieldsView: View {
+    static let withoutMovieSymbol = "xmark.circle"
+
     @ObservedObject var model: MovieNightCompletionFormModel
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var displaySettings: DisplaySettings
@@ -37,7 +39,7 @@ struct MovieNightCompletionFieldsView: View {
                     model.select(.withoutMovie)
                     choosingMovie = false
                 } label: {
-                    Label("Ohne Film abschließen", systemImage: "film.slash")
+                    Label("Ohne Film abschließen", systemImage: Self.withoutMovieSymbol)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }

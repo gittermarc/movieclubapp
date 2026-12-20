@@ -2,7 +2,27 @@
 
 20.12.2026 · [Handrechnung](TMC_RUECKBLICK_PR09.md) · [Praxischeck](TMC_RUECKBLICK_PR09_PRAXISCHECK.md)
 
-## Was durch die gelieferten Läufe belegt ist
+## Aktueller Befund · 20.12.2026 · PR09 vor FIX01
+
+Das Projektarchiv für FIX01 stimmt in allen 525 gebundenen Dateien mit dem ausgelieferten PR09-Stand überein. Für PR09 liegen folgende Nachweise vor.
+
+| Nachweis | Auswertung |
+| --- | --- |
+| Unit · iPhone 17 Pro · iOS 26.5 | 2.876/2.876 Methoden im Protokoll und in der Zusammenfassung, darunter alle 380 ausgewählten Kennungen. 3.483 Ausführungen einschließlich 849 Varianten von 242 parametrisierten Methoden. Kein separater Unit-Testbaum mitgeliefert. |
+| UI · iPhone 17 Pro · iOS 26.5 | 30/30 mit vollständigem Testbaum, darunter alle 20 Rückblickfälle. |
+| UI · iPad Pro 13 Zoll M5 · iOS 26.5 | 33/33 mit vollständigem Testbaum, darunter dieselben 20 Rückblickfälle und alle 13 breitenabhängigen Fälle. |
+| Umgebung | Keine Auslassung. Deutsch blieb bei allen drei Läufen vorn, null CFPreferences-Zugriffsfehler, kein Runnerneustart, kein Diagnosefehler 72. |
+
+Die für PR09 weiter unten als offen geführten Unit- und UI-Methoden haben damit auf dem Stand vor FIX01 bestanden. In den beiden UI-Protokollen traten weder die Übergangsmeldungen noch der Symbolfehler auf. Der Unit-Lauf meldete 129 Übergänge zur Rückblickseite und 293 zum Karteneditor. Hinzu kamen 16 Meldungen anderer Tests, die auch vor PR09 vorhanden waren. Der Simulator fand das bisherige Symbol in sechs Layoutvarianten und zwei präsentierten Formularen nicht.
+
+### FIX01 · Nachlauf offen
+
+- Die drei Methoden von `YearInReviewHostingTests` bei 280, 320, 768 und 1.024 Punkten ausführen. Kein „Unbalanced calls to begin/end appearance transitions“ während der Suite oder mit Bezug zu einem Rückblick-Controller im gesamten Log. Andere Übergangsmeldungen gesondert ausweisen.
+- In `MovieNightCompletionLayoutTests/realFieldsAndFeedbackGrowWithinTheOfferedWidth` müssen die sechs Kombinationen aus drei Breiten und zwei Schriftgrößen das verwendete Symbol auflösen. Alle drei Methoden von `MovieNightCompletionFormWindowTests` müssen weiterhin bestehen. Keine Meldung über das fehlende Symbol im Log.
+- Der Unit-Lauf behält 2.876 Methoden. Die UI-Gruppen von PR09 bleiben separate frühere Belege. Ein optionaler UI-Einzelbeleg ist `MovieNightCompletionUITests/testExplicitNoMovieFinishesWithoutARatingAction`.
+- Messprobe, Messreihe und regulärer Full-Lauf sind bis nach der Arbeit an den weiteren Roadmappunkten zurückgestellt. Die frühere Aufstellung unten beschreibt den damaligen Plan.
+
+## Historischer Eingang · PR08
 
 Die aktuelle Eingabe stimmt mit allen 317 durch das PR08-Paket gebundenen Dateien überein. Für die folgenden Zeilen bezeichnet „bestanden“ ausschließlich den Lauf auf PR08 vor Einbau von PR09. Alle neuen nativen Ausführungen sind offen.
 
@@ -15,7 +35,7 @@ Die aktuelle Eingabe stimmt mit allen 317 durch das PR08-Paket gebundenen Dateie
 
 Drei verweigerte Provider-Leseversuche im Unit-Protokoll mit NSItemProviderErrorDomain −1000 und darunter Cocoa 3072 gehören zu den Abbruchprüfungen. Zwei CA-Startmessmeldungen am iPad sowie vorhandene invalidDigitCount-Hinweise sind getrennte Diagnosebefunde. Daraus folgen keine Rückblickzeiten und keine Aussage über die native Systemfreigabe.
 
-## Funktionsmatrix
+## Funktionsmatrix zum Einbau von PR09
 
 Die genannten Methoden sind konkrete Belege. Die vollständige Identitätsliste der Lieferung steht in PR09_KENNUNGEN.json. Die Schreibweise lässt Parameterlisten weg.
 
@@ -47,7 +67,7 @@ Die genannten Methoden sind konkrete Belege. Die vollständige Identitätsliste 
 
 [PR03 FIX01 und FIX02](TMC_RUECKBLICK_PR03.md) betrafen Dezimaldarstellung und Erreichbarkeit des Kinofilters. [PR07 FIX01 bis FIX03](TMC_RUECKBLICK_PR07.md) betrafen den Import im Testtarget, PNG-Aufbau, Lesefassung und das Scrollen zu Karteneinstieg und Filmzahl. Die 23/24 mit anschließendem gezieltem 1/1 auf dem iPhone bleiben zwei frühere Läufe. Der vollständige PR08-Nachweis liegt separat vor.
 
-## Abnahmereihenfolge auf dem Mac
+## Ursprüngliche Abnahmereihenfolge auf dem Mac
 
 1. Debug und Unit im iOS-Simulator mit DataSafety. Erwartet sind 2.876 unterschiedliche Methoden, darunter alle 380 der gezielten Liste. Das sind 313 bisherige, 57 weitere Bestandsprüfungen sowie zehn neue Methoden. Parametrisierte Ausführungen separat zählen. Keine neue Compilerwarnung.
 2. PRUEFEN.command mit iphone. Alle 20 Rückblickmethoden plus zehn Regressionen für Tabzustand, Kontext, Monatswechsel, Club und schmale Darstellung. 30/30 erforderlich.

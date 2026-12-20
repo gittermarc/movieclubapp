@@ -39,6 +39,7 @@ struct YearInReviewHostingTests {
         try await window.check("Lesefehler", actions: [.retry], texts: [.unavailable]) {
             status(.unavailable)
         }
+        #expect(window.verifiedLayoutCount == 96)
     }
 
     private func status(_ phase: YearInReviewPhase) -> YearInReviewContentView {
@@ -71,6 +72,7 @@ struct YearInReviewHostingTests {
                 }
             }
         }
+        #expect(window.verifiedLayoutCount == 128)
     }
 
     @Test(arguments: [280, 320, 768, 1024])
@@ -117,6 +119,7 @@ struct YearInReviewHostingTests {
             }
             model.closeCard(cardID: card)
         }
+        #expect(window.verifiedLayoutCount == 64)
     }
 }
 #endif
