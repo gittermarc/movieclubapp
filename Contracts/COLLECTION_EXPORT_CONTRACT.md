@@ -1,6 +1,6 @@
 # Sammlung und Bewertungen exportieren
 
-Roadmap 11 · Vertrag v1 · 20.12.2026 · PR01/08
+Roadmap 11 · Vertrag v1 · 20.12.2026 · PR02/08
 
 ## Umfang und Reihenfolge
 
@@ -9,7 +9,7 @@ Eine Person startet den Export der aktuell aktiven Gruppe bewusst. Der Auftrag b
 | Schritt | Entscheidung und Ergebnis | Stand |
 | --- | --- | --- |
 | 01 · Bestand | Ursprüngliche Aktivierungen, Lesbarkeit und Gruppenzugriff bestätigen. Beide Listen vollständig prüfen und als unveränderte lokale Werte bereitstellen. | Implementiert, native Prüfung offen |
-| 02 · Felder | Gesehen, Backlog oder beide. Start mit „Nur Filme“. Alternativ eigene oder alle Clubbewertungen. Namen, vollständige Kommentare und Sichtungsorte einzeln wählen. Genau eine gemeinsame Projektion für beide Formate. | Offen |
+| 02 · Felder | Gesehen, Backlog oder beide. Start mit „Nur Filme“. Alternativ eigene oder alle Clubbewertungen. Namen, vollständige Kommentare und Sichtungsorte einzeln wählen. Genau eine gemeinsame Projektion für beide Formate. | Implementiert, native Prüfung offen |
 | 03 · JSON | Versionierte UTF-8-Datei mit Auswahl, Zeitbezug, Filmen und geordneten Bewertungsarrays. Nur freigegebene Felder und dateiinterne Zuordnungen. Fehlende Werte und Originaltexte erhalten. | Offen |
 | 04 · CSV | Eine Tabelle mit Semikolon oder Komma. Jede zugelassene Bewertung erhält eine Zeile. Filme ohne Beiträge bleiben enthalten. Anführungszeichen, Zeilenumbrüche, Trennzeichen und Tabellenformeln kontrollieren. | Offen |
 | 05 · Datei und Vorschau | Einen Auftrag im Ursprungsfenster halten, Änderungen beobachten und ungültige Arbeit abbrechen. Datei einmal vorbereiten und prüfen. Vorschau, Auswahl, Anzahl und geprüfte Bytes gehören zusammen. | Offen |
@@ -17,15 +17,15 @@ Eine Person startet den Export der aktuell aktiven Gruppe bewusst. Der Auftrag b
 | 07 · Sichern und Teilen | Erst „Sichern oder teilen“ bietet genau eine geprüfte Datei im selben Fenster an. Berechtigung bis zum Abruf erneut prüfen. Abbruch, Dialogende und Bereinigung behandeln. Bereits übergebene Kopien bleiben beim Empfänger. | Offen |
 | 08 · Abnahme | Vollständigen Ablauf mit synthetischen Daten, Formatvergleich, Rechtewechsel, Fensterwechsel, Abbruch, Neustart und lokalem Empfänger prüfen. Praxisprüfung gesondert dokumentieren. | Offen |
 
-Die späteren Formate und UI-Schritte sind Planungsstand. PR01 erzeugt weder eine Datei noch eine Ansicht oder eine Systemübergabe.
+Die späteren Formate und UI-Schritte sind Planungsstand. PR01 und PR02 liefern Quelle und Projektion. Es gibt noch keine Datei, Ansicht oder Systemübergabe.
 
 ## Was vollständig bedeutet
 
 - „Alle Clubbewertungen“ übernimmt jede veröffentlichte Position der ausgewählten Filme, einschließlich mehrfacher IDs, älterer Beiträge, entfernter Profile, unklarer Zuordnung, reiner Texte und reiner Kriterien. Kein Profil-, Statistik-, Jahres- oder Durchschnittsfilter. Keine Wiederherstellung ersetzter Fassungen oder gelöschter Beiträge. Entwürfe bleiben privat.
-- „Nur meine Bewertungen“ benötigt später eine belastbare Zuordnung zur gewählten Person. Diese Prüfung darf die Clubausgabe nicht einschränken. Der Film bleibt auch ohne passende Bewertungen enthalten.
+- „Nur meine Bewertungen“ benötigt eine belastbare Zuordnung zur gewählten Person. Diese Prüfung darf die Clubausgabe nicht einschränken. Der Film bleibt auch ohne passende Bewertungen enthalten.
 - Bei Backlog und gewählten Bewertungen ist eine ausdrückliche Entscheidung über die im Detail verborgenen Beiträge erforderlich. Vor der Entscheidung keine Inhalte oder abgeleiteten Zahlen zeigen. Einschließen muss vollständig möglich sein. Auslassen entfernt auch die entsprechenden Kennzahlen. Die Bearbeitungssperre im Filmdetail bleibt erhalten.
 - Namen an der Bewertung, vollständige Kommentare und Sichtungsorte erfordern getrennte Entscheidungen. Die vollständige Wahl einschließlich Namen und Kommentaren muss erreichbar sein. Eine Auswahl für eine Datei erteilt keine Zustimmung für die nächste.
-- Nur explizit freigegebene Ausgabefelder verwenden. Optionale Fazits und alle sieben Kriterien bleiben voneinander unterscheidbar. Ein fehlender Wert ist keine erfundene Zahl. Die Dateischlüssel werden später neu für genau diese Datei vergeben. Interne UUIDs, Kontodaten, CloudKit-Felder, Freigabelinks, Medien, Rohmodelle, Mitgliederverzeichnis und Gültigkeitsmerkmale gelangen nie in die Ausgabe.
+- Nur explizit freigegebene Ausgabefelder verwenden. Optionale Fazits und alle sieben Kriterien bleiben voneinander unterscheidbar. Ein fehlender Wert ist keine erfundene Zahl. Die Dateischlüssel werden neu für genau diese Datei vergeben. Interne UUIDs, Kontodaten, CloudKit-Felder, Freigabelinks, Medien, Rohmodelle, Mitgliederverzeichnis und Gültigkeitsmerkmale gelangen nie in die Ausgabe.
 
 ## PR01 · Erfassung und Lesegrenze
 
@@ -73,4 +73,47 @@ Es gibt keinen Teilerfolg. Verschiedene Film-UUIDs mit gleichem Titel oder gleic
 
 `cacheLoadErrors`, `ratingRestoreErrors` der aktiven Gruppe und `isRepairingMovieCache` sperren die Erfassung. Ein bereits von `Movie.init(from:)` als leer veröffentlichtes unlesbares Bewertungsarray kann die Quelle nicht erkennen oder ergänzen. Auch die Herkunft fehlender historischer Felder ist nur im Rahmen der gebundenen Veröffentlichung belegbar.
 
-[Implementierung und Testzuordnung](../PR_NOTES/TMC_EXPORT_PR01.md) · [Serienabnahme](../SERIES_ACCEPTANCE.md)
+## PR02 · Auswahl und Prüfhinweise
+
+Mit `CollectionExportOptions()` beginnt jeder Auftrag bei `both` und `none`. Namen, Kommentare und Orte sind aus. Die Auswahl wird ausschließlich als Wert im Arbeitsspeicher gehalten. Die spätere Oberfläche zeigt die effektiven Werte nach jeder Änderung.
+
+| Eingabe | Verbindliches Ergebnis |
+| --- | --- |
+| `none` | Leeres Bewertungsarray je Film. Namens- und Kommentarfreigabe verfallen. `backlogRatings` ist falsch. |
+| `watched` | Keine Backlog-Entscheidung erforderlich. `backlogRatings` ist falsch. |
+| `both` oder `backlog` mit `mine` oder `all` | Vor `include` oder `exclude` liefert `resolved()` den Fehler `backlogDecisionRequired`. Das gilt auch bei leerem Bestand und vor jeder Profilprüfung. Keine Vorschau, Zählung oder Textprobe. |
+| `include` | Die freigegebenen Backlog-Bewertungen folgen derselben Personenregel wie Gesehen. |
+| `both` und `exclude` | Alle Filme bleiben enthalten. Nur Gesehen kann Bewertungen liefern. `excludedBacklogRatings` weist intern auf den eingeschränkten Umfang hin. |
+| `backlog` und `exclude` | Sichtbar auf `none` wechseln. Namen und Kommentare entfallen. `reducedToFilmsOnly` und `excludedBacklogRatings` erklären die Einschränkung intern. |
+| Wechsel | Eine andere Filmliste oder ein anderer Bewertungsumfang löscht die Backlog-Entscheidung. Beim Wechsel des Bewertungsumfangs müssen Namen und Kommentare neu freigegeben werden. Bei reinem Backlog verfällt die Ortsfreigabe. |
+
+`CollectionExportProjector.project(_:options:time:)` akzeptiert ausschließlich den vollständig geprüften Bestand aus PR01. Der Aufrufer behält dessen Gültigkeitsnachweis. Die nebenläufige Berechnung ist abbrechbar und enthält keine Datei- oder Storezugriffe. Sie verarbeitet Gesehen vor Backlog, dann jeweils die erfasste Listenfolge und je Film die Arraypositionen. Ausgelassene Bewertungsarrays bleiben ungelesen. Auch Filme ohne passende Zeile erhalten ein Array.
+
+`CollectionExportProjection.document` ist die gemeinsame Quelle für beide Formate und die spätere Vorschau. `review` enthält ausschließlich die Zahl ausgegebener Filme, der Filme mit Beiträgen und der ausgegebenen Beiträge sowie die beiden Einschränkungshinweise und `hasAmbiguousOwnRatings`. Der letzte Hinweis meldet eine unklare persönliche Zuordnung ohne fremde Details. Alle Prüfinformationen bleiben außerhalb des Dokuments.
+
+## PR02 · Einzelbeiträge und Zuordnung
+
+1. `all` übernimmt jede freigegebene Position. Fehlende Mitglieder oder eine fehlende aktive Wahl haben keinen Einfluss auf die Anzahl. Gleiche IDs, mehrere Beiträge einer Person, identische Zeitpunkte, ältere Zahlen, Text, Kriterien und leere Altzeilen bleiben erhalten. Es gibt keine Auswahl nach `updatedAt`.
+2. Nur effektives `mine` erfordert ein im heutigen Kader genau einmal per UUID enthaltenes Profil. Andernfalls gilt `profileRequired`. Die heutige Schreibweise liefert der Kader. Jede echte direkte Position dieser Person zählt, auch nach Umbenennung. Eine unbekannte fremde UUID wechselt nie durch Namensgleichheit den Besitzer.
+3. Der technische Gruppenschlüssel aus `GroupScopedStorage.syncGroupKey` dient hier ausschließlich der Erkennung historischer Schlüssel mit `StableID.deterministicUUID`. Geprüft werden der gespeicherte Name und die heutige Profilbezeichnung einschließlich ihrer kanonisch zusammengesetzten und zerlegten Form. Die Zwischenspeicherung historischer Namen unterscheidet die UTF-8-Bytes. Namensgleichheit folgt `StableID.canonical` und der Swift-Zeichenkettengleichheit.
+4. Eine erkennbare synthetische UUID gilt höchstens als Namenshinweis. Nur auf der Prüfkopie wird sie entfernt. Ohne direkten Treffer ist genau eine passende historische Position im gesamten Film und genau ein passendes Mitglied im vollständigen Kader nötig. `OwnMovieRatingResolver.resolution` prüft ohne Entwurfs-Baseline. Eine gespeicherte synthetische UUID muss dabei derselben Mitglieds-UUID entsprechen. Die Beitrags-ID ist kein Besitznachweis.
+5. Unsichere Beiträge erhalten bei `all` ein leeres optionales `profileKey`. Bei `mine` entfallen sie. Ein fehlender Namensverlauf oder eine vor der Veröffentlichung überschriebene Fassung lässt sich nicht rekonstruieren. Das Modell hat kein eigenes Herkunftsmerkmal für synthetische UUIDs. Eine Ableitung aus einer vollständig verloren gegangenen früheren Schreibweise lässt sich daher nicht sicher erkennen.
+
+`F000001` und `R000001` beginnen je Projektion neu und laufen in Ausgabereihenfolge über beide Listen. `P000001` wird bei der ersten gesicherten ausgegebenen Zuordnung vergeben und pro Person wiederverwendet. Alle Nummern haben mindestens sechs Stellen. Echte gleichnamige Profile bleiben getrennt. Es gibt keine persistente Zuordnungstabelle. Auch ohne Namensfeld können Kürzel, Freitext, Zeiten und andere Inhalte Personen erkennbar machen.
+
+## PR02 · Positivliste v1
+
+| Wert | Vollständige Feldmenge |
+| --- | --- |
+| Dokument | `schemaVersion` als Zahl 1, `exportedAt`, `timeZone`, `selection`, `films` |
+| Auswahl | `movies` mit `both`, `watched` oder `backlog`, `ratings` mit `none`, `mine` oder `all`, dazu die vier wirksamen Booleschen Werte `backlogRatings`, `reviewerNames`, `comments`, `locations` |
+| Film | `filmKey`, `list` mit `watched` oder `backlog`, `title`, `year` als unveränderter Text, `tmdbId` nur positiv, `watchedDate`, `watchedDay`, `watchedLocation`, `addedAt`, `genres`, `directors`, `cast`, `ratings` |
+| Bewertung | `ratingKey`, `profileKey`, `reviewerName`, `updatedAt`, `fazitScore`, `scores`, `comment` |
+| Kriterien in CSV-Reihenfolge | `action`, `suspense`, `emotion`, `humor`, `music`, `ambition`, `erotic` |
+
+- `films` und `ratings` sind immer Arrays. Fehlende und abgewählte optionale Werte entsprechen `nil` und später JSON-`null`. Leere Listen, leere Zeichenketten und explizite Nullen bleiben erhalten. Alle sieben Kriterien bleiben auch bei fehlenden Einzelwerten vorhanden. Üblich sind 1 bis 3 Sterne, 0 für nicht vergebene Sterne und 1 bis 10 beim Fazit. Historische Abweichungen bleiben unverändert.
+- Zeiten verwenden UTC mit drei Millisekundenstellen und `Z`. Die Rundung bleibt innerhalb der ursprünglichen Sekunde, höchstens bei 999 Millisekunden. `watchedDay` folgt dem tatsächlichen Sichtungszeitpunkt in der festgehaltenen Zeitzone, gregorianisch `yyyy-MM-dd`. Der Zeitpunkt kann auch im Backlog historisch vorhanden sein. Fehlende Sichtungen bleiben undatiert. Nicht darstellbare Zeitpunkte führen zu `unrepresentableDate`.
+- Genres, Regie und Besetzung bestehen ausschließlich aus den lokalen Namen in Quellreihenfolge. Der Ort gilt nur für Gesehen. `reviewerName` ist bei Freigabe die gespeicherte Schreibweise an der Bewertung. Freigegebene Kommentare bleiben einschließlich Leerraum, Zeilenumbrüchen und Unicode vollständig.
+- Ausgeschlossen bleiben insbesondere Vorschlagende, hinzufügende Personen, interne Schlüssel, Gruppen-, Konto- und Personendaten außerhalb der Positivliste, technische Metadaten, CloudKit-Felder, Freigabelinks, TMDb-Noten, Bilder, Pfade, Rohmodelle und Prüfinformationen. Ab PR03 verwenden die Encoder ausschließlich `CollectionExportDocument`.
+
+[Quelle und Zugriff in PR01](../PR_NOTES/TMC_EXPORT_PR01.md) · [Auswahl und Nachweise in PR02](../PR_NOTES/TMC_EXPORT_PR02.md) · [Serienabnahme](../SERIES_ACCEPTANCE.md)

@@ -1,5 +1,21 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Export PR02/08 · Abnahme von Auswahl und Einzelbeiträgen · 20.12.2026
+
+**Implementiert, native Abnahme offen.** Der neue Stand ergänzt 26 Methoden mit 38 Ausführungen. Das statische Soll für den vollständigen Debug-Unit-Lauf auf einem geprüften iPhone-Simulator beträgt 2.930 Methoden. Die 2.679 einfachen Methoden und 876 Varianten aus 251 parametrisierten Methoden ergeben 3.555 Einzelausführungen.
+
+| Kontrolle im selben Lauf | Methoden | Einzelausführungen |
+| --- | ---: | ---: |
+| Bestand und Zugriff aus PR01 | 28 | 34 |
+| Auswahl, Zuordnung, Felder und Speicherfälle aus PR02 | 26 | 38 |
+| Sechs geforderte Regressionen und Store-Sperre | 34 | 35 |
+| DataSafety-Host und Isolation | 6 | 6 |
+| Gezielte Kontrolle insgesamt | 94 | 113 |
+
+Die Auswahl umfasst alle Exporttests. Zu prüfen sind insbesondere die 19 Einzelbeiträge bei zehn gesehenen Filmen sowie 20, 19, 0 und 9 Beiträge bei den vier Varianten für zwölf Filme. Ausgelassene Backlog-Beiträge dürfen die Prüfinformation nicht beeinflussen. [Zuordnung und Einzelfälle](PR_NOTES/TMC_EXPORT_PR02.md)
+
+Erst nach Prüfung von Build, Warnungsdifferenz, Summary, vollständigem Testbaum, einzelnen Parametern, Auslassungen, Wiederholungen, Abbrüchen und Neustarts freigeben. Sprachreihenfolge und CFPreferences gesondert bewerten. Kein Gerätestart oder zusätzlicher UI-Lauf. Messungen und Full bleiben zurückgestellt. Frühere Abnahmestände gelten jeweils für ihren damaligen Umfang.
+
 ## Export PR01/08 · Abnahme des Gruppenbestands · 20.12.2026
 
 **Implementiert, native Abnahme offen.** Aus den Quellen ergeben sich 2.876 bisherige und 28 neue Unit-Methoden. Soll für einen isolierten Debug-Lauf auf einem geprüften iPhone-Simulator sind 2.904 Methoden mit insgesamt 3.517 Einzelausführungen. Die 246 parametrisierten Methoden enthalten 859 Varianten. Die Varianten sind in den 3.517 enthalten.

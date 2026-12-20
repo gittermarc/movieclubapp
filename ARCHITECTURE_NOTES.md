@@ -1,5 +1,15 @@
 # ARCHITECTURE_NOTES.md
 
+## Sammlung exportieren · PR02/08 · 20.12.2026
+
+- Einziger Eingang für die Projektion ist das von `CollectionExportSource.validated()` gelieferte `CollectionExportInventory` mit der flüchtigen Auswahl und den festgehaltenen Zeitangaben. `CollectionExportProjector.project(_:options:time:)` läuft über `@concurrent`, prüft Abbruch und liest keine Stores nach. Alle Eingaben und Ergebnisse sind transportierbare Werte.
+- `CollectionExportOptions.resolved()` entscheidet vor der Profilprüfung über den zulässigen Umfang. Bei ausgelassenen Bewertungen werden die betroffenen Arrays weder zugeordnet noch gezählt. Gesehen geht dem Backlog voraus. In jeder Liste und in jedem Film gilt die vorhandene Reihenfolge.
+- `CollectionExportReviewers` prüft Positionen mit dem vollständigen Kader. Mehrere direkte Treffer dürfen denselben Profilschlüssel tragen. Der Namensweg nutzt `OwnMovieRatingResolver` ohne Entwurfsbezug auf einer lokalen Prüfkopie. `CollectionExportKeys` vergibt laufende Schlüssel erst bei Aufnahme in das Ergebnis. Dieses Verfahren lässt Auswahlregeln von Statistik, Empfehlungen und Rückblick unberührt.
+- `CollectionExportTime` trennt UTC-Zeit und örtlichen Sichtungstag. `CollectionExportDocument` ist die vollständige Positivliste für die Encoder. `CollectionExportReview` hält nur interne Zähler und Hinweise zur Vorschau. Beide gehören zu derselben `CollectionExportProjection`.
+- Die Projektion bestätigt keine fortdauernde Berechtigung. Der spätere Auftragsbesitzer muss nach Unterbrechungen den ursprünglichen PR01-Kontext neu prüfen und ab PR05 auch vorübergehende Unterbrechungen beobachten. Es gibt noch keinen Aufruf aus einer View oder einem Hintergrunddienst.
+
+[Ausgabevertrag](Contracts/COLLECTION_EXPORT_CONTRACT.md) · [PR02](PR_NOTES/TMC_EXPORT_PR02.md)
+
 ## Sammlung exportieren · PR01/08 · 20.12.2026
 
 - `CollectionExportSource.capture` erhält die vorhandenen Movie-, User- und Gruppenstores, den erwarteten `MovieRatingWriteContext` und die Mitgliederaktivierung. Auf dem MainActor prüft `CollectionExportValidity.read` die gemeinsame Lesegrenze über `MovieTasteSource.capture`. In derselben synchronen Operation erfasst die Quelle beide Arrays, Mitglieder und Profil. Eine gesperrte Quelle liefert einen typisierten Fehler.

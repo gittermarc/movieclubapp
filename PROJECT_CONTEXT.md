@@ -1,5 +1,15 @@
 # PROJECT_CONTEXT.md
 
+## Roadmap 11 · Sammlung exportieren · PR02/08 · 20.12.2026
+
+Die Auswahl startet bei jeder Verwendung mit beiden Listen und nur den Filmen. Wer Bewertungen wählt und den Backlog berücksichtigt, muss die dort verborgenen Beiträge ausdrücklich ein- oder ausschließen. Das gilt auch bei leerem Backlog. Namen, vollständige Kommentare und Sichtungsorte sind einzeln freizugeben. Ohne Namensfeld können Kürzel und Inhalte weiterhin Rückschlüsse auf Personen erlauben.
+
+„Alle“ erhält jede freigegebene Position der veröffentlichten Bewertungslisten. „Nur meine“ erfordert ein eindeutig vorhandenes aktuelles Profil. Ein Film bleibt bei fehlenden Treffern mit leerer Bewertungsliste erhalten. Es gibt keine Änderung an der Sperre im Filmdetail.
+
+PR02 liefert das gemeinsame Datenmodell für JSON, CSV und Vorschau. Die Formate folgen in PR03 und PR04. Oberfläche, Datei und Systemübergabe sind noch offen. Die native Unit-Prüfung steht aus.
+
+[Felder und Entscheidungen](Contracts/COLLECTION_EXPORT_CONTRACT.md) · [Testzuordnung](PR_NOTES/TMC_EXPORT_PR02.md)
+
 ## Roadmap 11 · Sammlung exportieren · PR01/08 · 20.12.2026
 
 Die neue Lesequelle erfasst beide veröffentlichten Filmlisten der aktuellen Gruppe. Sie erhält auch Filme ohne Datum, mehrere Beiträge derselben Person, reine Texte und im Backlog gespeicherte Bewertungen. Ein leerer Club ist von fehlender Ausrichtung, beschädigten Daten und ungeklärtem Zugriff unterscheidbar. Fremde Filme oder doppelte Film-UUIDs stoppen den gesamten Auftrag.
