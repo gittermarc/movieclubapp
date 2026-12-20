@@ -69,6 +69,7 @@ struct YearInReviewCardEditorChoice: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityHint(Text(verbatim: hint))
         .accessibilityIdentifier(identifier)
+        .yearInReviewFootprint(.option(option))
     }
 
     private var status: String { selected ? "Auf der Karte" : "Nicht auf der Karte" }

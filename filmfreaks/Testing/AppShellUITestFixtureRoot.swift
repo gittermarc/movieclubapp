@@ -7,7 +7,9 @@ internal import SwiftUI
 struct AppShellUITestFixtureRoot: View {
     var body: some View {
         #if targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("-tmc-discovery-measure") {
+        if ProcessInfo.processInfo.arguments.contains("-tmc-year-review-measure") {
+            YearReviewMeasurementRoot()
+        } else if ProcessInfo.processInfo.arguments.contains("-tmc-discovery-measure") {
             DiscoveryMeasurementRoot()
         } else {
             ordinary

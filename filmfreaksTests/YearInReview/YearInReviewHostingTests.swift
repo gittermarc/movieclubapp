@@ -1,0 +1,122 @@
+#if DEBUG && targetEnvironment(simulator)
+import Foundation
+internal import SwiftUI
+import Testing
+@testable import filmfreaks
+
+@MainActor
+@Suite(.serialized)
+struct YearInReviewHostingTests {
+    private typealias Part = YearInReviewLayoutPart
+
+    @Test(arguments: [280, 320, 768, 1024])
+    func reportsComparisonsEmptyAndUnavailablePagesScrollInBothPerspectives(width: Int) async throws {
+        let window = try YearInReviewHostingWindow(width: width)
+        defer { window.close() }
+        let member = YearInReviewHistory.a
+        let profile = YearInReviewProfile(id: member.id, name: member.name)
+        for empty in [false, true] {
+            let fixture = try YearInReviewCardFixture(empty ? [] : YearInReviewHistory.watched)
+            let own = try fixture.personal()
+            try #require(fixture.club.comparison != nil && own.comparison != nil)
+            for personal in [false, true] {
+                var actions: [Part] = [.club, .personal, .year]
+                var values: [Part] = [.films, .selected, .previous, .filmChange, .averageChange]
+                if empty { values.append(.empty) } else { actions.append(.openCard) }
+                let name = "Bericht · persönlich \(personal) · leer \(empty)"
+                try await window.check(name, actions: actions, texts: values) {
+                    YearInReviewContentView(
+                        phase: .ready(fixture.club), onSelect: { _ in }, onRetry: {}, profile: profile,
+                        personal: personal ? own : nil, isPersonalRequested: personal,
+                        onPerspective: { _ in }, onOpenCard: {}
+                    )
+                }
+            }
+        }
+        try await window.check("Laden", actions: [], texts: [.loading]) {
+            status(.loading)
+        }
+        try await window.check("Lesefehler", actions: [.retry], texts: [.unavailable]) {
+            status(.unavailable)
+        }
+    }
+
+    private func status(_ phase: YearInReviewPhase) -> YearInReviewContentView {
+        YearInReviewContentView(phase: phase, onSelect: { _ in }, onRetry: {}, profile: nil,
+                                personal: nil, isPersonalRequested: false, onPerspective: { _ in })
+    }
+
+    @Test(arguments: [280, 320, 768, 1024])
+    func choicesCancellationRetryAndTitleCorrectionStayReachable(width: Int) async throws {
+        let window = try YearInReviewHostingWindow(width: width)
+        defer { window.close() }
+        let fixture = try YearInReviewCardFixture()
+        let editors = try [fixture.clubEditor(), fixture.ownEditor()]
+        let options: [Part] = [.close, .option(.month), .option(.genre), .option(.average), .option(.title)]
+        let cases: [(YearInReviewPreviewState, String, [Part], [Part])] = [
+            (.idle, "Auswahl", [.previewAction("preview")], []),
+            (.rendering, "Abbruch", [.previewAction("cancel")], []),
+            (.failed(.unavailable), "Neuversuch", [.previewAction("preview")], [.previewError]),
+            (.failed(.titleTooLong), "Korrektur", [.previewAction("removeTitle"), .previewAction("preview")],
+             [.previewError])
+        ]
+        for var editor in editors {
+            editor.set(.title, enabled: true)
+            try #require(editor.isSelected(.title))
+            for (state, name, buttons, messages) in cases {
+                let controls = YearInReviewPreviewControls(state: state, generate: {}, discard: {})
+                try await window.check("\(editor.perspective) · \(name)", actions: options + buttons,
+                                       texts: messages + [.readback]) {
+                    YearInReviewCardEditorView(editor: editor, preview: controls, onToggle: { _, _ in }, onClose: {})
+                }
+            }
+        }
+    }
+
+    @Test(arguments: [280, 320, 768, 1024])
+    func approvedImageReadbackShareAndFailureRemainReachable(width: Int) async throws {
+        let window = try YearInReviewHostingWindow(width: width)
+        defer { window.close() }
+        let fixture = try YearInReviewEntryFixture()
+        defer { fixture.cleanup() }
+        try await fixture.stores.prepare()
+        fixture.submit(try fixture.request())
+        let opening = try #require(fixture.shell.yearInReviewOpening)
+        let started = opening.start(movies: fixture.stores.movies, users: fixture.stores.users, clock: fixture.clock)
+        let model = try #require(started)
+        _ = try await model.finishedSnapshot()
+        let route = YearInReviewShareRoute(navigation: fixture.shell, opening: opening, handoff: fixture.coordinator)
+        for perspective in [YearInReviewPerspective.club, .personal] {
+            if perspective == .personal { try await model.openPersonalYear() }
+            let card = try model.chooseHistoryCardExtras(perspective)
+            let image = try await model.generateTestPreview(cardID: card)
+            let editor = try #require(model.cardEditor)
+            let controls = model.previewControls(cardID: card)
+            let action = try #require(controls.sharing)
+            let belongsToOpening = route.owns(action.session, in: fixture.coordinator)
+            try #require(belongsToOpening)
+            for failure in [false, true] {
+                if failure {
+                    // A missing anchor must fail locally before a provider or a sheet exists.
+                    action.session.start(action.ticket, anchor: nil, handoff: fixture.coordinator,
+                                         presenter: .localReceiver)
+                }
+                try #require(action.session.failed == failure)
+                let parts: [Part] = failure ? [.image, .shareError, .readback] : [.image, .readback]
+                try await window.check("\(perspective) · Freigabefehler \(failure)",
+                                       actions: [.previewAction("edit"), .previewAction("share"), .close],
+                                       texts: parts) {
+                    YearInReviewCardEditorView(editor: editor, preview: controls, onToggle: { _, _ in }, onClose: {})
+                        .environment(\.appRatingHandoff, fixture.coordinator)
+                        .environment(\.yearInReviewShareRoute, route)
+                        .environment(\.yearInReviewSharePresenter, .localReceiver)
+                }
+                #expect(model.cardPreview.result === image)
+                #expect(fixture.coordinator.activeSessionID == nil)
+                #expect(!action.session.locallyChecked)
+            }
+            model.closeCard(cardID: card)
+        }
+    }
+}
+#endif

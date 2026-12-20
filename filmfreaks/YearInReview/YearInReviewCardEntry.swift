@@ -16,5 +16,6 @@ struct YearInReviewCardEntry: View {
         .accessibilityLabel("Karte zusammenstellen")
         .accessibilityHint("Wähle die Highlights und prüfe den vollständigen Kartentext.")
         .accessibilityIdentifier("yearInReview.card.open")
+        .yearInReviewFootprint(.openCard)
     }
 }

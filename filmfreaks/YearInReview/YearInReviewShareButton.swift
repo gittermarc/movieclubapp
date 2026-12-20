@@ -32,6 +32,7 @@ struct YearInReviewShareButton: View {
                         .font(.body.weight(.medium))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("yearInReview.card.shareError")
+                        .yearInReviewFootprint(.shareError)
                         .accessibilityFocused($focusFailure)
                         .onAppear { focusFailure = true }
                 }

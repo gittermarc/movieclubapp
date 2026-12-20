@@ -1,0 +1,56 @@
+import CoreGraphics
+internal import SwiftUI
+
+/// Fixed layout roles only. No movie, member, displayed value or PNG data.
+nonisolated enum YearInReviewLayoutPart: Hashable, Sendable {
+    case viewport, page
+    case loading, unavailable, retry
+    case club, personal, year, films, empty, openCard
+    case selected, previous, filmChange, averageChange
+    case option(YearInReviewCardOption)
+    case previewAction(String)
+    case image, readback, close, previewError, shareError
+}
+
+extension View {
+    func yearInReviewFootprint(_ part: YearInReviewLayoutPart) -> some View {
+        #if DEBUG && targetEnvironment(simulator)
+        background { YearInReviewHostingProbe(part: part) }
+        #else
+        self
+        #endif
+    }
+}
+
+#if DEBUG && targetEnvironment(simulator)
+typealias YearInReviewGeometrySink = @MainActor @Sendable (YearInReviewLayoutPart, CGRect) -> Void
+
+private nonisolated struct YearInReviewGeometryKey: EnvironmentKey {
+    static let defaultValue: YearInReviewGeometrySink? = nil
+}
+
+extension EnvironmentValues {
+    var yearInReviewGeometry: YearInReviewGeometrySink? {
+        get { self[YearInReviewGeometryKey.self] }
+        set { self[YearInReviewGeometryKey.self] = newValue }
+    }
+}
+
+/// No geometry reader outside the injected hosting test. Measuring a
+/// background keeps the offered layout, hit testing and VoiceOver intact.
+private struct YearInReviewHostingProbe: View {
+    let part: YearInReviewLayoutPart
+    @Environment(\.yearInReviewGeometry) private var sink
+
+    var body: some View {
+        if let sink {
+            Color.clear
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                    sink(part, frame)
+                }
+        }
+    }
+}
+#endif

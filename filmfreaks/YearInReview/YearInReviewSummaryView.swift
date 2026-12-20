@@ -40,9 +40,11 @@ struct YearInReviewSummaryView: View {
             .monospacedDigit()
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("yearInReview.films")
+            .yearInReviewFootprint(.films)
         if totals.filmCount == 0 {
             Text(YearInReviewViewText.emptyYear(snapshot))
                 .accessibilityIdentifier("yearInReview.empty")
+                .yearInReviewFootprint(.empty)
         } else {
             activity
             Text("Jeder Film mit Sichtungsdatum zählt einmal, auch ohne Bewertung. Die Statistikfilter gelten hier nicht.")
@@ -93,6 +95,7 @@ struct YearInReviewSummaryView: View {
         .accessibilityLabel(Text(verbatim: YearInReviewComparisonText.yearMenu(snapshot, perspective: perspective)))
         .accessibilityValue(Text(verbatim: String(report.year)))
         .accessibilityIdentifier("yearInReview.year")
+        .yearInReviewFootprint(.year)
     }
 
     private var activity: some View {

@@ -52,5 +52,6 @@ struct YearInReviewPerspectiveView: View {
         .accessibilityLabel(Text(verbatim: title))
         .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityIdentifier("yearInReview.\(id)")
+        .yearInReviewFootprint(item == .club ? .club : .personal)
     }
 }

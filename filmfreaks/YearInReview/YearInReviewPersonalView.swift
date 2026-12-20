@@ -33,11 +33,13 @@ struct YearInReviewPersonalView: View {
                 .font(.largeTitle.bold())
                 .monospacedDigit()
                 .accessibilityIdentifier("yearInReview.personal.films")
+                .yearInReviewFootprint(.films)
             Text(verbatim: YearInReviewPersonalText.numeric(report.numericCount))
                 .accessibilityIdentifier("yearInReview.personal.numeric")
             if report.filmCount == 0 {
                 Text("Für dieses Jahr gibt es noch keinen Beitrag von dir.")
                     .accessibilityIdentifier("yearInReview.personal.empty")
+                    .yearInReviewFootprint(.empty)
             } else {
                 Text("Auch ein reiner Text zählt als Beitrag. Die Zahl sagt nichts darüber aus, bei welchen Filmabenden du dabei warst.")
                     .font(.footnote)

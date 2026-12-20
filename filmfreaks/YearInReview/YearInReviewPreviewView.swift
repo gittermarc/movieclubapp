@@ -22,6 +22,7 @@ struct YearInReviewPreviewView: View {
             context.draw(image, in: CGRect(origin: .zero, size: size))
         }
         .aspectRatio(4.0 / 5.0, contentMode: .fit)
+        .yearInReviewFootprint(.image)
         .frame(maxWidth: 540)
         .frame(maxWidth: .infinity)
         .allowsHitTesting(false)
@@ -49,6 +50,7 @@ struct YearInReviewPreviewAction: View {
                 .font(.body.weight(.medium))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("yearInReview.card.error")
+                .yearInReviewFootprint(.previewError)
                 .accessibilityFocused($atError)
                 .onAppear { atError = true }
             if reason == .titleTooLong {
@@ -96,5 +98,6 @@ struct YearInReviewPreviewButton: View {
             }
         }
         .accessibilityIdentifier("yearInReview.card.\(id)")
+        .yearInReviewFootprint(.previewAction(id))
     }
 }

@@ -1,6 +1,6 @@
 # Persönliche Club-Rückblicke und teilbare Karten
 
-Stand 20.12.2026 · Roadmap 8 · PR 08/09 · Datenquelle, Clubregeln, Jahreswahl, persönliche Auswertung, Vergleich, Karteninhalt, Textformat und Ticketlayout jeweils Version 1
+Stand 20.12.2026 · Roadmap 8 · PR 09/09 · Datenquelle, Clubregeln, Jahreswahl, persönliche Auswertung, Vergleich, Karteninhalt, Textformat und Ticketlayout jeweils Version 1
 
 ## Vom Gesehen-Bestand zur Karte
 
@@ -729,3 +729,15 @@ bleiben sämtliche realen Übergaben gesperrt. Der lokale Empfänger prüft
 Typ, Anzahl, Dateinamen und den vollständigen Inhalt.
 
 [Implementierung und Prüfzuordnung](../PR_NOTES/TMC_RUECKBLICK_PR08.md)
+
+## Serienabnahme und Messvertrag v1 · PR09 · 20.12.2026
+
+Die fachlichen Regeln und Korrekturen von PR01 bis PR08 gelten fort. Der letzte Schritt ergänzt folgende überprüfbare Bedingungen.
+
+1. Dieselbe lokale Film-ID wechselt erst mit dem Abschluss von der Merkliste in den Gesehen-Bestand. Ein Entwurf allein trägt nichts bei. Ein lokal gespeicherter Text erhöht die Zahl der Beiträge und der eigenen Filme. Eine spätere Zahl für dasselbe Mitglied erhöht nur die Zahlenbasis. Die lokal angenommene Löschung gilt einschließlich des Neustarts bei offenem Sync. Nur die bewusste Korrektur des Sichtungsdatums verschiebt den Film ins andere Jahr.
+2. Öffnen, Vergleichen, Auswählen, Zeichnen und Abrufen der genehmigten PNG lassen die fachlichen Veröffentlichungen, Aktivierungen, lokalen Dateien, Entwürfe, Journale und ausstehenden Operationen unberührt. Für Inhalte gilt allein die Positivliste. Eine gleichnamige Person, eine erneuerte Aktivierung oder ein anderes Fenster kann keinen alten Auftrag übernehmen. Eine verspätete Rückgabe darf keine ungültige Auswahl wiederherstellen.
+3. Der Shelltest nutzt ausschließlich den lokalen PNG-Empfänger. Die technische Kontrolle vergleicht dieselben Bytes. Der [Praxischeck](../PR_NOTES/TMC_RUECKBLICK_PR09_PRAXISCHECK.md) bleibt für native Übergabe, tatsächliches Vorlesen und zwei gleichzeitig sichtbare Fenster eigenständig.
+4. Eine gültige Messung setzt die unveränderte Sammlung v1, den 18.10.2030 um 12 Uhr UTC, das gregorianische Datum und de_DE voraus. Je isolierter Sitzung zuerst den Bestand prüfen, dann öffnen, gegebenenfalls das Vorjahr aufrufen und zurückkehren, persönlich auswerten, Profil wechseln, PNG prüfen und zuletzt genau eine lokale Datumsänderung vornehmen. Bei 100 Filmen fehlt das zweite Ausgangsjahr. Es gibt dafür weder Umschaltprobe noch Ersatzwert.
+5. Monotone App-Intervalle, Bedienzeiten und Aufrufzahlen getrennt berichten. Der Erstaufbau liegt innerhalb der Clubzeit. Eine Berechnung umfasst ihren Vergleich. Kein Addieren überlappender Intervalle, keine absolute Laufzeitschranke. Die [Definitionen und Sollzahlen](../Tools/TMCYearInReview/README.md) gelten für die separate Rückblickmessung. Pro Größe sind fünf eigenständige Sitzungen erforderlich. Die kurze Funktionsprobe zählt separat. Nur vollständige, eindeutig zugeordnete und störungsfreie Messreihen mit bestätigter Isolation auswerten. Keine Inhalte, Pfade, Gerätekennungen oder Bilder in den weitergegebenen Bericht aufnehmen.
+
+Der [Abnahmenachweis](../PR_NOTES/TMC_RUECKBLICK_PR09_ABNAHME.md) führt frühere, lokale und noch ausstehende native Befunde getrennt. Das Ende der Implementierung ersetzt keine Praxisfreigabe.

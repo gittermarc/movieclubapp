@@ -19,6 +19,7 @@ struct YearInReviewContentView: View {
                                  profile: profile, personal: personal,
                                  isPersonalRequested: isPersonalRequested, onPerspective: onPerspective,
                                  onOpenCard: onOpenCard)
+                .yearInReviewFootprint(.page)
                 .appSectionReadableWidth()
                 .padding()
         }
@@ -89,6 +90,7 @@ struct YearInReviewPageView: View {
             }
             Text("Wird berechnet")
                 .accessibilityIdentifier("yearInReview.loading")
+                .yearInReviewFootprint(.loading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -99,6 +101,7 @@ struct YearInReviewPageView: View {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("yearInReview.unavailable")
+                .yearInReviewFootprint(.unavailable)
             Text("Die Filme und Mitglieder eurer Gruppe lassen sich gerade nicht zuverlässig zuordnen.")
             Button(action: onRetry) {
                 Text("Erneut versuchen")
@@ -107,6 +110,7 @@ struct YearInReviewPageView: View {
             }
             .buttonStyle(.bordered)
             .accessibilityIdentifier("yearInReview.retry")
+            .yearInReviewFootprint(.retry)
             .accessibilityHint("Prüft die auf diesem Gerät verfügbaren Daten erneut.")
         }
         .padding(displaySettings.metrics.cardPadding)

@@ -15,7 +15,7 @@ enum AppShellUITestConfiguration {
         #if targetEnvironment(simulator)
         return isEnabled && DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices
             && contains("-shell-ui-year-in-review") && !contains("-tmc-performance")
-            && !contains("-tmc-discovery-measure")
+            && !contains("-tmc-discovery-measure") && !contains("-tmc-year-review-measure")
         #else
         return false
         #endif

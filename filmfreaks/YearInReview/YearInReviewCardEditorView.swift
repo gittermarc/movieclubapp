@@ -11,6 +11,7 @@ struct YearInReviewCardEditorView: View {
     var body: some View {
         ScrollView {
             YearInReviewCardEditorPage(editor: editor, preview: preview, onToggle: onToggle, onClose: onClose)
+                .yearInReviewFootprint(.page)
                 .appSectionReadableWidth(maximum: 760)
                 .padding()
         }
@@ -76,6 +77,7 @@ struct YearInReviewCardEditorPage: View {
         .buttonStyle(.bordered)
         .accessibilityHint("Verwirft deine Auswahl und die Vorschau.")
         .accessibilityIdentifier("yearInReview.card.close")
+        .yearInReviewFootprint(.close)
     }
 
     private func readback(_ text: String) -> some View {
@@ -88,6 +90,7 @@ struct YearInReviewCardEditorPage: View {
                 .textSelection(.disabled)
                 .accessibilityLabel(Text(verbatim: text))
                 .accessibilityIdentifier("yearInReview.card.text")
+                .yearInReviewFootprint(.readback)
         }
     }
 }

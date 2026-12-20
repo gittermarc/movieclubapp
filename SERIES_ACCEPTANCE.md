@@ -1,5 +1,13 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Rückblicke 09/09 · 20.12.2026
+
+**Bestätigter Eingang PR08** umfasst alle 317 gebundenen Projektdateien. Der Unit-Lauf meldet 2.866/2.866 Methoden. Das Protokoll enthält 313/313 ausgewählte Kennungen. Beide UI-Testbäume bestätigen 26/26 am iPhone und 20/20 am iPad einschließlich der Übergaben an den lokalen Empfänger. In allen drei Beobachtungen blieb Deutsch vorn, ohne CFPreferences-Fehlerzeilen.
+
+**PR09 ist implementiert. Die native Abnahme steht aus.** Die [Abnahmematrix](PR_NOTES/TMC_RUECKBLICK_PR09_ABNAHME.md) nennt die erwarteten 2.876 Unit- und 289 UI-Methoden sowie die getrennten Auswahlgruppen. Erst Unit, dann iPhone und iPad, dann [Messprobe und eigene Messreihe](Tools/TMCYearInReview/README.md), schließlich einmal Full. Breitenabhängige Auslassungen werden einzeln mit dem getrennten iPad-Befund ausgewiesen. Nachläufe bleiben eigene Ergebnisse. [Praxis, VoiceOver, Fenster, Release und Instruments](PR_NOTES/TMC_RUECKBLICK_PR09_PRAXISCHECK.md) sind gesondert offen.
+
+Frühere Abnahmen bis Abschluss-FIX10 mit PR5-Messnachtrag sowie Empfehlungen-PR11 einschließlich FIX02 und Abnahmepaket behalten ihren damaligen Stand. Keine historischen Zeiten auf PR09 übertragen.
+
 ## Rückblicke 08/09 · Freigabe · 20.12.2026
 
 **Eingang PR07.** Alle 267 durch FIX03 gebundenen Projektdateien stimmen

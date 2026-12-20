@@ -20,7 +20,9 @@ struct YearInReviewComparisonView: View {
             StatsMetricGrid(minimumColumnWidth: columnWidth, spacing: displaySettings.metrics.rowHStackSpacing,
                             forceSingleColumn: textSize.isAccessibilitySize, direction: direction) {
                 sample(comparison.selected, key: "selected")
+                    .yearInReviewFootprint(.selected)
                 sample(comparison.previous, key: "previous")
+                    .yearInReviewFootprint(.previous)
             }
             if comparison.leapDayAdjusted {
                 Text("Im Vorjahr gab es keinen 29. Februar. Der Vergleich endet dort am 28. Februar.")
@@ -31,8 +33,10 @@ struct YearInReviewComparisonView: View {
             Text(verbatim: Labels.filmChange(comparison))
                 .font(.headline)
                 .accessibilityIdentifier("yearInReview.comparison.films")
+                .yearInReviewFootprint(.filmChange)
             Text(verbatim: Labels.averageChange(comparison))
                 .accessibilityIdentifier("yearInReview.comparison.average")
+                .yearInReviewFootprint(.averageChange)
             Divider()
             genres
             Text("Für beide Zeiträume gilt der heutige Stand eurer Filmsammlung. Wir berücksichtigen nur Beiträge, die sich aktuellen Mitgliedern zuordnen lassen.")

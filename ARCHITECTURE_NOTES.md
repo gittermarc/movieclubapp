@@ -1,5 +1,12 @@
 # ARCHITECTURE_NOTES.md
 
+## Rückblicke 09/09 · Nachweis an den bestehenden Grenzen · 20.12.2026
+
+- Die lokale Abnahme verbindet die existierende Abendübernahme, die Bewertungssitzung, die Wiederherstellung aus isolierter Persistenz und den Datumseditor über `YearInReviewOpening`. Jede Kontrolle öffnet einen frischen Rückblick auf den aktuellen Stores. `YearInReviewJourneyState` vergleicht Veröffentlichungen, Entwürfe, Journal, Tokens und Warteschlangen an mehreren Grenzen. Für die Karte liest nur der lokale Empfänger die freigegebenen PNG-Bytes.
+- Die Debug-Geometrie der mit `yearInReviewFootprint` gekennzeichneten Ansichten liefert ausschließlich Rollen und Rechtecke an einen injizierten Empfänger im Simulator. Die Hostingtests positionieren die echte äußere UIScrollView und warten auf neu gemessene Rahmen. Im Release liefert der Modifier die ursprüngliche View.
+- Ausschließlich der isolierte AppShell-Testpfad im Debug-Simulator erkennt `-tmc-year-review-measure`. `YearReviewMeasurementRequest` bindet eine Phase an Lauf, Simulator, Sitzung, Größe und eigene Belege. `YearReviewMeasurementRun` startet erst nach dem Kaltzustand die echte Öffnung mit gezählter lokaler Arbeit. Der Messpfad setzt kein Live-Environment auf und nutzt keinen produktiven Empfänger.
+- Der Starter ergänzt ausschließlich die kontrollierte Kopie um eine UI-Methode. Die Original-Targets, die Entdecken-Messung, das Datenschema und das gemeinsame Testverfahren bleiben bestehen. [Messgrenzen](Tools/TMCYearInReview/README.md) und [fachliche Zuordnung](PR_NOTES/TMC_RUECKBLICK_PR09.md).
+
 ## Rückblicke 08/09 · Freigabe im Ursprungsfenster · 20.12.2026
 
 - Jede Öffnung besitzt über die vorhandene Vorschau eine

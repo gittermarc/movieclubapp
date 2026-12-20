@@ -1,0 +1,193 @@
+#if DEBUG && targetEnvironment(simulator)
+import CoreGraphics
+import Foundation
+import XCTest
+
+/// Copied only into the isolated measurement target by the Mac runner.
+final class YearReviewPerformanceUITests: XCTestCase {
+    @MainActor
+    func testYearReviewMeasurement() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let mode = env["TMC_YEAR_REVIEW_MODE"], ["quick", "full"].contains(mode),
+              let run = env["TMC_YEAR_REVIEW_RUN_ID"], UUID(uuidString: run)?.uuidString == run,
+              let simulator = env["TMC_YEAR_REVIEW_SIMULATOR"], simulator != run,
+              let actual = env["SIMULATOR_UDID"], UUID(uuidString: actual)?.uuidString == simulator
+        else { throw ShellMeasurementError("Ungültige Rückblick-Messumgebung.") }
+        let sizes = mode == "quick" ? [100] : [100, 1_000, 5_000]
+        var used = Set([run.lowercased(), simulator.lowercased()])
+        for index in 0..<(mode == "quick" ? 1 : 5) {
+            for count in sizes {
+                let session = UUID().uuidString.lowercased()
+                guard used.insert(session).inserted else { throw ShellMeasurementError("Doppelte Sitzung.") }
+                let driver = YearReviewDriver(runID: run, simulatorID: simulator, sessionID: session, count: count)
+                let receipt = try driver.sample()
+                let row = YearReviewRow(mode: mode, simulatorID: simulator, iteration: index + 1,
+                                        runID: receipt.runID, sessionID: receipt.sessionID, count: receipt.count,
+                                        dataVersion: receipt.dataVersion, isolated: receipt.isolated, metrics: receipt.metrics)
+                let attachment = XCTAttachment(data: try JSONEncoder().encode(row), uniformTypeIdentifier: "public.json")
+                attachment.name = "TMC-YearReview-\(session).json"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+                print("TMC-YearReview-Complete")
+            }
+        }
+    }
+}
+
+private struct YearReviewRow: Encodable {
+    let schemaVersion = 1
+    let simulator = true
+    let buildConfiguration = "Debug"
+    let mode: String
+    let simulatorID: String
+    let iteration: Int
+    let runID: String
+    let sessionID: String
+    let count: Int
+    let dataVersion: Int
+    let isolated: Bool
+    let metrics: [String: Double]
+}
+
+private struct YearReviewReceipt: Decodable {
+    let runID: String
+    let sessionID: String
+    let count: Int
+    let dataVersion: Int
+    let isolated: Bool
+    var metrics: [String: Double]
+}
+
+@MainActor
+private struct YearReviewDriver {
+    let runID: String
+    let simulatorID: String
+    let sessionID: String
+    let count: Int
+    private var now: Double { ProcessInfo.processInfo.systemUptime * 1_000 }
+
+    func sample() throws -> YearReviewReceipt {
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        app.launchEnvironment["TMC_APP_SHELL_UI_SESSION_ID"] = sessionID
+        let result: YearReviewReceipt
+        do {
+            result = try measure(app)
+        } catch {
+            do { try clean(app) }
+            catch { XCTFail("Rückblick-Messdaten konnten nicht sicher entfernt werden.") }
+            throw error
+        }
+        try clean(app)
+        return result
+    }
+
+    private func launch(_ app: XCUIApplication, _ phase: String, until state: String) throws -> Double {
+        app.launchArguments = ["-app-shell-ui-test", "-tmc-year-review-measure", phase,
+                               "-tmc-size", String(count), "-tmc-year-review-run", runID,
+                               "-tmc-year-review-simulator", simulatorID]
+        let start = now
+        app.launch()
+        try wait(app, for: state)
+        return now - start
+    }
+
+    private func clean(_ app: XCUIApplication) throws {
+        if app.state != .notRunning { app.terminate() }
+        _ = try launch(app, "cleanup", until: "cleaned")
+    }
+
+    private func measure(_ app: XCUIApplication) throws -> YearReviewReceipt {
+        let prepare = try launch(app, "prepare", until: "prepared")
+        var values = try receipt(app).metrics
+        guard Set(values.keys) == ["prepareMS"] else { throw ShellMeasurementError("Vorbereitung unvollständig.") }
+        values["uiPrepareMS"] = prepare
+        app.terminate()
+        values["uiStartupMS"] = try launch(app, "measure", until: "ready")
+        let window = app.windows.firstMatch
+        guard window.exists else { throw ShellMeasurementError("Messfenster fehlt.") }
+        let size = window.frame.size
+        guard size.width > 0, size.height > 0, !app.scrollViews["yearInReview.scroll"].exists
+        else { throw ShellMeasurementError("Kein kalter Ausgangszustand.") }
+        values["windowWidth"] = Double(size.width)
+        values["windowHeight"] = Double(size.height)
+        let route = ["club"] + (count == 100 ? [] : ["previous", "return"])
+            + ["personal", "member", "card", "correction"]
+        for step in route {
+            let button = try control(app, step)
+            let start = now
+            button.tap()
+            try wait(app, for: step)
+            try verify(app, step)
+            values["ui" + step.prefix(1).uppercased() + String(step.dropFirst()) + "MS"] = now - start
+        }
+        try control(app, "finish").tap()
+        try wait(app, for: "complete")
+        var end = try receipt(app)
+        for (key, value) in values {
+            guard end.metrics.updateValue(value, forKey: key) == nil else {
+                throw ShellMeasurementError("Doppelte Messgröße.")
+            }
+        }
+        return end
+    }
+
+    private func receipt(_ app: XCUIApplication) throws -> YearReviewReceipt {
+        let element = app.staticTexts["review.measure.metrics"]
+        guard element.waitForExistence(timeout: 10),
+              let value = try? JSONDecoder().decode(YearReviewReceipt.self, from: Data(element.label.utf8)),
+              value.count == count, value.runID == runID, value.sessionID == sessionID,
+              value.isolated, value.dataVersion == 1, value.metrics.values.allSatisfy(\.isFinite)
+        else { throw ShellMeasurementError("Messdaten nicht eindeutig zuordenbar.") }
+        return value
+    }
+
+    private func control(_ app: XCUIApplication, _ step: String) throws -> XCUIElement {
+        let button = app.buttons["review.measure." + step]
+        guard button.waitForExistence(timeout: 10), button.wait(for: \.isHittable, toEqual: true, timeout: 10),
+              button.isEnabled else { throw ShellMeasurementError("Messschritt nicht erreichbar: " + step) }
+        return button
+    }
+
+    private func wait(_ app: XCUIApplication, for state: String) throws {
+        let marker = app.staticTexts["review.measure.phase"]
+        if marker.exists && marker.label == state { return }
+        let predicate = NSPredicate(format: "exists == true AND (label == %@ OR label == 'error')", state)
+        let expected = XCTNSPredicateExpectation(predicate: predicate, object: marker)
+        guard XCTWaiter.wait(for: [expected], timeout: 180) == .completed, marker.label == state else {
+            let problem = app.staticTexts["review.measure.error"]
+            throw ShellMeasurementError("Messschritt " + state + " gescheitert (" + (problem.exists ? problem.label : "Zeitlimit") + ").")
+        }
+    }
+
+    private func verify(_ app: XCUIApplication, _ step: String) throws {
+        func visible(_ key: String, _ label: String) throws {
+            let element = app.staticTexts["yearInReview." + key]
+            guard element.waitForExistence(timeout: 10), element.wait(for: \.label, toEqual: label, timeout: 10),
+                  element.wait(for: \.isHittable, toEqual: true, timeout: 10)
+            else { throw ShellMeasurementError("Ungültige Anzeige in " + step + " / " + key) }
+        }
+        switch step {
+        case "club", "return":
+            try visible("films", count == 100 ? "64 Filme" : "233 Filme")
+        case "previous":
+            try visible("films", "292 Filme")
+        case "personal", "member", "correction":
+            let films = (count == 100 ? 32 : 116) - (step == "correction" ? 1 : 0)
+            try visible("profile", step == "personal" ? "Profil · Testprofil 1" : "Profil · Testprofil 2")
+            try visible("personal.films", "\(films) Filme")
+        case "card":
+            try visible("card.ready", "Bildvorschau")
+        default:
+            throw ShellMeasurementError("Unbekannter Messschritt.")
+        }
+        if step != "card" {
+            let menu = app.descendants(matching: .any).matching(identifier: "yearInReview.year").firstMatch
+            let expected = step == "previous" ? "2029" : "2030"
+            guard menu.exists, menu.value as? String == expected else {
+                throw ShellMeasurementError("Jahresauswahl stimmt nicht mit der Anzeige überein.")
+            }
+        }
+    }
+}
+#endif
