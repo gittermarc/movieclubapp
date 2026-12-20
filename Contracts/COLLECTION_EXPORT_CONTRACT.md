@@ -1,6 +1,6 @@
 # Sammlung und Bewertungen exportieren
 
-Roadmap 11 · Vertrag v1 · 20.12.2026 · PR03/08
+Roadmap 11 · Vertrag v1 · 20.12.2026 · PR04/08
 
 ## Umfang und Reihenfolge
 
@@ -11,13 +11,13 @@ Eine Person startet den Export der aktuell aktiven Gruppe bewusst. Der Auftrag b
 | 01 · Bestand | Ursprüngliche Aktivierungen, Lesbarkeit und Gruppenzugriff bestätigen. Beide Listen vollständig prüfen und als unveränderte lokale Werte bereitstellen. | Implementiert, native Prüfung offen |
 | 02 · Felder | Gesehen, Backlog oder beide. Start mit „Nur Filme“. Alternativ eigene oder alle Clubbewertungen. Namen, vollständige Kommentare und Sichtungsorte einzeln wählen. Genau eine gemeinsame Projektion für beide Formate. | Implementiert, native Prüfung offen |
 | 03 · JSON | Versionierte UTF-8-Datei mit Auswahl, Zeitbezug, Filmen und geordneten Bewertungsarrays. Nur freigegebene Felder und dateiinterne Zuordnungen. Fehlende Werte und Originaltexte erhalten. | Implementiert, native Prüfung offen |
-| 04 · CSV | Eine Tabelle mit Semikolon oder Komma. Jede zugelassene Bewertung erhält eine Zeile. Filme ohne Beiträge bleiben enthalten. Anführungszeichen, Zeilenumbrüche, Trennzeichen und Tabellenformeln kontrollieren. | Offen |
+| 04 · CSV | Eine Tabelle mit Semikolon oder Komma. Jede zugelassene Bewertung erhält eine Zeile. Filme ohne Beiträge bleiben enthalten. Anführungszeichen, Zeilenumbrüche, Trennzeichen und Tabellenformeln kontrollieren. | Implementiert, native Prüfung offen |
 | 05 · Datei und Vorschau | Einen Auftrag im Ursprungsfenster halten, Änderungen beobachten und ungültige Arbeit abbrechen. Datei einmal vorbereiten und prüfen. Vorschau, Auswahl, Anzahl und geprüfte Bytes gehören zusammen. | Offen |
 | 06 · Einstellungen | „Sammlung exportieren“ öffnet die Auswahl im vorhandenen Fenster. „Datei vorbereiten“ zeigt effektiven Umfang, ausgeschlossene Inhalte und Fehler. Keine still fortgeschriebene Freigabe. | Offen |
 | 07 · Sichern und Teilen | Erst „Sichern oder teilen“ bietet genau eine geprüfte Datei im selben Fenster an. Berechtigung bis zum Abruf erneut prüfen. Abbruch, Dialogende und Bereinigung behandeln. Bereits übergebene Kopien bleiben beim Empfänger. | Offen |
 | 08 · Abnahme | Vollständigen Ablauf mit synthetischen Daten, Formatvergleich, Rechtewechsel, Fensterwechsel, Abbruch, Neustart und lokalem Empfänger prüfen. Praxisprüfung gesondert dokumentieren. | Offen |
 
-PR01 bis PR03 liefern Quelle, Projektion und die JSON-Datei im Speicher. CSV, Bedienung und Systemübergabe sind noch offen.
+PR01 bis PR04 liefern Quelle, Projektion und die vollständige JSON- oder CSV-Datei im Speicher. Vorschau, Bedienung und Systemübergabe sind noch offen.
 
 ## Was vollständig bedeutet
 
@@ -119,6 +119,8 @@ Mit `CollectionExportOptions()` beginnt jeder Auftrag bei `both` und `none`. Nam
 ## JSON v1
 
 Stand PR03, 20.12.2026. Die Datei enthält genau ein JSON-Objekt in UTF-8 ohne BOM. Dateiendung `.json`, neutraler Namensvorschlag `Sammlung.json`. Der Stand ist die lokal veröffentlichte Auswahl der ursprünglichen Gruppe. Lokal angenommene, noch ausstehende Änderungen sind enthalten. Vollständigkeit gilt für die aufgenommenen Arraypositionen. Es gibt keine Versionshistorie, Wiederherstellung gelöschter Zeilen oder Ergänzung aus Cloud, Cache oder Entwürfen.
+
+**Präzisierung PR04 FIX01.** Innerhalb einer Zeichenfolge ist U+FEFF Teil des Textes, auch an erster Stelle und bei mehreren direkt aufeinanderfolgenden Vorkommen. Das gilt ebenfalls für die Einträge der JSON-Listen in CSV-Zellen. Der Rückvergleich prüft die ursprünglichen UTF-8-Bytes. Die Regeln für den Dateianfang bleiben unverändert. [Prüfung im Simulator](../PR_NOTES/TMC_EXPORT_PR04_FIX01.md)
 
 **Versionierung.** Der einzige zulässige Schemawert ist die Ganzzahl 1. In v1 sind sämtliche angegebenen Schlüssel Pflicht und die Mengen abgeschlossen. Neue, entfernte oder umbenannte Felder sowie geänderte Typen, Einheiten oder Bedeutungen erfordern eine neue Versionsnummer. Unbekannte Versionen dürfen nicht als v1 interpretiert werden.
 
@@ -231,4 +233,68 @@ Der exakt passende Umfang ist zulässig. Schon ein weiteres Byte oder ein nicht 
 
 PR03 liefert die fertigen Bytes lokal im Arbeitsspeicher. Für Vorschau und spätere Übergabe bleibt die Überprüfung der ursprünglichen Gruppe, des Fensters und des unveränderten Auftrags erforderlich. Der Export erteilt keine Berechtigung und löst keine Speicherung oder Freigabe aus.
 
-[PR01 · Quelle](../PR_NOTES/TMC_EXPORT_PR01.md) · [PR02 · Auswahl](../PR_NOTES/TMC_EXPORT_PR02.md) · [PR03 · JSON](../PR_NOTES/TMC_EXPORT_PR03.md) · [Serienabnahme](../SERIES_ACCEPTANCE.md)
+## CSV v1
+
+Stand PR04, 20.12.2026. `CollectionExportCSV.encode(_:separator:byteLimit:)` erzeugt eine vollständige Datei im Speicher. Namensvorschlag `Sammlung.csv`. Die Auswahl der späteren Bedienung lautet „CSV · Semikolon“ oder „CSV · Komma“. Beide Varianten haben dieselbe Feldfolge, dieselben Quellwerte und dieselben Zeilen. Nur das ausdrücklich angegebene Trennzeichen unterscheidet sich. Geräte- und Spracheinstellungen haben darauf keinen Einfluss.
+
+### Dateiaufbau
+
+- UTF-8 mit genau einer vorangestellten BOM (`EF BB BF`). Der erste logische Datensatz ist die Kopfzeile. Es gibt keine zusätzliche Trennzeichenanweisung.
+- Inklusive Kopfzeile trägt jeder Datensatz genau 35 Zellen. Jede Zelle steht in zwei ASCII-Doppelanführungszeichen. Ein solches Zeichen im Nutzwert wird verdoppelt. Typografische Anführungszeichen bleiben unverändert.
+- Hinter jedem Datensatz einschließlich des letzten steht CRLF (`0D 0A`). Innerhalb einer zitierten Textzelle bleiben CR, LF und CRLF erhalten. Ein Leser muss Feldgrenzen und verdoppelte Anführungszeichen beachten. Eine physische Textzeile kann mitten im Kommentar enden.
+- Der Kommadialekt orientiert sich an [RFC 4180, Abschnitt 2](https://www.rfc-editor.org/rfc/rfc4180.html#section-2). Durchgängiges Zitieren, UTF-8-BOM, abschließendes CRLF und die Textmarkierung sind Festlegungen dieses Projekts. Semikolon ist ein eigener zweiter Dialekt.
+
+### Spalten und Zuordnung
+
+Verbindliche Feldnamen in Kommaschreibweise, hier zur Übersicht ohne technisches CSV-Quoting.
+
+```text
+schemaVersion,exportedAt,timeZone,movies,ratings,backlogRatings,reviewerNames,comments,locations,rowType,filmKey,list,title,year,tmdbId,watchedDate,watchedDay,watchedLocation,addedAt,genres,directors,cast,ratingKey,profileKey,reviewerName,updatedAt,fazitScore,action,suspense,emotion,humor,music,ambition,erotic,comment
+```
+
+| Spalten | Inhalt |
+| --- | --- |
+| 1–3 | Schemaversion 1, UTC-Zeitpunkt des Auftrags und festgehaltene Zeitzone |
+| 4–9 | Listen, Bewertungsumfang und vier effektive Freigaben aus `selection` |
+| 10 | `rowType` unterscheidet `rating` und `movie` |
+| 11–22 | Vollständiger Filmteil einschließlich Datum, Ort und drei Namenslisten |
+| 23–27 | Beitragsschlüssel, optionales Profilkürzel, gespeicherter Name, Änderungszeit und Fazit |
+| 28–34 | Action, Spannung, Emotion, Humor, Musik, Anspruch und Erotik als Einzelwerte |
+| 35 | Vollständiger freigegebener Kommentar |
+
+Die Reihenfolge folgt dem Dokument aus PR02. Erst Gesehen, dann Backlog, je Liste in Quellreihenfolge und je Film in der veröffentlichten Bewertungsfolge. Der Datensatz `rating` wiederholt den gesamten Filmteil für genau einen Beitrag. Selbst eine inhaltlich leere gespeicherte Bewertung behält `ratingKey` und `rowType` gleich `rating`. Bei null ausgewählten Beiträgen gibt es für den Film genau einen Datensatz `movie` mit 13 leeren Zellen ab Spalte 23. Keine weiteren Kopf- oder Summenzeilen.
+
+Die Filmzahl ist die Zahl unterschiedlicher `filmKey`. Die Beitragszahl ist die Zahl der `rating`-Datensätze. Bei null Filmen erzeugt der reine Schreiber nur BOM und Kopfzeile mit CRLF. Daraus lassen sich weder Zeit noch Auswahl rekonstruieren. In der späteren Oberfläche wird für diesen Fall keine Datei angeboten.
+
+Die Einheiten, Profilgrenzen, Auswahlrechte und Versionsregeln von [JSON v1](#json-v1) gelten auch hier. Neue Spalten oder geänderte Bedeutungen erfordern eine neue Version. Ganze Zahlen werden dezimal ohne Gruppierung geschrieben, auch bei historischen negativen Werten. Echte 0 bleibt `0`. Boolesche Werte lauten `true` oder `false`. UTC-Zeiten behalten die drei Nachkommastellen und `Z`. Der örtliche Sichtungstag bleibt `yyyy-MM-dd`. Das Filmjahr ist Text. Fehlende und abgewählte Werte ergeben eine leere Zelle.
+
+### Textmarkierung und Rücklesen
+
+Die Textmarkierung ist das sichtbare ASCII-Präfix `TMC_TEXT|`. Für vorhandene Textwerte gilt vor dem CSV-Quoting genau eine zusätzliche Markierung in jedem der folgenden Fälle.
+
+1. Der Wert ist eine echte leere Zeichenfolge.
+2. Er beginnt wörtlich mit `TMC_TEXT|`. Auch mehrere ursprünglich vorhandene Präfixe bleiben erhalten.
+3. Am Anfang steht `=`, `+`, `-`, `@`, eine der Vollbreitenformen `＝`, `＋`, `－`, `＠` oder ein Tabulator, CR oder LF. Bei der Erkennung zählen auch Anfänge hinter Leerraum, BOM, unsichtbaren Formatzeichen oder kombinierenden Markierungen. Kein Zeichen des Originals wird dabei entfernt.
+
+Das gilt unter anderem für Titel, Jahr, Sichtungsort, gespeicherten Namen und Kommentar. Der Schreiber erzeugt keine Formeln. Fehlende Werte und vom Schreiber gesetzte Zahlen erhalten kein Präfix. Bei NUL, den übrigen C0-Steuerzeichen außer Tab, CR und LF sowie DEL und C1 (U+007F bis U+009F) scheitert die gesamte CSV-Ausgabe mit `unsupportedCSVText`. Der Hinweis empfiehlt JSON. Die Prüfung umfasst auch die einzelnen Namen in Listen und spätere Zeichen eines Textes.
+
+**Nach dem CSV-Lesen** zuerst die fachliche Spaltenart bestimmen. Eine vollständig leere Zelle bedeutet fehlend. Bei einem vorhandenen Text genau ein anfängliches `TMC_TEXT|` entfernen. Das sind neun UTF-8-Bytes. Der Rest ist unverändert der ursprüngliche Text, auch wenn er mit einer kombinierenden Markierung beginnt. Kein wiederholtes Entfernen, kein Trimmen, keine Unicode-Normalisierung.
+
+Beispiele nach dem Entfernen der äußeren CSV-Anführungszeichen.
+
+- `TMC_TEXT|` ergibt eine vorhandene leere Zeichenfolge.
+- `TMC_TEXT|TMC_TEXT|A` ergibt den wörtlichen Text `TMC_TEXT|A`.
+- `TMC_TEXT|  =A1` ergibt den Text mit zwei führenden Leerzeichen vor dem Gleichheitszeichen.
+- `-2` in einer Zahlenspalte bleibt die ganze Zahl −2. Der gleichlautende Text im Filmjahr würde als `TMC_TEXT|-2` ankommen.
+
+**Listen** werden nach dem CSV-Lesen als kompaktes JSON gelesen. Fehlende Listen ergeben eine leere Zelle, vorhandene leere Listen `[]`. Bei einer vorhandenen Liste steht am Anfang die öffnende eckige Klammer. Namen innerhalb der Liste tragen keine zusätzliche Textmarkierung. So bleiben auch Namen mit Komma, Zeilenumbruch, Anführungszeichen oder wörtlichem Präfix eindeutig. Die CSV-Zelle `"[""A,B"",""C""]"` ergibt nach dem ersten Schritt `["A,B","C"]` und nach dem JSON-Lesen genau zwei Namen.
+
+**Grenze des Schutzes.** Die Erkennung orientiert sich an den [OWASP-Hinweisen zu CSV Injection](https://owasp.org/www-community/attacks/CSV_Injection). Das sichtbare, umkehrbare Präfix ist eine projektspezifische Entscheidung. Tabellenprogramme können Werte als Datum oder Zahl interpretieren, Inhalte kürzen und beim Speichern die Maskierung verändern. Für die spätere Bearbeitung möglichst das Trennzeichen ausdrücklich wählen und Textspalten als Text importieren. Nach Entfernen des Präfixes oder erneutem Speichern besteht keine Schutzgarantie. JSON bleibt die Referenz für unveränderte Textinhalte. Auch eine Datei ohne Namensspalte kann Personen erkennbar machen.
+
+### Dateigröße und Abbruch
+
+Die gemeinsame Grenze aus PR03 gilt je vollständiger Datei. Standard 32 MiB beziehungsweise 33.554.432 Bytes. Die Prüfung zählt BOM, Kopfzeile, Trennzeichen, alle Quotes einschließlich Verdopplungen, UTF-8, Markierungen, wiederholte Filmfelder, Listenkodierung und sämtliche CRLF. Das Limit ist einschließlich. Ein weiteres Byte führt zu `byteLimitExceeded`. Dieselbe Auswahl kann als CSV mehr Platz brauchen als in JSON.
+
+Der erste Durchlauf zählt, der zweite schreibt blockweise. Auch lange Textprüfungen sind abbrechbar und durch den noch verfügbaren Umfang begrenzt. Die Ausgabe hält keine vollständige zweite Stringtabelle oder Zeilenliste. Abbruch, Übergröße, ungeeignete Zeichen und Kodierfehler liefern keine Teildatei. Für die spätere Ausgabe ist die ursprüngliche Berechtigung erneut zu prüfen.
+
+[PR01 · Quelle](../PR_NOTES/TMC_EXPORT_PR01.md) · [PR02 · Auswahl](../PR_NOTES/TMC_EXPORT_PR02.md) · [PR03 · JSON](../PR_NOTES/TMC_EXPORT_PR03.md) · [PR04 · CSV](../PR_NOTES/TMC_EXPORT_PR04.md) · [Serienabnahme](../SERIES_ACCEPTANCE.md)

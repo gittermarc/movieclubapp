@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## Roadmap 11 · Sammlung exportieren · PR04/08 · 20.12.2026
+
+Die App kann aus derselben geprüften Auswahl wie für JSON eine einzelne CSV-Datei im Speicher erzeugen. Das Trennzeichen ist ausdrücklich Semikolon oder Komma. Jede freigegebene Einzelbewertung erhält eine eigene Zeile mit den Filmdaten. Bei Filmen ohne ausgewählte Beiträge bleibt genau eine Filmzeile. Zum Zählen der Filme dient die Zahl verschiedener `filmKey`.
+
+Die sichtbare Markierung `TMC_TEXT|` unterscheidet leere Texte von fehlenden Werten und schützt mögliche Formelanfänge. Bei ungeeigneten Steuerzeichen bricht der Schreiber ab und empfiehlt JSON. Tabellenprogramme können Werte beim Einlesen oder erneuten Speichern verändern. Für unveränderte Textinhalte bleibt JSON die Referenz.
+
+Beide CSV-Varianten verwenden denselben Schreiber. Die native Abnahme steht aus. Vorschau, Einstellungen und bewusste Übergabe folgen ab PR05. [CSV-Aufbau und Rücklesen](Contracts/COLLECTION_EXPORT_CONTRACT.md#csv-v1) · [Testzuordnung](PR_NOTES/TMC_EXPORT_PR04.md)
+
 ## Roadmap 11 · Sammlung exportieren · PR03/08 · 20.12.2026
 
 Die App kann aus der geprüften Auswahl eine vollständige JSON-Datei der Version 1 im Arbeitsspeicher erstellen. Der neutrale Namensvorschlag lautet `Sammlung.json`. Filme und Einzelbeiträge bleiben in Quellreihenfolge. Fehlende Werte, leere Listen, leere Texte und eine eingetragene Null bleiben unterscheidbar. Das [Schema mit vollständigem Beispiel](Contracts/COLLECTION_EXPORT_CONTRACT.md#json-v1) enthält nur synthetische Daten.

@@ -10,7 +10,7 @@ nonisolated enum CollectionExportJSONReader {
     static func read(_ data: Data) throws -> CollectionExportDocument {
         guard !data.starts(with: [0xEF, 0xBB, 0xBF]), !data.contains(0),
               String(data: data, encoding: .utf8) != nil else { throw Failure.invalidDocument }
-        let raw = try JSONSerialization.jsonObject(with: data)
+        let raw = try CollectionExportJSONTestParser.read(data)
         let root = try Object(raw, keys: ["schemaVersion", "exportedAt", "timeZone", "selection", "films"])
         guard let version = try root.integer("schemaVersion"), version == 1,
               let instant = try root.date("exportedAt") else { throw Failure.invalidDocument }

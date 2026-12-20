@@ -1,13 +1,20 @@
 import Foundation
 
-nonisolated enum CollectionExportFileError: Error, Equatable, Sendable {
+nonisolated enum CollectionExportFileError: LocalizedError, Equatable, Sendable {
     case byteLimitExceeded
     case cancelled
     case encodingFailed
+    case unsupportedCSVText
+
+    var errorDescription: String? {
+        guard self == .unsupportedCSVText else { return nil }
+        return "Ein Text enthält Steuerzeichen, die CSV nicht zuverlässig übertragen kann. Wähle JSON, um den vollständigen Text zu erhalten."
+    }
 }
 
 nonisolated enum CollectionExportFileFormat: String, Sendable {
     case json
+    case csv
 }
 
 /// A finished file in memory. Only the bounded writer can publish one.
@@ -35,6 +42,9 @@ nonisolated struct CollectionExportBytes {
     private var count = 0
     private var block: [UInt8] = []
     private var data = Data()
+
+    /// Upper bound for an input scan. Only write(_:) charges actual output bytes.
+    var remainingByteCount: Int { limit - count }
 
     private init(limit: Int, counting: Bool) {
         self.limit = limit

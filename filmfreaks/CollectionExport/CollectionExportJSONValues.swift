@@ -3,14 +3,16 @@ import Foundation
 /// JSON scalars only. All unescaped UTF-8 bytes pass through verbatim.
 /// A control character can cost six bytes, all charged to the same budget.
 nonisolated extension CollectionExportBytes {
-    mutating func jsonText(_ value: String?) throws {
+    mutating func jsonText(_ value: String?, doublingQuotes: Bool = false) throws {
         guard let value else { return try writeASCII("null") }
         try write(34)
+        if doublingQuotes { try write(34) }
         for byte in value.utf8 {
             switch byte {
             case 34, 92:
                 try write(92)
                 try write(byte)
+                if doublingQuotes && byte == 34 { try write(34) }
             case 8: try writeASCII("\\b")
             case 9: try writeASCII("\\t")
             case 10: try writeASCII("\\n")
@@ -25,6 +27,7 @@ nonisolated extension CollectionExportBytes {
             }
         }
         try write(34)
+        if doublingQuotes { try write(34) }
     }
 
     private static func hexDigit(_ value: UInt8) -> UInt8 {
@@ -54,15 +57,7 @@ nonisolated extension CollectionExportBytes {
     /// reparsing dates, changing the local day or using the device's locale.
     mutating func jsonDate(_ value: String?, dayOnly: Bool = false) throws {
         guard let value else { return try writeASCII("null") }
-        var input = value.utf8.makeIterator()
-        let pattern = dayOnly ? "0000-00-00" : "0000-00-00T00:00:00.000Z"
-        for expected in pattern.utf8 {
-            guard let byte = input.next(),
-                  expected == 48 ? (byte >= 48 && byte <= 57) : byte == expected else {
-                throw CollectionExportFileError.encodingFailed
-            }
-        }
-        guard input.next() == nil else { throw CollectionExportFileError.encodingFailed }
+        try CollectionExportV1.date(value, dayOnly: dayOnly)
         try jsonText(value)
     }
 }

@@ -1,5 +1,15 @@
 # ARCHITECTURE_NOTES.md
 
+## Sammlung exportieren · PR04/08 · 20.12.2026
+
+- `CollectionExportCSV.encode(_:separator:byteLimit:)` übernimmt wie JSON ausschließlich `CollectionExportProjection.document`. Der Aufrufer wählt `.semicolon` oder `.comma`. Der Einstieg läuft über `@concurrent`. Es gibt keinen neuen Storezugriff, Besitzabgleich oder Auswahlfilter.
+- `CollectionExportV1` bündelt die bisherigen PR03-Prüfungen für Schema, Umfang, Film, Bewertung und Zeitform. Die JSON-Feldfolge und die bisherigen Fehlerbedingungen bleiben bestehen. Für JSON-Arrays innerhalb einer CSV-Zelle kann die bestehende Textkodierung zusätzlich die technischen Anführungszeichen verdoppeln.
+- `CollectionExportCSVColumn` definiert die feste Reihenfolge aller 35 Spalten und bildet jedes Feld typisiert ab. Ein Durchlauf über diese Spalten schreibt die Kopfzeile oder die Daten einer einzelnen Position. Ein fehlender Beitrag erzeugt leere Bewertungsfelder. Eine tatsächlich vorhandene leere Altzeile behält ihren Schlüssel.
+- `CollectionExportCSVText` prüft Unicode-Skalare, ohne den Originaltext zu verändern. `CollectionExportCSVValues` trennt Text, Zeit, Zahl, Wahrheitswert und JSON-Namensliste. Der Schreiber zählt BOM, Markierungen, doppelte Quotes, wiederholte Felder und CRLF mit. Er verwendet den zweistufigen `CollectionExportBytes`-Schreiber und das unveränderliche Ergebnis `CollectionExportFile` aus PR03. Zusätzliche Kopien kompletter Zeilen oder Listen entstehen dabei nicht.
+- Die unabhängige Rückleseseite liegt ausschließlich in den Simulator-Tests. PR05 bindet Datei, Trennzeichen und unveränderte Projektion an einen beobachteten Auftrag im Ursprungsfenster. Leere Filmeingaben dürfen in der späteren Bedienung keine Datei anbieten. Die Backlog-Sperre im Filmdetail bleibt unverändert.
+
+[CSV-Vertrag](Contracts/COLLECTION_EXPORT_CONTRACT.md#csv-v1) · [PR04](PR_NOTES/TMC_EXPORT_PR04.md)
+
 ## Sammlung exportieren · PR03/08 · 20.12.2026
 
 - `CollectionExportJSON.encode(_:byteLimit:)` übernimmt ausschließlich das unveränderliche `projection.document` aus PR02. Der Einstieg läuft über `@concurrent`. Der Encoder liest die Auswahl, die bereits formatierten Zeiten und die geordneten Arrays. Er wählt keine Beiträge neu aus. Die internen Zähler und die Zugriffsprüfung bleiben beim Aufrufer.

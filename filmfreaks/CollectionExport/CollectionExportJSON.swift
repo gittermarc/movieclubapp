@@ -15,9 +15,7 @@ nonisolated enum CollectionExportJSON {
 
 private nonisolated extension CollectionExportBytes {
     mutating func jsonDocument(_ document: CollectionExportDocument) throws {
-        guard document.schemaVersion == 1, !document.timeZone.isEmpty else {
-            throw CollectionExportFileError.encodingFailed
-        }
+        try CollectionExportV1.document(document)
         try writeASCII("{\"schemaVersion\":")
         try jsonNumber(document.schemaVersion)
         try writeASCII(",\"exportedAt\":")
@@ -36,13 +34,7 @@ private nonisolated extension CollectionExportBytes {
     }
 
     mutating func jsonSelection(_ selection: CollectionExportSelection) throws {
-        // Reject inconsistent inputs instead of silently changing the selected scope.
-        guard selection.ratings != .none || !(selection.reviewerNames || selection.comments || selection.backlogRatings),
-              selection.movies != .watched || !selection.backlogRatings,
-              selection.movies != .backlog || !selection.locations,
-              selection.movies != .backlog || selection.ratings == .none || selection.backlogRatings else {
-            throw CollectionExportFileError.encodingFailed
-        }
+        try CollectionExportV1.selection(selection)
         try writeASCII("{\"movies\":")
         try jsonText(selection.movies.rawValue)
         try writeASCII(",\"ratings\":")

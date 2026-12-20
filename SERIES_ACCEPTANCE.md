@@ -1,5 +1,31 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Export PR04/08 · FIX01 · U+FEFF im JSON-Rückvergleich · 20.12.2026
+
+Im ersten PR04-Lauf auf dem iPhone-17-Pro-Simulator mit iOS 26.5 bestanden 2.969 von 2.970 Methoden und 3.617 von 3.619 Einzelausführungen. Die beiden Fehler betreffen dieselbe Methode für Komma und Semikolon. Beim JSON-Rückvergleich fehlte das erste U+FEFF. Die Prüfungen der CSV-Zellen und des rekonstruierten CSV-Dokuments bestanden.
+
+FIX01 ändert ausschließlich Testcode und Dokumentation. Die drei zusätzlichen Methoden in `CollectionExportJSONBOMTests` prüfen die Rohbytes, die Unterscheidung von Unicode und wörtlichen Escape-Folgen sowie Listen für JSON und beide Trennzeichen. Der bisherige Formeltest bleibt unverändert.
+
+**Native Abnahme von FIX01 offen.** Statisches Soll im isolierten Debug-Unit-Lauf sind 2.973 Methoden und 3.622 Einzelausführungen. Die 268 parametrisierten Methoden mit 917 Varianten bleiben erhalten. Die gezielte Auswahl umfasst 110 Methoden und 152 Einzelausführungen einschließlich RatingCalculation und DataSafety. [Befund und Prüfkriterien](PR_NOTES/TMC_EXPORT_PR04_FIX01.md)
+
+## Export PR04/08 · Beide CSV-Dialekte · 20.12.2026
+
+**Implementiert, native Abnahme offen.** Für den Debug-Unit-Lauf auf einem geprüften iPhone-Simulator ergeben sich aus dem Quellstand 2.970 Methoden. Die 2.702 einfachen Methoden und 917 Varianten aus 268 parametrisierten Methoden ergeben 3.619 Einzelausführungen.
+
+| Kontrolle im selben Lauf | Methoden | Einzelausführungen |
+| --- | ---: | ---: |
+| PR01 · Quelle und Zugriff | 28 | 34 |
+| PR02 · Auswahl und Zuordnung | 26 | 38 |
+| PR03 · JSON und Dateigrenze | 21 | 30 |
+| PR04 · CSV und unabhängiges Rücklesen | 19 | 34 |
+| RatingCalculationTests | 7 | 7 |
+| DataSafetyHostedXCTestTests und DataSafetyIsolationTests | 6 | 6 |
+| Gezielte Auswahl insgesamt | 107 | 149 |
+
+Alle 22 Export-Suites sind in der Auswahl enthalten. Bei beiden Trennzeichen gelten 35 Spalten und jeweils eine Kopfzeile. Für zehn gesehene Filme sind 20 Datenzeilen erforderlich. Bei beiden Listen ergeben sich 22 Datenzeilen für alle 20 Beiträge samt zwei Filmzeilen oder zwölf reine Filmzeilen bei ausgeschalteten Bewertungen. Die Rückleseseite muss dieselben Einzelfelder und Beziehungen wie JSON ergeben. [Einzelfälle, Bytegrenzen und Rückleseprüfung](PR_NOTES/TMC_EXPORT_PR04.md)
+
+Offen sind der native Build, die Warnungsdifferenz, der vollständige Testbaum mit allen Parametern, der Laufzeitschutz sowie die Kontrolle von Fehlern, Auslassungen, unerwarteten Wiederholungen und Neustarts. Sprachreihenfolge und CFPreferences gesondert bewerten. Kein Gerätestart oder Tabellenprogramm. Kein zusätzlicher UI-Lauf erforderlich. Messungen und Full bleiben zurückgestellt. Frühere Abnahmen gelten für ihren damaligen Stand.
+
 ## Export PR03/08 · JSON v1 · 20.12.2026
 
 **Implementiert, native Abnahme offen.** Das statische Soll umfasst 2.951 Methoden im vollständigen Debug-Unit-Lauf. Aus 2.698 einfachen Methoden und 887 Varianten von 253 parametrisierten Methoden ergeben sich 3.585 Einzelausführungen.

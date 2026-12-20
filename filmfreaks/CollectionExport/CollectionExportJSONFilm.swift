@@ -2,14 +2,7 @@ import Foundation
 
 nonisolated extension CollectionExportBytes {
     mutating func jsonFilm(_ film: CollectionExportFilm, selection: CollectionExportSelection) throws {
-        let watched = film.list == .watched
-        guard selection.movies == .both || selection.movies == (watched ? .watched : .backlog),
-              (film.tmdbId ?? 1) > 0,
-              (film.watchedDate == nil) == (film.watchedDay == nil),
-              film.watchedLocation == nil || (watched && selection.locations),
-              film.ratings.isEmpty || (selection.ratings != .none && (watched || selection.backlogRatings)) else {
-            throw CollectionExportFileError.encodingFailed
-        }
+        try CollectionExportV1.film(film, selection: selection)
         try writeASCII("{\"filmKey\":")
         try jsonText(film.filmKey)
         try writeASCII(",\"list\":")
@@ -46,11 +39,7 @@ nonisolated extension CollectionExportBytes {
     private mutating func jsonRating(
         _ rating: CollectionExportRating, selection: CollectionExportSelection
     ) throws {
-        guard rating.reviewerName == nil || selection.reviewerNames,
-              rating.comment == nil || selection.comments,
-              selection.ratings != .mine || rating.profileKey != nil else {
-            throw CollectionExportFileError.encodingFailed
-        }
+        try CollectionExportV1.rating(rating, selection: selection)
         try writeASCII("{\"ratingKey\":")
         try jsonText(rating.ratingKey)
         try writeASCII(",\"profileKey\":")
