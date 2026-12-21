@@ -23,13 +23,21 @@ nonisolated struct CollectionExportFile: Equatable, Sendable {
 
     let format: CollectionExportFileFormat
     let data: Data
+    // Local output metadata. Neither field adds bytes to the document.
+    let separator: CollectionExportCSVSeparator?
+    let markedTextCells: Int
     var byteCount: Int { data.count }
     var fileExtension: String { format.rawValue }
     var suggestedFilename: String { "Sammlung." + fileExtension }
 
-    fileprivate init(format: CollectionExportFileFormat, data: Data) {
+    fileprivate init(
+        format: CollectionExportFileFormat, data: Data,
+        separator: CollectionExportCSVSeparator?, markedTextCells: Int
+    ) {
         self.format = format
         self.data = data
+        self.separator = separator
+        self.markedTextCells = markedTextCells
     }
 }
 
@@ -40,6 +48,7 @@ nonisolated struct CollectionExportBytes {
     private let limit: Int
     private let counting: Bool
     private var count = 0
+    private var markedTextCells = 0
     private var block: [UInt8] = []
     private var data = Data()
 
@@ -57,6 +66,7 @@ nonisolated struct CollectionExportBytes {
 
     static func build(
         format: CollectionExportFileFormat, byteLimit: Int,
+        separator: CollectionExportCSVSeparator? = nil,
         encode: (inout CollectionExportBytes) throws -> Void
     ) throws(CollectionExportFileError) -> CollectionExportFile {
         do {
@@ -70,11 +80,13 @@ nonisolated struct CollectionExportBytes {
             var output = Self(limit: sizing.count, counting: false)
             try encode(&output)
             try output.flush()
-            guard output.data.count == sizing.count, output.data.count <= byteLimit else {
+            guard output.data.count == sizing.count, output.data.count <= byteLimit,
+                  output.markedTextCells == sizing.markedTextCells else {
                 throw CollectionExportFileError.encodingFailed
             }
             try checkCancellation()
-            return CollectionExportFile(format: format, data: output.data)
+            return CollectionExportFile(format: format, data: output.data, separator: separator,
+                                        markedTextCells: output.markedTextCells)
         } catch let error as CollectionExportFileError {
             throw error
         } catch is CancellationError {
@@ -104,6 +116,11 @@ nonisolated struct CollectionExportBytes {
             guard byte < 128 else { throw CollectionExportFileError.encodingFailed }
             try write(byte)
         }
+    }
+
+    mutating func writeCSVTextMarker() throws {
+        try writeASCII(CollectionExportCSVText.marker)
+        markedTextCells += 1
     }
 
     private mutating func flush() throws {

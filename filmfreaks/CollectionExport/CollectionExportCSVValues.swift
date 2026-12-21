@@ -5,7 +5,7 @@ nonisolated extension CollectionExportBytes {
     mutating func csvText(_ value: String?) throws {
         guard let value else { return }
         if try CollectionExportCSVText.requiresMarker(value, remaining: remainingByteCount) {
-            try writeASCII(CollectionExportCSVText.marker)
+            try writeCSVTextMarker()
         }
         for byte in value.utf8 {
             if byte == 34 { try write(34) }

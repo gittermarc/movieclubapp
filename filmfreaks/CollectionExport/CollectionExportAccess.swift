@@ -11,7 +11,14 @@ enum CollectionExportAccess {
             return .failure(.invalidGroup)
         }
         guard let groups else { return .failure(.unverifiedGroup) }
-        let result = groups.discovery
+        return check(groupID: groupID, groups: groups, result: groups.discovery)
+    }
+
+    /// Also used with the incoming discovery in willSet. Never consult the old
+    /// published result when deciding whether the original target lost access.
+    static func check(
+        groupID: String, groups: CloudKitGroupStore, result: GroupDiscoveryResult
+    ) -> Result<GroupDiscoveryTicket?, CollectionExportFailure> {
         guard result.isCurrent, groups.isCurrent(result.ticket) else { return .failure(.staleDiscovery) }
         guard result.phase != .notLoaded, result.phase != .loading else { return .failure(.unverifiedGroup) }
         guard result.account == .available, result.accountProblem == nil else {

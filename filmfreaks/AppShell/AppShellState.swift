@@ -36,6 +36,7 @@ final class AppShellState: ObservableObject {
     }
 
     @Published var settingsPath: [SettingsDestination] = []
+    private(set) lazy var collectionExport = CollectionExportWindow(navigation: self)
     @Published var presentation: AppShellPresentation? {
         didSet {
             if presentation != nil, presentation != oldValue { yearInReviewOpening?.model?.leaveCardTarget() }

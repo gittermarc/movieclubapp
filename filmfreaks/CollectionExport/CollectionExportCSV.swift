@@ -12,7 +12,7 @@ nonisolated enum CollectionExportCSV {
         _ document: CollectionExportDocument, separator: CollectionExportCSVSeparator,
         byteLimit: Int = CollectionExportFile.defaultByteLimit
     ) async throws(CollectionExportFileError) -> CollectionExportFile {
-        try CollectionExportBytes.build(format: .csv, byteLimit: byteLimit) { output in
+        try CollectionExportBytes.build(format: .csv, byteLimit: byteLimit, separator: separator) { output in
             try output.csvDocument(document, separator: separator)
         }
     }

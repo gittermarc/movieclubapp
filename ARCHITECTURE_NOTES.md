@@ -1,5 +1,15 @@
 # ARCHITECTURE_NOTES.md
 
+## Sammlung exportieren · PR05/08 · 20.12.2026
+
+- Jedes `AppShellState` besitzt bei Bedarf ein `CollectionExportWindow`. Der Besitzer beobachtet den vorhandenen Einstellungsweg, den aktiven Tab, den Kontext und die Präsentation. Er verändert die Navigation nicht. Das Fenster hält höchstens eine `CollectionExportOpening`. Die Gegenrichtung ist schwach.
+- `CollectionExportSession` bindet beide ursprünglichen Aktivierungen und den PR01-Gültigkeitsnachweis. `CollectionExportObservation` entwertet bei Store-Signalen synchron. Für eingehende Discovery-Ergebnisse gilt dieselbe Zugriffsentscheidung wie bei der Erfassung. Ein echter lokaler Bestand hat keine Discovery-Abhängigkeit.
+- `CollectionExportOpening` verwaltet Wahl, Zustand, Generation und Bestätigung auf dem MainActor. `CollectionExportQueue` hält einen laufenden und höchstens einen nachrückenden ausdrücklichen Auftrag. Abbruch erreicht die abgetrennte Arbeit. Ein nachträglicher Erfolg oder Fehler braucht weiterhin die ursprüngliche Generation.
+- `CollectionExportPreparation` prüft die Quelle, projiziert einmal und übergibt dem injizierten Schreiber nur Dokument, Format und Bytebudget. Die Prüfungen der Berechtigung wechseln auf den MainActor. Listenarbeit, Datumsformatierung, Schreiben und Zählung bleiben außerhalb. Beide CSV-Durchläufe zählen die tatsächlich vorangestellten Textmarkierungen.
+- Am Ende hält `CollectionExportPrepared` eine unveränderliche Datei und die schmale Vorschau. Die Anzeige erhält keine Dateidaten. Erst die bestätigte Generation darf dieselben Bytes abrufen. Eine spätere Systemübergabe muss diese Prüfung beim Abruf wiederholen. Keine neue Domäneninstanz, Persistenz, Hintergrundaktualisierung oder automatische Weitergabe.
+
+[Zustandswechsel, Tests und Folgearbeit](PR_NOTES/TMC_EXPORT_PR05.md)
+
 ## Sammlung exportieren · PR04/08 · 20.12.2026
 
 - `CollectionExportCSV.encode(_:separator:byteLimit:)` übernimmt wie JSON ausschließlich `CollectionExportProjection.document`. Der Aufrufer wählt `.semicolon` oder `.comma`. Der Einstieg läuft über `@concurrent`. Es gibt keinen neuen Storezugriff, Besitzabgleich oder Auswahlfilter.

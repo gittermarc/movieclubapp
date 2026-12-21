@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## Roadmap 11 · Sammlung exportieren · PR05/08 · 20.12.2026
+
+Die Vorbereitung gehört zu genau einer Öffnung in den Einstellungen eines Fensters. Erst eine ausdrückliche Aktion erfasst den lokalen Stand. Die Vorschau zeigt Umfang, Beiträge, Dateigröße und Zeitbezug der tatsächlich erzeugten Datei. Bei CSV kommen Trennzeichen, Datenzeilen und markierte Textzellen hinzu. Der Gruppenname bleibt im Fenster.
+
+Der Startwert ist JSON mit beiden Listen und nur Filmen. Eine neue Wahl verwirft die vorherige Datei und ihre Bestätigung. Bei geänderten Zugriffsrechten, Beständen, Profilen, Sitzungen oder beim Verlassen des Ziels verfällt auch die sensible Auswahl. Ungültig gewordene Aufträge starten nicht automatisch neu. Ein zweites Fenster besitzt seine eigene Öffnung.
+
+Das Modell und die Anbindung an den vorhandenen Fensterzustand sind implementiert. Die native Abnahme steht aus. PR06 ergänzt den sichtbaren Einstieg. PR07 übernimmt Sichern und Teilen. Bisher verlässt keine Datei den Arbeitsspeicher. [Vertrag](Contracts/COLLECTION_EXPORT_CONTRACT.md#fensterauftrag) · [Prüfung und Anschlüsse](PR_NOTES/TMC_EXPORT_PR05.md)
+
 ## Roadmap 11 · Sammlung exportieren · PR04/08 · 20.12.2026
 
 Die App kann aus derselben geprüften Auswahl wie für JSON eine einzelne CSV-Datei im Speicher erzeugen. Das Trennzeichen ist ausdrücklich Semikolon oder Komma. Jede freigegebene Einzelbewertung erhält eine eigene Zeile mit den Filmdaten. Bei Filmen ohne ausgewählte Beiträge bleibt genau eine Filmzeile. Zum Zählen der Filme dient die Zahl verschiedener `filmKey`.

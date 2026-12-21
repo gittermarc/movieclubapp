@@ -1,6 +1,6 @@
 # Sammlung und Bewertungen exportieren
 
-Roadmap 11 · Vertrag v1 · 20.12.2026 · PR04/08
+Roadmap 11 · Vertrag v1 · 20.12.2026 · PR05/08
 
 ## Umfang und Reihenfolge
 
@@ -12,12 +12,12 @@ Eine Person startet den Export der aktuell aktiven Gruppe bewusst. Der Auftrag b
 | 02 · Felder | Gesehen, Backlog oder beide. Start mit „Nur Filme“. Alternativ eigene oder alle Clubbewertungen. Namen, vollständige Kommentare und Sichtungsorte einzeln wählen. Genau eine gemeinsame Projektion für beide Formate. | Implementiert, native Prüfung offen |
 | 03 · JSON | Versionierte UTF-8-Datei mit Auswahl, Zeitbezug, Filmen und geordneten Bewertungsarrays. Nur freigegebene Felder und dateiinterne Zuordnungen. Fehlende Werte und Originaltexte erhalten. | Implementiert, native Prüfung offen |
 | 04 · CSV | Eine Tabelle mit Semikolon oder Komma. Jede zugelassene Bewertung erhält eine Zeile. Filme ohne Beiträge bleiben enthalten. Anführungszeichen, Zeilenumbrüche, Trennzeichen und Tabellenformeln kontrollieren. | Implementiert, native Prüfung offen |
-| 05 · Datei und Vorschau | Einen Auftrag im Ursprungsfenster halten, Änderungen beobachten und ungültige Arbeit abbrechen. Datei einmal vorbereiten und prüfen. Vorschau, Auswahl, Anzahl und geprüfte Bytes gehören zusammen. | Offen |
+| 05 · Datei und Vorschau | Einen Auftrag im Ursprungsfenster halten, Änderungen beobachten und ungültige Arbeit abbrechen. Datei einmal vorbereiten und prüfen. Vorschau, Auswahl, Anzahl und geprüfte Bytes gehören zusammen. | Implementiert, native Prüfung offen |
 | 06 · Einstellungen | „Sammlung exportieren“ öffnet die Auswahl im vorhandenen Fenster. „Datei vorbereiten“ zeigt effektiven Umfang, ausgeschlossene Inhalte und Fehler. Keine still fortgeschriebene Freigabe. | Offen |
 | 07 · Sichern und Teilen | Erst „Sichern oder teilen“ bietet genau eine geprüfte Datei im selben Fenster an. Berechtigung bis zum Abruf erneut prüfen. Abbruch, Dialogende und Bereinigung behandeln. Bereits übergebene Kopien bleiben beim Empfänger. | Offen |
 | 08 · Abnahme | Vollständigen Ablauf mit synthetischen Daten, Formatvergleich, Rechtewechsel, Fensterwechsel, Abbruch, Neustart und lokalem Empfänger prüfen. Praxisprüfung gesondert dokumentieren. | Offen |
 
-PR01 bis PR04 liefern Quelle, Projektion und die vollständige JSON- oder CSV-Datei im Speicher. Vorschau, Bedienung und Systemübergabe sind noch offen.
+PR01 bis PR05 liefern Quelle, Projektion, die vollständige Datei und ihre Vorschau im Ursprungsfenster. Der sichtbare Einstieg und die Systemübergabe sind noch offen.
 
 ## Was vollständig bedeutet
 
@@ -297,4 +297,32 @@ Die gemeinsame Grenze aus PR03 gilt je vollständiger Datei. Standard 32 MiB bez
 
 Der erste Durchlauf zählt, der zweite schreibt blockweise. Auch lange Textprüfungen sind abbrechbar und durch den noch verfügbaren Umfang begrenzt. Die Ausgabe hält keine vollständige zweite Stringtabelle oder Zeilenliste. Abbruch, Übergröße, ungeeignete Zeichen und Kodierfehler liefern keine Teildatei. Für die spätere Ausgabe ist die ursprüngliche Berechtigung erneut zu prüfen.
 
-[PR01 · Quelle](../PR_NOTES/TMC_EXPORT_PR01.md) · [PR02 · Auswahl](../PR_NOTES/TMC_EXPORT_PR02.md) · [PR03 · JSON](../PR_NOTES/TMC_EXPORT_PR03.md) · [PR04 · CSV](../PR_NOTES/TMC_EXPORT_PR04.md) · [Serienabnahme](../SERIES_ACCEPTANCE.md)
+## Fensterauftrag
+
+Stand PR05, 20.12.2026. Nur der bestehende Fensterzustand besitzt die Öffnung. Ein explizites Öffnen bindet die gemeinsamen Stores, den ursprünglichen Kontext, die lokale Uhr mit Kalender, Locale und Zone sowie den lokalen Schreiber. Es setzt weder eine Navigation noch eine Freigabe in Gang. Die Anzeige kann die aktuelle Gruppenbezeichnung separat abrufen. Ohne verwendbaren Namen erscheint ein neutraler Text. Weder Vorschau noch Dateiname oder Inhalt verwenden die Gruppen-ID.
+
+### Zustände und zulässige Aktionen
+
+| Zustand | Verhalten |
+| --- | --- |
+| `initial` | Beide Listen, nur Filme, alle Zusatzfelder aus, JSON. Änderungen starten keine Berechnung. |
+| `working` | Genau ein Auftrag rechnet. Erneutes Tippen für dieselbe Wahl bleibt wirkungslos. Eine Änderung entfernt die bisherige Berechtigung vor dem Abbruch. Nur der jüngste ausdrücklich neu gestartete Auftrag darf nachrücken. |
+| `empty` | Keine Filme im gewählten Umfang. Keine Datei und kein Schreiberaufruf. Ein persönlicher Filter ohne Beiträge bei vorhandenen Filmen bleibt dagegen eine gültige Datei. |
+| `unavailable` | Quelle, Gruppenzugriff oder Ziel fehlen oder haben sich geändert. Auch die sensible Wahl ist gelöscht. Erneutes Prüfen erfordert eine neue Aktion bei weiterhin gültigen ursprünglichen Aktivierungen. Eine geschlossene Öffnung bleibt geschlossen. |
+| `ready` | Ausschließlich die Prüfangaben sind sichtbar. Die Bestätigung gehört zur aktuellen Generation. Der spätere Abruf prüft diese Generation und die Berechtigung erneut. |
+| `cancelled` | Keine Datei und kein Nachrücker. Bei weiterhin gültiger Quelle kann die Person die Wahl erneut verwenden. |
+| `failed` | Fehlende Backlogentscheidung, uneindeutiges Profil, ungültiges Datum, Übergröße, ungeeigneter CSV-Text oder Kodierfehler. Keine technische Fehlermeldung mit Nutzdaten. Es bleibt nur die weiterhin gültige Wahl für einen bewussten Versuch. |
+
+### Gültigkeit und Arbeit
+
+Jede Generation gehört zu genau einer Öffnung, einem Profil- und Sitzungsstand, einer Bibliotheks- und Mitgliederrevision, der vollständigen Auswahl, der konkreten Formatvariante und Schema v1. Der Zeitpunkt wird beim ausdrücklichen Start festgehalten. Der Auftrag erfasst die PR01-Quelle einmal synchron. Beide Listen werden vollständig geprüft, auch wenn nur eine gewählt wurde. Die Projektion, die Text- und Datumsarbeit, die lokale Kodierung und die Ermittlung der Prüfangaben laufen außerhalb des MainActor. Der erste Schritt, die Rückkehr aus jeder Arbeitsstufe, die Veröffentlichung, jede Anzeige und jeder Abruf prüfen den ursprünglichen Bezug. Fehler durchlaufen dieselbe Prüfung.
+
+Die Beobachtung widerruft in der laufenden Veröffentlichung. Sie darf dabei keinen alten Store-Wert als neuen Stand übernehmen. Beide Filmlisten, Mitgliederliste, aktives Profil, Gruppenaktivierungen und Reparatur werden direkt beobachtet. Unterbrechungen beim Lesen, Wiederherstellen und Ausrichten der Mitglieder sind auch dann wirksam, wenn sich der Zustand im selben Aufruf wieder erholt. Für benannte Gruppen gilt die PR01-Prüfung für das eingehende Discovery-Ergebnis. Ein gültiges Ziel bleibt bei einem fremden Teilfehler mit unverändertem Ticket verwendbar. Neue Tickets, geänderte Routingrevisionen, Konto- und Sitzungswechsel entwerten die bisherige Wahl. Tab-, Pfad-, Kontext- und Präsentationswechsel schließen die betroffene Öffnung.
+
+### Prüfangaben und Übergabegrenze
+
+Die fertige Datei bleibt einmal als unveränderliche Bytes im Speicher. Eine Vorschau umfasst den neutralen Dateinamen, Format, Bytezahl, Schemaversion, Zeitpunkt, Zone, effektive Auswahl und Zusatzfelder. Hinzu kommen Anzahlen für Gesehen, Backlog, Filme mit und ohne ausgewählte Beiträge und die einzelnen Beiträge. Bei CSV gilt `Datenzeilen = Beiträge + Filme ohne ausgewählte Beiträge`. Die Kopfzeile zählt separat. Die Markierungsanzahl zählt jede tatsächlich geschriebene Textmarkierung einmal, einschließlich wiederholter Filmzellen. Der Schreiber prüft diese Zahl in beiden Durchläufen. An den Dateibytes und Spalten ändert sich nichts.
+
+Die Vorschau weist auf den lokalen Stand, bewusste Einschränkungen, die Einbeziehung verborgener Bewertungen und mögliche Zuordnungsprobleme hin. Sie enthält keine Stichprobe oder abgewählten Inhalte. Eine neue Wahl verwirft Bestätigung und Datei sofort. Das Fenster darf für die spätere Übergabe nur die bestätigte Generation verwenden. Erneutes Kodieren, Ersetzen durch spätere Ergebnisse und ein Abruf aus einem anderen Fenster sind ausgeschlossen. PR07 übernimmt den Systemdialog und die Grenze zur externen Kopie.
+
+[PR01 · Quelle](../PR_NOTES/TMC_EXPORT_PR01.md) · [PR02 · Auswahl](../PR_NOTES/TMC_EXPORT_PR02.md) · [PR03 · JSON](../PR_NOTES/TMC_EXPORT_PR03.md) · [PR04 · CSV](../PR_NOTES/TMC_EXPORT_PR04.md) · [PR04 FIX01](../PR_NOTES/TMC_EXPORT_PR04_FIX01.md) · [PR05 · Fensterauftrag](../PR_NOTES/TMC_EXPORT_PR05.md) · [Serienabnahme](../SERIES_ACCEPTANCE.md)

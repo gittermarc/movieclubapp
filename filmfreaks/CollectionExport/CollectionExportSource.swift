@@ -24,6 +24,10 @@ nonisolated struct CollectionExportSource: Sendable {
         validity.isCurrent(movies: movies, users: users, groups: groups)
     }
 
+    func matches(_ expected: CollectionExportValidity) -> Bool {
+        validity == expected
+    }
+
     /// Always leave the caller's actor, including with approachable concurrency enabled.
     /// Membership comes from the lists. No rating, date or remote ID affects inclusion.
     @concurrent

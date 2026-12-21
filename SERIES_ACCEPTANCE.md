@@ -1,5 +1,24 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Export PR05/08 · Fensterauftrag und Vorschau · 20.12.2026
+
+**Implementiert, native Abnahme offen.** Das statische Soll für den vollständigen Debug-Unit-Lauf im iOS-Simulator beträgt 3.011 Methoden. Aus 2.733 einfachen Methoden und 944 Varianten der 278 parametrisierten Methoden ergeben sich 3.677 Einzelausführungen.
+
+| Kontrolle im selben Lauf | Methoden | Einzelausführungen |
+| --- | ---: | ---: |
+| Export PR01 bis PR04 einschließlich FIX01 | 97 | 139 |
+| Export PR05 | 38 | 55 |
+| YearInReviewInterruptionTests und YearInReviewInterruptionWindowTests | 3 | 3 |
+| YearInReviewShareStoreTests | 9 | 9 |
+| AppSettingsNavigationTests | 4 | 4 |
+| RatingCalculationTests | 7 | 7 |
+| DataSafetyHostedXCTestTests und DataSafetyIsolationTests | 6 | 6 |
+| Gezielte Auswahl insgesamt | 164 | 223 |
+
+Für dieselben zehn gesehenen Filme sind 19 Beiträge, neun Filme mit Beiträgen und ein Film ohne Beitrag zu erwarten. Beide CSV-Dialekte liefern je 20 logische Datenzeilen und eine Kopfzeile. Bestätigte Datei, Vorschau und unabhängig rekonstruierte Inhalte müssen übereinstimmen. [Zuordnung der elf neuen Suiten](PR_NOTES/TMC_EXPORT_PR05.md)
+
+Offen sind der native Build, die Warnungsdifferenz, die Laufzeitisolation, alle Kennungen und Varianten im vollständigen Testbaum sowie Log und Beobachtung. Keine stillen Wiederholungen, Auslassungen oder Neustarts zulassen. Sprachreihenfolge und CFPreferences gesondert beurteilen. Für PR05 genügt ein isolierter Unit-Lauf. UI, Messung und Full bleiben zurückgestellt. Es liegt kein neuer nativer Ergebnisnachweis für den vorangegangenen FIX01 vor.
+
 ## Export PR04/08 · FIX01 · U+FEFF im JSON-Rückvergleich · 20.12.2026
 
 Im ersten PR04-Lauf auf dem iPhone-17-Pro-Simulator mit iOS 26.5 bestanden 2.969 von 2.970 Methoden und 3.617 von 3.619 Einzelausführungen. Die beiden Fehler betreffen dieselbe Methode für Komma und Semikolon. Beim JSON-Rückvergleich fehlte das erste U+FEFF. Die Prüfungen der CSV-Zellen und des rekonstruierten CSV-Dokuments bestanden.
