@@ -7,11 +7,13 @@ import Foundation
 final class CollectionExportOpening: ObservableObject {
     let id = UUID()
     let objectWillChange = ObservableObjectPublisher()
+    let share = CollectionExportShareSession()
     private let session: CollectionExportSession
     private let queue = CollectionExportQueue()
     private let time: @MainActor () -> CollectionExportTime
     private let writer: CollectionExportWriter
     private let byteLimit: Int
+    private let isShareTarget: @MainActor () -> Bool
     private let ownsTarget: @MainActor (UUID) -> Bool
     private var closed = false
     private var choice = CollectionExportOptions()
@@ -25,11 +27,13 @@ final class CollectionExportOpening: ObservableObject {
         movies: MovieStore, users: UserStore, groups: CloudKitGroupStore?, expected: MovieRatingWriteContext,
         time: @escaping @MainActor () -> CollectionExportTime,
         writer: CollectionExportWriter = .standard, byteLimit: Int = CollectionExportFile.defaultByteLimit,
+        isShareTarget: @escaping @MainActor () -> Bool = { false },
         ownsTarget: @escaping @MainActor (UUID) -> Bool
     ) {
         self.time = time
         self.writer = writer
         self.byteLimit = byteLimit
+        self.isShareTarget = isShareTarget
         self.ownsTarget = ownsTarget
         session = CollectionExportSession(movies: movies, users: users, groups: groups, expected: expected)
         session.observe(
@@ -137,6 +141,29 @@ final class CollectionExportOpening: ObservableObject {
         return prepared?.file
     }
 
+    /// Identify the actual prepared pair without exposing its bytes or keeping it alive.
+    func shareVersion(generation token: UUID) -> ObjectIdentifier? {
+        guard accepts(token), isShareTarget(), let prepared,
+              case .ready(let visible) = phase, visible == prepared.preview else { return nil }
+        let request = CollectionExportRequest(openingID: id, generation: token, options: choice, format: output)
+        guard request.matches(visible), prepared.file.format == output.fileFormat,
+              prepared.file.separator == output.separator, prepared.file.byteCount == visible.byteCount else {
+            return nil
+        }
+        return ObjectIdentifier(prepared)
+    }
+
+    /// The share owner notifies observers once its own state is consistent as well.
+    func endConfirmation(generation token: UUID, consumed: Bool) {
+        guard generation == token else { return }
+        confirmation = nil
+        if consumed {
+            retire(.initial)
+            choice = CollectionExportOptions()
+            output = .json
+        }
+    }
+
     func leaveTarget() { close() }
 
     func close() {
@@ -182,6 +209,7 @@ private extension CollectionExportOpening {
 
     func retire(_ next: CollectionExportState) {
         generation = UUID()
+        share.invalidate()
         confirmation = nil
         prepared = nil
         phase = next

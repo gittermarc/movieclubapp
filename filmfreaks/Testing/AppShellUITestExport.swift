@@ -7,6 +7,7 @@ import Foundation
 final class AppShellUITestExport: ObservableObject, RatingSyncTiming {
     let now = AppShellUITestExportData.now
     let calendar: Calendar
+    let receiver = AppShellUITestExportReceiver.makeIfRequested()
     @Published private(set) var isHolding = false
     @Published private(set) var preparationFailed = false
     private var holdNextWrite = AppShellUITestConfiguration.holdsExport

@@ -29,6 +29,9 @@ struct AppShellUITestExportControls: View {
                 if session.isHolding {
                     Text("held").accessibilityIdentifier("shell.fixture.export.held")
                 }
+                if let receiver = session.receiver {
+                    AppShellUITestExportReceiptLabel(receiver: receiver)
+                }
             }
             .font(.system(size: 6))
             .lineLimit(1)
@@ -63,6 +66,18 @@ struct AppShellUITestExportControls: View {
             defaults: fixture.continuationResources.defaults) else { return }
         fixture.movieStore.activateGroup(id: group.id, name: group.name, refresh: false)
         fixture.synchronizeContext()
+    }
+}
+
+@MainActor
+private struct AppShellUITestExportReceiptLabel: View {
+    @ObservedObject var receiver: AppShellUITestExportReceiver
+
+    var body: some View {
+        Text(verbatim: receiver.receipt)
+            .fixedSize()
+            .frame(width: 56)
+            .accessibilityIdentifier("shell.fixture.export.receipt")
     }
 }
 #endif

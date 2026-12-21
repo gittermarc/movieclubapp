@@ -21,7 +21,8 @@ final class CollectionExportWindow: ObservableObject {
     func destinationID(for context: MovieRatingWriteContext) -> UUID? {
         guard let navigation, navigation.settingsPath == [.collectionExport],
               navigation.selectedTab == .settings, navigation.context == context,
-              navigation.presentation == nil, navigation.pendingIntent == nil else { return nil }
+              navigation.presentation == nil, navigation.pendingIntent == nil,
+              navigation.feedbackMessage == nil else { return nil }
         return revision
     }
 
@@ -41,18 +42,20 @@ final class CollectionExportWindow: ObservableObject {
         writer: CollectionExportWriter = .standard, byteLimit: Int = CollectionExportFile.defaultByteLimit
     ) -> CollectionExportOpening? {
         guard !ending, opening == nil, let navigation, navigation.selectedTab == .settings,
-              navigation.pendingIntent == nil,
+              navigation.pendingIntent == nil, navigation.feedbackMessage == nil,
               navigation.context == expected, navigation.presentation == nil,
               movies.ratingWriteContext == expected else { return nil }
         let path = navigation.settingsPath
+        let target = revision
         let value = CollectionExportOpening(
             movies: movies, users: users, groups: groups, expected: expected,
             time: time, writer: writer, byteLimit: byteLimit,
+            isShareTarget: { [weak self] in self?.destinationID(for: expected) == target },
             ownsTarget: { [weak self, weak navigation] id in
                 guard let navigation, self?.opening?.id == id else { return false }
                 return navigation.selectedTab == .settings && navigation.settingsPath == path
                     && navigation.context == expected && navigation.presentation == nil
-                    && navigation.pendingIntent == nil
+                    && navigation.pendingIntent == nil && navigation.feedbackMessage == nil
             }
         )
         opening = value
@@ -67,6 +70,7 @@ final class CollectionExportWindow: ObservableObject {
         watch(navigation.$context, original: navigation.context)
         watch(navigation.$presentation, original: nil)
         watch(navigation.$pendingIntent, original: nil)
+        watch(navigation.$feedbackMessage, original: nil)
         objectWillChange.send()
         return value
     }

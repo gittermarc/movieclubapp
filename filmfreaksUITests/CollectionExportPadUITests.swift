@@ -23,6 +23,24 @@ final class CollectionExportPadUITests: CollectionExportUITestCase {
     func testMaximumTextAndWindowChanges() throws { try runPad { maximumTextAndWindowChanges(pad: true) } }
 
     @MainActor
+    func testShareFullJSONAtMaximumText() throws { try runPad(shareFullJSONAtMaximumText) }
+
+    @MainActor
+    func testShareFullSemicolonCSV() throws { try runPad(shareFullSemicolonCSV) }
+
+    @MainActor
+    func testShareFullCommaCSV() throws { try runPad(shareFullCommaCSV) }
+
+    @MainActor
+    func testShareMinimalAndReturn() throws { try runPad(shareMinimalAndReturn) }
+
+    @MainActor
+    func testSharePersonalSelection() throws { try runPad(sharePersonalSelection) }
+
+    @MainActor
+    func testShareCancelAndFailureRequireExplicitRetry() throws { try runPad(shareCancelAndFailureRequireExplicitRetry) }
+
+    @MainActor
     private func runPad(_ scenario: @MainActor () -> Void) throws {
         // The unfiltered plan also discovers this class on phones.
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Nur für iPad.")

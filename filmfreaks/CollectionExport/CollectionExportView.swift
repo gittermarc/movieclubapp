@@ -5,6 +5,7 @@ internal import UIKit
 struct CollectionExportView: View {
     @ObservedObject var opening: CollectionExportOpening
     @EnvironmentObject private var display: DisplaySettings
+    @Environment(\.collectionExportSharePresenter) private var presenter
     @MovieDetailAccessibility private var accessibility
     @AccessibilityFocusState private var statusFocused: Bool
     @State private var unsuccessfulCheck: UUID?
@@ -68,8 +69,22 @@ struct CollectionExportView: View {
             CollectionExportReviewView(preview: preview) { [weak opening] in
                 opening?.discard(generation: token)
             }
+            .disabled(opening.share.busy)
+            if presenter != nil {
+                CollectionExportDisclosure(preview: preview)
+                CollectionExportShareButton(opening: opening, generation: token)
+                if let result = opening.share.outcome {
+                    CollectionExportShareStatus(outcome: result)
+                } else if opening.share.closedWithoutResult {
+                    Text("Freigabe geschlossen. Prüfe im gewählten Ziel, ob die Datei angekommen ist.")
+                        .collectionExportRole("export.share.closed")
+                }
+            }
         case .initial, .empty, .cancelled, .failed:
             if let form = opening.form {
+                if opening.share.outcome == .finished {
+                    CollectionExportShareStatus(outcome: .finished)
+                }
                 if state.offersRetry {
                     CollectionExportAction(title: "Erneut versuchen", id: "export.retry") { [weak opening] in
                         opening?.prepare(generation: token)

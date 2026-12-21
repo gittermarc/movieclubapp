@@ -85,6 +85,8 @@ private struct AppShellUITestMountedShell: View {
                      onRefresh: fixture.refreshForTesting)
             #if targetEnvironment(simulator)
             .environment(\.collectionExportDependencies, fixture.clubDataReady ? fixture.exportSession?.dependencies : nil)
+            .environment(\.collectionExportSharePresenter,
+                         fixture.clubDataReady ? fixture.exportSession?.receiver?.presenter : nil)
             .environment(\.yearInReviewSharePresenter, fixture.yearInReview == nil ? nil : .localReceiver)
             #endif
             .frame(maxWidth: fixture.forcedWidth)

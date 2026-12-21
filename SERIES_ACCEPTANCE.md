@@ -1,5 +1,26 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Export PR07/08 · Geprüfte Datei übergeben · 21.12.2026
+
+**Implementiert, native Abnahme offen.** Die vorher eingereichten Ergebnisse für PR06 betreffen 3.021 bestandene Unit-Methoden, 8 bestandene iPad-Fälle und nach UI-FIX01 10 bestandene iPhone-Fälle. Beim wiederholten iPhone-Lauf erreichte auch die Prüfung ohne Profil die Vorschau. Die iPad-Prüfung stammt aus dem Stand vor der Rundungskorrektur. Diese Ergebnisse bleiben dem damaligen Code zugeordnet.
+
+| Debug im iOS-Simulator · TMC-Deutsch | Methoden | Ausführungen |
+| --- | ---: | ---: |
+| Alle bisherigen CollectionExport-Suiten inklusive PR04 FIX01 | 141 | 212 |
+| Neue CollectionExportShare-Suiten | 21 | 37 |
+| Fünf bestehende YearInReviewShare-Suiten | 24 | 24 |
+| AppRatingHandoffCoordinatorTests und AppWindowRatingHandoffsTests | 15 | 15 |
+| DataSafetyLiveServiceGuardTests | 2 | 2 |
+| Weitere Settings- und Isolationsprüfungen | 21 | 41 |
+| Gezielte Teilmenge im vollständigen Unit-Lauf | 224 | 331 |
+| Unit insgesamt | 3.042 | 3.745 |
+
+Die 287 parametrisierten Methoden ergeben 990 Varianten. Die übrigen 2.755 Methoden laufen einzeln. Für die zwölf Export-UI-Fälle je Ziel kommen auf dem iPhone sechs Einstellungsprüfungen und zwei PNG-Prüfungen hinzu, auf dem iPad zwei adaptive Einstellungsprüfungen und zwei PNG-Prüfungen. Das Soll beträgt **20 auf dem iPhone und 16 auf dem iPad**. Querformat ab 900 pt für die iPad-Exportfälle. Die UI-Empfänger bleiben lokal.
+
+Das Paket enthält die vollständigen Kennungen, die Argumentkombinationen und ein Prüfmenü. Die Unit-Auswahl ruft das Projektwerkzeug auf. Für beide UI-Ziele gelten explizite Methodenlisten. Zusammenfassung, Geräteklasse, Simulator-ID, vollständigen Baum, Parameter und Log vergleichen. Keine fehlenden, zusätzlichen, ausgefallenen, übersprungenen oder mehrfach ausgeführten Kennungen. Keine Laufzeitwarnungen, Neustarts, Diagnosefehler oder neuen Compilerwarnungen. Sprachreihenfolge und CFPreferences getrennt bewerten.
+
+Offen sind die native Kompilierung, die drei Simulatorläufe, der Warnungsvergleich und die manuelle iOS-Freigabe mit synthetischen Daten einschließlich tatsächlicher Endung, Öffnen und Sichtkontrolle. [Zuordnung und Grenzen](PR_NOTES/TMC_EXPORT_PR07.md). Serienabschluss, Messungen und Full bleiben zurückgestellt.
+
 ## Export PR06/08 · Auswahl und Dateikontrolle · 21.12.2026
 
 **Implementiert, native Abnahme offen.** Das statische Soll für `filmfreaksTests` im Debug-Simulator umfasst 3.021 Methoden. 2.738 einfache Methoden und 970 Varianten aus 283 parametrisierten Methoden ergeben 3.708 Ausführungen. Die folgenden Kontrollen gehören in denselben vollständigen Unit-Lauf.

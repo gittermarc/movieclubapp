@@ -5,6 +5,7 @@ internal import SwiftUI
 struct CollectionExportDestination: View {
     @ObservedObject private var navigation: AppShellState
     @ObservedObject private var window: CollectionExportWindow
+    @Environment(\.appRatingHandoff) private var handoff
     @EnvironmentObject private var movies: MovieStore
     @EnvironmentObject private var users: UserStore
     @EnvironmentObject private var groups: CloudKitGroupStore
@@ -21,6 +22,9 @@ struct CollectionExportDestination: View {
         Group {
             if target != nil, let opening = window.opening {
                 CollectionExportView(opening: opening)
+                    .environment(\.collectionExportShareRoute, CollectionExportShareRoute(
+                        navigation: navigation, handoff: handoff
+                    ))
                     .id(opening.id)
             } else if target != nil {
                 ProgressView("Sammlung wird geprüft")

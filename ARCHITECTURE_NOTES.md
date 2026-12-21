@@ -1,5 +1,13 @@
 # ARCHITECTURE_NOTES.md
 
+## Sammlung exportieren · PR07/08 · 21.12.2026
+
+- Die bestehende `CollectionExportDestination` bindet die Route an die tatsächliche Shell und ihren `AppRatingHandoffCoordinator`. Nur der Pfad `[.collectionExport]` im aktiven Einstellungstab erzeugt die Berechtigung. Auch eine vorübergehende Shell-Meldung beendet die bisherige Öffnung. Jeder `CollectionExportOpening` gehört eine eigene `CollectionExportShareSession`.
+- `CollectionExportShareTicket` hält die Öffnung schwach und vergleicht Generation, Identität des vorbereiteten Paars und Laufzeit. `shareVersion` verknüpft diesen Vergleich mit dem vorhandenen PR01-/PR05-Zugriff, der tatsächlichen Auswahl, dem Format und Schema v1. Erst der letzte Tipp bestätigt die Generation. Beim Abruf liest `CollectionExportShareItem` über das aktive Blatt die vorhandenen Bytes. Der Provider hält keine eigene Datei.
+- Reservierung und Entfernung laufen über den unveränderten Bewertungskoordinator. Eine Meldung über Erfolg, Abbruch oder Fehler sperrt weitere Abrufe. Nur die bestätigte Entfernung gibt ein montiertes Blatt frei. Bei umgekehrter Reihenfolge bleibt für die verspätete Meldung allein der schwache Bezug zum letzten Versuch. Eine neue Aktion verdrängt ihn.
+- `WindowActivitySource`, `WindowActivityAnchor<Route>` und `WindowActivitySheet` teilen die UIKit-Technik für Sichtbarkeit, Popover und tatsächliches Dialogende. Die jeweilige Route, das Datenobjekt, die Sitzung und die fachliche Zulassung bleiben getrennt. Die Statistikberechtigung bleibt auf die bisherige PNG-Karte beschränkt.
+- Der Standardwert des Presenters ist leer. Nur `FilmfreaksLiveAppRoot` bietet die zulässige Systemfactory an. Nur die isolierte Shell mit ausdrücklichem DEBUG-Simulator-Szenario liefert den lokalen Exportempfänger. Er prüft die registrierte Darstellung gegen eine eigene synthetische Referenz. [Zustandswechsel und Nachweise](PR_NOTES/TMC_EXPORT_PR07.md)
+
 ## Sammlung exportieren · PR06/08 · 21.12.2026
 
 - `AppShellView.settingsStack` übergibt denselben `SettingsHost` an die Liste und das typisierte Ziel. Nur der Fensterhost hat die Bindung an `AppShellState` und die Abhängigkeiten für die Vorbereitung. Der unabhängige Weg aus `ContentRouting` über `SettingsSheetView` verwendet `compatibility`. Dessen lokaler Suchraum schließt den Export aus.

@@ -22,6 +22,24 @@ final class CollectionExportPhoneUITests: CollectionExportUITestCase {
     func testMaximumTextAndWindowChanges() throws { try runPhone { maximumTextAndWindowChanges(pad: false) } }
 
     @MainActor
+    func testShareFullJSONAtMaximumText() throws { try runPhone(shareFullJSONAtMaximumText) }
+
+    @MainActor
+    func testShareFullSemicolonCSV() throws { try runPhone(shareFullSemicolonCSV) }
+
+    @MainActor
+    func testShareFullCommaCSV() throws { try runPhone(shareFullCommaCSV) }
+
+    @MainActor
+    func testShareMinimalAndReturn() throws { try runPhone(shareMinimalAndReturn) }
+
+    @MainActor
+    func testSharePersonalSelection() throws { try runPhone(sharePersonalSelection) }
+
+    @MainActor
+    func testShareCancelAndFailureRequireExplicitRetry() throws { try runPhone(shareCancelAndFailureRequireExplicitRetry) }
+
+    @MainActor
     private func runPhone(_ scenario: @MainActor () -> Void) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "Nur für iPhone.")
         defer { XCUIDevice.shared.orientation = .portrait }

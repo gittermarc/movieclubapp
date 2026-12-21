@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## Roadmap 11 · Sammlung exportieren · PR07/08 · 21.12.2026
+
+Unter **Einstellungen → Export → Sammlung exportieren** führt „Datei vorbereiten“ weiterhin zur lokalen Kontrolle. Erst „Sichern oder teilen“ öffnet die iOS-Freigabe an der gedrückten Taste. Direkt davor stehen der vorgeschlagene Dateiname, der Bewertungsumfang, die Zusatzfelder, die Backlog-Entscheidung und die Grenze des Widerrufs. Die Person wählt selbst ein Ziel, beispielsweise „In Dateien sichern“.
+
+Nach einem Abbruch oder Fehler lässt sich die weiterhin gültige Datei erneut anbieten. Nach erfolgreicher Übergabe startet die Auswahl wieder mit beiden Listen, JSON und nur Filmen. Die App bestätigt keine Ablage bei einem Ziel. Bei Verlust des Zugriffs oder der ursprünglichen Öffnung ist eine neue Prüfung nötig.
+
+**Implementiert, native Prüfung offen.** [Übergabevertrag](Contracts/COLLECTION_EXPORT_CONTRACT.md#systemübergabe-der-geprüften-datei) · [PR07 und Testzuordnung](PR_NOTES/TMC_EXPORT_PR07.md) · [Serienstand](SERIES_ACCEPTANCE.md). Die gemeinsame Abnahme der Exportserie folgt in PR08.
+
 ## Roadmap 11 · Sammlung exportieren · PR06/08 · 21.12.2026
 
 Unter **Einstellungen → Export → Sammlung exportieren** lassen sich die veröffentlichten Filme der aktuellen Gruppe als JSON oder CSV mit Semikolon oder Komma vorbereiten. Anfangs sind beide Listen und nur Filme ausgewählt. Die persönliche Wahl ist an ein eindeutig gewähltes Mitglied gebunden. Die Clubwahl funktioniert auch ohne Profil. Die Schnellwahl umfasst alle Clubbewertungen mit Namen und Kommentaren. Sichtungsorte und verborgene Backlog-Beiträge erfordern eigene Entscheidungen.

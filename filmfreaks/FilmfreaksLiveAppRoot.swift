@@ -25,6 +25,7 @@ struct FilmfreaksLiveAppRoot: View {
             AppStartupPresentationHost(presentation: state.startupPresentation) { isReleased, shellDidMount in
                 AppShellView(isReady: isReleased, onLocalSetup: shellDidMount, onRefresh: refreshFromUser)
                     .environment(\.yearInReviewSharePresenter, YearInReviewSharePresenter.liveIfPermitted)
+                    .environment(\.collectionExportSharePresenter, CollectionExportSharePresenter.liveIfPermitted)
                     .environmentObject(movieStore)
                     .environmentObject(state.goalsStore)
                     .environmentObject(movieNightStore)

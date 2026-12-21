@@ -1,6 +1,6 @@
 # Sammlung und Bewertungen exportieren
 
-Roadmap 11 · Vertrag v1 · 21.12.2026 · PR06/08
+Roadmap 11 · Vertrag v1 · 21.12.2026 · PR07/08
 
 ## Umfang und Reihenfolge
 
@@ -14,10 +14,10 @@ Eine Person startet den Export der aktuell aktiven Gruppe bewusst. Der Auftrag b
 | 04 · CSV | Eine Tabelle mit Semikolon oder Komma. Jede zugelassene Bewertung erhält eine Zeile. Filme ohne Beiträge bleiben enthalten. Anführungszeichen, Zeilenumbrüche, Trennzeichen und Tabellenformeln kontrollieren. | Implementiert, native Prüfung offen |
 | 05 · Datei und Vorschau | Einen Auftrag im Ursprungsfenster halten, Änderungen beobachten und ungültige Arbeit abbrechen. Datei einmal vorbereiten und prüfen. Vorschau, Auswahl, Anzahl und geprüfte Bytes gehören zusammen. | Implementiert, native Prüfung offen |
 | 06 · Einstellungen | „Sammlung exportieren“ öffnet die Auswahl im vorhandenen Fenster. „Datei vorbereiten“ zeigt effektiven Umfang, ausgeschlossene Inhalte und Fehler. Keine still fortgeschriebene Freigabe. | Implementiert, native Prüfung offen |
-| 07 · Sichern und Teilen | Erst „Sichern oder teilen“ bietet genau eine geprüfte Datei im selben Fenster an. Berechtigung bis zum Abruf erneut prüfen. Abbruch, Dialogende und Bereinigung behandeln. Bereits übergebene Kopien bleiben beim Empfänger. | Offen |
+| 07 · Sichern und Teilen | Erst „Sichern oder teilen“ bietet genau eine geprüfte Datei im selben Fenster an. Berechtigung bei jedem Abruf erneut prüfen. Bereits übergebene Kopien können beim Empfänger bleiben. | Implementiert, native Prüfung offen |
 | 08 · Abnahme | Vollständigen Ablauf mit synthetischen Daten, Formatvergleich, Rechtewechsel, Fensterwechsel, Abbruch, Neustart und lokalem Empfänger prüfen. Praxisprüfung gesondert dokumentieren. | Offen |
 
-PR01 bis PR06 liefern Quelle, Projektion, Auswahl, die vollständige Datei und ihre Kontrolle im Ursprungsfenster. Die Systemübergabe bleibt PR07 vorbehalten.
+PR01 bis PR06 liefern Quelle, Projektion, Auswahl, die vollständige Datei und ihre Kontrolle im Ursprungsfenster. Der Abschnitt zur Systemübergabe in PR07 ergänzt diese Grenze. Die bisherigen Formate bleiben unverändert.
 
 ## Was vollständig bedeutet
 
@@ -340,6 +340,26 @@ Der Pfad enthält lediglich das Ziel. Tab-, Pfad-, Kontext- und Präsentationswe
 | Datei vorbereiten | Startet den Auftrag der angezeigten Generation. Abbruch und Fehler erlauben einen ausdrücklichen neuen Versuch. Eine leere Filmauswahl erzeugt keine Datei. |
 | Auswahl ändern | Verwirft die Datei und behält die gültige Auswahl. Das Verlassen des Ziels verwirft beides. |
 
-Die Kontrolle zeigt die Prüfangaben aus PR05 mit neutralem Namensvorschlag, UTC-Zeit und Sichtungszone. Es gibt keine Textproben, personenbezogenen Kennungen oder technische Fehlerdetails. Die Hinweise erläutern den lokalen Stand und mögliche Erkennbarkeit. Die App erzeugt keine externe Kopie und ruft weder Bestätigung noch Dateiabholung aus der Oberfläche auf.
+Die Kontrolle zeigt die Prüfangaben aus PR05 mit neutralem Namensvorschlag, UTC-Zeit und Sichtungszone. Es gibt keine Textproben, personenbezogenen Kennungen oder technische Fehlerdetails. Die Hinweise erläutern den lokalen Stand und mögliche Erkennbarkeit. Bis einschließlich PR06 erzeugt die App keine externe Kopie und ruft weder Bestätigung noch Dateiabholung aus der Oberfläche auf.
+
+## Systemübergabe der geprüften Datei
+
+Stand PR07, 21.12.2026. Nur der letzte Tipp auf „Sichern oder teilen“ bestätigt die angezeigte Vorbereitung. Die Kontrolle nennt unmittelbar zuvor den Umfang der Bewertungen, alle eingeschlossenen Personenfelder, die Entscheidung zu verborgenen Backlog-Bewertungen und den möglichen Verbleib von Kopien bei anderen Zielen. Die Anwendung versendet und speichert nichts automatisch.
+
+| Auswahl | Einziger registrierter Datentyp | Beispiel des vorgeschlagenen Namens |
+| --- | --- | --- |
+| JSON | `UTType.json` | `TMC-Sammlung-20260930-120000Z.json` |
+| CSV mit Semikolon | `UTType.commaSeparatedText` | `TMC-Sammlung-20260930-120000Z.csv` |
+| CSV mit Komma | `UTType.commaSeparatedText` | `TMC-Sammlung-20260930-120000Z.csv` |
+
+Ein `NSItemProvider` registriert eine Datenrepräsentation. Zeit und Endung stammen aus der geprüften Vorschau. Der Dialekt bleibt Bestandteil der bestehenden Bytes. Keine zweite Kodierung, Datei-URL, temporäre Datei, Nebenformate, Zielvorgabe, personenbezogenen Metadaten oder Begleittexte. iOS und das Ziel bestimmen den tatsächlichen Namen und die Ablage. Das Ergebnis meldet höchstens eine abgeschlossene Übergabe.
+
+Die Berechtigung gilt nur für die ursprüngliche Öffnung im konkreten Einstellungsfenster, den registrierten Versuch und das identische vorbereitete Paar. Die gültige Quelle aus PR05, beide Gruppenaktivierungen, Discovery, Sitzung, Profil, Mitgliederstand, Bibliotheksrevision, Auswahl, Version, tatsächlicher Host und Laufzeit werden erneut geprüft. Bei jedem Abruf gilt zusätzlich die Bindung an das montierte Blatt. Änderungen entziehen den Zugriff auch bei sofortiger Rückkehr. Pro Abruf erfolgt genau eine Antwort. Bereits übergebene Bytes können außerhalb der App bestehen bleiben.
+
+Der Bewertungskoordinator reserviert vor dem Anzeigen. Ein verweigerter Start gibt nur die unmontierte Reservierung zurück. Ein montiertes Blatt blockiert die Navigation bis zur tatsächlichen Entfernung. Ein zwischenzeitlich inaktives Fenster während der Systemfreigabe gilt weiterhin als belegt. Nach Abbruch oder Fehler darf allein die weiterhin gültige Vorbereitung für einen neuen ausdrücklichen Versuch bleiben. Nach Erfolg fallen Datei und sensible Auswahl weg. Ein spätes Ergebnis darf keine neue Vorbereitung, kein neues Blatt und kein anderes Fenster verändern.
+
+Die Umgebung enthält standardmäßig keinen Presenter. Für automatisierte Tests bleibt die echte Freigabe gesperrt. Die explizite lokale DEBUG-Simulator-Fixture kontrolliert den einen Typ, den Namensvorschlag und den vollständigen Inhalt der registrierten Darstellung. Eine reale Ablage und ein erneutes Öffnen sind nur durch die getrennte manuelle Prüfung mit erfundenen Daten nachweisbar.
+
+[PR07 · Systemübergabe und Abnahme](../PR_NOTES/TMC_EXPORT_PR07.md)
 
 [PR01 · Quelle](../PR_NOTES/TMC_EXPORT_PR01.md) · [PR02 · Auswahl](../PR_NOTES/TMC_EXPORT_PR02.md) · [PR03 · JSON](../PR_NOTES/TMC_EXPORT_PR03.md) · [PR04 · CSV](../PR_NOTES/TMC_EXPORT_PR04.md) · [PR04 FIX01](../PR_NOTES/TMC_EXPORT_PR04_FIX01.md) · [PR05 · Fensterauftrag](../PR_NOTES/TMC_EXPORT_PR05.md) · [PR06 · Bedienung](../PR_NOTES/TMC_EXPORT_PR06.md) · [Serienabnahme](../SERIES_ACCEPTANCE.md)

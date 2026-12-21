@@ -15,9 +15,9 @@ enum AppShellUITestConfiguration {
         #if targetEnvironment(simulator)
         guard contains("-shell-ui-export"), isEnabled, DataSafetyRuntime.requiresIsolation,
               !DataSafetyRuntime.allowsLiveServices else { return false }
-        // Only size controls may be combined with this independent session.
+        // Keep this session separate from all other feature scenarios.
         let allowed: Set<String> = ["-shell-ui-export", "-shell-ui-export-hold",
-            "-shell-ui-export-no-profile", "-shell-ui-export-large-text",
+            "-shell-ui-export-no-profile", "-shell-ui-export-large-text", "-shell-ui-export-share",
             "-shell-ui-start-narrow", "-shell-ui-scroll-viewport"]
         return ProcessInfo.processInfo.arguments.allSatisfy { option in
             if option.hasPrefix("-shell-ui-") { return allowed.contains(option) }
