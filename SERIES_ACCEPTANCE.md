@@ -1,5 +1,27 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Export PR06/08 · Auswahl und Dateikontrolle · 21.12.2026
+
+**Implementiert, native Abnahme offen.** Das statische Soll für `filmfreaksTests` im Debug-Simulator umfasst 3.021 Methoden. 2.738 einfache Methoden und 970 Varianten aus 283 parametrisierten Methoden ergeben 3.708 Ausführungen. Die folgenden Kontrollen gehören in denselben vollständigen Unit-Lauf.
+
+| Gruppe | Methoden | Ausführungen |
+| --- | ---: | ---: |
+| Export PR01 bis PR04 einschließlich FIX01 | 97 | 139 |
+| Export PR05 | 38 | 55 |
+| Export PR06 einschließlich aller neuen Settings-Tests | 10 | 31 |
+| Vorhandene SettingsSearchSectionTests | 7 | 18 |
+| Vorhandene AppSettingsNavigationTests | 4 | 4 |
+| YearInReviewInterruptionTests, YearInReviewInterruptionWindowTests und YearInReviewShareStoreTests | 12 | 12 |
+| RatingCalculationTests | 7 | 7 |
+| DataSafetyHostedXCTestTests und DataSafetyIsolationTests | 6 | 6 |
+| Gezielte Auswahl im Unit-Lauf | 181 | 272 |
+
+Die fünf Hostingfälle umfassen zusammen 800 Layouts. Keine zusätzlichen Testausführungen dafür zählen. Im Log die früheren 422 UIKit-Meldungen zu nicht ausgeglichenen Ansichtsübergängen ausdrücklich ausschließen. Der U+FEFF-Rückvergleich für beide Trennzeichen und die drei BOM-Tests bleiben Pflicht.
+
+Separat mit der Paketbeilage `PRUEFEN.command` und dem unveränderten Plan `TMC-Deutsch` sechs Exportfälle plus vier Settings-Regressionen auf dem iPhone und sechs plus zwei auf dem iPad ausführen. iPad quer ab 900 pt einschließlich der 540-pt-Fixture. [Auswahl, Prüfwerte und offene Nachweise](PR_NOTES/TMC_EXPORT_PR06.md)
+
+Je Lauf Zusammenfassung, vollständigen Baum, Geräte-ID, Geräteklasse und Log abgleichen. Keine Fehler, fehlenden, zusätzlichen, ausgefallenen oder doppelten Fälle, keine Neustarts oder neuen Warnungen. Sprachreihenfolge und CFPreferences getrennt beurteilen. Xcode, Simulator, VoiceOver und Warnungsvergleich stehen aus. Frühere Abnahmen bleiben unverändert. Messungen und Full bleiben zurückgestellt.
+
 ## Export PR05/08 · Fensterauftrag und Vorschau · 20.12.2026
 
 **Implementiert, native Abnahme offen.** Das statische Soll für den vollständigen Debug-Unit-Lauf im iOS-Simulator beträgt 3.011 Methoden. Aus 2.733 einfachen Methoden und 944 Varianten der 278 parametrisierten Methoden ergeben sich 3.677 Einzelausführungen.

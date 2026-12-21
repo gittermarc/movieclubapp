@@ -5,6 +5,7 @@ nonisolated enum SettingsSearchSection: String, CaseIterable, Hashable, Sendable
     case display
     case hiddenRecommendations
     case streaming
+    case collectionExport
     case sync
     case groups
     case recovery
@@ -26,6 +27,8 @@ nonisolated enum SettingsSearchSection: String, CaseIterable, Hashable, Sendable
             return "Ausgeblendete Empfehlungen Vorschläge Für mich ausblenden wieder einblenden versteckt verborgen Für euch Für dich Abwechslung Mehr wie dieser Film"
         case .streaming:
             return "Streaming Land Länder Region Anbieter bevorzugte Anbieter Favoriten Dienste Abos Abonnements"
+        case .collectionExport:
+            return "Sammlung exportieren Export Bewertungen Datei Tabelle JSON CSV"
         case .cache:
             return "Cache Speicher Speicherplatz Größe löschen Bilder Filmcover TMDb Metadaten lokal"
         case .info:
@@ -35,10 +38,11 @@ nonisolated enum SettingsSearchSection: String, CaseIterable, Hashable, Sendable
         }
     }
 
-    static func matching(_ query: String) -> [SettingsSearchSection] {
+    static func matching(_ query: String, includesExport: Bool = true) -> [SettingsSearchSection] {
         let tokens = searchTokens(query)
-        guard !tokens.isEmpty else { return allCases }
         return allCases.filter { section in
+            guard includesExport || section != .collectionExport else { return false }
+            guard !tokens.isEmpty else { return true }
             let haystack = normalized(section.keywords)
             return tokens.allSatisfy { haystack.contains($0) }
         }

@@ -46,6 +46,21 @@ final class CollectionExportOpening: ObservableObject {
     var preview: CollectionExportPreview? { authorized() ? prepared?.preview : nil }
     var isConfirmed: Bool { authorized() && confirmation == generation && prepared != nil }
 
+    var form: CollectionExportForm? {
+        guard authorized() else { return nil }
+        switch phase {
+        case .working, .ready, .unavailable: return nil
+        case .initial, .empty, .cancelled, .failed:
+            return CollectionExportForm(options: choice, format: output, canChooseMine: session.hasCurrentProfile)
+        }
+    }
+
+    func choose(_ action: CollectionExportChoice, generation token: UUID) {
+        guard token == generation, var next = form else { return }
+        next.apply(action)
+        configure(options: next.options, format: next.format, generation: token)
+    }
+
     func configure(options: CollectionExportOptions, format: CollectionExportFormat, generation token: UUID) {
         guard accepts(token), choice != options || output != format else { return }
         retire(.initial)

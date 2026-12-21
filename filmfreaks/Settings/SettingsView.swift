@@ -8,6 +8,7 @@
 internal import SwiftUI
 
 struct SettingsView: View {
+    let host: SettingsHost
 
     @EnvironmentObject private var displaySettings: DisplaySettings
 
@@ -23,7 +24,7 @@ struct SettingsView: View {
     @State private var searchText = ""
 
     private var visibleSections: Set<SettingsSearchSection> {
-        Set(SettingsSearchSection.matching(searchText))
+        Set(host.sections(matching: searchText))
     }
 
     private var versionString: String {
@@ -65,6 +66,9 @@ struct SettingsView: View {
                 }
                 if visibleSections.contains(.streaming) {
                     SettingsStreamingSectionView(watchProvidersRegionLabel: watchProvidersRegionLabel)
+                }
+                if visibleSections.contains(.collectionExport) {
+                    SettingsCollectionExportSectionView()
                 }
                 if visibleSections.contains(.sync) || visibleSections.contains(.groups) {
                     SettingsSyncContentView(style: .summary,

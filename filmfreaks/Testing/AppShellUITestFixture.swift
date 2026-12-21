@@ -21,6 +21,9 @@ final class AppShellUITestFixture: ObservableObject {
     let discoveryProgress: AppShellUITestDiscoveryProgress?
     let statsProgress: AppShellUITestStatsProgress?
     let yearInReview: AppShellUITestYearInReview?
+    #if targetEnvironment(simulator)
+    let exportSession: AppShellUITestExport?
+    #endif
     let statsViewModel: StatsViewModel?
     let statsPersonDetailsModel: StatsPersonDetailsModel?
     let clubHomeModel: ClubHomeModel
@@ -80,6 +83,18 @@ final class AppShellUITestFixture: ObservableObject {
         let review = performance == nil && AppShellUITestConfiguration.usesYearInReview
             ? AppShellUITestYearInReview() : nil
         yearInReview = review
+        let timing: (any RatingSyncTiming)?
+        let exportClub: ClubHomeModel?
+        #if targetEnvironment(simulator)
+        let session = performance == nil && AppShellUITestConfiguration.usesExport
+            ? AppShellUITestExport() : nil
+        exportSession = session
+        if let session { timing = session } else { timing = review }
+        exportClub = session?.makeClubModel()
+        #else
+        timing = review
+        exportClub = nil
+        #endif
         let nightClock = AppShellUITestMovieNightClock.makeIfRequested()
         movieNightClock = nightClock
         let defaults = AppShellUITestConfiguration.defaults
@@ -135,8 +150,7 @@ final class AppShellUITestFixture: ObservableObject {
         if performance == nil {
             do {
                 let groups = [Self.groupA, Self.groupB] + (discoveryReader?.cachedContexts.map(\.id) ?? [])
-                try AppShellUITestCollectionSeed.prepare(root: root, persistence: persistence, groups: groups,
-                    movies: Self.movies, backlog: Self.fixtureBacklog, members: Self.members)
+                try Self.prepareCollections(root: root, persistence: persistence, groups: groups)
                 for groupID in groups {
                     if let context = discoveryReader?.cachedContexts.first(where: { $0.id == groupID }) {
                         GroupContextStore.upsert(context, defaults: defaults)
@@ -155,15 +169,15 @@ final class AppShellUITestFixture: ObservableObject {
         let castService = performance?.cast.makeService()
         performance?.readings.movieStarted()
         let movieStore = MovieStore(useCloud: false, dependencies: MovieStoreDependencies(
-            persistence: persistence, defaults: defaults, ratingTiming: review, networkIsAvailable: { false },
+            persistence: persistence, defaults: defaults, ratingTiming: timing, networkIsAvailable: { false },
             automaticallyStartCloudSync: false,
             quickAddEnrichmentQueue: scenario?.quickAddQueue(),
             quickAddNow: {
-                if let review { return review.now }
+                if let timing { return timing.now }
                 if backlogTaste { return AppShellUITestClubData.now }
                 return scenario == nil ? Date() : AppShellUITestRecommendationData.now
             },
-            optionalMetadataService: castService, automaticallyEnrichMovieMetadata: !backlogTaste && review == nil
+            optionalMetadataService: castService, automaticallyEnrichMovieMetadata: !backlogTaste && timing == nil
         ), launchSelection: selection)
         performance?.readings.movieFinished()
         self.movieStore = movieStore
@@ -172,14 +186,14 @@ final class AppShellUITestFixture: ObservableObject {
             ? AppShellUITestReminderReader(persistence: persistence, nights: nightPersistence) : nil
         userStore = UserStore(useCloud: false, persistence: persistence, defaults: defaults,
             memberReader: reminderReader, launchSelection: selection)
-        if scenario != nil || backlogTaste || review != nil {
+        if scenario != nil || backlogTaste || timing != nil {
             userStore.activate(context: movieStore.ratingWriteContext)
         }
         movieNightStore = MovieNightStore(useCloud: false, persistence: nightPersistence,
             defaults: defaults, cloudReader: reminderReader, beforeInitialLoad: reminderRead.beforeInitialLoad)
         goalsStore = GoalsStore.appShellUITest(defaults: defaults, movieStore: movieStore)
         goalsStore.activate(context: movieStore.ratingWriteContext)
-        clubHomeModel = review?.makeClubModel() ?? nightClock?.makeModel()
+        clubHomeModel = exportClub ?? review?.makeClubModel() ?? nightClock?.makeModel()
             ?? AppShellUITestClubData.makeModel(measuring: performance != nil)
         groupStore = CloudKitGroupStore(reader: self.discoveryReader, defaults: defaults)
         performance?.storesLoaded(movies: movieStore, users: userStore, home: clubHomeModel)
@@ -232,7 +246,11 @@ final class AppShellUITestFixture: ObservableObject {
                 Task { @MainActor [weak self] in self?.draftWriteHeld = true }
             }
         }
-        if review != nil {
+        if AppShellUITestConfiguration.usesExport {
+            fixtureNetworkAvailable = false
+            clubDataReady = false
+            isReady = false
+        } else if review != nil {
             fixtureNetworkAvailable = false
             // Deliberately use a different mode on the dashboard than in the review.
             displaySettings.ratingDisplayMode = .ratingAverage
@@ -273,9 +291,20 @@ final class AppShellUITestFixture: ObservableObject {
         synchronizeContext()
     }
 
+    private static func prepareCollections(root: URL, persistence: PersistenceManager, groups: [String]) throws {
+        #if targetEnvironment(simulator)
+        if AppShellUITestConfiguration.usesExport {
+            try AppShellUITestExportData.prepare(root: root, persistence: persistence, groups: groups)
+            return
+        }
+        #endif
+        try AppShellUITestCollectionSeed.prepare(root: root, persistence: persistence, groups: groups,
+            movies: Self.movies, backlog: Self.fixtureBacklog, members: Self.members)
+    }
+
     func synchronizeContext() {
         if performance == nil && !AppShellUITestConfiguration.usesAcceptanceData && !AppShellUITestConfiguration.restoresLaunchSelection
-            && !AppShellUITestReminders.isEnabled && recommendations == nil {
+            && !AppShellUITestReminders.isEnabled && recommendations == nil && !AppShellUITestConfiguration.usesExport {
             userStore.currentGroupId = movieStore.currentGroupId
             userStore.users = Self.members
             userStore.selectedUser = Self.members[0]
@@ -320,6 +349,9 @@ final class AppShellUITestFixture: ObservableObject {
     static let ratedMovieID = UUID(uuidString: "53678330-A695-4141-A8AA-AB52404F08CA")!
     static let backlogID = UUID(uuidString: "5AD68207-8C90-4690-BD61-14A741EC5DCB")!
     static var members: [User] {
+        #if targetEnvironment(simulator)
+        if AppShellUITestConfiguration.usesExport { return AppShellUITestExportData.members }
+        #endif
         if AppShellUITestConfiguration.usesYearInReview { return AppShellUITestYearInReview.members }
         return [
             User(id: UUID(uuidString: "322334E4-7671-4443-B50B-D159BEE8EC05")!,

@@ -10,12 +10,19 @@ struct AppShellUITestStage: View {
     let isReleased: Bool
     let shellDidMount: AppStartupPresentation.Completion
 
-    var body: some View {
-        // Resolve the test clock once without conditionally wrapping the entire shell.
+    private var testCalendar: Calendar {
+        #if targetEnvironment(simulator)
+        if let session = fixture.exportSession { return session.calendar }
+        #endif
         let usesClubTime = fixture.performance != nil || AppShellUITestReminders.isEnabled
             || fixture.recommendations != nil || AppShellUITestConfiguration.usesBacklogTaste
-        let calendar = fixture.yearInReview?.calendar ?? fixture.movieNightClock?.calendar
+        return fixture.yearInReview?.calendar ?? fixture.movieNightClock?.calendar
             ?? (usesClubTime ? AppShellUITestClubData.calendar : .current)
+    }
+
+    var body: some View {
+        // Resolve the test clock once without conditionally wrapping the entire shell.
+        let calendar = testCalendar
         AppShellUITestMountedShell(fixture: fixture, isReleased: isReleased, shellDidMount: shellDidMount)
             .environment(\.appShellUITestRecommendations, fixture.recommendations)
             .environment(\.clubRatingDraftUITestActions, ClubRatingDraftUITestData.isEnabled
@@ -77,6 +84,7 @@ private struct AppShellUITestMountedShell: View {
                      onLocalSetup: shellDidMount,
                      onRefresh: fixture.refreshForTesting)
             #if targetEnvironment(simulator)
+            .environment(\.collectionExportDependencies, fixture.clubDataReady ? fixture.exportSession?.dependencies : nil)
             .environment(\.yearInReviewSharePresenter, fixture.yearInReview == nil ? nil : .localReceiver)
             #endif
             .frame(maxWidth: fixture.forcedWidth)

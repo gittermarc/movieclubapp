@@ -68,13 +68,22 @@ extension AppShellView {
         }
     }
 
+    private var settingsHost: SettingsHost {
+        if let exportDependencies { return .window(navigation, exportDependencies) }
+        guard DataSafetyRuntime.allowsLiveServices else { return .compatibility }
+        return .window(navigation, .device)
+    }
+
     var settingsStack: some View {
-        NavigationStack(path: $navigation.settingsPath) {
-            SettingsView()
+        let host = settingsHost
+        return NavigationStack(path: $navigation.settingsPath) {
+            SettingsView(host: host)
                 .appShellContextInset()
                 .navigationDestination(for: SettingsDestination.self) { destination in
-                    SettingsDestinationView(destination: destination)
-                        .appShellContextInset()
+                    SettingsDestinationView(destination: destination, host: host)
+                        // The export owns its sanitized group label. The general
+                        // header also renders activity, profile and library totals.
+                        .appShellContextInset(isEnabled: destination != .collectionExport)
                         .toolbar { shellToolbar }
                 }
                 .toolbar { shellToolbar }

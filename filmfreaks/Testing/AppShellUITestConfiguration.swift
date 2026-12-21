@@ -11,6 +11,28 @@ enum AppShellUITestConfiguration {
     static var restoresLaunchSelection: Bool { isEnabled && contains("-shell-ui-launch-selection") }
     static var omitsLaunchPreferences: Bool { restoresLaunchSelection && contains("-shell-ui-missing-preferences") }
     static var testsDisplayPersistence: Bool { isEnabled && contains("-shell-ui-display-persistence") }
+    static var usesExport: Bool {
+        #if targetEnvironment(simulator)
+        guard contains("-shell-ui-export"), isEnabled, DataSafetyRuntime.requiresIsolation,
+              !DataSafetyRuntime.allowsLiveServices else { return false }
+        // Only size controls may be combined with this independent session.
+        let allowed: Set<String> = ["-shell-ui-export", "-shell-ui-export-hold",
+            "-shell-ui-export-no-profile", "-shell-ui-export-large-text",
+            "-shell-ui-start-narrow", "-shell-ui-scroll-viewport"]
+        return ProcessInfo.processInfo.arguments.allSatisfy { option in
+            if option.hasPrefix("-shell-ui-") { return allowed.contains(option) }
+            return !option.hasPrefix("-tmc-") && !option.hasPrefix("-club-")
+                && !option.hasPrefix("-planning-") && option != "-abschluss-acceptance"
+        }
+        #else
+        return false
+        #endif
+    }
+
+    static var holdsExport: Bool { usesExport && contains("-shell-ui-export-hold") }
+    static var exportWithoutProfile: Bool { usesExport && contains("-shell-ui-export-no-profile") }
+    static var exportLargeText: Bool { usesExport && contains("-shell-ui-export-large-text") }
+
     static var usesYearInReview: Bool {
         #if targetEnvironment(simulator)
         return isEnabled && DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices

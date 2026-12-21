@@ -32,6 +32,9 @@ extension AppShellView {
     func disappear() {
         hasAppeared = false
         navigation.endYearInReview()
+        if let id = navigation.collectionExport.opening?.id {
+            navigation.collectionExport.end(id: id)
+        }
         ratingContinuation.stop()
         ratingDraftCatalog.stop()
         clubHomeModel.stop()

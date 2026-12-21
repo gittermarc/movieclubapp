@@ -13,6 +13,7 @@ struct AppShellUITestClubPresentation: ViewModifier {
     }
 
     private var textSize: DynamicTypeSize {
+        if AppShellUITestConfiguration.exportLargeText { return .accessibility5 }
         if AppShellUITestConfiguration.usesRecommendations {
             return AppShellUITestConfiguration.narrowRecommendations ? .accessibility5 : .large
         }

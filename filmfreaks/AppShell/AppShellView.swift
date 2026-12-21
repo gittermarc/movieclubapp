@@ -6,6 +6,7 @@ internal import UIKit
 struct AppShellView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appRefreshAction) var appRefresh
+    @Environment(\.collectionExportDependencies) var exportDependencies
     @Environment(\.movieNightReminderOpening) var reminderOpeningOwner
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var movieNightStore: MovieNightStore

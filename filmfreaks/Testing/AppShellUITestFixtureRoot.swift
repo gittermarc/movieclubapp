@@ -45,6 +45,12 @@ struct AppShellUITestContent: View {
         VStack(spacing: 0) {
             if let run = fixture.performance {
                 PerformanceControls(run: run, shell: fixture.shellState)
+            } else if AppShellUITestConfiguration.usesExport {
+                #if targetEnvironment(simulator)
+                if let session = fixture.exportSession {
+                    AppShellUITestExportControls(fixture: fixture, session: session, shell: fixture.shellState)
+                }
+                #endif
             } else if fixture.yearInReview != nil {
                 AppShellUITestYearInReviewControls(fixture: fixture, shell: fixture.shellState)
             } else if let recommendations = fixture.recommendations {
@@ -80,6 +86,12 @@ struct AppShellUITestContent: View {
             shell
         }
         .task {
+            #if targetEnvironment(simulator)
+            if let session = fixture.exportSession {
+                await session.prepare(fixture)
+                return
+            }
+            #endif
             await fixture.prepareAcceptanceTesting()
             await fixture.prepareClubData()
             await fixture.preparePlanningRevisionTesting()
@@ -98,6 +110,7 @@ struct AppShellUITestContent: View {
         .onReceive(fixture.movieStore.$currentGroupId) { groupID in
             // The context observer activates members after the ID didSet.
             guard fixture.performance == nil, fixture.recommendations == nil,
+                  !AppShellUITestConfiguration.usesExport,
                   !AppShellUITestConfiguration.restoresLaunchSelection,
                   !AppShellUITestReminders.isEnabled else { return }
             if fixture.userStore.currentGroupId != groupID {

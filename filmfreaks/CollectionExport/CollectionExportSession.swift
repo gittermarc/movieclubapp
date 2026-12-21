@@ -12,6 +12,7 @@ final class CollectionExportSession {
     private var validity: CollectionExportValidity?
     private var observation: CollectionExportObservation?
     private var publishing = false
+    private(set) var hasCurrentProfile = false
 
     init(movies: MovieStore, users: UserStore, groups: CloudKitGroupStore?, expected: MovieRatingWriteContext) {
         self.movies = movies
@@ -40,7 +41,7 @@ final class CollectionExportSession {
             publishing = true
             Task { @MainActor [weak self] in self?.publishing = false }
         }
-        validity = nil
+        withdraw()
         invalidate()
     }
 
@@ -50,6 +51,12 @@ final class CollectionExportSession {
             movies: movies, users: users, groups: groups,
             expected: expected, memberActivationID: memberActivationID
         ).get()
+        // Same UUID uniqueness rule as CollectionExportReviewers.currentProfile.
+        // Check once per connection, without projecting any films or comments.
+        hasCurrentProfile = false
+        if let selected = validity?.selectedUser {
+            hasCurrentProfile = users.users.lazy.filter { $0.id == selected.id }.prefix(2).count == 1
+        }
         return validity != nil
     }
 
@@ -73,10 +80,13 @@ final class CollectionExportSession {
         return name
     }
 
-    func withdraw() { validity = nil }
+    func withdraw() {
+        validity = nil
+        hasCurrentProfile = false
+    }
 
     func close() {
-        validity = nil
+        withdraw()
         observation = nil
     }
 }

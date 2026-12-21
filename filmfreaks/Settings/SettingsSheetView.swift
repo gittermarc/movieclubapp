@@ -6,9 +6,9 @@ struct SettingsSheetView: View {
 
     var body: some View {
         NavigationStack {
-            SettingsView()
+            SettingsView(host: .compatibility)
                 .navigationDestination(for: SettingsDestination.self) { destination in
-                    SettingsDestinationView(destination: destination)
+                    SettingsDestinationView(destination: destination, host: .compatibility)
                 }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {

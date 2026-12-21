@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## Roadmap 11 · Sammlung exportieren · PR06/08 · 21.12.2026
+
+Unter **Einstellungen → Export → Sammlung exportieren** lassen sich die veröffentlichten Filme der aktuellen Gruppe als JSON oder CSV mit Semikolon oder Komma vorbereiten. Anfangs sind beide Listen und nur Filme ausgewählt. Die persönliche Wahl ist an ein eindeutig gewähltes Mitglied gebunden. Die Clubwahl funktioniert auch ohne Profil. Die Schnellwahl umfasst alle Clubbewertungen mit Namen und Kommentaren. Sichtungsorte und verborgene Backlog-Beiträge erfordern eigene Entscheidungen.
+
+„Datei vorbereiten“ erzeugt die Datei im Arbeitsspeicher. Die Kontrolle zeigt den tatsächlichen Umfang, Einschränkungen und die Bytezahl. „Auswahl ändern“ verwirft die Datei. Beim Tabwechsel bleibt die Seite im Stapel. Die Rückkehr beginnt mit sicheren Vorgaben. Die separate Einstellungsansicht ohne Fensterbindung zeigt keinen Export.
+
+**Native Abnahme offen.** [Vertrag](Contracts/COLLECTION_EXPORT_CONTRACT.md#einstellungen-und-kontrolle) · [Testzuordnung](PR_NOTES/TMC_EXPORT_PR06.md) · [Serienstand](SERIES_ACCEPTANCE.md). Die Systemübergabe folgt in PR07. PR08 übernimmt die durchgehende Abnahme.
+
 ## Roadmap 11 · Sammlung exportieren · PR05/08 · 20.12.2026
 
 Die Vorbereitung gehört zu genau einer Öffnung in den Einstellungen eines Fensters. Erst eine ausdrückliche Aktion erfasst den lokalen Stand. Die Vorschau zeigt Umfang, Beiträge, Dateigröße und Zeitbezug der tatsächlich erzeugten Datei. Bei CSV kommen Trennzeichen, Datenzeilen und markierte Textzellen hinzu. Der Gruppenname bleibt im Fenster.

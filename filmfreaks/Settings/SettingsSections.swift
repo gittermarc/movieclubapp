@@ -85,6 +85,20 @@ struct SettingsDisplaySectionView: View {
     }
 }
 
+struct SettingsCollectionExportSectionView: View {
+    var body: some View {
+        Section("Export") {
+            NavigationLink(value: SettingsDestination.collectionExport) {
+                Label("Sammlung exportieren", systemImage: "doc.text")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("settings.export")
+        }
+    }
+}
+
 struct SettingsHiddenRecommendationsSectionView: View {
     var body: some View {
         Section("Empfehlungen") {

@@ -1,5 +1,13 @@
 # ARCHITECTURE_NOTES.md
 
+## Sammlung exportieren · PR06/08 · 21.12.2026
+
+- `AppShellView.settingsStack` übergibt denselben `SettingsHost` an die Liste und das typisierte Ziel. Nur der Fensterhost hat die Bindung an `AppShellState` und die Abhängigkeiten für die Vorbereitung. Der unabhängige Weg aus `ContentRouting` über `SettingsSheetView` verwendet `compatibility`. Dessen lokaler Suchraum schließt den Export aus.
+- `CollectionExportDestination` verwendet die Movie-, User- und Group-Stores der Shell. Das vorhandene Fensterobjekt akzeptiert nur den einzelnen Pfadeintrag `collectionExport`, den aktiven Tab und denselben Schreibkontext ohne Präsentation oder ausstehenden Navigationsauftrag. Der Export zeigt selbst den geschützten Gruppennamen. Das allgemeine Kontextband mit Profil, Aktivität und Bestandszahl entfällt nur auf dieser Seite. Das Shell-Menü bleibt erreichbar.
+- `CollectionExportWindow` verfolgt auch `pendingIntent`. Der erste Zielverlust schließt die Öffnung synchron und erneuert die Kennung für die nächste Montage. Eine schnelle Rückkehr vor der nächsten Darstellung erhält dadurch eine neue Öffnung. Ein alter Aufruf kann sie weder öffnen noch schließen. Der Fensterabbau schließt den Auftrag ebenfalls.
+- `CollectionExportSession` prüft die Eindeutigkeit der ausgewählten Mitglieds-ID beim Verbindungsaufbau. `CollectionExportForm` bearbeitet eine Momentaufnahme der Wahl ausschließlich über die bestehenden PR02-Methoden. `CollectionExportOpening.choose` akzeptiert zur angezeigten Generation passende Bedienaktionen. `prepare` ist weiterhin der einzige Weg zu Uhr, Quelle und Schreiber.
+- `CollectionExportReviewView` erhält die vorbereiteten Prüfangaben und die Korrekturaktion. Keine eigenen Zählungen, Kopien der Datei oder Bestätigung. PR07 muss den Zugriff beim Abruf erneut prüfen. [Anschlüsse und Abnahme](PR_NOTES/TMC_EXPORT_PR06.md)
+
 ## Sammlung exportieren · PR05/08 · 20.12.2026
 
 - Jedes `AppShellState` besitzt bei Bedarf ein `CollectionExportWindow`. Der Besitzer beobachtet den vorhandenen Einstellungsweg, den aktiven Tab, den Kontext und die Präsentation. Er verändert die Navigation nicht. Das Fenster hält höchstens eine `CollectionExportOpening`. Die Gegenrichtung ist schwach.
