@@ -40,6 +40,14 @@ final class CollectionExportPhoneUITests: CollectionExportUITestCase {
     func testShareCancelAndFailureRequireExplicitRetry() throws { try runPhone(shareCancelAndFailureRequireExplicitRetry) }
 
     @MainActor
+    func testSearchAndRestrictClubCSVAfterCancellation() throws { try runPhone(searchAndRestrictClubCSVAfterCancellation) }
+
+    @MainActor
+    func testSwitchGroupDiscardsReadyPreviewAndSharesOnlyNewGroup() throws {
+        try runPhone(switchGroupDiscardsReadyPreviewAndSharesOnlyNewGroup)
+    }
+
+    @MainActor
     private func runPhone(_ scenario: @MainActor () -> Void) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "Nur für iPhone.")
         defer { XCUIDevice.shared.orientation = .portrait }

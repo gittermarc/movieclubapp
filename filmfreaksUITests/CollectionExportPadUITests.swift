@@ -41,6 +41,14 @@ final class CollectionExportPadUITests: CollectionExportUITestCase {
     func testShareCancelAndFailureRequireExplicitRetry() throws { try runPad(shareCancelAndFailureRequireExplicitRetry) }
 
     @MainActor
+    func testSearchAndRestrictClubCSVAfterCancellation() throws { try runPad(searchAndRestrictClubCSVAfterCancellation) }
+
+    @MainActor
+    func testSwitchGroupDiscardsReadyPreviewAndSharesOnlyNewGroup() throws {
+        try runPad(switchGroupDiscardsReadyPreviewAndSharesOnlyNewGroup)
+    }
+
+    @MainActor
     private func runPad(_ scenario: @MainActor () -> Void) throws {
         // The unfiltered plan also discovers this class on phones.
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Nur für iPad.")

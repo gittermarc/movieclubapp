@@ -138,6 +138,18 @@ final class MovieCloudSyncCoordinator {
         } catch { report(error, context: context) }
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    /// Read the in-memory queue without reloading the journal or reporting a refresh.
+    func pendingTokensForTesting(groupId: String?) -> [UUID: UUID] {
+        let group = GroupScopedStorage.syncGroupKey(for: groupId)
+        var result: [UUID: UUID] = [:]
+        for (key, value) in pending where key.group == group {
+            result[key.movieID] = value.entry.token
+        }
+        return result
+    }
+    #endif
+
     func pendingEntriesForRefresh(groupId: String?) throws -> [MovieCloudDirtyJournalEntry] {
         try dirtyJournal.entriesStrict(groupId: groupId)
     }

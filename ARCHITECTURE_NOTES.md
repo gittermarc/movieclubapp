@@ -1,5 +1,13 @@
 # ARCHITECTURE_NOTES.md
 
+## Sammlung exportieren · PR08/08 · 21.12.2026
+
+Die Übersicht und die Suche verwenden denselben typisierten Link im Einstellungen-Tab. `CollectionExportWindow` besitzt die Öffnung pro `AppShellState`. Die gemeinsamen Domain-Stores liefern die aktuelle Veröffentlichung. `CollectionExportPreparation` prüft die ursprüngliche Bindung vor der Validierung und nach Validierung, Projektion und Kodierung. Vorschau und Datei bleiben ein Paar. `CollectionExportShareSession` kontrolliert auch beim tatsächlichen Abruf die montierte Präsentation. Export und Rückblick registrieren getrennte Typen, Empfänger und Versuche.
+
+Die Abnahmetests trennen lokale Mutationen und Neustarts von beobachteten Leseintervallen. Nur im Debug-Simulator gibt `MovieCloudSyncCoordinator.pendingTokensForTesting` gruppenbezogene Tokens aus der Warteschlange zurück. Damit erfordert das Prüfen des Speicherstands keinen Journal-Reload. Die beiden neuen isolierten AppShell-Szenarien prüfen den erneuten CSV-Auftrag und die Zielgruppe nach Wechsel. Produktionslogik, Persistenzformate, Refresh und Synchronisierung bleiben unverändert.
+
+[Anschlüsse und Entscheidungen](PR_NOTES/TMC_EXPORT_PR08.md) · [Abnahme](PR_NOTES/TMC_EXPORT_PR08_ABNAHME.md) · [Vertrag](Contracts/COLLECTION_EXPORT_CONTRACT.md)
+
 ## Sammlung exportieren · PR07/08 · 21.12.2026
 
 - Die bestehende `CollectionExportDestination` bindet die Route an die tatsächliche Shell und ihren `AppRatingHandoffCoordinator`. Nur der Pfad `[.collectionExport]` im aktiven Einstellungstab erzeugt die Berechtigung. Auch eine vorübergehende Shell-Meldung beendet die bisherige Öffnung. Jeder `CollectionExportOpening` gehört eine eigene `CollectionExportShareSession`.

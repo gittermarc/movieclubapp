@@ -8,6 +8,8 @@ nonisolated enum AppShellUITestExportScenario: String, Sendable {
     case clubJSON = "club-json"
     case clubSemicolon = "club-semicolon"
     case clubComma = "club-comma"
+    case restrictCSV = "restrict-csv"
+    case groupB = "group-b"
     case minimal, personal, retry
 
     @MainActor static var active: Self? {
@@ -21,8 +23,8 @@ nonisolated enum AppShellUITestExportScenario: String, Sendable {
 
     private var format: CollectionExportFormat {
         switch self {
-        case .clubJSON, .minimal, .retry: .json
-        case .clubSemicolon: .csv(.semicolon)
+        case .clubJSON, .minimal, .retry, .groupB: .json
+        case .clubSemicolon, .restrictCSV: .csv(.semicolon)
         case .clubComma, .personal: .csv(.comma)
         }
     }
@@ -43,7 +45,10 @@ nonisolated enum AppShellUITestExportScenario: String, Sendable {
         case .personal:
             CollectionExportSelection(movies: .watched, ratings: .mine, backlogRatings: false,
                                       reviewerNames: true, comments: false, locations: false)
-        case .clubJSON, .clubSemicolon, .clubComma, .retry:
+        case .restrictCSV:
+            CollectionExportSelection(movies: .both, ratings: .all, backlogRatings: false,
+                                      reviewerNames: false, comments: false, locations: false)
+        case .clubJSON, .clubSemicolon, .clubComma, .retry, .groupB:
             CollectionExportSelection(movies: .both, ratings: .all, backlogRatings: true,
                                       reviewerNames: true, comments: true, locations: true)
         }
@@ -52,7 +57,7 @@ nonisolated enum AppShellUITestExportScenario: String, Sendable {
     /// Encode only synthetic expectations. The real provider never reads these bytes.
     @concurrent
     func expectedFile() async throws -> CollectionExportFile {
-        let document = AppShellUITestExportReference.document(selection: selection)
+        let document = AppShellUITestExportReference.document(selection: selection, otherGroup: self == .groupB)
         return try await CollectionExportWriter.standard.encode(document, format, CollectionExportFile.defaultByteLimit)
     }
 }

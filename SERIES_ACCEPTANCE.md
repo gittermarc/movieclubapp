@@ -1,5 +1,18 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Export PR08/08 · Abschlussprüfung · 21.12.2026
+
+**PR08 ist implementiert. Native Ausführung und Praxisprüfung stehen aus.** Der [Prüfkatalog](PR_NOTES/TMC_EXPORT_PR08_ABNAHME.md) ordnet jede Anforderung den Tests und Sollwerten zu. Die [Formatbeschreibung](PR_NOTES/TMC_EXPORT_V1.md) und der [Praxischeck](PR_NOTES/TMC_EXPORT_PR08_PRAXISCHECK.md) ergänzen die automatisierte Abnahme.
+
+| Stand | Unit auf iPhone | UI auf iPhone | UI auf iPad |
+| --- | --- | --- | --- |
+| PR07, eingereichte Ergebnisse | 3.042 Methoden und 3.745 Ausführungen bestanden, Prüfbericht unvollständig | 20 bestanden | 16 bestanden |
+| PR08, statisches Soll | 3.054 Methoden und 3.787 Ausführungen | 25 | 19 |
+
+Das frühere Unit-Werkzeug setzte `complete` wegen 16 UIKit-Übergängen auf `false`. PR06 und PR07 zeigen dieselben fünf Controllertypen mit derselben Verteilung. PR08 erfasst diese Hinweise separat und verlangt eine Prüfung aller Abweichungen sowie aller Export-, Rückblick- und Symbolmeldungen. Die frühere Bewertung bleibt unverändert. Die Laufberichte belegen weder ein PR08-Ergebnis noch eine Ablage beim Systemziel.
+
+Für den Abschluss sind der isolierte Unit-Lauf und beide gezielten UI-Läufe mit vollständiger Kennungs-, Parameter- und Geräteprüfung sowie die separate praktische Kontrolle nötig. Keine Messkampagne und kein Full-Lauf. Abschluss-FIX10 und PR5-Messnachtrag, Empfehlungen-PR11 mit FIX02 und Abnahmepaket sowie Rückblick-PR09 mit FIX01 gelten weiterhin in ihrem dokumentierten Umfang.
+
 ## Export PR07/08 · Geprüfte Datei übergeben · 21.12.2026
 
 **Implementiert, native Abnahme offen.** Die vorher eingereichten Ergebnisse für PR06 betreffen 3.021 bestandene Unit-Methoden, 8 bestandene iPad-Fälle und nach UI-FIX01 10 bestandene iPhone-Fälle. Beim wiederholten iPhone-Lauf erreichte auch die Prüfung ohne Profil die Vorschau. Die iPad-Prüfung stammt aus dem Stand vor der Rundungskorrektur. Diese Ergebnisse bleiben dem damaligen Code zugeordnet.

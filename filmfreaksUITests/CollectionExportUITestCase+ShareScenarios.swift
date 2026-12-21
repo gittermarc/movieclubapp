@@ -76,7 +76,7 @@ extension CollectionExportUITestCase {
         assertDeliveryFinished(in: app, attempts: 3)
     }
 
-    private func prepareFullExport(in app: XCUIApplication, separator: String? = nil) {
+    func prepareFullExport(in app: XCUIApplication, separator: String? = nil) {
         pressExport("full", in: app)
         XCTAssertFalse(app.buttons["export.prepare"].isEnabled)
         pressExport("backlog.include", in: app)
@@ -87,7 +87,7 @@ extension CollectionExportUITestCase {
     }
 
     @discardableResult
-    private func assertFullPreview(in app: XCUIApplication, csv: String? = nil) -> Int {
+    func assertFullPreview(in app: XCUIApplication, csv: String? = nil) -> Int {
         assertPreview(in: app, format: csv ?? "JSON", scope: "Alle Clubbewertungen",
                       fields: "Namen der Bewertenden, Vollständige Kommentare, Sichtungsorte",
                       rated: 10, ratings: 20, rows: csv == nil ? nil : 22, markers: csv == nil ? 0 : 1)

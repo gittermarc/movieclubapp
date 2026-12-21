@@ -13,10 +13,13 @@ enum AppShellUITestExportData {
     static let members = [a, b, c]
 
     static func prepare(root: URL, persistence: PersistenceManager, groups: [String]) throws {
-        let pending = AppShellUITestConfiguration.exportWithoutProfile ? [] : backlog
+        let omitBacklog = AppShellUITestConfiguration.exportWithoutProfile
+        let other = AppShellUITestFixture.groupB
         try AppShellUITestCollectionSeed.prepare(
             root: root, persistence: persistence, groups: groups,
-            movies: { scoped(watched, to: $0) }, backlog: { scoped(pending, to: $0) }, members: members
+            movies: { scoped($0 == other ? otherWatched : watched, to: $0) },
+            backlog: { omitBacklog ? [] : scoped($0 == other ? otherBacklog : backlog, to: $0) },
+            members: members
         )
     }
 
@@ -81,6 +84,18 @@ enum AppShellUITestExportData {
         film(32, "Nachspiel", nil, [
             row(71, former, 7, comment: "Früher gesehen", updated: instant("2024-12-01T12:00:00Z"))
         ])
+    ]
+
+    // Same local IDs as in group A, different films and contributions.
+    // A group change must invalidate the entire prepared file, including its scope.
+    private static let otherWatched = [
+        film(11, "Nordlicht", instant("2026-02-28T12:00:00Z"), [
+            row(51, a, 2, comment: "Nur hier")
+        ], place: "Kino B")
+    ]
+
+    private static let otherBacklog = [
+        film(31, "Wolke", nil, [row(71, former, nil, comment: "Später")])
     ]
 }
 #endif

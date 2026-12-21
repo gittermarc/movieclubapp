@@ -45,8 +45,8 @@ final class AppShellUITestExportReceiver: ObservableObject {
             return .failed
         }
         verified += 1
-        // The retry scenario simulates outcomes only after a real byte-for-byte match.
-        if scenario == .retry, attempt == 1 {
+        // Simulate cancellation only after a real byte-for-byte match.
+        if attempt == 1, scenario == .retry || scenario == .restrictCSV {
             receipt = "cancelled \(attempts) \(verified)"
             return .cancelled
         }

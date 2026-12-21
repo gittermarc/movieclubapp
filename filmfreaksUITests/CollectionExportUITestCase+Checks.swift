@@ -4,8 +4,8 @@ import XCTest
 
 @MainActor
 extension CollectionExportUITestCase {
-    func assertSafeExport(in app: XCUIApplication, profile: Bool = true) {
-        waitLabel("export.group", equals: "Shell-Gruppe A", in: app)
+    func assertSafeExport(in app: XCUIApplication, profile: Bool = true, group: String = "Shell-Gruppe A") {
+        waitLabel("export.group", equals: group, in: app)
         assertChoice("movies.both", in: app)
         assertChoice("ratings.none", in: app)
         assertChoice("format.json", in: app)

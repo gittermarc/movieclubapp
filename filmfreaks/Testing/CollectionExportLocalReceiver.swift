@@ -51,7 +51,11 @@ final class CollectionExportLocalReceiver: CollectionExportSharePresentation {
             dismiss()
             return
         }
-        let reference = try? await receiver.scenario.expectedFile()
+        // The first attempt of the restriction journey reads the complete CSV.
+        // Its second attempt must deliver a different file of the same type.
+        let scenario = receiver.scenario
+        let expected = scenario == .restrictCSV && attempt == 1 ? AppShellUITestExportScenario.clubSemicolon : scenario
+        let reference = try? await expected.expectedFile()
         guard isAttached else { return }
         let matches: Bool
         if receiver.isAllowed, let bytes, let reference {

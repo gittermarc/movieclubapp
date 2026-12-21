@@ -1,6 +1,6 @@
 # Sammlung und Bewertungen exportieren
 
-Roadmap 11 · Vertrag v1 · 21.12.2026 · PR07/08
+Roadmap 11 · Vertrag v1 · 21.12.2026 · PR08/08
 
 ## Umfang und Reihenfolge
 
@@ -15,7 +15,7 @@ Eine Person startet den Export der aktuell aktiven Gruppe bewusst. Der Auftrag b
 | 05 · Datei und Vorschau | Einen Auftrag im Ursprungsfenster halten, Änderungen beobachten und ungültige Arbeit abbrechen. Datei einmal vorbereiten und prüfen. Vorschau, Auswahl, Anzahl und geprüfte Bytes gehören zusammen. | Implementiert, native Prüfung offen |
 | 06 · Einstellungen | „Sammlung exportieren“ öffnet die Auswahl im vorhandenen Fenster. „Datei vorbereiten“ zeigt effektiven Umfang, ausgeschlossene Inhalte und Fehler. Keine still fortgeschriebene Freigabe. | Implementiert, native Prüfung offen |
 | 07 · Sichern und Teilen | Erst „Sichern oder teilen“ bietet genau eine geprüfte Datei im selben Fenster an. Berechtigung bei jedem Abruf erneut prüfen. Bereits übergebene Kopien können beim Empfänger bleiben. | Implementiert, native Prüfung offen |
-| 08 · Abnahme | Vollständigen Ablauf mit synthetischen Daten, Formatvergleich, Rechtewechsel, Fensterwechsel, Abbruch, Neustart und lokalem Empfänger prüfen. Praxisprüfung gesondert dokumentieren. | Offen |
+| 08 · Abnahme | Vollständigen Ablauf mit synthetischen Daten, Formatvergleich, Rechtewechsel, Fensterwechsel, Abbruch, Neustart und lokalem Empfänger prüfen. Praxisprüfung gesondert dokumentieren. | Implementiert, native und praktische Prüfung offen |
 
 PR01 bis PR06 liefern Quelle, Projektion, Auswahl, die vollständige Datei und ihre Kontrolle im Ursprungsfenster. Der Abschnitt zur Systemübergabe in PR07 ergänzt diese Grenze. Die bisherigen Formate bleiben unverändert.
 
@@ -363,3 +363,14 @@ Die Umgebung enthält standardmäßig keinen Presenter. Für automatisierte Test
 [PR07 · Systemübergabe und Abnahme](../PR_NOTES/TMC_EXPORT_PR07.md)
 
 [PR01 · Quelle](../PR_NOTES/TMC_EXPORT_PR01.md) · [PR02 · Auswahl](../PR_NOTES/TMC_EXPORT_PR02.md) · [PR03 · JSON](../PR_NOTES/TMC_EXPORT_PR03.md) · [PR04 · CSV](../PR_NOTES/TMC_EXPORT_PR04.md) · [PR04 FIX01](../PR_NOTES/TMC_EXPORT_PR04_FIX01.md) · [PR05 · Fensterauftrag](../PR_NOTES/TMC_EXPORT_PR05.md) · [PR06 · Bedienung](../PR_NOTES/TMC_EXPORT_PR06.md) · [Serienabnahme](../SERIES_ACCEPTANCE.md)
+
+## PR08 · Nachweis für v1
+
+Die bisherigen Vertragsabschnitte beschreiben ihre jeweiligen Umsetzungsschritte. Für den Gesamtstand gilt die [Abnahmematrix](../PR_NOTES/TMC_EXPORT_PR08_ABNAHME.md). Format und Bedienregeln bleiben unverändert. Die Erfassung liest die gegenwärtige Veröffentlichung. Ein lokal angenommener, noch ausstehender Schreibvorgang wirkt sofort, eine abgelehnte Löschung lässt den bisherigen Beitrag bestehen. Ein neuer Entwurf und eine ältere Fassung im Cache erweitern den Umfang nicht.
+
+- In jedem Format müssen 216 Eingaben zu 184 auflösbaren und 32 noch unvollständigen Zuständen führen. An der Dateigrenze sind 61 von 144 Kombinationen korrekt. Beide Schreiber müssen die übrigen 83 ablehnen.
+- Die Dateiprüfung vergleicht jede Position, ihre freigegebenen Felder und die dateiinternen Schlüssel. Die 12-Filme-Referenz ergibt bei Clubwahl mit und ohne Backlogbeiträge je 22 CSV-Datenzeilen. Erst die Position von Nachspiel unterscheidet 20 von 19 Bewertungen.
+- Ein vorübergehender Verlust der Leseberechtigung widerruft auch einen späteren Providerzugriff. Ausschließlich ausbleibende Schreibberechtigung sperrt die weiterhin bestätigte Lesequelle nicht. Verschiedene Fenster teilen die Domain-Stores. Keine Öffnung erbt eine Bestätigung oder einen Empfänger.
+- Automatisierte Abnahmen enden beim isolierten lokalen Empfänger. Eine bestätigte Ablage und eine geprüfte Endung setzen den [Praxischeck](../PR_NOTES/TMC_EXPORT_PR08_PRAXISCHECK.md) voraus. Für die Beispiele und das Auslesen gilt die [Beschreibung von v1](../PR_NOTES/TMC_EXPORT_V1.md).
+
+[PR08 · Zuordnung und Prüfgrenzen](../PR_NOTES/TMC_EXPORT_PR08.md)

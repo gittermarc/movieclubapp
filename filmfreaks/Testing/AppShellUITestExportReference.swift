@@ -7,7 +7,7 @@ nonisolated enum AppShellUITestExportReference {
     private static let instant = "2026-09-30T12:00:00.000Z"
     private static let profiles = ["A": "P000001", "B": "P000002", "C": "P000003"]
 
-    static func document(selection: CollectionExportSelection) -> CollectionExportDocument {
+    static func document(selection: CollectionExportSelection, otherGroup: Bool) -> CollectionExportDocument {
         var films: [CollectionExportFilm] = []
         var ratingIndex = 0
 
@@ -19,7 +19,8 @@ nonisolated enum AppShellUITestExportReference {
             let values = CollectionExportScores(action: criteria, suspense: nil, emotion: nil, humor: nil,
                                                 music: criteria, ambition: nil, erotic: nil)
             return CollectionExportRating(
-                ratingKey: key, profileKey: profiles[name], reviewerName: name, updatedAt: updated,
+                ratingKey: key, profileKey: profiles[name], reviewerName: selection.reviewerNames ? name : nil,
+                updatedAt: updated,
                 fazitScore: score, scores: values, comment: selection.comments ? comment : nil
             )
         }
@@ -32,6 +33,17 @@ nonisolated enum AppShellUITestExportReference {
                 watchedLocation: selection.locations ? place : nil,
                 addedAt: nil, genres: nil, directors: nil, cast: nil, ratings: rows.compactMap { $0 }
             ))
+        }
+
+        func result() -> CollectionExportDocument {
+            CollectionExportDocument(schemaVersion: 1, exportedAt: instant, timeZone: TimeZone.gmt.identifier,
+                                     selection: selection, films: films)
+        }
+
+        if otherGroup {
+            film("F000001", "Nordlicht", "2026-02-28", [row("A", 2, comment: "Nur hier")], place: "Kino B")
+            film("F000002", "Wolke", nil, [row("Ehemalig", nil, comment: "Später")], list: .backlog)
+            return result()
         }
 
         film("F000001", "Brücke", "2026-01-17", [
@@ -52,11 +64,11 @@ nonisolated enum AppShellUITestExportReference {
         if selection.movies == .both {
             film("F000011", "Matinee", nil, list: .backlog)
             film("F000012", "Nachspiel", nil, [
-                row("Ehemalig", 7, comment: "Früher gesehen", updated: "2024-12-01T12:00:00.000Z")
+                selection.backlogRatings
+                    ? row("Ehemalig", 7, comment: "Früher gesehen", updated: "2024-12-01T12:00:00.000Z") : nil
             ], list: .backlog)
         }
-        return CollectionExportDocument(schemaVersion: 1, exportedAt: instant, timeZone: TimeZone.gmt.identifier,
-                                        selection: selection, films: films)
+        return result()
     }
 }
 #endif

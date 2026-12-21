@@ -3,13 +3,13 @@ import XCTest
 
 @MainActor
 extension CollectionExportUITestCase {
-    func launchLocalExport(_ scenario: String, largestText: Bool = false) -> XCUIApplication {
+    func launchLocalExport(_ scenario: String, largestText: Bool = false, search: Bool = false) -> XCUIApplication {
         var arguments = ["-shell-ui-export-share", scenario]
         if largestText {
             arguments += ["-shell-ui-export-large-text", "-UIPreferredContentSizeCategoryName",
                           "UICTContentSizeCategoryAccessibilityXXXL"]
         }
-        let app = launchExport(arguments: arguments)
+        let app = launchExport(arguments: arguments, search: search)
         waitLabel("shell.fixture.network", equals: "offline", in: app)
         assertLocalReceipt("idle 0 0", in: app)
         XCTAssertFalse(app.buttons["export.share"].exists)
@@ -42,12 +42,12 @@ extension CollectionExportUITestCase {
         pressExport("share", in: app)
     }
 
-    func assertDeliveryFinished(in app: XCUIApplication, attempts: Int = 1) {
+    func assertDeliveryFinished(in app: XCUIApplication, attempts: Int = 1, group: String = "Shell-Gruppe A") {
         waitLabel("export.share.status", equals: "Übergabe abgeschlossen.", in: app)
         XCTAssertTrue(app.staticTexts["export.preview.filename"].waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.buttons["export.share"].exists)
         assertExportDestination(in: app)
-        assertSafeExport(in: app)
+        assertSafeExport(in: app, group: group)
         waitLabel("shell.fixture.refreshCount", equals: "0", in: app)
         assertLocalReceipt("verified \(attempts) \(attempts)", in: app)
     }

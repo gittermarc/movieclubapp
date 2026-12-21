@@ -117,9 +117,18 @@ struct CollectionExportShareItemTests {
     func shellReferenceMatchesTheSeedThroughTheRegisteredRepresentation(
         scenario: AppShellUITestExportScenario
     ) async throws {
-        let stores = try CollectionExportTestStores()
+        try await checkReference(scenario)
+    }
+
+    @Test(arguments: [AppShellUITestExportScenario.restrictCSV, .groupB])
+    func restrictedAndSecondGroupReferencesUseTheirOwnBytes(scenario: AppShellUITestExportScenario) async throws {
+        try await checkReference(scenario)
+    }
+
+    private func checkReference(_ scenario: AppShellUITestExportScenario) async throws {
+        let group = scenario == .groupB ? AppShellUITestFixture.groupB : YearInReviewHistory.group
+        let stores = try CollectionExportTestStores(groupID: group)
         defer { try? stores.resources.dispose() }
-        let group = YearInReviewHistory.group
         let persistence = stores.resources.persistence
         let receiver = AppShellUITestExportReceiver.makeIfRequested()
         #expect(receiver == nil)
@@ -137,7 +146,10 @@ struct CollectionExportShareItemTests {
         case .personal:
             let mine = CollectionExportOptions(movies: .watched, ratings: .mine, reviewerNames: true)
             opening.configure(options: mine, format: .csv(.comma), generation: opening.generation)
-        case .clubJSON, .clubSemicolon, .clubComma, .retry:
+        case .restrictCSV:
+            let restricted = CollectionExportOptions(movies: .both, ratings: .all, backlogDecision: .exclude)
+            opening.configure(options: restricted, format: .csv(.semicolon), generation: opening.generation)
+        case .clubJSON, .clubSemicolon, .clubComma, .retry, .groupB:
             let format: CollectionExportFormat
             if scenario == .clubComma { format = .csv(.comma) }
             else if scenario == .clubSemicolon { format = .csv(.semicolon) }
@@ -148,6 +160,13 @@ struct CollectionExportShareItemTests {
         opening.prepare(generation: opening.generation)
         await opening.task?.value
         let preview = try #require(opening.preview)
+        if scenario == .restrictCSV {
+            #expect(preview.ratingCount == 19 && preview.csvDataRows == 22)
+            #expect(preview.includedFields.isEmpty && preview.excludedBacklogRatings)
+        } else if scenario == .groupB {
+            #expect(preview.watchedCount == 1 && preview.backlogCount == 1)
+            #expect(preview.ratingCount == 2 && preview.filmsWithRatings == 2)
+        }
         let reference = try await scenario.expectedFile()
         #expect(preview.byteCount == reference.byteCount)
         rig.tap()
