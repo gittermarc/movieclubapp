@@ -1,5 +1,13 @@
 # ARCHITECTURE_NOTES.md
 
+## Filmjahr · PR 01/09 · Lokale Szenenbilder pro Öffnung · 21.12.2026
+
+Die bestehende Destination reicht bei der ersten Öffnung einen injizierten Bildclient an das Modell weiter. Der Standard liefert lokal keine Bilder. Nur die Livewurzel bindet die verzögerte Produktionsauflösung. Die Berechnung über `YearInReviewWork`, Job, Index und Berichte einschließlich persönlicher Beispiele bleibt unverändert.
+
+`imageAccess` prüft das aktuelle Jahr und Profil. Erst `prepareImages` bindet bei zulässigem Bedarf einen `YearInReviewImageCatalog` an die aktuelle Veröffentlichung. Dieser Actor reduziert die bereits indizierten Film-UUIDs in einer fortsetzbaren Passage. Die Sitzungswarteschlange behält maximal zwei laufende Arbeiten, auch bei Ablösung. Separate Bedien- und Verbraucherkennungen sowie die erneute Kontrolle im Anzeigezugriff schützen vor verspäteten Ergebnissen. Die vorhandenen synchronen Beobachter entwerten Bilder auch ohne Karte. Der Katalog folgt der Lebensdauer des wiederverwendbaren Index.
+
+`ImageCacheStore` prüft über die vorhandenen Schlüssel gezielt lokale Einträge. Nur der bestehende Worker bereitet die Bitmap auf. Die typisierte Detailprobe behält auch beschädigte Bytes. Keine Weitergabe an Ticket, Freigabe oder Export. [Regeln](Contracts/YEAR_IN_REVIEW_CONTRACT.md) · [Datenweg und Testzuordnung](PR_NOTES/TMC_FILMJAHR_PR01.md).
+
 ## Sammlung exportieren · PR08 FIX01 · 21.12.2026
 
 Beide Tasten der Kontrolle haben einen eigenen Fensteranker und dieselbe `CollectionExportShareSession`. Für „In Dateien sichern“ bindet die Ansicht ein `CollectionExportSavePanel` außerhalb des wechselnden Seiteninhalts. Genau ein typisierter SwiftUI-Exporter ist aktiv. Die `DataRepresentation` des `CollectionExportSaveDocument` ruft erst auf Anforderung die bestätigten Bytes ab. Der Adapter speichert weder die Ergebnis-URL noch eine Arbeitsdatei. Das Betriebssystem verwaltet die Ablage.

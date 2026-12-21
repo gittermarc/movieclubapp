@@ -24,6 +24,7 @@ struct FilmfreaksLiveAppRoot: View {
         ZStack {
             AppStartupPresentationHost(presentation: state.startupPresentation) { isReleased, shellDidMount in
                 AppShellView(isReady: isReleased, onLocalSetup: shellDidMount, onRefresh: refreshFromUser)
+                    .environment(\.yearInReviewImageClient, .production)
                     .environment(\.yearInReviewSharePresenter, YearInReviewSharePresenter.liveIfPermitted)
                     .environment(\.collectionExportSharePresenter, CollectionExportSharePresenter.liveIfPermitted)
                     .environmentObject(movieStore)

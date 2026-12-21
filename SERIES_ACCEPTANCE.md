@@ -1,5 +1,15 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Filmjahr · PR 01/09 FIX01 · 21.12.2026
+
+**Erster Prüfversuch vor FIX01** · Buildabbruch mit Xcode-Code 65 wegen einer doppelten lokalen Deklaration. Keine Unit-Methode ausgeführt. Der alte Prüfstarter meldete danach einen Folgefehler beim Auslesen des leeren Berichts. Die Sprachreihenfolge blieb unverändert. Die [Korrektur](PR_NOTES/TMC_FILMJAHR_PR01.md) erhält die 59 Suiten, 231 Methoden und 245 vorgesehenen Ausführungen. Die native Abnahme von FIX01 steht aus.
+
+## Filmjahr · PR 01/09 · 21.12.2026
+
+**Implementiert, native Prüfung offen.** Die gezielte Debug-Auswahl für den deutschen iPhone-Simulator enthält 59 Suiten mit 231 Methoden und 245 vorgesehenen Ausführungen. Davon sind 12 Suiten mit 38 Methoden und 42 Ausführungen neu. Das sind Sollzahlen aus den Quellen. Index-, Fixture-, Race-, Unterbrechungs-, DataSafety- und Bildcachetests gehören zur Auswahl. Die historischen Ergebnisse der Rückblick- und Exportserie behalten ihren ursprünglichen Stand.
+
+Die statischen Prüfungen, die lokalen Python-Werkzeugtests und die Simulation des Paketablaufs sind [getrennt dokumentiert](PR_NOTES/TMC_FILMJAHR_PR01.md). Auf dem Mac zuerst installieren, dann den beigefügten Prüfstarter mit der konkreten Unit-Auswahl ausführen. Debug-Build, echte Hostressourcen und iOS-Tests bleiben bis zum Lauf offen. Release separat prüfen. PR01 ändert keine sichtbare Ansicht und benötigt keinen UI- oder Messlauf. Der feste Modus `ui` ist keine Rückblickauswahl.
+
 ## Export PR08 FIX01 · Direkte Ablage · 21.12.2026
 
 **Roadmap 11 bleibt offen.** Die drei PR08-Berichte, ihre Testbäume und Protokolle bestätigen den vorherigen Stand. Auf einem echten iPhone öffnete sich das Teilen-Menü. Nach „In Dateien sichern“ verschwand der graue Folgedialog wieder. Die automatisierten Empfänger können dieses Verhalten nicht nachstellen.

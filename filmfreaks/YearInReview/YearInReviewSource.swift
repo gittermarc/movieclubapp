@@ -58,6 +58,13 @@ nonisolated struct YearInReviewSource: Sendable {
         }
     }
 
+    /// Only requested by an explicit scene job after the opening's live checks.
+    /// The catalog shares the current array storage until its first complete pass.
+    func imageCatalog(for index: YearInReviewIndex) -> YearInReviewImageCatalog? {
+        guard scope == index.scope, libraryRevision == index.libraryRevision else { return nil }
+        return YearInReviewImageCatalog(index: index, watched: watched)
+    }
+
     func index(calendar: YearInReviewCalendar) -> YearInReviewIndex {
         index(calendar: calendar, checkpoint: {})
     }

@@ -91,6 +91,21 @@ actor ImageCacheStore {
         }
     }
 
+    /// Only existing entries. A normal disk hit can trigger inventory, a
+    /// timestamp write and eviction, so this path deliberately bypasses it.
+    func localImageHit(for key: PreparedImageKey) throws -> CachedImageResult? {
+        try Task.checkCancellation()
+        try source.checkAccess()
+        if let bitmap = prepared.value(for: key) { return .bitmap(bitmap) }
+        if let data = memory.object(forKey: cacheKey(for: key.url) as NSString) {
+            return .data(Data(referencing: data))
+        }
+        let file = fileURL(for: key.url)
+        guard file.isFileURL, (try? diskAccess.entry(at: file)) != nil,
+              let data = try? diskAccess.read(from: file) else { return nil }
+        return .data(data)
+    }
+
     func removeAll() async {
         epoch &+= 1
         for flight in inFlight.values { flight.task.cancel() }

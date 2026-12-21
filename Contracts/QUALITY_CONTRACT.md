@@ -590,3 +590,11 @@ PR_NOTES/TMC_QUALITAET_PR7.md; tatsächlich ausgeführte Checks in VALIDATION.md
 des Lieferpakets. Keine Projekt-, Scheme-, Signing-, Deployment-, CloudKit-,
 Sprach- oder Concurrencyänderungen, Warnungsunterdrückungen oder pauschalen
 unchecked-Sendable-Ausnahmen gehören zu diesem Abschluss.
+
+## TMC-FILMJAHR PR01 · Lesende Bildprobe · 21.12.2026
+
+Für die lokale Szenenprobe gilt eine engere Regel als für den gewöhnlichen Diskhit aus PR 5. `ImageCacheStore.localPreparedImage` prüft das Zugriffsrecht vor dem Lesen und die Epoche bis nach der Aufbereitung. Nur angeforderte Varianten über die bestehenden URL-Schlüssel prüfen. Zugelassen sind der vorbereitete Treffer mit genau passenden Zielpixeln, kodierte RAM-Daten und die einzelne reguläre Cachedatei. Die Probe betritt keinen Flight, ruft keine Datenquelle zum Nachladen auf und löst keine Inventur, Zeitstempeländerung, Reparatur, Ablage oder Verdrängung auf Disk aus. Der bestehende Worker verarbeitet die Pixel. Abbruch und Epochenwechsel beenden auch die Suche nach Alternativen. Andere Verbraucher bleiben unverändert.
+
+Der Rückblick kann über `readRetainingBytes` gezielt passende Filmdetails lesen. Nur verwendbare positive Einträge mit übereinstimmender Filmkennung und Erstellzeitpunkt bis zum Abfragezeitpunkt ergeben Darstellungskandidaten. Auch bei `stale` findet keine Revalidierung statt. Ein Pfad allein ist kein Bildtreffer. Die Regeln für optionale Metadatenarbeit, Personenfrische und Pflichtrefresh bleiben erhalten.
+
+[Anwendung und Tests](../PR_NOTES/TMC_FILMJAHR_PR01.md)

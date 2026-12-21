@@ -35,3 +35,9 @@ Gruppenprüfung und Domain-Syncstatus bleiben getrennt. Ein früher erfolgreiche
 ## Nachweis und Grenze
 
 Reine Tests injizieren Werte und kontrollierte Folgen von Erkennungsdaten in eigene Policies. Sie verändern keine Prozessumgebung und öffnen keine produktiven Defaults oder Dateien. Reale Host-, Service- und Persistenzisolationsprüfungen bleiben zusätzlich erhalten. Der geänderte Gerätebefund muss mit demselben installierten Build über Xcode und anschließend ohne Debugsitzung vom Homescreen lokal bestätigt werden. Welches einzelne alte Erkennungssignal auf dem Gerät ausgelöst hat, ist weiterhin nicht nachgewiesen.
+
+## TMC-FILMJAHR PR01 · Bildquellen der Rückblicköffnung · 21.12.2026
+
+Der Standard für die Bildabhängigkeit ist eine leere lokale Quelle. Die isolierte Shell, die Messwurzel mit direkter Modellöffnung und Vorschauen benötigen keinen produktiven Cache. Tests injizieren ausschließlich eigene Quellen und temporäre Verzeichnisse. Nur die Livewurzel bindet die Produktionsabhängigkeit. Sie löst die beiden lokalen Cachezugänge erst bei zugelassenem Bedarf nach Prüfung der Laufzeit auf. Die Bildquelle prüft die Freigabe auch im Metadaten-Actor unmittelbar vor dem Dateizugriff. Ein späterer Wechsel in die Isolation entwertet den bisherigen Anzeigeauftrag. Der lokale Bildpfad löst in keinem Betriebsmodus einen Download aus.
+
+[Prüfungen im isolierten Host](../PR_NOTES/TMC_FILMJAHR_PR01.md)

@@ -4,6 +4,7 @@ internal import SwiftUI
 struct YearInReviewDestination: View {
     let opening: YearInReviewOpening
     let clock: YearInReviewClock
+    @Environment(\.yearInReviewImageClient) private var imageClient
     @EnvironmentObject private var movies: MovieStore
     @EnvironmentObject private var users: UserStore
     @State private var model: YearInReviewModel?
@@ -17,7 +18,7 @@ struct YearInReviewDestination: View {
             }
         }
         .onAppear {
-            model = opening.start(movies: movies, users: users, clock: clock)
+            model = opening.start(movies: movies, users: users, clock: clock, imageClient: imageClient)
         }
     }
 }

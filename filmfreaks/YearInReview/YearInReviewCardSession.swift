@@ -51,6 +51,7 @@ extension YearInReviewModel {
         guard perspective == .club || mine != nil,
               let editor = YearInReviewCardProjector.editor(club: snapshot, personal: mine),
               editor.perspective == perspective else { return }
+        invalidateImages()
         objectWillChange.send()
         cardSession.draft = .init(generation: token, editor: editor)
     }

@@ -16,12 +16,12 @@ final class YearInReviewOpening {
 
     func start(
         movies: MovieStore, users: UserStore, clock: YearInReviewClock,
-        work: YearInReviewWork = .local
+        work: YearInReviewWork = .local, imageClient: YearInReviewImageClient = .empty
     ) -> YearInReviewModel? {
         guard !closed, context == movies.ratingWriteContext else { return nil }
         if model == nil {
             model = YearInReviewModel(movies: movies, users: users, expected: context,
-                                      clock: clock, work: work)
+                                      clock: clock, work: work, imageClient: imageClient)
         }
         model?.start()
         return model

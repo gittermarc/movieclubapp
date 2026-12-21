@@ -6,6 +6,14 @@
 	<true/>
 	<key>TMDB_API_KEY</key>
 	<string>$(TMDB_API_KEY)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>BebasNeue_400Regular.ttf</string>
+		<string>DMMono_400Regular.ttf</string>
+		<string>DMSans_400Regular.ttf</string>
+		<string>DMSans_700Bold.ttf</string>
+		<string>PlayfairDisplay_400Regular_Italic.ttf</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

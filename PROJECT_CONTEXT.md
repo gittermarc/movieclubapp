@@ -1,5 +1,11 @@
 # PROJECT_CONTEXT.md
 
+## Filmjahr · PR 01/09 · Lokale Bilder und Gestaltung · 21.12.2026
+
+Der bisherige Jahresrückblick bleibt sichtbar. Eine geöffnete Jahresauswertung kann jetzt auf ausdrückliche Anforderung bereits vorhandene Poster, Szenenbilder und Porträts vorbereiten. Auch ein persönlicher Textbeitrag zählt für den richtigen Film und Monat. Die erste sichtbare Bedienung folgt in späteren PRs. Zahlen, Ticket, Freigabe und Sammlungsexport bleiben erhalten.
+
+Das Kinosaalmotiv und die fünf Schriften sind für das App-Target vorbereitet. Die [Designstudie](PR_NOTES/TMC_FILMJAHR_DESIGN/Gestaltung.md) mit ihren Beispielbildern bleibt außerhalb der Targets. [Umsetzung und Grenzen](PR_NOTES/TMC_FILMJAHR_PR01.md) · [Prüfstand](SERIES_ACCEPTANCE.md). Native Prüfung offen.
+
 ## Roadmap 11 · Sammlung exportieren · PR08 FIX01 · 21.12.2026
 
 **Die drei PR08-Läufe sind bestanden. Die Prüfung von FIX01 und die tatsächliche Dateiablage bleiben offen.** Über den Einstellungen-Tab oder dessen Suche lässt sich die veröffentlichte Sammlung der aktuellen Gruppe exportieren. Der sichere Start umfasst beide Listen und nur Filme. Eigene oder alle Clubbeiträge, verborgene Backlogbeiträge, Namen, Kommentar und Ort richten sich nach der ausdrücklichen Wahl. Eine bestätigte Vorbereitung liefert genau eine Datei als JSON oder CSV mit Semikolon oder Komma.

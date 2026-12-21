@@ -12,27 +12,35 @@ final class YearInReviewModel: ObservableObject {
     private var observation: YearInReviewObservation?
     private var closed = false
     private var day: YearInReviewMoment.Day?
-    private var index: YearInReviewIndex?
+    private var index: YearInReviewIndex? {
+        didSet { if index == nil { imageSession.catalog = nil } }
+    }
     private var explicitYear: Int?
     private var fallbackFromYear: Int?
     private var directory: YearInReviewDirectory?
     private var requestedMember: UUID?
     private var clubGeneration = UUID()
     let cardSession = YearInReviewCardSession()
+    private let imageSession: YearInReviewImageSession
     @Published private(set) var generation = UUID() {
-        willSet { cardSession.discard() }
+        willSet {
+            imageSession.invalidate()
+            cardSession.discard()
+        }
     }
     @Published private var detail: YearInReviewPersonalSnapshot?
     private(set) var task: Task<Void, Never>?
     @Published private var phase = YearInReviewPhase.loading
 
     init(movies: MovieStore, users: UserStore, expected: MovieRatingWriteContext,
-         clock: YearInReviewClock, work: YearInReviewWork = .local) {
+         clock: YearInReviewClock, work: YearInReviewWork = .local,
+         imageClient: YearInReviewImageClient = .empty) {
         self.movies = movies
         self.users = users
         self.expected = expected
         self.clock = clock
         self.work = work
+        imageSession = YearInReviewImageSession(client: imageClient)
     }
 
     /// Reading the gate copies array references. No list equality in the view.
@@ -41,10 +49,12 @@ final class YearInReviewModel: ObservableObject {
         guard case .ready(let value) = phase else { return phase }
         guard let source = capture(), source.scope == value.report.scope,
               source.libraryRevision == value.report.libraryRevision else {
+            imageSession.invalidate()
             cardSession.discard()
             return .unavailable
         }
         guard day == clock.read().day else {
+            imageSession.invalidate()
             cardSession.discard()
             return .loading
         }
@@ -79,8 +89,14 @@ final class YearInReviewModel: ObservableObject {
         observation = YearInReviewObservation(movies: movies, users: users, profileChanged: { [weak self] in
             self?.returnToClub()
         }, readInterrupted: { [weak self] in
-            guard let self, self.cardSession.hasDraft else { return }
-            self.leaveCardTarget()
+            guard let self else { return }
+            let hadImages = self.imageSession.ticket != nil
+            self.imageSession.invalidate()
+            if self.cardSession.hasDraft {
+                self.leaveCardTarget()
+            } else if hadImages {
+                self.objectWillChange.send()
+            }
         }) { [weak self] in
             self?.schedule()
         }
@@ -256,5 +272,66 @@ final class YearInReviewModel: ObservableObject {
             return
         }
         detail = result
+    }
+}
+
+extension YearInReviewModel {
+    #if DEBUG && targetEnvironment(simulator)
+    var imageWorkersForTesting: [Task<Void, Never>] { imageSession.workers }
+    var imageCatalogForTesting: ObjectIdentifier? { imageSession.catalog.map { ObjectIdentifier($0) } }
+    #endif
+
+    /// The users publisher retires this generation on every roster change.
+    /// The caller cannot choose another opening, activation, year or profile.
+    var imageAccess: YearInReviewImageAccess? {
+        guard !cardSession.hasDraft, let snapshot, let index, let day, let observation,
+              index.scope == snapshot.report.scope, index.libraryRevision == snapshot.report.libraryRevision,
+              requestedMember == nil || personal != nil else { return nil }
+        let context = YearInReviewImageContext(
+            generation: generation, scope: index.scope, revision: index.libraryRevision, day: day,
+            year: snapshot.report.year, perspective: perspective, memberID: requestedMember,
+            profileActivation: observation.profile.activationID, isolated: DataSafetyRuntime.requiresIsolation
+        )
+        return YearInReviewImageAccess(context: context, controlID: imageSession.controlID)
+    }
+
+    /// The first explicit request captures the still-authorized COW publication.
+    /// No source, index, URL or unguarded bitmap is handed to the scene.
+    func prepareImages(_ plan: YearInReviewImagePlan, access: YearInReviewImageAccess) -> UUID? {
+        guard !Task.isCancelled, imageAccess == access, let index else { return nil }
+        let context = access.context
+        let scope = PosterImageScope(identity: context.generation.uuidString) { [weak self] in
+            self?.imageAccess?.context == context
+        }
+        let authorized = YearInReviewImagePlan(
+            current: plan.current.admitted(in: index, context: context),
+            next: plan.next.admitted(in: index, context: context)
+        )
+        if imageSession.catalog == nil,
+           !authorized.current.requests.isEmpty || !authorized.next.requests.isEmpty {
+            guard let source = capture(), let catalog = source.imageCatalog(for: index) else { return nil }
+            imageSession.catalog = catalog
+        }
+        let previous = imageSession.ticket
+        let ticket = imageSession.replace(with: authorized, context: context, scope: scope) { [weak self] in
+            self?.objectWillChange.send()
+        }
+        if previous != ticket { objectWillChange.send() }
+        return ticket
+    }
+
+    func imageState(for request: YearInReviewImageRequest, in position: YearInReviewImagePlan.Position = .current,
+                    ticket: UUID) -> YearInReviewImageState {
+        imageSession.state(for: request, in: position, ticket: ticket)
+    }
+
+    func cancelImages(ticket: UUID) {
+        guard imageSession.ticket == ticket else { return }
+        invalidateImages()
+        objectWillChange.send()
+    }
+
+    func invalidateImages() {
+        imageSession.invalidate()
     }
 }

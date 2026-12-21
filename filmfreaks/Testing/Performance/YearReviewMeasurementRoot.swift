@@ -26,6 +26,7 @@ struct YearReviewMeasurementRoot: View {
             }
             if session.mounted, let run = session.run {
                 YearInReviewDestination(opening: run.opening, clock: run.clock)
+                    .environment(\.yearInReviewImageClient, .empty)
                     .environmentObject(run.movies)
                     .environmentObject(run.users)
                     .environmentObject(run.settings)
