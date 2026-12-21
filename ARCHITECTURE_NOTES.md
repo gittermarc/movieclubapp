@@ -1,5 +1,13 @@
 # ARCHITECTURE_NOTES.md
 
+## Sammlung exportieren · PR08 FIX01 · 21.12.2026
+
+Beide Tasten der Kontrolle haben einen eigenen Fensteranker und dieselbe `CollectionExportShareSession`. Für „In Dateien sichern“ bindet die Ansicht ein `CollectionExportSavePanel` außerhalb des wechselnden Seiteninhalts. Genau ein typisierter SwiftUI-Exporter ist aktiv. Die `DataRepresentation` des `CollectionExportSaveDocument` ruft erst auf Anforderung die bestätigten Bytes ab. Der Adapter speichert weder die Ergebnis-URL noch eine Arbeitsdatei. Das Betriebssystem verwaltet die Ablage.
+
+Für „Teilen“ bleibt der einzelne `NSItemProvider` zuständig. `WindowActivitySheet` überlässt die normale Schließung UIKit und beobachtet den Präsentationscontainer nach dem Aufruf von `present`. Expliziter Entzug kann das eigene Blatt weiter schließen. Die technische Änderung gilt auch für das Teilen der Jahreskarte. Die fachlichen Berechtigungen bleiben getrennt.
+
+Die [Serienabnahme](SERIES_ACCEPTANCE.md) trennt die vorliegenden PR08-Ergebnisse vom neuen Prüfstand.
+
 ## Sammlung exportieren · PR08/08 · 21.12.2026
 
 Die Übersicht und die Suche verwenden denselben typisierten Link im Einstellungen-Tab. `CollectionExportWindow` besitzt die Öffnung pro `AppShellState`. Die gemeinsamen Domain-Stores liefern die aktuelle Veröffentlichung. `CollectionExportPreparation` prüft die ursprüngliche Bindung vor der Validierung und nach Validierung, Projektion und Kodierung. Vorschau und Datei bleiben ein Paar. `CollectionExportShareSession` kontrolliert auch beim tatsächlichen Abruf die montierte Präsentation. Export und Rückblick registrieren getrennte Typen, Empfänger und Versuche.

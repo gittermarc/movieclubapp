@@ -20,6 +20,7 @@ final class CollectionExportShareItem {
     let typeIdentifier: String
     private let live: Bool
     private var fetch: (@MainActor () -> Data?)?
+    private var delivered = false
 
     init(preview: CollectionExportPreview, live: Bool, fetch: @escaping @MainActor () -> Data?) {
         filename = preview.transferFilename
@@ -35,22 +36,34 @@ final class CollectionExportShareItem {
 
     func read() -> Data? {
         guard let fetch, live == DataSafetyRuntime.allowsLiveServices,
-              let data = fetch(), live == DataSafetyRuntime.allowsLiveServices else { return nil }
+              let data = fetch(), live == DataSafetyRuntime.allowsLiveServices else {
+            CollectionExportShareTrace.readDenied.record()
+            return nil
+        }
+        CollectionExportShareTrace.readAccepted.record()
+        delivered = true
         return data
+    }
+
+    /// An empty system acknowledgement must not consume the user's preview.
+    func checkedResult(_ outcome: CollectionExportShareOutcome) -> CollectionExportShareOutcome {
+        outcome == .finished && !delivered ? .failed : outcome
     }
 
     func providers(requireLive: Bool) -> [NSItemProvider] {
         let provider = NSItemProvider()
         provider.suggestedName = filename
         provider.registerDataRepresentation(forTypeIdentifier: typeIdentifier, visibility: .all) { [self] reply in
+            let progress = Progress(totalUnitCount: 1)
             Task { @MainActor in
-                guard requireLive == self.live, let data = self.read() else {
+                defer { progress.completedUnitCount = 1 }
+                guard !progress.isCancelled, requireLive == self.live, let data = self.read() else {
                     reply(nil, CocoaError(.userCancelled))
                     return
                 }
                 reply(data, nil)
             }
-            return nil
+            return progress
         }
         return [provider]
     }

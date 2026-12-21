@@ -26,10 +26,15 @@ final class AppShellUITestExportReceiver: ObservableObject {
     }
 
     var presenter: CollectionExportSharePresenter {
-        CollectionExportSharePresenter { [weak self] item, events, _ in
+        var result = CollectionExportSharePresenter { [weak self] item, events, _ in
             guard let self, self.isAllowed, events.mayPresent() else { return nil }
             return CollectionExportLocalReceiver(item: item, events: events, receiver: self)
         }
+        result.localSave = { [weak self] item, events, _ in
+            guard let self, self.isAllowed, events.mayPresent() else { return nil }
+            return CollectionExportLocalReceiver(item: item, events: events, receiver: self, saving: true)
+        }
+        return result
     }
 
     func begin() -> Int {

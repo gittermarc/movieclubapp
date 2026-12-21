@@ -36,7 +36,10 @@ final class CollectionExportShareSession: ObservableObject {
         }
         let attempt = CollectionExportShareAttempt(ticket: ticket, item: item, anchor: anchor, handoff: handoff)
         active = attempt
-        anchor.onLoss = { [weak self] in self?.revoke(id) }
+        anchor.onLoss = { [weak self] in
+            CollectionExportShareTrace.sourceLost.record()
+            self?.revoke(id)
+        }
         guard handoff.register(id: id, close: { [self] in
             revoke(id)
             return true
@@ -115,6 +118,7 @@ final class CollectionExportShareSession: ObservableObject {
     private func revoke(_ id: UUID) {
         guard let attempt = active, attempt.id == id, !attempt.revoked else { return }
         attempt.revoked = true
+        CollectionExportShareTrace.accessWithdrawn.record()
         attempt.stopDelivery()
         Task { @MainActor [weak self] in
             guard let self, let current = self.active, current.id == id else { return }
@@ -128,6 +132,7 @@ final class CollectionExportShareSession: ObservableObject {
 
     private func finish(_ attempt: CollectionExportShareAttempt, refused: Bool) {
         guard active === attempt else { return }
+        CollectionExportShareTrace.removed.record()
         attempt.stopDelivery()
         attempt.anchor.onLoss = nil
         attempt.sheet = nil
@@ -151,6 +156,11 @@ final class CollectionExportShareSession: ObservableObject {
     }
 
     private func report(_ result: CollectionExportShareOutcome, for ticket: CollectionExportShareTicket) {
+        switch result {
+        case .finished: CollectionExportShareTrace.completed.record()
+        case .cancelled: CollectionExportShareTrace.cancelled.record()
+        case .failed: CollectionExportShareTrace.failed.record()
+        }
         if ticket.current {
             ticket.end(consumed: result == .finished)
             outcome = result

@@ -43,6 +43,8 @@ extension CollectionExportUITestCase {
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@",
                                                            "export.preview.")).firstMatch.exists)
         XCTAssertFalse(app.buttons["export.edit"].exists)
+        XCTAssertFalse(app.buttons["export.save"].exists)
+        XCTAssertFalse(app.buttons["export.share"].exists)
         XCTAssertFalse(app.sheets.firstMatch.exists)
     }
 
@@ -79,7 +81,13 @@ extension CollectionExportUITestCase {
         XCTAssertEqual(size, "\(bytes) Byte")
         XCTAssertTrue(app.buttons["export.edit"].exists)
         XCTAssertFalse(app.buttons["export.prepare"].exists)
-        XCTAssertFalse(app.buttons["Teilen"].exists)
+        let hasReceiver = app.staticTexts["shell.fixture.export.receipt"].exists
+        XCTAssertEqual(app.buttons["export.share"].exists, hasReceiver)
+        XCTAssertEqual(app.buttons["export.save"].exists, hasReceiver)
+        if !hasReceiver {
+            XCTAssertFalse(app.buttons["Teilen"].exists)
+            XCTAssertFalse(app.buttons["In Dateien sichern"].exists)
+        }
         XCTAssertFalse(app.buttons["Speichern"].exists)
         XCTAssertFalse(app.sheets.firstMatch.exists)
         return bytes

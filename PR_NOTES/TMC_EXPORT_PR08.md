@@ -2,7 +2,7 @@
 
 21.12.2026 · Roadmap 11 · `filmfreaks`
 
-**Implementierung abgeschlossen. Die native Abnahme und der manuelle Praxischeck stehen aus.** Der Lieferumfang ergänzt Prüfungen und Dokumentation. Der Ausgabevertrag v1, die Produktoberfläche und die produktiven Speicherwege bleiben unverändert.
+**Ursprünglicher PR08-Lieferstand.** Die drei automatisierten PR08-Läufe sind inzwischen bestanden. Der [Stand von FIX01](../SERIES_ACCEPTANCE.md) und die weiterhin offene Ablageprüfung sind getrennt dokumentiert. Der Lieferumfang ergänzt Prüfungen und Dokumentation. Der Ausgabevertrag v1, die Produktoberfläche und die produktiven Speicherwege bleiben unverändert.
 
 ## Abgleich am gelieferten Stand
 

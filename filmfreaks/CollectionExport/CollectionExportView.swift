@@ -9,6 +9,7 @@ struct CollectionExportView: View {
     @MovieDetailAccessibility private var accessibility
     @AccessibilityFocusState private var statusFocused: Bool
     @State private var unsuccessfulCheck: UUID?
+    @StateObject private var savePanel = CollectionExportSavePanel()
 
     var body: some View {
         let state = opening.state
@@ -44,6 +45,7 @@ struct CollectionExportView: View {
         .transaction { transaction in
             if accessibility.reduceMotion { transaction.disablesAnimations = true }
         }
+        .modifier(CollectionExportSaveHost(panel: savePanel, format: opening.format.fileFormat))
     }
 
     @ViewBuilder
@@ -72,7 +74,7 @@ struct CollectionExportView: View {
             .disabled(opening.share.busy)
             if presenter != nil {
                 CollectionExportDisclosure(preview: preview)
-                CollectionExportShareButton(opening: opening, generation: token)
+                CollectionExportShareButton(opening: opening, generation: token, savePanel: savePanel)
                 if let result = opening.share.outcome {
                     CollectionExportShareStatus(outcome: result)
                 } else if opening.share.closedWithoutResult {

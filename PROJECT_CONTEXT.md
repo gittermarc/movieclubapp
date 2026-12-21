@@ -1,8 +1,10 @@
 # PROJECT_CONTEXT.md
 
-## Roadmap 11 · Sammlung exportieren · PR08/08 · 21.12.2026
+## Roadmap 11 · Sammlung exportieren · PR08 FIX01 · 21.12.2026
 
-**Die Exportserie ist implementiert. Die PR08-Abnahme auf dem Mac und der Praxischeck sind offen.** Über den Einstellungen-Tab oder dessen Suche lässt sich die veröffentlichte Sammlung der aktuellen Gruppe exportieren. Der sichere Start umfasst beide Listen und nur Filme. Eigene oder alle Clubbeiträge, verborgene Backlogbeiträge, Namen, Kommentar und Ort richten sich nach der ausdrücklichen Wahl. Eine bestätigte Vorbereitung liefert genau eine Datei als JSON oder CSV mit Semikolon oder Komma.
+**Die drei PR08-Läufe sind bestanden. Die Prüfung von FIX01 und die tatsächliche Dateiablage bleiben offen.** Über den Einstellungen-Tab oder dessen Suche lässt sich die veröffentlichte Sammlung der aktuellen Gruppe exportieren. Der sichere Start umfasst beide Listen und nur Filme. Eigene oder alle Clubbeiträge, verborgene Backlogbeiträge, Namen, Kommentar und Ort richten sich nach der ausdrücklichen Wahl. Eine bestätigte Vorbereitung liefert genau eine Datei als JSON oder CSV mit Semikolon oder Komma.
+
+FIX01 trennt die Aktionen in der Kontrolle. „In Dateien sichern“ öffnet direkt den Systemdialog zur Ablage. „Teilen“ öffnet die Freigabe. Beide verwenden dieselbe geprüfte Vorbereitung. Der ältere Weg über das Teilen-Menü führte auf einem iPhone beim Öffnen der Ordnerwahl zurück zum Menü.
 
 PR08 ergänzt die Prüfung von Inhalt, Speicherung, Berechtigungswechseln, Fenstern und tatsächlichen lokalen Abrufen. Das Format bleibt v1. [Beispiele und Felder](PR_NOTES/TMC_EXPORT_V1.md) · [Testzuordnung](PR_NOTES/TMC_EXPORT_PR08.md) · [Abnahme](PR_NOTES/TMC_EXPORT_PR08_ABNAHME.md) · [Praxischeck](PR_NOTES/TMC_EXPORT_PR08_PRAXISCHECK.md)
 

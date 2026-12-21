@@ -374,3 +374,12 @@ Die bisherigen Vertragsabschnitte beschreiben ihre jeweiligen Umsetzungsschritte
 - Automatisierte Abnahmen enden beim isolierten lokalen Empfänger. Eine bestätigte Ablage und eine geprüfte Endung setzen den [Praxischeck](../PR_NOTES/TMC_EXPORT_PR08_PRAXISCHECK.md) voraus. Für die Beispiele und das Auslesen gilt die [Beschreibung von v1](../PR_NOTES/TMC_EXPORT_V1.md).
 
 [PR08 · Zuordnung und Prüfgrenzen](../PR_NOTES/TMC_EXPORT_PR08.md)
+
+## PR08 FIX01 · Direkte Ablage und Freigabe
+
+In der geprüften Vorschau bestätigt die Person genau einen Weg. „In Dateien sichern“ öffnet die systemeigene Ordnerwahl direkt über SwiftUI. „Teilen“ öffnet weiterhin die iOS-Freigabe. Das ersetzt die gemeinsame Taste aus PR07. Der unmittelbare Weg in die Dateien-App benötigt keine Auswahl im Teilen-Menü.
+
+- Pro Versuch gelten dieselbe Öffnung, Generation, Bestätigung und Reservierung. Jede Taste bindet ihren eigenen Quellanker. Die Freigabe verwendet einen Provider, der direkte Weg eine typisierte Datenrepräsentation. Jeder Versuch liefert ausschließlich den gewählten Typ. Weder der lokale Namensstamm noch der Typ können das Trennzeichen oder die Bytes ändern.
+- Für den direkten Export muss der SwiftUI-Exporter der konkreten Ansicht den Versuch aufgenommen haben. Das System kann die Bytes bereits zur Vorbereitung des Dialogs abrufen. Auch dann prüft die Sitzung die ursprüngliche Berechtigung vor der Antwort. Das Zurücksetzen der Bindung sperrt weitere Abrufe. Das Ergebnis und die Entfernung sind getrennte Ereignisse. Eine Bestätigung ohne erfolgreiche Datenabholung verbraucht die Vorschau nicht.
+- Keine von der App erzeugte temporäre Datei, kein Dateipfad im Zustand, keine Weitergabe der vom System zurückgemeldeten Ziel-URL. Die App hat keinen Einfluss auf bereits an iOS übergebene Kopien. Die persönliche Kontrolle im gewählten Ordner bleibt erforderlich.
+- Im isolierten Simulator läuft die Aktion über den ausdrücklich eingesetzten lokalen Empfänger. Eine produktive Dateiauswahl bleibt dort gesperrt. Der [Praxischeck](../PR_NOTES/TMC_EXPORT_PR08_PRAXISCHECK.md) erfasst Ablage, erneutes Öffnen und Inhalt separat.

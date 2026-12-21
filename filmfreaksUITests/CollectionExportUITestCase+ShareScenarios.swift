@@ -16,6 +16,7 @@ extension CollectionExportUITestCase {
         }
         submitLocalExport(in: app, includesBacklogRatings: true)
         assertDeliveryFinished(in: app)
+        saveFullExportAgain(in: app)
     }
 
     func shareFullSemicolonCSV() {
@@ -24,6 +25,7 @@ extension CollectionExportUITestCase {
         assertFullPreview(in: app, csv: "CSV · Semikolon")
         submitLocalExport(in: app, includesBacklogRatings: true)
         assertDeliveryFinished(in: app)
+        saveFullExportAgain(in: app, separator: "semicolon", csv: "CSV · Semikolon")
     }
 
     func shareFullCommaCSV() {
@@ -32,6 +34,16 @@ extension CollectionExportUITestCase {
         assertFullPreview(in: app, csv: "CSV · Komma")
         submitLocalExport(in: app, includesBacklogRatings: true)
         assertDeliveryFinished(in: app)
+        saveFullExportAgain(in: app, separator: "comma", csv: "CSV · Komma")
+    }
+
+    /// A successful share consumed the first file. Prepare a new one and
+    /// exercise the separate save action with the isolated receiver.
+    private func saveFullExportAgain(in app: XCUIApplication, separator: String? = nil, csv: String? = nil) {
+        prepareFullExport(in: app, separator: separator)
+        assertFullPreview(in: app, csv: csv)
+        submitLocalExport(in: app, includesBacklogRatings: true, previousReceipt: "verified 1 1", directSave: true)
+        assertDeliveryFinished(in: app, attempts: 2)
     }
 
     func shareMinimalAndReturn() {

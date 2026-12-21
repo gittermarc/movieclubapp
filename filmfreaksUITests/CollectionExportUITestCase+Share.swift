@@ -13,6 +13,7 @@ extension CollectionExportUITestCase {
         waitLabel("shell.fixture.network", equals: "offline", in: app)
         assertLocalReceipt("idle 0 0", in: app)
         XCTAssertFalse(app.buttons["export.share"].exists)
+        XCTAssertFalse(app.buttons["export.save"].exists)
         XCTAssertFalse(app.staticTexts["export.share.status"].exists)
         return app
     }
@@ -26,7 +27,7 @@ extension CollectionExportUITestCase {
     }
 
     func submitLocalExport(in app: XCUIApplication, includesBacklogRatings: Bool,
-                           previousReceipt: String = "idle 0 0") {
+                           previousReceipt: String = "idle 0 0", directSave: Bool = false) {
         let decision = includesBacklogRatings
             ? "Verborgene Backlog-Bewertungen sind eingeschlossen."
             : "Keine Backlog-Bewertungen enthalten."
@@ -34,12 +35,14 @@ extension CollectionExportUITestCase {
         waitLabel("export.share.notice",
                   equals: "Bereits übergebene Kopien können außerhalb der App bleiben. Du kannst sie hier nicht zurückholen.",
                   in: app)
-        let actions = app.buttons.matching(identifier: "export.share")
-        XCTAssertEqual(actions.count, 1)
-        XCTAssertEqual(actions.firstMatch.label, "Sichern oder teilen")
+        for (id, label) in [("export.save", "In Dateien sichern"), ("export.share", "Teilen")] {
+            let actions = app.buttons.matching(identifier: id)
+            XCTAssertEqual(actions.count, 1, id)
+            XCTAssertEqual(actions.firstMatch.label, label, id)
+        }
         // Preparing, reviewing and returning from a cancelled attempt cannot present anything by themselves.
         assertLocalReceipt(previousReceipt, in: app)
-        pressExport("share", in: app)
+        pressExport(directSave ? "save" : "share", in: app)
     }
 
     func assertDeliveryFinished(in app: XCUIApplication, attempts: Int = 1, group: String = "Shell-Gruppe A") {

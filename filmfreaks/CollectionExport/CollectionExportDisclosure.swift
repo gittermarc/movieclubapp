@@ -23,7 +23,7 @@ struct CollectionExportDisclosure: View {
                 ? "Verborgene Backlog-Bewertungen sind eingeschlossen."
                 : "Keine Backlog-Bewertungen enthalten.")
                 .collectionExportRole("export.share.backlog")
-            Text("Im nächsten Schritt wählst du ein Ziel, zum Beispiel „In Dateien sichern“. Das Ziel kann den Dateinamen ändern.")
+            Text("Mit „In Dateien sichern“ wählst du einen Ordner. Mit „Teilen“ übergibst du die Datei an ein anderes Ziel. Der Dateiname kann sich dabei ändern.")
             Text("Bereits übergebene Kopien können außerhalb der App bleiben. Du kannst sie hier nicht zurückholen.")
                 .font(.body.weight(.semibold))
                 .collectionExportRole("export.share.notice")
@@ -52,7 +52,7 @@ struct CollectionExportShareStatus: View {
             .accessibilityFocused($focused)
             .onAppear { focused = true }
         if outcome != .finished {
-            Text("Du kannst dieselbe Datei mit „Sichern oder teilen“ erneut übergeben oder die Auswahl ändern.")
+            Text("Du kannst es mit derselben Datei erneut versuchen oder die Auswahl ändern.")
         }
     }
 }

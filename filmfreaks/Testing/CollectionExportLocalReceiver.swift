@@ -7,6 +7,7 @@ import Foundation
 final class CollectionExportLocalReceiver: CollectionExportSharePresentation {
     private let item: CollectionExportShareItem
     private let events: CollectionExportShareEvents
+    private let saving: Bool
     private weak var receiver: AppShellUITestExportReceiver?
     private var provider: NSItemProvider?
     private var progress: Progress?
@@ -14,10 +15,11 @@ final class CollectionExportLocalReceiver: CollectionExportSharePresentation {
     var isAttached: Bool { provider != nil }
 
     init(item: CollectionExportShareItem, events: CollectionExportShareEvents,
-         receiver: AppShellUITestExportReceiver) {
+         receiver: AppShellUITestExportReceiver, saving: Bool = false) {
         self.item = item
         self.events = events
         self.receiver = receiver
+        self.saving = saving
     }
 
     func present() -> Bool {
@@ -37,6 +39,20 @@ final class CollectionExportLocalReceiver: CollectionExportSharePresentation {
     private func request() {
         guard let provider, let receiver, receiver.isAllowed else {
             dismiss()
+            return
+        }
+        if saving {
+            // Use the very same typed read that the Files exporter requests.
+            // No system dialog, URL or write in the isolated simulator.
+            let bytes: Data?
+            if let json = CollectionExportSaveDocument<CollectionExportSaveJSON>(item) {
+                bytes = try? json.contents()
+            } else if let csv = CollectionExportSaveDocument<CollectionExportSaveCSV>(item) {
+                bytes = try? csv.contents()
+            } else {
+                bytes = nil
+            }
+            Task { @MainActor [weak self] in await self?.verify(bytes) }
             return
         }
         let type = receiver.scenario.typeIdentifier

@@ -14,6 +14,7 @@ final class WindowActivitySheet: NSObject, UIPopoverPresentationControllerDelega
     private weak var host: UIViewController?
     private weak var activity: UIActivityViewController?
     private weak var owner: UIViewController?
+    private weak var observation: WindowActivityAttachment?
     private let providers: @MainActor () -> [NSItemProvider]
     private let mayPresent: @MainActor () -> Bool
     private let complete: @MainActor (WindowActivityOutcome) -> Void
@@ -61,7 +62,9 @@ final class WindowActivitySheet: NSObject, UIPopoverPresentationControllerDelega
             // UIKit has released the sheet and the weak reference is gone.
             Task { @MainActor [weak self] in
                 report(outcome)
-                self?.dismiss()
+                // UIKit owns the normal close, including any nested Files
+                // picker. Only a withdrawal may actively dismiss the stack.
+                self?.checkEnd()
             }
         }
         if source.traitCollection.userInterfaceIdiom == .pad {
@@ -70,26 +73,32 @@ final class WindowActivitySheet: NSObject, UIPopoverPresentationControllerDelega
             popover.sourceView = source
             // A null source rect follows the button's changing bounds.
             popover.sourceRect = .null
-            popover.delegate = self
-        } else {
-            controller.modalPresentationStyle = .pageSheet
         }
-        controller.presentationController?.delegate = self
-        let observation = WindowActivityAttachment(frame: .zero)
-        observation.isUserInteractionEnabled = false
-        observation.onDetach = { [weak self] in self?.checkEnd() }
-        controller.view.addSubview(observation)
         guard !closing, mayPresent(), DataSafetyRuntime.allowsLiveServices else { return false }
         activity = controller
-        host.present(controller, animated: true) { [weak self] in self?.checkEnd() }
+        host.present(controller, animated: true) { [weak self] in
+            self?.observePresentation()
+            self?.checkEnd()
+        }
         // UIKit may forward presentation to an ancestor. Bind to the actual
         // presenting pair for its entire life, including a refused close.
         guard let parent = controller.presentingViewController,
               parent.presentedViewController === controller else { return false }
         owner = parent
         mounted = true
-        controller.presentationController?.delegate = self
+        observePresentation()
         return true
+    }
+
+    private func observePresentation() {
+        guard isAttached, let presentation = activity?.presentationController else { return }
+        if presentation.delegate == nil { presentation.delegate = self }
+        guard observation == nil, let container = presentation.containerView else { return }
+        let observer = WindowActivityAttachment(frame: .zero)
+        observer.isUserInteractionEnabled = false
+        observer.onDetach = { [weak self] in self?.checkEnd() }
+        container.addSubview(observer)
+        observation = observer
     }
 
     func dismiss() {
@@ -147,7 +156,7 @@ final class WindowActivitySheet: NSObject, UIPopoverPresentationControllerDelega
 /// An activity can disappear without its result handler being called.
 /// Inspect the hierarchy only after UIKit has left its view update.
 @MainActor
-private final class WindowActivityAttachment: UIView {
+final class WindowActivityAttachment: UIView {
     var onDetach: (@MainActor @Sendable () -> Void)?
     private var attached = false
 

@@ -11,7 +11,7 @@
 - Bei Bewertungen mit Backlog musst du über die im Filmdetail verborgenen Beiträge entscheiden. „Einschließen“ gibt sie im gewählten Umfang frei. „Ausschließen“ behält die Filme. Bei ausschließlicher Wahl des Backlogs bleiben dann nur Filme. Die Sperre im Filmdetail bleibt bestehen.
 - „Alle Clubbewertungen mit Namen und Kommentaren“ wählt genau diese drei Optionen. Entscheide separat über **Sichtungsorte** und **verborgene Bewertungen im Backlog**. Nimm nur die Daten auf, die das Ziel wirklich bekommen soll.
 
-**Datei vorbereiten** zeigt Auswahl, Zeitpunkt, Dateigröße und Anzahlen. Erst **Sichern oder teilen** öffnet die Zielauswahl. Kontrolliere die Kopie am Ziel. Dort kann sie auch nach einer Änderung oder Löschung in der App erhalten bleiben.
+**Datei vorbereiten** zeigt Auswahl, Zeitpunkt, Dateigröße und Anzahlen. **In Dateien sichern** öffnet die Ordnerwahl. **Teilen** öffnet die iOS-Freigabe für weitere Ziele. Kontrolliere die Kopie am Ziel. Dort kann sie auch nach einer Änderung oder Löschung in der App erhalten bleiben.
 
 Die Datei zeigt den veröffentlichten Stand der aktuellen Gruppe auf diesem Gerät. Lokal angenommene Änderungen und Löschungen gelten schon vor der Synchronisation. Änderungen anderer Geräte können noch fehlen. Entwürfe, gelöschte oder ersetzte Fassungen, andere Gruppen, interne Kennungen, Kontodaten, CloudKit-Felder, Freigabelinks und Bilder bleiben außen vor. Die Datei enthält weder eine Versionshistorie noch eine Möglichkeit zur Wiederherstellung in der App.
 

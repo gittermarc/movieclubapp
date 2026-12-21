@@ -1,8 +1,21 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Export PR08 FIX01 · Direkte Ablage · 21.12.2026
+
+**Roadmap 11 bleibt offen.** Die drei PR08-Berichte, ihre Testbäume und Protokolle bestätigen den vorherigen Stand. Auf einem echten iPhone öffnete sich das Teilen-Menü. Nach „In Dateien sichern“ verschwand der graue Folgedialog wieder. Die automatisierten Empfänger können dieses Verhalten nicht nachstellen.
+
+| Stand | Unit auf iPhone | UI auf iPhone | UI auf iPad |
+| --- | --- | --- | --- |
+| PR08 vor FIX01, bestanden | 3.054 Methoden und 3.787 Ausführungen | 25 | 19 |
+| PR08 FIX01, noch zu prüfen | 3.059 Methoden und 3.792 Ausführungen | 25 | 19 |
+
+Im PR08-Stand gab es keine neue Warnung gegenüber der hinterlegten Vergleichsliste. Alle 16 bekannten UIKit-Hinweise aus dem Unit-Lauf betreffen bestehende Poster- und Timeline-Hosts. Es gab keine fehlenden, übersprungenen oder wiederholten Fälle. Die fünf zusätzlichen Methoden in `CollectionExportSaveTests` und die erweiterten UI-Reisen gehören erst zu FIX01. Beide Geräte prüfen je drei weitere lokale Übergaben über die neue Taste.
+
+[Prüfkatalog für FIX01](PR_NOTES/TMC_EXPORT_PR08_ABNAHME.md) · [Ablage und erneutes Öffnen](PR_NOTES/TMC_EXPORT_PR08_PRAXISCHECK.md) · [Vertrag](Contracts/COLLECTION_EXPORT_CONTRACT.md)
+
 ## Export PR08/08 · Abschlussprüfung · 21.12.2026
 
-**PR08 ist implementiert. Native Ausführung und Praxisprüfung stehen aus.** Der [Prüfkatalog](PR_NOTES/TMC_EXPORT_PR08_ABNAHME.md) ordnet jede Anforderung den Tests und Sollwerten zu. Die [Formatbeschreibung](PR_NOTES/TMC_EXPORT_V1.md) und der [Praxischeck](PR_NOTES/TMC_EXPORT_PR08_PRAXISCHECK.md) ergänzen die automatisierte Abnahme.
+**Historischer Lieferstand vor Eingang der drei Laufberichte.** Der [Prüfkatalog](PR_NOTES/TMC_EXPORT_PR08_ABNAHME.md) ordnet jede Anforderung den Tests und Sollwerten zu. Die [Formatbeschreibung](PR_NOTES/TMC_EXPORT_V1.md) und der [Praxischeck](PR_NOTES/TMC_EXPORT_PR08_PRAXISCHECK.md) ergänzen die automatisierte Abnahme.
 
 | Stand | Unit auf iPhone | UI auf iPhone | UI auf iPad |
 | --- | --- | --- | --- |
