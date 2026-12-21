@@ -1,5 +1,11 @@
 # ARCHITECTURE_NOTES.md
 
+## Filmjahr · PR 03/09 · Filmkalender und Bildanzeige · 21.12.2026
+
+Die vorhandenen Club- und Profilaufträge erstellen neben dem Bericht einen YearInReviewFilmCalendar aus der geprüften Jahresauswahl. Der Hintergrundauftrag ordnet die lokalen Tage und legt die Montage fest. Der YearInReviewModel gibt nur die passende Projektion frei. YearInReviewReel begrenzt die Übergabe an die Ansicht auf fünf oder drei Filme. Die Seitenkennung wechselt auch innerhalb eines Kapitels. So bleiben die vertikale Ansicht und die Berichtsberechnung bei Monatswechsel erhalten.
+
+YearInReviewPosterBinding verbindet genau die sichtbare Ansicht mit der bestehenden YearInReviewImageSession. Die Instanzkennung schützt eine neu montierte Ansicht vor verspätetem Abmelden der vorherigen. Der sichtbare Ausschnitt, die Zielgröße und das aktuelle Ticket bestimmen, welche fertigen Pixel erscheinen dürfen. Ein eigener Einmalaufruf gestattet das Nachladen über den injizierten Bildclient. Die leere Quelle startet keine Bildarbeit. [Vertrag](Contracts/YEAR_IN_REVIEW_CONTRACT.md) · [Nachweise](PR_NOTES/TMC_FILMJAHR_PR03.md).
+
 ## Filmjahr · PR 02/09 · Interne Szenennavigation · 21.12.2026
 
 Der Clubauftrag über YearInReviewClubHandoff und der Statistikeinstieg enden unverändert in einem einzigen Statistikziel. YearInReviewOpening hält die Verdeckung des Ziels auch vor dem ersten Erscheinen fest. Der zugehörige YearInReviewModel besitzt den flüchtigen YearInReviewStoryCursor. YearInReviewScreen montiert entweder Bericht, Story mit optionalen Kapiteln oder den bestehenden Editor. Der Statistikpfad und die Navigation anderer Fenster bleiben unberührt.

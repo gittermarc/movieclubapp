@@ -29,6 +29,9 @@ struct AppShellUITestYearInReviewControls: View {
                 Text(fixture.fixtureNetworkAvailable ? "online" : "offline")
                     .accessibilityIdentifier("shell.fixture.network")
                 YearInReviewSelectionProbe(users: fixture.userStore)
+                #if targetEnvironment(simulator)
+                if let source = fixture.yearPosters { AppShellUITestYearPosterProbe(source: source) }
+                #endif
             }
             if let progress = fixture.statsProgress {
                 AppShellUITestStatsProgressControls(source: progress)

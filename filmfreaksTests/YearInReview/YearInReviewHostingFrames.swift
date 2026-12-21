@@ -47,6 +47,12 @@ final class YearInReviewHostingFrames {
             #expect(page.minX >= bounds.minX - 1 && page.maxX <= bounds.maxX + 1, "\(label)")
             #expect(scroll.contentSize.height >= page.height - 1, "\(label)")
             try checkSiblings(label, page: page, parts: parts, actions: Set(actions))
+            try checkFilmRows(label, texts: texts)
+            if actions.contains(.storyLoad) {
+                let notice = try #require(latest[.storyLoadHelp])
+                let button = try #require(latest[.storyLoad])
+                #expect(notice.maxY <= button.minY + 1, "\(label) · Hinweis erst nach der Ladeaktion")
+            }
             // The v1 measurement reads these fields without scrolling first.
             for part in initiallyVisible {
                 let frame = try #require(latest[part])
@@ -73,6 +79,23 @@ final class YearInReviewHostingFrames {
             Issue.record("\(label) · fehlend \(missing) · letzte Geometrie \(latest)")
             throw error
         }
+    }
+
+    /// Keep the visible reading order of the separately labelled film rows
+    /// consistent with the chronological sequence announced by the calendar.
+    private func checkFilmRows(_ label: String, texts: [Part]) throws {
+        guard texts.contains(.storyScene(.calendar)) else { return }
+        var previous = try #require(latest[.storyScene(.calendar)])
+        var position = 0
+        for part in texts {
+            guard case .storyFilm(let index) = part else { continue }
+            let frame = try #require(latest[part])
+            #expect(index == position && frame.minY >= previous.maxY - 1,
+                    "\(label) · Lesereihenfolge bei Filmtitel \(index)")
+            previous = frame
+            position += 1
+        }
+        #expect(position > 0 && position <= 3, "\(label) · Titel je Seite")
     }
 
     private func checkSiblings(_ label: String, page: CGRect, parts: [Part], actions: Set<Part>) throws {

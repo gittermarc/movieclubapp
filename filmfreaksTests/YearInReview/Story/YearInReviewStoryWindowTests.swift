@@ -42,7 +42,7 @@ struct YearInReviewStoryWindowTests {
         #expect(first.cutoff == YearInReviewViewText.cutoff(report))
         model.sendStory(.next, token: first.token)
         let second = try #require(model.storyPage)
-        #expect(second.scene == .highlight && second.token != first.token)
+        #expect(second.scene == .calendar && second.token != first.token)
         // The report that used to be mounted no longer owns any buttons or menus.
         model.startStory(generation: original)
         model.openCard(generation: original)
@@ -118,7 +118,7 @@ struct YearInReviewStoryWindowTests {
         #expect(mine.perspective == .personal)
         first.sendStory(.next, token: mine.token)
         let before = try #require(first.storyPage)
-        #expect(before.scene == .highlight)
+        #expect(before.scene == .calendar)
         left.selectedTab = .movies
         #expect(first.storyPage == nil && second.cardID == card)
         first.sendStory(.close, token: before.token)
@@ -128,7 +128,7 @@ struct YearInReviewStoryWindowTests {
         left.presentation = nil
         let restored = try #require(first.storyPage)
         #expect(restored.year == before.year && restored.perspective == .personal)
-        #expect(restored.scene == .highlight && restored.token != before.token)
+        #expect(restored.scene == .calendar && restored.token != before.token)
         first.sendStory(.next, token: before.token)
         #expect(first.storyPage == restored)
         #expect(left.statsPath.count == 1 && right.statsPath.count == 1)

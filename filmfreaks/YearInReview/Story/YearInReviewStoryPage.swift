@@ -1,12 +1,12 @@
 import Foundation
 
 nonisolated enum YearInReviewStoryScene: String, Hashable, Sendable {
-    case opening, highlight, finale
+    case opening, calendar, finale
 
     var title: String {
         switch self {
         case .opening: "Vorspann"
-        case .highlight: "In Zahlen"
+        case .calendar: "Filmkalender"
         case .finale: "Jahreskarte"
         }
     }
@@ -16,6 +16,8 @@ nonisolated enum YearInReviewStoryAction: Equatable, Sendable {
     case next, previous, restart
     case showChapters, hideChapters, jump(YearInReviewStoryScene)
     case changePerspective, openCard, close, allNumbers
+    case selectMonth(Int, token: UUID)
+    case selectFilmPage(Int, token: UUID)
 }
 
 /// A single rendering. Neither a source nor a permission to select another year.
@@ -30,6 +32,8 @@ nonisolated struct YearInReviewStoryPage: Equatable, Sendable {
     let chaptersOpen: Bool
     let token: UUID
     let cutoff: String
+    let activeMemberCount: Int
+    let reel: YearInReviewReel
 }
 
 /// Derive the sequence only from the selected period. A text contribution
@@ -54,8 +58,8 @@ nonisolated struct YearInReviewStoryFacts: Equatable, Sendable {
             films = personal.filmCount
             highlight = personal.numericCount
         }
-        var available: [YearInReviewStoryScene] = [.opening]
-        if highlight > 0 { available.append(.highlight) }
+        // Every dated film has an admitted month, even without a single rating.
+        var available: [YearInReviewStoryScene] = [.opening, .calendar]
         if canOpenCard { available.append(.finale) }
         scenes = available
     }

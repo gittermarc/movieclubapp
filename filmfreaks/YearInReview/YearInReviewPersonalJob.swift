@@ -1,5 +1,10 @@
 import Foundation
 
+nonisolated struct YearInReviewPersonalResult: Sendable {
+    let snapshot: YearInReviewPersonalSnapshot
+    let filmCalendar: YearInReviewFilmCalendar
+}
+
 /// A profile can be retired independently of an in-flight shared projection.
 nonisolated struct YearInReviewPersonalJob: Sendable {
     let index: YearInReviewIndex
@@ -11,6 +16,11 @@ nonisolated struct YearInReviewPersonalJob: Sendable {
     let work: YearInReviewWork
 
     func run() async -> YearInReviewPersonalSnapshot? {
+        let result = await runWithCalendar()
+        return result?.snapshot
+    }
+
+    func runWithCalendar() async -> YearInReviewPersonalResult? {
         let worker = Task.detached(priority: .userInitiated) { await compute() }
         return await withTaskCancellationHandler {
             await worker.value
@@ -19,7 +29,7 @@ nonisolated struct YearInReviewPersonalJob: Sendable {
         }
     }
 
-    private func compute() async -> YearInReviewPersonalSnapshot? {
+    private func compute() async -> YearInReviewPersonalResult? {
         guard !Task.isCancelled, index.memberIDs.contains(memberID),
               let report = await work.personal(index, year, memberID), !Task.isCancelled,
               report.memberID == memberID, report.year == year, report.period == .selected,
@@ -27,12 +37,16 @@ nonisolated struct YearInReviewPersonalJob: Sendable {
               report.range == index.calendar.periods(for: year)?.selected,
               let comparison = try? YearInReviewComparisonCalculator.calculate(
                   index: index, personal: report, checkpoint: { try Task.checkCancellation() }
+              ),
+              let filmCalendar = try? YearInReviewFilmCalendar.make(
+                  index: index, personal: report, checkpoint: { try Task.checkCancellation() }
               ), !Task.isCancelled else { return nil }
         var titles: [UUID: String] = [:]
         for id in report.filmIDs { titles[id] = index.films[id]?.title }
         var peers: [UUID: String] = [:]
         for id in report.peerIDs where id != memberID { peers[id] = directory.uniqueNames[id] }
-        return YearInReviewPersonalSnapshot(report: report, filmTitles: titles, peerNames: peers,
-                                            comparison: comparison)
+        let snapshot = YearInReviewPersonalSnapshot(report: report, filmTitles: titles, peerNames: peers,
+                                                    comparison: comparison)
+        return YearInReviewPersonalResult(snapshot: snapshot, filmCalendar: filmCalendar)
     }
 }

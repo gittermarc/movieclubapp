@@ -27,6 +27,7 @@ struct YearInReviewPersonalView: View {
             }
             YearInReviewPersonalCreditsView(report: report)
         }
+        YearInReviewPersonalMonths()
     }
 
     private var activity: some View {

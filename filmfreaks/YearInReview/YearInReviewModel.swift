@@ -19,9 +19,12 @@ final class YearInReviewModel: ObservableObject {
     private var fallbackFromYear: Int?
     private var directory: YearInReviewDirectory?
     private var requestedMember: UUID?
+    private var clubCalendar: YearInReviewFilmCalendar?
+    private var personalCalendar: YearInReviewFilmCalendar?
     private var clubGeneration = UUID()
     let cardSession = YearInReviewCardSession()
     private let imageSession: YearInReviewImageSession
+    private(set) lazy var posterBinding = YearInReviewPosterBinding(model: self, session: imageSession)
     var story = YearInReviewStoryCursor()
     var storyCovered = false
     var storyBackgrounded = false
@@ -86,6 +89,15 @@ final class YearInReviewModel: ObservableObject {
         return detail
     }
 
+    /// O(1) value access for this opening only. Never fall back to the club
+    /// while a personal projection is missing, cancelled or still in flight.
+    var selectedFilmCalendar: YearInReviewFilmCalendar? {
+        guard !storyHidden, !cardSession.hasDraft, snapshot != nil else { return nil }
+        if requestedMember == nil { return clubCalendar }
+        guard personal != nil else { return nil }
+        return personalCalendar
+    }
+
     func start() {
         guard !closed else { return }
         guard observation == nil else {
@@ -112,6 +124,8 @@ final class YearInReviewModel: ObservableObject {
     func close() {
         guard !closed else { return }
         closed = true
+        clubCalendar = nil
+        personalCalendar = nil
         clubGeneration = UUID()
         requestedMember = nil
         detail = nil
@@ -178,6 +192,7 @@ final class YearInReviewModel: ObservableObject {
         }
         guard let id = profile?.id else { return }
         requestedMember = id
+        personalCalendar = nil
         generation = UUID()
         guard let job = personalJob() else {
             returnToClub()
@@ -185,7 +200,7 @@ final class YearInReviewModel: ObservableObject {
         }
         if resume { story.reset(to: .opening) }
         task = Task { @MainActor [weak self] in
-            let result = await job.run()
+            let result = await job.runWithCalendar()
             self?.publishPersonal(result, job: job)
         }
     }
@@ -198,6 +213,7 @@ final class YearInReviewModel: ObservableObject {
             task = nil
         }
         requestedMember = nil
+        personalCalendar = nil
         detail = nil
         generation = UUID()
     }
@@ -214,6 +230,8 @@ final class YearInReviewModel: ObservableObject {
         let token = UUID()
         clubGeneration = token
         generation = token
+        clubCalendar = nil
+        personalCalendar = nil
         detail = nil
         directory = nil
         index = reuse
@@ -224,7 +242,7 @@ final class YearInReviewModel: ObservableObject {
             guard !Task.isCancelled else { return }
             self?.publish(result, job: job, token: token)
             if let personal = self?.personalJob(for: token) {
-                let detail = await personal.run()
+                let detail = await personal.runWithCalendar()
                 self?.publishPersonal(detail, job: personal)
             }
         }
@@ -256,6 +274,7 @@ final class YearInReviewModel: ObservableObject {
             return
         }
         index = result.index
+        clubCalendar = result.filmCalendar
         directory = result.directory
         fallbackFromYear = result.snapshot.fallbackFromYear
         if fallbackFromYear != nil { explicitYear = nil }
@@ -272,7 +291,7 @@ final class YearInReviewModel: ObservableObject {
                                        generation: generation, work: work)
     }
 
-    private func publishPersonal(_ result: YearInReviewPersonalSnapshot?, job: YearInReviewPersonalJob) {
+    private func publishPersonal(_ result: YearInReviewPersonalResult?, job: YearInReviewPersonalJob) {
         guard !closed, !Task.isCancelled, generation == job.generation,
               observation?.profile.activationID == job.activationID, requestedMember == job.memberID else { return }
         guard day == clock.read().day else {
@@ -285,8 +304,9 @@ final class YearInReviewModel: ObservableObject {
             phase = .unavailable
             return
         }
-        if result.report.filmCount == 0 { story.reset() }
-        detail = result
+        if result.snapshot.report.filmCount == 0 { story.reset() }
+        personalCalendar = result.filmCalendar
+        detail = result.snapshot
     }
 }
 

@@ -72,12 +72,13 @@ final class YearInReviewHostingWindow {
                         )
                         let label = "\(name) · \(viewport.width) pt · \(text) · \(color) · Kontrast \(contrast) · Bewegung reduziert \(reduced)"
                         let frames = YearInReviewHostingFrames()
+                        let sink = YearInReviewGeometrySink { part, instance, frame in
+                            frames.record(part, instance: instance, frame: frame)
+                        }
                         let page = content()
                             .frame(width: viewport.width, height: viewport.height, alignment: .topLeading)
                             .yearInReviewFootprint(.viewport)
-                            .environment(\.yearInReviewGeometry, { part, instance, frame in
-                                frames.record(part, instance: instance, frame: frame)
-                            })
+                            .environment(\.yearInReviewGeometry, sink)
                             .environmentObject(display)
                             .environment(\.calendar, calendar)
                             .environment(\.timeZone, calendar.timeZone)

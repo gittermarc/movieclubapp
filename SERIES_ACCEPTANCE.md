@@ -1,5 +1,15 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Filmjahr · PR 03/09 · 21.12.2026
+
+**Implementiert, native Prüfung offen.** Geplant sind 119 Unit-Suiten mit 464 Methoden und 535 Ausführungen. Dazu gehören die 24 parametrisierten Ausführungen der Hostingprüfung mit insgesamt 2.624 Layoutprüfungen. Für iPhone und iPad sind jeweils 28 UI-Methoden in neun Suiten und 17 benannte Aufnahmen vorgesehen. Die Werte stammen aus der PR03-Auswahl. [Ablauf, lokale Prüfungen und offene Praxisabnahme](PR_NOTES/TMC_FILMJAHR_PR03.md).
+
+### Nachtrag zu den eingereichten Ergebnissen von PR02
+
+Die Debug-Läufe auf dem iPhone 17 Pro mit iOS 26.5 lieferten Xcode-Code 0 und vollständige Testbäume. Unit umfasste 96 Suiten, 384 Methoden und 441 Ausführungen. UI umfasste acht Suiten mit 24 Methoden und neun erfassten Aufnahmen. Es gab keine fehlenden, übersprungenen oder wiederholten Fälle. Die Sprachreihenfolge blieb erhalten. Der iPad-Lauf wurde zurückgestellt.
+
+Die strikte Gesamtwertung blieb wegen Swift-Warnungen offen. Von 88 Warnungen bei Unit und 99 bei UI entfiel jeweils eine auf eine ausgelieferte Datei. Die Konversion in YearInReviewHostingProbe.swift wurde in PR03 durch einen typisierten MainActor-Empfänger ersetzt. Für die Bestätigung zählt der neue Build. Die übrigen Warnungen betreffen gegenüber dem PR02-Eingang unveränderte Dateien.
+
 ## Filmjahr · PR 02/09 · 21.12.2026
 
 **Implementiert, native Prüfung offen.** Die Sollauswahl umfasst 96 Unit-Suiten, 384 Methoden und 441 Ausführungen. Auf iPhone und iPad sind jeweils 24 UI-Methoden in acht Rückblick-Suiten einschließlich vier neuer Szenentests und neun benannter Aufnahmen vorgesehen. Die frühere Messreihe v1 bleibt unverändert. Kein neuer Messwert wird aus der Testauswahl abgeleitet. [Ablauf, Werkzeugprüfungen und offene Abnahme](PR_NOTES/TMC_FILMJAHR_PR02.md).

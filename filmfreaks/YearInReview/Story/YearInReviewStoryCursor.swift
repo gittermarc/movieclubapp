@@ -9,12 +9,20 @@ nonisolated struct YearInReviewStoryCursor: Equatable, Sendable {
     private(set) var chaptersOpen = false
     private(set) var token = UUID()
     private(set) var numbersRequest: UUID?
+    private(set) var reelID = UUID()
+    private(set) var month: Int?
+    private(set) var page = 0
+    private(set) var animateFan = false
 
-    mutating func reset(to destination: Scene? = nil, numbers: Bool = false) {
+    mutating func reset(to destination: Scene? = nil, numbers: Bool = false, premiere: Bool = false) {
         scene = destination
         chaptersOpen = false
         token = UUID()
         numbersRequest = numbers ? token : nil
+        reelID = UUID()
+        month = nil
+        page = 0
+        animateFan = premiere && destination == .opening
     }
 
     /// The read interruption itself already retired the visible controls.
@@ -43,10 +51,34 @@ nonisolated struct YearInReviewStoryCursor: Equatable, Sendable {
         case .previous where !chaptersOpen && position > 0:
             result.reset(to: scenes[position - 1])
         case .restart where !chaptersOpen:
-            result.reset(to: scenes.first)
+            result.reset(to: scenes.first, premiere: true)
+            return result
         default:
             return nil
         }
+        result.month = month
+        result.page = page
+        return result
+    }
+
+    /// Month, page and their actions change together without rebuilding the
+    /// vertical scroll view or replaying the opening animation.
+    func selecting(_ action: YearInReviewStoryAction, on reel: YearInReviewReel) -> Self? {
+        guard scene == .calendar, !chaptersOpen, reel.token == reelID,
+              let current = reel.month else { return nil }
+        var result = self
+        switch action {
+        case .selectMonth(let next, let id):
+            guard id == reelID, reel.months.contains(next), current != next else { return nil }
+            result.month = next
+            result.page = 0
+        case .selectFilmPage(let next, let id):
+            guard id == reelID, next >= 0, next < reel.pageCount, next != reel.pageIndex else { return nil }
+            result.month = current
+            result.page = next
+        default: return nil
+        }
+        result.reelID = UUID()
         return result
     }
 }

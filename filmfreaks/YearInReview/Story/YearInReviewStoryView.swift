@@ -32,25 +32,52 @@ struct YearInReviewStoryView: View {
         .toolbarColorScheme(.dark, for: .navigationBar)
     }
 
+    @ViewBuilder
     private func composition(_ size: YearInReviewStorySize) -> some View {
+        let opening = page.scene == .opening
+        let budget = max(size.artWidth * 0.81, (size.height - 385) / 0.87)
+        let fanWidth = max(1, min(460, size.artWidth, budget))
+        let art = YearInReviewPosterLayout(width: opening ? fanWidth : size.artWidth,
+                                           count: page.reel.films.count)
+        if page.reel.permitsExplicitLoad {
+            let width = opening ? art.posterWidth : art.stripWidth
+            YearInReviewPosterStage(reel: page.reel, posterWidth: width) { display in
+                stage(size, art: art, display: display)
+            }
+        } else {
+            stage(size, art: art, display: YearInReviewPosterDisplay())
+        }
+    }
+
+    private func stage(_ size: YearInReviewStorySize, art: YearInReviewPosterLayout,
+                       display: YearInReviewPosterDisplay) -> some View {
         let style = YearInReviewStoryStyle(personal: page.perspective == .personal)
-        let layout = size.sideBySide ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: 20))
+        let layout = size.sideBySide
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 24)) : AnyLayout(VStackLayout(spacing: 20))
+        let actionSpace: CGFloat = page.reel.permitsExplicitLoad ? 92 : 0
         return layout {
             VStack(spacing: 0) {
-                YearInReviewStoryHeaderView(page: page, style: style, size: size, send: send)
-                Spacer(minLength: 18)
-                if page.chaptersOpen {
-                    YearInReviewStoryChaptersView(page: page, style: style, send: send)
-                } else {
-                    YearInReviewStorySceneView(page: page, style: style, size: size, send: send)
+                // Optional controls follow the navigation. Loading a missing
+                // image cannot change the measured height above these controls.
+                VStack(spacing: 0) {
+                    YearInReviewStoryHeaderView(page: page, style: style, size: size, send: send)
+                    Spacer(minLength: 18)
+                    if page.chaptersOpen {
+                        YearInReviewStoryChaptersView(page: page, style: style, send: send)
+                    } else {
+                        YearInReviewStorySceneView(page: page, style: style, layout: art,
+                                                   display: display, size: size, send: send)
+                    }
+                    Spacer(minLength: 18)
+                    YearInReviewStoryFooterView(page: page, style: style, size: size, send: send)
                 }
-                Spacer(minLength: 18)
-                YearInReviewStoryFooterView(page: page, style: style, size: size, send: send)
+                .frame(minHeight: max(0, size.height - 32 - actionSpace))
+                YearInReviewStoryLoadView(display: display, style: style)
             }
             .padding(.horizontal, size.gutter)
             .padding(.vertical, 16)
             .frame(width: size.width)
-            .frame(minHeight: size.height)
+            .frame(minHeight: size.height, alignment: .top)
             .background { YearInReviewStoryBackdropView(scene: page.scene, style: style) }
             .clipShape(RoundedRectangle(cornerRadius: size.hasIndex ? 26 : 0, style: .continuous))
 

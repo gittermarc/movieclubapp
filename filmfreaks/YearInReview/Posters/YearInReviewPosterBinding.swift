@@ -1,0 +1,91 @@
+import Foundation
+
+nonisolated struct YearInReviewPosterMount: Equatable, Sendable {
+    let identity = UUID()
+    let ticket: UUID
+    let token: UUID
+    let context: YearInReviewImageContext
+    let spec: YearInReviewImageSpec
+}
+
+/// Only the visible stage can present images or use a tap. A view can be
+/// remounted with exactly the same ticket while its predecessor disappears.
+@MainActor
+final class YearInReviewPosterBinding {
+    private weak var model: YearInReviewModel?
+    private let session: YearInReviewImageSession
+    private var active: YearInReviewPosterMount?
+    private var permission = UUID()
+    private var animated: UUID?
+
+    init(model: YearInReviewModel, session: YearInReviewImageSession) {
+        self.model = model
+        self.session = session
+    }
+
+    private func visible(_ reel: YearInReviewReel) -> Bool {
+        guard let model, !reel.films.isEmpty, model.story.reelID == reel.token else { return false }
+        switch reel.location {
+        case .entry: return model.entryReel == reel
+        case .opening, .calendar: return model.storyPage?.reel == reel
+        case .hidden: return false
+        }
+    }
+
+    func shouldAnimate(_ reel: YearInReviewReel) -> Bool {
+        reel.animateFan && reel.token != animated && visible(reel)
+    }
+
+    func bind(reel: YearInReviewReel, spec: YearInReviewImageSpec) -> YearInReviewPosterMount? {
+        guard !Task.isCancelled, spec.kind == .poster, visible(reel),
+              let model, let access = model.imageAccess else { return nil }
+        if reel.animateFan { animated = reel.token }
+        // The v1 measurement and uninjected previews have no image source.
+        // Do not even capture a catalog for those hosts.
+        guard session.supportsLocalPosters else { return nil }
+        let requests = reel.films.map { YearInReviewImageRequest(filmID: $0.id, spec: spec) }
+        let plan = YearInReviewImagePlan(current: .init(requests, month: reel.month))
+        guard let ticket = model.prepareImages(plan, access: access) else { return nil }
+        let next = YearInReviewPosterMount(ticket: ticket, token: reel.token, context: access.context, spec: spec)
+        active = next
+        permission = UUID()
+        return next
+    }
+
+    func unbind(_ mount: YearInReviewPosterMount) {
+        guard active == mount else { return }
+        active = nil
+        model?.cancelImages(ticket: mount.ticket)
+    }
+
+    private func accepts(_ mount: YearInReviewPosterMount, reel: YearInReviewReel) -> Bool {
+        active == mount && mount.token == reel.token && session.ticket == mount.ticket
+            && visible(reel) && model?.imageAccess?.context == mount.context
+    }
+
+    func display(for reel: YearInReviewReel, mount: YearInReviewPosterMount?,
+                 spec: YearInReviewImageSpec?, animate: Bool) -> YearInReviewPosterDisplay {
+        var result = YearInReviewPosterDisplay(animateFan: animate)
+        guard let mount, mount.spec == spec, accepts(mount, reel: reel), let model else { return result }
+        for film in reel.films {
+            let request = YearInReviewImageRequest(filmID: film.id, spec: mount.spec)
+            if case .ready(let bitmap) = model.imageState(for: request, ticket: mount.ticket) {
+                result.bitmaps[film.id] = bitmap
+            }
+        }
+        guard accepts(mount, reel: reel) else { return YearInReviewPosterDisplay() }
+        guard reel.permitsExplicitLoad else { return result }
+        result.loading = session.isLoadingMissingPosters
+        result.failed = session.missingPosterLoadFailed
+        if session.canLoadMissingPosters(ticket: mount.ticket) {
+            let stamp = permission
+            result.load = { [weak self] in
+                guard let self, self.permission == stamp, self.accepts(mount, reel: reel),
+                      reel.permitsExplicitLoad else { return }
+                self.permission = UUID()
+                self.session.loadMissingPosters(ticket: mount.ticket)
+            }
+        }
+        return result
+    }
+}

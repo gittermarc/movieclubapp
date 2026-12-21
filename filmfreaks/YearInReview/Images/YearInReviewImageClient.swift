@@ -1,75 +1,88 @@
 import Foundation
 
-/// Like CachedImageClient, but local reads can only deliver prepared pixels.
-/// A miss is a normal result and cannot trigger the live client's loader.
+/// A verified public artwork key can accompany a local miss. It stays in the
+/// image pipeline. Neither a URL nor a TMDb identifier travels into the view.
+nonisolated struct YearInReviewImageLookup: Sendable {
+    let bitmap: PreparedImageBitmap?
+    let missingPoster: String?
+
+    init(_ bitmap: PreparedImageBitmap? = nil, poster: String? = nil) {
+        self.bitmap = bitmap
+        missingPoster = bitmap == nil ? YearInReviewImagePath.checked(poster) : nil
+    }
+}
+
 nonisolated struct YearInReviewImageClient: Sendable {
     typealias Load = @Sendable (YearInReviewImageEvidence, YearInReviewImageSpec) async throws -> PreparedImageBitmap?
-    let load: Load
+    typealias Lookup = @Sendable (YearInReviewImageEvidence, YearInReviewImageSpec) async throws -> YearInReviewImageLookup
+    typealias PosterLoad = @Sendable (URL, ImagePixelSize) async throws -> PreparedImageBitmap
+    let lookup: Lookup
+    let supportsLocalPosters: Bool
+    private let posterLoader: PosterLoad?
+    var supportsPosterRequests: Bool { posterLoader != nil }
 
-    static let empty = Self { _, _ in nil }
+    static let empty = Self()
 
-    // Installing the dependency in the live shell does not resolve any cache.
-    // Check isolation again on every call, before touching the lazy property.
-    static let production = Self { evidence, spec in
-        try Task.checkCancellation()
-        guard DataSafetyRuntime.allowsLiveServices else { return nil }
-        return try await Self.applicationCaches.load(evidence, spec)
+    private init() {
+        lookup = { _, _ in YearInReviewImageLookup() }
+        supportsLocalPosters = false
+        posterLoader = nil
     }
+
+    // Both live dependencies stay lazy, including in an isolated host. A
+    // locally missing image never falls through to the regular download path.
+    static let production = Self(lookup: { evidence, spec in
+        try Task.checkCancellation()
+        guard DataSafetyRuntime.allowsLiveServices else { return YearInReviewImageLookup() }
+        return try await Self.applicationCaches.lookup(evidence, spec)
+    }, posterLoader: { url, target in
+        try Task.checkCancellation()
+        guard DataSafetyRuntime.allowsLiveServices else { throw DataSafetyIsolationError.liveServiceDisabled }
+        let result = try await CachedImageClient.live.load(url, target)
+        try Task.checkCancellation()
+        guard DataSafetyRuntime.allowsLiveServices, case .bitmap(let bitmap) = result else {
+            throw CancellationError()
+        }
+        return bitmap
+    })
 
     private static let applicationCaches = Self(images: .shared, metadata: TMDbMetadataCacheFileStore())
 
+    private init(lookup: @escaping Lookup, posterLoader: @escaping PosterLoad) {
+        self.lookup = lookup
+        supportsLocalPosters = true
+        self.posterLoader = posterLoader
+    }
+
     init(load: @escaping Load) {
-        self.load = load
+        self.init(load: load, posterLoader: nil)
+    }
+
+    init(load: @escaping Load, posterLoader: PosterLoad?) {
+        supportsLocalPosters = true
+        self.lookup = { evidence, spec in
+            let bitmap = try await load(evidence, spec)
+            return YearInReviewImageLookup(bitmap, poster: spec.kind == .poster ? evidence.posterPath : nil)
+        }
+        self.posterLoader = posterLoader
     }
 
     init(images: ImageCacheStore, metadata: TMDbMetadataCacheFileStore,
          now: @escaping @Sendable () -> Date = { Date() }) {
         let reader = YearInReviewImageReader(images: images, metadata: metadata, now: now)
-        load = { evidence, spec in try await reader.read(evidence, spec: spec) }
+        supportsLocalPosters = true
+        lookup = { evidence, spec in try await reader.read(evidence, spec: spec) }
+        posterLoader = nil
     }
-}
 
-private nonisolated struct YearInReviewImageReader: Sendable {
-    let images: ImageCacheStore
-    let metadata: TMDbMetadataCacheFileStore
-    let now: @Sendable () -> Date
-
-    @concurrent
-    func read(_ evidence: YearInReviewImageEvidence,
-              spec: YearInReviewImageSpec) async throws -> PreparedImageBitmap? {
-        try Task.checkCancellation()
-        if case .portrait(let personID) = spec.kind, !evidence.castIDs.contains(personID) { return nil }
-        let epoch = try await images.localReadEpoch()
-        if spec.kind == .poster, let path = evidence.posterPath {
-            let poster = try await images.localPreparedImage(
-                for: spec.posterURLs(path: path), target: spec.target, expectedEpoch: epoch
-            )
-            if let poster { return poster }
-            guard try await images.localReadEpoch() == epoch else { throw CancellationError() }
-        }
-
-        guard let id = evidence.tmdbID, id > 0 else { return nil }
-        try Task.checkCancellation()
-        let details = try await metadata.reviewImageDetails(movieID: id, now: now(), source: images.source)
-        try Task.checkCancellation()
-        guard let details else { return nil }
-
-        let urls = try spec.detailURLs(details, excludingPoster: evidence.posterPath)
-        guard !urls.isEmpty else { return nil }
-        return try await images.localPreparedImage(for: urls, target: spec.target, expectedEpoch: epoch)
+    func load(_ evidence: YearInReviewImageEvidence, _ spec: YearInReviewImageSpec) async throws -> PreparedImageBitmap? {
+        try await lookup(evidence, spec).bitmap
     }
-}
 
-private extension TMDbMetadataCacheFileStore {
-    /// Recheck in the file actor, including when a queued reader was cancelled
-    /// or the process switched to isolation after the image cache check.
-    func reviewImageDetails(movieID: Int, now: Date, source: ImageDataSource) throws -> TMDbMovieDetails? {
+    /// The request type only admits known size-specific TMDb poster URLs.
+    func download(_ request: YearInReviewPosterDownload) async throws -> PreparedImageBitmap {
         try Task.checkCancellation()
-        try source.checkAccess()
-        guard let read = try? readRetainingBytes(
-            TMDbMovieDetails.self, for: .movieDetails(movieID: movieID), now: now
-        ), read.freshness.isUsable, !read.entry.isNegative, read.entry.createdAt <= now,
-           let details = read.payload, details.id == movieID else { return nil }
-        return details
+        guard let posterLoader else { throw CancellationError() }
+        return try await posterLoader(request.url, request.target)
     }
 }

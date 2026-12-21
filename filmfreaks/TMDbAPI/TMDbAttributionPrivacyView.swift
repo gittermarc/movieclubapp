@@ -91,6 +91,10 @@ struct TMDbAttributionPrivacyView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
 
+                    Text("Dein Filmjahr wird auf diesem Gerät ausgewertet. Der Rückblick zeigt zunächst nur lokal verfügbare Bilder. Wenn du „Fehlende Bilder laden“ antippst, können bis zu fünf öffentliche Posterpfade der sichtbaren Seite und Verbindungsdaten wie deine IP-Adresse an TMDB gehen. Die Freigabe gilt nur für diesen Abruf. Namen, Bewertungen und Kommentare werden dabei nicht übertragen.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
                     Text("TMC - The Movie Club nutzt keinen TMDB-Login. Es werden keine TMDB-Konten verknüpft und keine persönlichen Profile bei TMDB erstellt.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

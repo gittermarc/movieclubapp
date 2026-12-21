@@ -39,6 +39,14 @@ nonisolated struct YearInReviewCalendar: Equatable, Sendable {
         return .dated(year: year, month: month)
     }
 
+    /// Reuse the admission rule and the frozen Gregorian zone for the day label.
+    func day(of watchedDate: Date?, year: Int, month: Int) -> Int? {
+        guard let watchedDate, placement(of: watchedDate) == .dated(year: year, month: month) else {
+            return nil
+        }
+        return calendar.component(.day, from: watchedDate)
+    }
+
     /// Compare adjacent calendar years even if the earlier one has no films.
     func periods(for year: Int) -> Periods? {
         guard year > 0, year <= currentYear,

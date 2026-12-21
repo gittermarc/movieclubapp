@@ -7,10 +7,14 @@ nonisolated enum YearInReviewLayoutPart: Hashable, Sendable {
     case viewport, page
     case loading, unavailable, retry
     case club, personal, profile, year, films, empty, openCard
+    case personalMonth(Int)
     case storyStart, storyNumbers, storyClose, storyChapters, storyBackToScene
     case storyHeading, storyProgress, storyPrevious, storyNext, storyRestart
     case storyPerspective, storyAllNumbers, storyCard
     case storyChapter(YearInReviewStoryScene), storyScene(YearInReviewStoryScene)
+    case storyMontage, storyMonth(Int), storyFilm(Int)
+    case storyPagePrevious, storyPageNext, storyPagePosition
+    case storyLoadHelp, storyLoad
     case selected, previous, filmChange, averageChange
     case option(YearInReviewCardOption)
     case previewAction(String)
@@ -28,7 +32,21 @@ extension View {
 }
 
 #if DEBUG && targetEnvironment(simulator)
-typealias YearInReviewGeometrySink = @MainActor @Sendable (YearInReviewLayoutPart, UUID, CGRect?) -> Void
+/// The environment passes a stable reference. The callback keeps its actor
+/// and Sendable requirements at the single point where it is constructed.
+@MainActor
+final class YearInReviewGeometrySink {
+    typealias Recorder = @MainActor @Sendable (YearInReviewLayoutPart, UUID, CGRect?) -> Void
+    private let record: Recorder
+
+    init(_ record: @escaping Recorder) {
+        self.record = record
+    }
+
+    func callAsFunction(_ part: YearInReviewLayoutPart, _ instance: UUID, _ frame: CGRect?) {
+        record(part, instance, frame)
+    }
+}
 
 private nonisolated struct YearInReviewGeometryKey: EnvironmentKey {
     static let defaultValue: YearInReviewGeometrySink? = nil

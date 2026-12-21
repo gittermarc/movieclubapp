@@ -10,8 +10,8 @@ struct YearInReviewStoryCursorTests {
 
     @Test func noFixedLengthNoBoundaryWrapAndNoMissingChapters() throws {
         let cases: [[Scene]] = [
-            [.opening], [.opening, .finale], [.highlight, .finale],
-            [.opening, .highlight], [.opening, .highlight, .finale]
+            [.opening], [.opening, .finale], [.calendar, .finale],
+            [.opening, .calendar], [.opening, .calendar, .finale]
         ]
         for scenes in cases {
             var cursor = Cursor()
@@ -31,7 +31,7 @@ struct YearInReviewStoryCursorTests {
                 cursor = try #require(previous)
                 #expect(cursor.scene == chapter)
             }
-            for missing in [Scene.opening, .highlight, .finale] where !scenes.contains(missing) {
+            for missing in [Scene.opening, .calendar, .finale] where !scenes.contains(missing) {
                 #expect(cursor.moving(.jump(missing), in: scenes, token: cursor.token) == nil)
             }
             #expect(cursor.moving(.restart, in: [], token: cursor.token) == nil)
@@ -62,13 +62,13 @@ struct YearInReviewStoryCursorTests {
         let club = fixture.club.report
         let facts = try #require(Facts(club: club, perspective: .club, profile: nil,
                                        personal: nil, canOpenCard: false))
-        #expect(facts.scenes == [.opening, .highlight])
+        #expect(facts.scenes == [.opening, .calendar])
         #expect(facts.films == 5 && facts.highlight == 10)
         let onlyText = try YearInReviewCardFixture([Club.watched[3]])
         let report = try onlyText.personal().report
         let mine = try #require(Facts(club: onlyText.club.report, perspective: .personal, profile: Club.a.id,
                                       personal: report, canOpenCard: true))
-        #expect(mine.scenes == [.opening, .finale] && mine.films == 1 && mine.highlight == 0)
+        #expect(mine.scenes == [.opening, .calendar, .finale] && mine.films == 1 && mine.highlight == 0)
     }
 
     @Test func mismatchedOrEmptyPersonalEvidenceCannotProduceClubPages() throws {

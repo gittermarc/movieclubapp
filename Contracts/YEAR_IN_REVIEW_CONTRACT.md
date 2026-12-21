@@ -777,3 +777,25 @@ Die Filmzahl muss positiv sein. Der Club bleibt ohne Profil zugänglich. Persön
 - Bei bewusster Wahl eines anderen Jahres oder einer anderen Perspektive aus dem Durchlauf beginnt die neue freigegebene Folge vorn. Ändert sich die Datenquelle, das Profil, das Leserecht oder der lokale Tag mit Zeitzone, verfällt die bisherige Position. Zielersetzung, Gruppenwechsel und Fensterende beenden weiterhin die ursprüngliche Öffnung. Die Statistikfilter, Aufträge und Entwurfsdialoge gehören der Shell.
 
 [Umsetzung, Testdaten und Praxisprüfung](../PR_NOTES/TMC_FILMJAHR_PR02.md)
+
+## Filmjahr · PR03 · Vorspann und Filmkalender · 21.12.2026
+
+### Sichtbare Auswahl
+
+Für die ersten beiden Szenen ersetzt dieser Abschnitt die vorläufige Szenenfolge aus PR02. Die positive Filmzahl der gewählten Perspektive eröffnet Vorspann und Filmkalender, auch bei null zugeordneten Beiträgen im Club oder ausschließlich Text im eigenen Jahr. Ein vorhandener Kartenzugang bleibt der Abschluss. Die kleine Montage unter der Filmzahl ist eine Vorschau. „Film ab!“ startet den großen Vorspann mit genau einer Jahreszahl. Blättern oder Kapitelwahl führt zum Kalender. „Alle Zahlen“ erhält die vollständige Auswertung einschließlich aller zwölf Monate. Zukünftige Monate haben dort keinen Messwert.
+
+1. Maßgeblich sind der ausgewählte Zeitraum aus `YearInReviewIndex.selection(for:)`, seine Film- und Monatsmengen und bei „Mein Jahr“ zusätzlich die eigenen Beiträge aus `byMember`. Vergleich, Titelbeispiele und Bildschlüssel sind keine Auswahlgrundlage. Ein Kommentar zählt als Beitrag, nie als Nachweis für Anwesenheit oder eine Note.
+2. Der lokale Tag kommt aus `watchedDate` im eingefrorenen Kalender dieses Index. Bei gleichem Tag stabilisiert die lokale Film-UUID die Darstellung. Damit ist keine Uhrzeit oder tatsächliche Sichtungsreihenfolge innerhalb des Tages belegt.
+3. Der Vorspann verteilt maximal fünf unterschiedliche Filme in Runden über die belegten Monate. Bei Platzmangel erhalten gleichmäßig verteilte Positionen Plätze. Dasselbe Verfahren wählt die Filme innerhalb eines Monats. [Auswahl und Nachfüllen](../PR_NOTES/TMC_FILMJAHR_PR03.md) bleiben unabhängig von vorhandenen Bildern.
+4. Die bisherige Monatsführung liefert Häufigkeit und Anzahl der Spitzenmonate. Der Kalender ergänzt alle dazu passenden Monate einschließlich der über die begrenzten Beispiele hinausgehenden. Er beginnt beim frühesten Führenden, zeigt eine geteilte Spitze nur bei den beteiligten Monaten und bietet nur belegte Monate an. Je Seite sind höchstens drei Filme mit vollständigem Titel und Tag erreichbar. Ein Monatswechsel setzt die Seite zurück.
+
+### Optionaler Bildabruf
+
+Die lokale Regel aus PR01 gilt weiterhin für Einstieg, Öffnen, Blättern, Vergleich, Kapitel, Vorschau, Karte und Export. Eine einzelne Ausnahme gilt in der sichtbaren Story für die Taste „Fehlende Bilder laden“ im Vorspann und im Kalender.
+
+- Vor dem Tipp erklärt die Ansicht die Übermittlung öffentlicher Bildpfade an TMDB. Erst wenn die lokalen Nachschläge der Seite abgeschlossen sind und ein zulässiger Pfad fehlt, kann die Taste erscheinen. Bei fehlendem Pfad bleibt das Titelmotiv ohne Nachlademöglichkeit.
+- Ein Tipp erlaubt ausschließlich fehlende öffentliche Poster dieser Seite, höchstens fünf verschiedene geprüfte Pfade, mit konkreter Zielgröße. Gleiche Pfade teilen sich den Abruf. Zulässige Quellen sind der bereits bekannte Posterpfad oder verwendbare positive lokale Detaildaten desselben Films. Keine Film- oder Personensuche, keine Anfrage nach Filmdetails, keine Übermittlung von Mitglieder- oder Bewertungsdaten.
+- Ansicht, Größe, Bildauftrag, Gruppe, beide Aktivierungen, Leserecht, Profil, Zeitraum und lokale Tagesgrenze bleiben gebunden. Der Wechsel der Szene, des Monats oder der Seite entzieht auch gleichnamigen alten Bedienelementen die Freigabe. Verdeckung, Hintergrund, Editor und Schließen beenden die Bildarbeit. Ergebnisse und Fehler eines abgelösten Auftrags verfallen.
+- Die Freigabe endet mit diesem Abruf. Eine Wiederholung nach Fehler benötigt einen neuen Tipp. Kein weiterer Abruf durch erneutes Anzeigen oder Neustart. Bildtreffer ändern weder Auswertung noch Filmdaten. Bilder und Ersatzmotive werden nicht in die Jahreskarte übernommen.
+
+[Cache und Darstellung](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md)

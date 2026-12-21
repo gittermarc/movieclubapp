@@ -108,7 +108,7 @@ struct YearInReviewStoryRevocationTests {
         model.sendStory(.close, token: current.token)
         model.setStoryBackgrounded(false)
         let restored = try #require(model.storyPage)
-        #expect(restored.scene == .highlight && restored.token != current.token)
+        #expect(restored.scene == .calendar && restored.token != current.token)
         let plan = YearInReviewImagePlan(current: .init([poster]))
         let denied = model.prepareImages(plan, access: oldAccess)
         #expect(denied == nil)

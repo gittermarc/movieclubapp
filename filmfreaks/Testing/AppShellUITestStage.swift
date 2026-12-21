@@ -41,7 +41,11 @@ struct AppShellUITestStage: View {
             .modifier(AppShellUITestClubPresentation(fixture: fixture))
             .environmentObject(NetworkMonitor.shared)
             .environment(\.cachedImageClient, fixture.performance?.caches.imageClient ?? artwork.client)
+            #if targetEnvironment(simulator)
+            .environment(\.yearInReviewImageClient, fixture.yearPosters?.client ?? .empty)
+            #else
             .environment(\.yearInReviewImageClient, .empty)
+            #endif
             .environment(\.memberAvatarImageClient, avatars.client)
             .environment(\.appRefreshAction, { reason, context in
                 await fixture.requestRefresh(reason, context: context)

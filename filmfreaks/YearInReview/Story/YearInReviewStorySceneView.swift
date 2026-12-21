@@ -1,25 +1,58 @@
 import CoreGraphics
+import Foundation
 internal import SwiftUI
 
-/// Only this noninteractive part of a chapter supports horizontal paging.
-/// A swipe never begins on the transport, a chapter button or a system edge.
 struct YearInReviewStorySceneView: View {
     let page: YearInReviewStoryPage
     let style: YearInReviewStoryStyle
+    let layout: YearInReviewPosterLayout
+    let display: YearInReviewPosterDisplay
     let size: YearInReviewStorySize
     let send: (YearInReviewStoryAction) -> Void
     @Environment(\.layoutDirection) private var direction
+    @AccessibilityFocusState private var atCalendar: Bool
     @MovieDetailAccessibility private var accessibility
     @State private var entered = false
 
     var body: some View {
-        artwork
+        switch page.scene {
+        case .opening, .calendar:
+            posterPage(layout: layout, display: display)
+        case .finale:
+            surface(finale, label: "Jahreskarte \(page.year). \(cardHelp)")
+        }
+    }
+
+    private func posterPage(layout: YearInReviewPosterLayout, display: YearInReviewPosterDisplay) -> some View {
+        let gallery = YearInReviewPosterGallery(reel: page.reel, display: display)
+        let text = YearInReviewStoryBilling(page: page)
+        return VStack(spacing: 12) {
+            if page.scene == .opening {
+                let opening = YearInReviewStoryOpeningView(page: page, style: style, layout: layout,
+                                                          gallery: gallery, animate: display.animateFan)
+                surface(opening, label: text.openingLabel(titles: gallery.titles), status: gallery.status)
+            } else if let month = page.reel.month {
+                let strip = YearInReviewFilmStripView(page: page, month: month, layout: layout,
+                                                      gallery: gallery, style: style)
+                surface(strip, label: text.calendarLabel(month: month), status: gallery.status)
+                    .accessibilityFocused($atCalendar)
+                    .onChange(of: page.reel.token) { _, _ in atCalendar = true }
+                YearInReviewFilmCalendarControlsView(reel: page.reel, style: style, size: size, send: send)
+            }
+        }
+    }
+
+    /// Keep the swipe target separate from month, page and download controls.
+    /// The accessibility reading follows the same order as the visible films.
+    private func surface<V: View>(_ art: V, label: String, status: String = "") -> some View {
+        art
             .font(YearInReviewStoryStyle.copy)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
-            .scaleEffect(entered || accessibility.reduceMotion ? 1 : 0.975)
+            .scaleEffect(page.scene == .opening || entered || accessibility.reduceMotion ? 1 : 0.975)
             .onAppear {
+                guard page.scene != .opening, !entered else { return }
                 if accessibility.reduceMotion {
                     entered = true
                 } else {
@@ -29,7 +62,8 @@ struct YearInReviewStorySceneView: View {
             .contentShape(Rectangle())
             .simultaneousGesture(swipe)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: narration))
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityValue(Text(verbatim: status))
             .accessibilityIdentifier("yearInReview.story.\(page.scene.rawValue)")
             .yearInReviewFootprint(.storyScene(page.scene))
     }
@@ -49,82 +83,16 @@ struct YearInReviewStorySceneView: View {
             }
     }
 
-    @ViewBuilder private var artwork: some View {
-        switch page.scene {
-        case .opening:
-            VStack(spacing: 10) {
-                billing
-                title(style.personal ? "Mein Filmjahr" : "Unser Filmjahr")
-                YearInReviewStoryNumeralView(value: page.year, style: style, size: size, onFilm: false)
-                caption(films)
-                cutoff
-            }
-        case .highlight:
-            VStack(spacing: 16) {
-                title(style.personal ? "Deine Noten" : "Aus dem Club")
-                YearInReviewStoryNumeralView(value: page.highlightCount, style: style, size: size, onFilm: true)
-                caption(highlightNoun)
-                Text(verbatim: basis)
-                cutoff
-            }
-        case .finale:
-            VStack(spacing: 16) {
-                title("Zum Mitnehmen")
-                YearInReviewStoryCinemaView(year: page.year)
-                Text(verbatim: cardHelp)
-            }
-        }
-    }
-
-    private var billing: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "sparkle")
-            Text("THE MOVIE CLUB").tracking(1.35)
-            Image(systemName: "sparkle")
-        }
-        .font(YearInReviewStoryStyle.mono)
-        .foregroundStyle(style.accent)
-    }
-
-    private func title(_ text: String) -> some View {
-        Text(verbatim: text)
-            .font(.custom("PlayfairDisplay-Italic", size: max(1, min(46, size.artWidth * 0.13)), relativeTo: .title))
-    }
-
-    private var cutoff: some View {
-        Text(verbatim: page.cutoff)
-            .tracking(0.8)
-            .textCase(.uppercase)
-            .font(YearInReviewStoryStyle.mono)
-    }
-
-    private func caption(_ text: String) -> some View {
-        Text(verbatim: text)
-            .font(.custom("DMSans-Bold", size: 23, relativeTo: .title3))
-    }
-
-    private var films: String {
-        YearInReviewViewText.films(page.filmCount) + (style.personal ? " mit deinem Beitrag" : " im Club")
-    }
-
-    private var highlightNoun: String {
-        if style.personal { return page.highlightCount == 1 ? "Film mit eigener Note" : "Filme mit eigener Note" }
-        return page.highlightCount == 1 ? "Beitrag" : "Beiträge"
-    }
-
-    private var basis: String {
-        style.personal ? "Jeder Film mit einer Note von dir zählt einmal." : "Auch ein reiner Text zählt als Beitrag."
-    }
-
     private var cardHelp: String {
         "Wähle bis zu drei Highlights für deine Jahreskarte. Vor dem Teilen kannst du alles noch einmal prüfen."
     }
 
-    private var narration: String {
-        switch page.scene {
-        case .opening: "\(style.perspective) \(page.year). \(films). \(page.cutoff)."
-        case .highlight: "\(style.perspective) \(page.year). \(page.highlightCount) \(highlightNoun). \(basis)"
-        case .finale: "Jahreskarte \(page.year). \(cardHelp)"
+    private var finale: some View {
+        VStack(spacing: 16) {
+            Text("Zum Mitnehmen")
+                .font(.custom("PlayfairDisplay-Italic", size: max(1, min(46, size.artWidth * 0.13)), relativeTo: .title))
+            YearInReviewStoryCinemaView(year: page.year)
+            Text(verbatim: cardHelp)
         }
     }
 }

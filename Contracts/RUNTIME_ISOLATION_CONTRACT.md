@@ -45,3 +45,9 @@ Der Standard für die Bildabhängigkeit ist eine leere lokale Quelle. Die isolie
 ## Filmjahr · PR02 · Isolierte Szenenprüfung · 21.12.2026
 
 Der Durchlauf verarbeitet die bereits berechneten Kennzahlen der lokalen Jahresauswertung und nutzt ausschließlich gebündelte Gestaltungsmittel. Er fragt keine externen Bilder an. Die UI-Tests verwenden die bestehende isolierte Shell mit synthetischer Historie. Der vorhandene lokale Empfänger prüft die Freigabe. Die neun benannten App-Aufnahmen je Gerät bleiben als lokale Testanlagen erhalten. Der Prüfstarter exportiert nur diese Motive in den lokalen Bilderordner. Die Ergebnis-ZIPs enthalten die Sollauswahl und den gefilterten Prüfbericht. Screenshots, Rohprotokolle, Systemsprachen und produktive Daten gehören nicht in die ZIPs.
+
+## Filmjahr · PR03 · Poster und isolierter Bildnachweis · 21.12.2026
+
+Die Livewurzel verwendet weiterhin die injizierte Bildquelle. Vor lokalem Produktivzugriff und explizitem Posterabruf prüft der Adapter `DataSafetyRuntime.allowsLiveServices`. Die leere Quelle startet für die Darstellung weder Bildkatalog noch Bildarbeit. Das gilt auch für die Messwurzel v1. Die Vorschau der Jahreskarte erhält keinen Posterzugriff.
+
+Im Debug-Simulator erlaubt die bestehende isolierte Jahres-Shell zusätzlich genau eine der Optionen `-shell-ui-year-posters` oder `-shell-ui-year-missing`. Nur Kopien der datierten Testfilme erhalten synthetische Pfade. Beide Quellen zeichnen eigene Motive im Speicher. Die zweite stellt sie erst nach Tipp über den isolierten Testadapter bereit. Getrennte Zähler messen lokale Nachschläge und ausdrückliche Anforderungen. Es gibt keinen Zugriff auf Live-TMDB, produktive Caches, Benutzerdateien oder die Designreferenzen im Projekt. Die Fensterprüfung kann die drei Abrufzustände ohne Bildquelle darstellen. Sie liefert keine produktive Freigabe.

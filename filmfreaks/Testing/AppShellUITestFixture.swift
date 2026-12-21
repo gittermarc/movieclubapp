@@ -22,6 +22,7 @@ final class AppShellUITestFixture: ObservableObject {
     let statsProgress: AppShellUITestStatsProgress?
     let yearInReview: AppShellUITestYearInReview?
     #if targetEnvironment(simulator)
+    let yearPosters: AppShellUITestYearPosters?
     let exportSession: AppShellUITestExport?
     #endif
     let statsViewModel: StatsViewModel?
@@ -86,6 +87,7 @@ final class AppShellUITestFixture: ObservableObject {
         let timing: (any RatingSyncTiming)?
         let exportClub: ClubHomeModel?
         #if targetEnvironment(simulator)
+        yearPosters = review == nil ? nil : AppShellUITestYearPosters()
         let session = performance == nil && AppShellUITestConfiguration.usesExport
             ? AppShellUITestExport() : nil
         exportSession = session
@@ -391,8 +393,13 @@ final class AppShellUITestFixture: ObservableObject {
 
     private static func movies(groupID: String) -> [Movie] {
         if AppShellUITestConfiguration.usesYearInReview {
-            return AppShellUITestYearInReview.movies(groupID: groupID,
+            let history = AppShellUITestYearInReview.movies(groupID: groupID,
                 holdPeople: AppShellUITestConfiguration.holdsYearInReviewPeople)
+            #if targetEnvironment(simulator)
+            return AppShellUITestYearPosters.addPaths(to: history)
+            #else
+            return history
+            #endif
         }
         if AppShellUITestConfiguration.usesNightRecommendations {
             return nightRecommendationHistory(groupID: groupID)

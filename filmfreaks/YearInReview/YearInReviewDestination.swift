@@ -13,6 +13,7 @@ struct YearInReviewDestination: View {
         Group {
             if let model {
                 YearInReviewScreen(model: model)
+                    .environment(\.yearInReviewPosterModel, model)
             } else {
                 Text("Wird berechnet")
             }
@@ -39,6 +40,7 @@ private struct YearInReviewScreen: View {
             Color.clear.accessibilityHidden(true)
         } else if let page = model.storyPage {
             YearInReviewStoryView(page: page) { action in
+                guard model.story.reelID == page.reel.token else { return }
                 model.sendStory(action, token: page.token)
             }
         } else {
@@ -51,7 +53,8 @@ private struct YearInReviewScreen: View {
         let phase = model.visiblePhase
         let profile = model.profile
         let reportControl = model.story.token
-        let ready = model.canStartStory
+        let reel = model.entryReel
+        let ready = reel != nil
         let retryVisible = phase == .unavailable
         let current: () -> Bool = {
             model.acceptsReport(generation: token, control: reportControl)
@@ -83,6 +86,8 @@ private struct YearInReviewScreen: View {
             } : nil,
             numbersRequest: model.story.numbersRequest
         )
+        .environment(\.yearInReviewEntryReel, reel)
+        .environment(\.yearInReviewPersonalMonths, model.personalMonths)
         .navigationTitle(showPersonal ? "Mein Jahr" : "Unser Jahr")
     }
 }

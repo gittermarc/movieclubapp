@@ -3,8 +3,10 @@ import CoreGraphics
 import Foundation
 import XCTest
 
+protocol YearInReviewStoryUIFlow: YearInReviewUIFlow {}
+
 @MainActor
-extension YearInReviewStoryUITests {
+extension YearInReviewStoryUIFlow where Self: AppShellUITestCase {
     func enterFromClub(largeText: Bool = false) -> XCUIApplication {
         let size = largeText ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : []
         let app = launchShell(arguments: ["-shell-ui-year-in-review"] + size)

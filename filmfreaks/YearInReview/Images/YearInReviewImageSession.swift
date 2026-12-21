@@ -7,23 +7,18 @@ final class YearInReviewImageSession {
     typealias Request = YearInReviewImageRequest
     typealias State = YearInReviewImageState
     typealias Notify = @MainActor @Sendable () -> Void
-
-    private struct Job {
-        let request: Request
-        let month: Int?
-        let context: YearInReviewImageContext
-        let catalog: YearInReviewImageCatalog
-        let scope: PosterImageScope
-        let notify: Notify
-    }
+    private typealias Job = YearInReviewLocalImageJob
 
     private let client: YearInReviewImageClient
     private var plan: YearInReviewImagePlan?
     private var scope: PosterImageScope?
+    private var notify: Notify?
     private var pending: [Job] = []
     private var running: [UUID: Task<Void, Never>] = [:]
     private var consumers: [Request: UUID] = [:]
     private var results: [Request: State] = [:]
+    private var missing: [Request: String] = [:]
+    private var batch = YearInReviewPosterBatch()
     private(set) var controlID = UUID()
     private(set) var ticket: UUID?
     var catalog: YearInReviewImageCatalog?
@@ -47,23 +42,26 @@ final class YearInReviewImageSession {
         controlID = UUID()
         plan = next
         self.scope = scope
+        self.notify = notify
         pending.removeAll()
+        for token in batch.active { running[token]?.cancel() }
+        batch = YearInReviewPosterBatch()
 
         var wanted: Set<Request> = []
         for scene in [next.current, next.next] {
             for request in scene.requests where wanted.insert(request).inserted {
                 guard let catalog, consumers[request] == nil, results[request] == nil else { continue }
                 pending.append(Job(request: request, month: scene.month, context: context,
-                                   catalog: catalog, scope: scope, notify: notify))
+                                   catalog: catalog, scope: scope))
             }
         }
-        // A continuously admitted next image can move into the current scene.
-        // Removal, even for one intermediate plan, retires that consumer forever.
+        // Only local work can survive promotion from a continuously admitted next scene.
         for (request, token) in consumers where !wanted.contains(request) {
             consumers[request] = nil
             running[token]?.cancel()
         }
         results = results.filter { wanted.contains($0.key) }
+        missing = missing.filter { wanted.contains($0.key) }
         pump()
         return id
     }
@@ -77,46 +75,78 @@ final class YearInReviewImageSession {
         return results[request] ?? .loading
     }
 
+    var supportsLocalPosters: Bool { client.supportsLocalPosters }
+    var isLoadingMissingPosters: Bool { batch.loading }
+    var missingPosterLoadFailed: Bool { batch.failed && !batch.loading }
+
+    private func offers(for ticket: UUID) -> [YearInReviewPosterDownload] {
+        guard self.ticket == ticket else { return [] }
+        guard scope?.isCurrent() == true else {
+            invalidate()
+            return []
+        }
+        guard client.supportsPosterRequests, !batch.loading, let scene = plan?.current,
+              scene.requests.allSatisfy({ results[$0] != nil }) else { return [] }
+        return YearInReviewPosterDownload.offers(in: scene, missing: missing)
+    }
+
+    func canLoadMissingPosters(ticket: UUID) -> Bool {
+        !offers(for: ticket).isEmpty
+    }
+
+    @discardableResult
+    func loadMissingPosters(ticket: UUID) -> Bool {
+        guard !Task.isCancelled else { return false }
+        let requests = offers(for: ticket)
+        guard !requests.isEmpty else { return false }
+        batch = YearInReviewPosterBatch(requests)
+        pump()
+        notify?()
+        return true
+    }
+
     func invalidate() {
         controlID = UUID()
         ticket = nil
         plan = nil
         scope = nil
+        notify = nil
         pending.removeAll()
         results.removeAll()
+        missing.removeAll()
+        batch = YearInReviewPosterBatch()
         consumers.removeAll()
         for task in running.values { task.cancel() }
     }
 
     private func pump() {
-        while running.count < 2, !pending.isEmpty {
-            let job = pending.removeFirst()
-            guard job.scope.isCurrent() else {
+        while running.count < 2, !pending.isEmpty || batch.loading {
+            guard let scope, scope.isCurrent() else {
                 invalidate()
                 return
             }
+            if let download = batch.next() {
+                running[download.id] = Task { @MainActor [weak self, client] in
+                    var bitmap: PreparedImageBitmap?
+                    if !Task.isCancelled, scope.isCurrent() {
+                        bitmap = try? await client.download(download)
+                    }
+                    self?.finish(download, bitmap: bitmap)
+                }
+                continue
+            }
+            guard !pending.isEmpty else { break }
+            let job = pending.removeFirst()
             let id = UUID()
             consumers[job.request] = id
             running[id] = Task { @MainActor [weak self, client] in
-                let bitmap = try? await Self.load(job, client: client)
-                self?.finish(job, id: id, bitmap: bitmap)
+                let lookup = try? await job.read(using: client)
+                self?.finish(job, id: id, lookup: lookup)
             }
         }
     }
 
-    private static func load(_ job: Job, client: YearInReviewImageClient) async throws -> PreparedImageBitmap? {
-        guard !Task.isCancelled, job.scope.isCurrent() else { return nil }
-        let context = job.context
-        let filmID = job.request.filmID
-        let rows = try await job.catalog.evidence(
-            for: [filmID], year: context.year, perspective: context.perspective,
-            memberID: context.memberID, month: job.month, personID: job.request.personID
-        )
-        guard !Task.isCancelled, job.scope.isCurrent(), let row = rows[filmID] else { return nil }
-        return try await client.load(row, job.request.spec)
-    }
-
-    private func finish(_ job: Job, id: UUID, bitmap: PreparedImageBitmap?) {
+    private func finish(_ job: Job, id: UUID, lookup: YearInReviewImageLookup?) {
         running[id] = nil
         defer { pump() }
         guard !Task.isCancelled, consumers[job.request] == id else { return }
@@ -125,7 +155,25 @@ final class YearInReviewImageSession {
             return
         }
         consumers[job.request] = nil
-        results[job.request] = bitmap.map(State.ready) ?? .unavailable
-        job.notify()
+        results[job.request] = lookup?.bitmap.map(State.ready) ?? .unavailable
+        missing[job.request] = lookup?.missingPoster
+        notify?()
+    }
+
+    private func finish(_ download: YearInReviewPosterDownload, bitmap: PreparedImageBitmap?) {
+        running[download.id] = nil
+        defer { pump() }
+        guard !Task.isCancelled, batch.finish(download.id, success: bitmap != nil) else { return }
+        guard scope?.isCurrent() == true else {
+            invalidate()
+            return
+        }
+        if let bitmap {
+            for request in download.receivers {
+                results[request] = .ready(bitmap)
+                missing[request] = nil
+            }
+        }
+        notify?()
     }
 }

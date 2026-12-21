@@ -4,7 +4,7 @@ import UIKit
 import XCTest
 
 /// Real shell destinations with the offline September history and no poster provider.
-final class YearInReviewStoryUITests: AppShellUITestCase, YearInReviewUIFlow {
+final class YearInReviewStoryUITests: AppShellUITestCase, YearInReviewStoryUIFlow {
     @MainActor
     func testStatisticsSwipeChaptersEditorAndRestartKeepOneOpening() throws {
         let app = launchStatistics(holdPeople: true)
@@ -18,13 +18,13 @@ final class YearInReviewStoryUITests: AppShellUITestCase, YearInReviewUIFlow {
         waitLabel("yearInReview.story.progress", equals: "Kapitel 1 von 3", in: app)
         capture("Club-Vorspann", in: app)
         swipe(first, forward: true, in: app)
-        let highlight = scene("highlight", contains: "10 Beiträge", in: app)
+        let calendar = scene("calendar", contains: "10 Beiträge", in: app)
         waitLabel("yearInReview.story.progress", equals: "Kapitel 2 von 3", in: app)
         capture("Club-Hoehepunkt", in: app)
-        swipe(highlight, forward: false, in: app)
+        swipe(calendar, forward: false, in: app)
         scene("opening", contains: "5 Filme im Club", in: app)
         tapStory("next", in: app)
-        scene("highlight", contains: "10 Beiträge", in: app)
+        scene("calendar", contains: "10 Beiträge", in: app)
         tapStory("previous", in: app)
         scene("opening", contains: "5 Filme im Club", in: app)
 
@@ -63,19 +63,19 @@ final class YearInReviewStoryUITests: AppShellUITestCase, YearInReviewUIFlow {
         reportAction("start", in: app).tap()
         scene("opening", contains: "5 Filme im Club", in: app)
         tapStory("next", in: app)
-        scene("highlight", contains: "10 Beiträge", in: app)
+        scene("calendar", contains: "10 Beiträge", in: app)
         tapStory("perspective", in: app)
         scene("opening", contains: "4 Filme mit deinem Beitrag", in: app)
         capture("Persoenlich-Vorspann", in: app)
         tapStory("next", in: app)
-        scene("highlight", contains: "3 Filme mit eigener Note", in: app)
+        scene("calendar", contains: "3 Filme mit eigener Note", in: app)
 
         selectTab("Filme", rawValue: "movies", in: app)
         selectTab("Statistik", rawValue: "stats", in: app)
-        scene("highlight", contains: "3 Filme mit eigener Note", in: app)
+        scene("calendar", contains: "3 Filme mit eigener Note", in: app)
         fixtureAction("year.narrow", in: app)
         waitLabel("shell.fixture.width", equals: "320", in: app)
-        let small = scene("highlight", contains: "3 Filme mit eigener Note", in: app)
+        let small = scene("calendar", contains: "3 Filme mit eigener Note", in: app)
         XCTAssertLessThanOrEqual(small.frame.width, 321)
         capture("Persoenlich-Schmal", in: app)
         fixtureAction("year.wide", in: app)
@@ -84,7 +84,7 @@ final class YearInReviewStoryUITests: AppShellUITestCase, YearInReviewUIFlow {
             XCUIDevice.shared.orientation = orientation
             let aspect = orientation.isLandscape ? "landscape" : "portrait"
             XCTAssertTrue(app.windows.firstMatch.wait(for: \.storyWindowAspect, toEqual: aspect, timeout: 8))
-            scene("highlight", contains: "3 Filme mit eigener Note", in: app)
+            scene("calendar", contains: "3 Filme mit eigener Note", in: app)
             XCTAssertEqual(try openingID(in: app), opening)
             if orientation.isLandscape { capture("Persoenlich-Querformat", in: app) }
         }
@@ -94,7 +94,7 @@ final class YearInReviewStoryUITests: AppShellUITestCase, YearInReviewUIFlow {
         }
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
-        scene("highlight", contains: "3 Filme mit eigener Note", in: app)
+        scene("calendar", contains: "3 Filme mit eigener Note", in: app)
         XCTAssertEqual(try openingID(in: app), opening)
         fixtureAction("year.deselect", in: app)
         waitLabel("shell.fixture.year.selected", equals: "Abgewählt", in: app)
@@ -143,7 +143,7 @@ final class YearInReviewStoryUITests: AppShellUITestCase, YearInReviewUIFlow {
         reportAction("start", in: app).tap()
         scene("opening", contains: "4 Filme mit deinem Beitrag", in: app)
         tapStory("next", in: app)
-        scene("highlight", contains: "3 Filme mit eigener Note", in: app)
+        scene("calendar", contains: "3 Filme mit eigener Note", in: app)
         tapStory("allNumbers", in: app)
         assertNumbers("personal.films", count: "4 Filme", in: app)
         XCTAssertFalse(app.staticTexts["yearInReview.films"].exists)

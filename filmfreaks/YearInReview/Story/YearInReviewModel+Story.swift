@@ -10,7 +10,12 @@ extension YearInReviewModel {
         )
     }
 
-    var canStartStory: Bool { story.scene == nil && storyFacts != nil }
+    var entryReel: YearInReviewReel? {
+        guard story.scene == nil, storyFacts != nil, let calendar = selectedFilmCalendar else { return nil }
+        return YearInReviewReel(calendar: calendar, cursor: story)
+    }
+
+    var canStartStory: Bool { entryReel != nil }
 
     /// Also validate the short-lived control. A brief read interruption need
     /// not invalidate the expensive report or change its generation.
@@ -22,32 +27,37 @@ extension YearInReviewModel {
 
     var storyPage: YearInReviewStoryPage? {
         guard let scene = story.scene, let facts = storyFacts,
-              facts.scenes.contains(scene), let snapshot else { return nil }
+              facts.scenes.contains(scene), let snapshot, let calendar = selectedFilmCalendar,
+              let reel = YearInReviewReel(calendar: calendar, cursor: story) else { return nil }
         return YearInReviewStoryPage(
             year: snapshot.report.year, perspective: perspective,
             filmCount: facts.films, highlightCount: facts.highlight,
             canChangePerspective: profile != nil, scenes: facts.scenes,
             scene: scene, chaptersOpen: story.chaptersOpen, token: story.token,
-            cutoff: YearInReviewViewText.cutoff(snapshot)
+            cutoff: YearInReviewViewText.cutoff(snapshot),
+            activeMemberCount: perspective == .club ? snapshot.report.totals.activeMemberCount : 0,
+            reel: reel
         )
     }
 
     func startStory(generation token: UUID) {
-        guard generation == token, story.scene == nil, let first = storyFacts?.scenes.first else { return }
+        guard generation == token, canStartStory, let first = storyFacts?.scenes.first else { return }
         // Retire the report's year menu, perspective and editor callbacks.
         leaveCardTarget()
-        story.reset(to: first)
+        story.reset(to: first, premiere: true)
     }
 
     func showStoryNumbers(generation token: UUID) {
         guard generation == token, canStartStory else { return }
         objectWillChange.send()
+        invalidateImages()
         story.reset(numbers: true)
     }
 
     func sendStory(_ action: YearInReviewStoryAction, token: UUID) {
         guard token == story.token, let page = storyPage, page.token == token else { return }
-        if let next = story.moving(action, in: page.scenes, token: token) {
+        if let next = story.moving(action, in: page.scenes, token: token)
+            ?? story.selecting(action, on: page.reel) {
             objectWillChange.send()
             invalidateImages()
             story = next

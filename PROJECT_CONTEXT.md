@@ -1,5 +1,11 @@
 # PROJECT_CONTEXT.md
 
+## Filmjahr · PR 03/09 · Postervorspann und Filmkalender · 21.12.2026
+
+Unter der Filmzahl zeigen „Unser Jahr“ und „Mein Jahr“ eine kleine Auswahl aus dem gewählten Filmjahr. „Film ab!“ öffnet den großen Vorspann. Danach zeigt der Filmkalender zuerst einen stärksten Monat. Weitere belegte Monate und alle Filme eines Monats sind über Tasten erreichbar. „Alle Zahlen“ enthält auch persönlich zwölf Monatswerte samt Kennzeichnung der noch ausstehenden Monate.
+
+Die Auswertung bleibt lokal. Titelkarten ersetzen fehlende Plakate. Nur „Fehlende Bilder laden“ in der geöffneten Story darf die angezeigten öffentlichen Posterpfade über TMDB abrufen. Die Jahreskarte und der Sammlungsexport bleiben unverändert. [Entscheidungen und Prüfablauf](PR_NOTES/TMC_FILMJAHR_PR03.md) · [Abnahme](SERIES_ACCEPTANCE.md).
+
 ## Filmjahr · PR 02/09 · Film ab! · 21.12.2026
 
 In Club und Statistik öffnet sich weiterhin „Unser Jahr“. Direkt unter der Filmzahl starten „Film ab!“ und „Alle Zahlen“. Der Rückblick zeigt das gewählte Jahr, bei vorhandenen Belegen die Beiträge des Clubs oder die Zahl der Filme mit eigener Note und schließlich den Zugang zur bisherigen Jahreskarte. Rein persönliche Texte zählen als Beiträge. Die persönliche Ansicht setzt eine bewusste Auswahl voraus.

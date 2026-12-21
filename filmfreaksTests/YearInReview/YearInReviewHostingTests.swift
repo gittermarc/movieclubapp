@@ -67,12 +67,15 @@ struct YearInReviewHostingTests {
         model.start()
         let snapshot = try await model.finishedSnapshot()
         try #require(model.profile == nil && snapshot.report.totals.filmCount == 1)
+        let reel = try #require(model.entryReel)
+        try #require(reel.films.count == 1)
         try await window.check("Club ohne Profil", actions: [.year, .openCard, .storyStart, .storyNumbers],
-                               texts: [.films, .selected, .previous, .filmChange, .averageChange],
+                               texts: [.films, .storyMontage, .selected, .previous, .filmChange, .averageChange],
                                initialAtStandardSize: [.year, .films]) {
             YearInReviewContentView(phase: .ready(snapshot), onSelect: { _ in }, onRetry: {}, profile: nil,
                                     personal: nil, isPersonalRequested: false, onPerspective: { _ in },
                                     onOpenCard: {}, onStartStory: {}, onShowNumbers: {})
+                .environment(\.yearInReviewEntryReel, reel)
         }
         let member = YearInReviewHistory.a
         let profile = YearInReviewProfile(id: member.id, name: member.name)
@@ -83,8 +86,9 @@ struct YearInReviewHostingTests {
                                     onOpenCard: {}, onStartStory: {}, onShowNumbers: {})
         }
         let story = YearInReviewHostingStory(window: window, width: width)
-        try await story.check(model, scenes: [.opening, .finale], perspective: .club, canChange: false)
-        #expect(window.verifiedLayoutCount == 80)
+        try await story.check(model, scenes: [.opening, .calendar, .finale], perspective: .club,
+                              canChange: false, calendar: .init(months: [8], month: 8, count: 1))
+        #expect(window.verifiedLayoutCount == 96)
     }
 
     @Test(arguments: [280, 320, 768, 1024])
@@ -102,10 +106,20 @@ struct YearInReviewHostingTests {
         let story = YearInReviewHostingStory(window: window, width: width)
         for perspective in [YearInReviewPerspective.club, .personal] {
             if perspective == .personal { try await model.openPersonalYear() }
-            try await story.check(model, scenes: [.opening, .highlight, .finale],
-                                  perspective: perspective, canChange: true)
+            let months = perspective == .club ? [1, 3, 8] : [1, 3]
+            try await story.check(model, scenes: [.opening, .calendar, .finale], perspective: perspective,
+                                  canChange: true, calendar: .init(months: months, month: 3, count: 3))
         }
         #expect(window.verifiedLayoutCount == 128)
+    }
+
+    @Test(arguments: [280, 320, 768, 1024])
+    func posterActionsAndAllCalendarPagesRemainReachable(width: Int) async throws {
+        let window = try YearInReviewHostingWindow(width: width)
+        defer { window.close() }
+        let story = YearInReviewHostingStory(window: window, width: width)
+        try await story.checkPosterAndCalendarLayouts()
+        #expect(window.verifiedLayoutCount == 144)
     }
 
     @Test(arguments: [280, 320, 768, 1024])

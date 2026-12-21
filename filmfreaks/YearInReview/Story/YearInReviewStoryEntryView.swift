@@ -6,6 +6,7 @@ struct YearInReviewStoryEntryView: View {
     let personal: Bool
     let start: () -> Void
     let numbers: () -> Void
+    @Environment(\.yearInReviewEntryReel) private var entryReel
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.layoutDirection) private var direction
     @MovieDetailAccessibility private var accessibility
@@ -13,6 +14,48 @@ struct YearInReviewStoryEntryView: View {
 
     var body: some View {
         let style = YearInReviewStoryStyle(personal: personal)
+        VStack(spacing: 4) {
+            if let reel = entryReel, !reel.films.isEmpty {
+                compactFan(reel, style: style)
+            }
+            controls(style: style)
+        }
+        .padding(6)
+        .background {
+            YearInReviewStoryBackdropView(scene: .opening, style: style)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+        }
+        .overlay {
+            if accessibility.increasedContrast {
+                RoundedRectangle(cornerRadius: 18)
+                    .strokeBorder(style.accent, lineWidth: 2)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func compactFan(_ reel: YearInReviewReel, style: YearInReviewStoryStyle) -> some View {
+        GeometryReader { proxy in
+            let limit = YearInReviewPosterLayout(width: 200, count: reel.films.count)
+            let width = max(1, min(proxy.size.width, 200 * proxy.size.height / limit.fanHeight))
+            let layout = YearInReviewPosterLayout(width: width, count: reel.films.count)
+            YearInReviewPosterStage(reel: reel, posterWidth: layout.posterWidth) { display in
+                let gallery = YearInReviewPosterGallery(reel: reel, display: display)
+                YearInReviewPosterFanView(layout: layout, gallery: gallery, animate: false, accent: style.accent)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: "Filmauswahl · \(gallery.titles)"))
+                    .accessibilityValue(Text(verbatim: gallery.status))
+                    .accessibilityIdentifier("yearInReview.story.montage")
+            }
+        }
+        .frame(height: 106)
+        .yearInReviewFootprint(.storyMontage)
+    }
+
+    private func controls(style: YearInReviewStoryStyle) -> some View {
         StatsMetricGrid(minimumColumnWidth: column, spacing: 6,
                         forceSingleColumn: textSize.isAccessibilitySize, direction: direction) {
             Button(action: start) {
@@ -51,16 +94,6 @@ struct YearInReviewStoryEntryView: View {
         .buttonStyle(.plain)
         .font(YearInReviewStoryStyle.label)
         .multilineTextAlignment(.center)
-        .padding(6)
-        .background(YearInReviewStoryStyle.navy, in: RoundedRectangle(cornerRadius: 18))
-        .overlay {
-            if accessibility.increasedContrast {
-                RoundedRectangle(cornerRadius: 18)
-                    .strokeBorder(style.accent, lineWidth: 2)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-        }
     }
 }
 
