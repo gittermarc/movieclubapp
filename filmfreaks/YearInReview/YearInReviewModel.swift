@@ -22,8 +22,12 @@ final class YearInReviewModel: ObservableObject {
     private var clubGeneration = UUID()
     let cardSession = YearInReviewCardSession()
     private let imageSession: YearInReviewImageSession
+    var story = YearInReviewStoryCursor()
+    var storyCovered = false
+    var storyBackgrounded = false
     @Published private(set) var generation = UUID() {
         willSet {
+            story.reset()
             imageSession.invalidate()
             cardSession.discard()
         }
@@ -49,11 +53,13 @@ final class YearInReviewModel: ObservableObject {
         guard case .ready(let value) = phase else { return phase }
         guard let source = capture(), source.scope == value.report.scope,
               source.libraryRevision == value.report.libraryRevision else {
+            story.clearPosition()
             imageSession.invalidate()
             cardSession.discard()
             return .unavailable
         }
         guard day == clock.read().day else {
+            story.clearPosition()
             imageSession.invalidate()
             cardSession.discard()
             return .loading
@@ -89,12 +95,12 @@ final class YearInReviewModel: ObservableObject {
         observation = YearInReviewObservation(movies: movies, users: users, profileChanged: { [weak self] in
             self?.returnToClub()
         }, readInterrupted: { [weak self] in
-            guard let self else { return }
-            let hadImages = self.imageSession.ticket != nil
+            guard let self, !self.closed else { return }
+            self.story.reset()
             self.imageSession.invalidate()
             if self.cardSession.hasDraft {
                 self.leaveCardTarget()
-            } else if hadImages {
+            } else {
                 self.objectWillChange.send()
             }
         }) { [weak self] in
@@ -139,7 +145,9 @@ final class YearInReviewModel: ObservableObject {
     func leaveCardTarget() {
         cardSession.discard()
         guard !closed, case .ready = phase, requestedMember == nil || detail != nil else { return }
+        let bookmark = story.scene
         generation = UUID()
+        if let bookmark { story.reset(to: bookmark) }
     }
 
     func select(year: Int) {
@@ -149,19 +157,23 @@ final class YearInReviewModel: ObservableObject {
         explicitYear = year
         if snapshot?.report.year == year, fallbackFromYear == nil { return }
         fallbackFromYear = nil
+        let resume = story.scene != nil
         schedule(reuse: index)
+        if resume { story.reset(to: .opening) }
     }
 
     /// A menu may still hold actions from a superseded snapshot.
     func select(year: Int, generation token: UUID) {
-        guard token == generation, snapshot != nil else { return }
+        guard !storyHidden, token == generation, snapshot != nil else { return }
         select(year: year)
     }
 
     func select(perspective next: YearInReviewPerspective, generation token: UUID) {
-        guard token == generation, next != perspective, snapshot != nil else { return }
+        guard !storyHidden, token == generation, next != perspective, snapshot != nil else { return }
+        let resume = story.scene != nil
         guard next == .personal else {
             returnToClub()
+            if resume { story.reset(to: .opening) }
             return
         }
         guard let id = profile?.id else { return }
@@ -171,6 +183,7 @@ final class YearInReviewModel: ObservableObject {
             returnToClub()
             return
         }
+        if resume { story.reset(to: .opening) }
         task = Task { @MainActor [weak self] in
             let result = await job.run()
             self?.publishPersonal(result, job: job)
@@ -246,6 +259,7 @@ final class YearInReviewModel: ObservableObject {
         directory = result.directory
         fallbackFromYear = result.snapshot.fallbackFromYear
         if fallbackFromYear != nil { explicitYear = nil }
+        if fallbackFromYear != nil || result.snapshot.report.totals.filmCount == 0 { story.reset() }
         phase = .ready(result.snapshot)
     }
 
@@ -271,6 +285,7 @@ final class YearInReviewModel: ObservableObject {
             phase = .unavailable
             return
         }
+        if result.report.filmCount == 0 { story.reset() }
         detail = result
     }
 }
@@ -284,7 +299,7 @@ extension YearInReviewModel {
     /// The users publisher retires this generation on every roster change.
     /// The caller cannot choose another opening, activation, year or profile.
     var imageAccess: YearInReviewImageAccess? {
-        guard !cardSession.hasDraft, let snapshot, let index, let day, let observation,
+        guard !storyHidden, !cardSession.hasDraft, let snapshot, let index, let day, let observation,
               index.scope == snapshot.report.scope, index.libraryRevision == snapshot.report.libraryRevision,
               requestedMember == nil || personal != nil else { return nil }
         let context = YearInReviewImageContext(

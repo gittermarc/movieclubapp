@@ -1,5 +1,11 @@
 # ARCHITECTURE_NOTES.md
 
+## Filmjahr · PR 02/09 · Interne Szenennavigation · 21.12.2026
+
+Der Clubauftrag über YearInReviewClubHandoff und der Statistikeinstieg enden unverändert in einem einzigen Statistikziel. YearInReviewOpening hält die Verdeckung des Ziels auch vor dem ersten Erscheinen fest. Der zugehörige YearInReviewModel besitzt den flüchtigen YearInReviewStoryCursor. YearInReviewScreen montiert entweder Bericht, Story mit optionalen Kapiteln oder den bestehenden Editor. Der Statistikpfad und die Navigation anderer Fenster bleiben unberührt.
+
+YearInReviewStoryFacts liest ausschließlich skalare Berichtswerte der gewählten Periode. Die aktuelle Seite wird bei Anzeige und Aktion neu geprüft. Ein Positionswechsel ersetzt die Kennung der Bedienelemente und beendet die bisherige Bildarbeit. Nur die Szenen-ID darf die neue Generation nach leaveCardTarget überdauern. Eine kurze Lesesperre zieht die Bedienberechtigung zurück, ohne den gemeinsamen Bericht neu zu berechnen. Die Rückkehr aus dem Hintergrund prüft die Uhr der ursprünglichen Öffnung. [Regeln](Contracts/YEAR_IN_REVIEW_CONTRACT.md) · [Prüfwege](PR_NOTES/TMC_FILMJAHR_PR02.md).
+
 ## Filmjahr · PR 01/09 · Lokale Szenenbilder pro Öffnung · 21.12.2026
 
 Die bestehende Destination reicht bei der ersten Öffnung einen injizierten Bildclient an das Modell weiter. Der Standard liefert lokal keine Bilder. Nur die Livewurzel bindet die verzögerte Produktionsauflösung. Die Berechnung über `YearInReviewWork`, Job, Index und Berichte einschließlich persönlicher Beispiele bleibt unverändert.

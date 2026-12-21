@@ -7,6 +7,8 @@ struct YearInReviewSummaryView: View {
     let profile: YearInReviewProfile?
     let perspective: YearInReviewPerspective
     let onPerspective: (YearInReviewPerspective) -> Void
+    var entry: YearInReviewStoryEntryView? = nil
+    var numbersRequest: UUID? = nil
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.layoutDirection) private var direction
@@ -41,11 +43,13 @@ struct YearInReviewSummaryView: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("yearInReview.films")
             .yearInReviewFootprint(.films)
+            .modifier(YearInReviewNumbersAnchor(request: numbersRequest))
         if totals.filmCount == 0 {
             Text(YearInReviewViewText.emptyYear(snapshot))
                 .accessibilityIdentifier("yearInReview.empty")
                 .yearInReviewFootprint(.empty)
         } else {
+            if let entry { entry }
             activity
             Text("Jeder Film mit Sichtungsdatum zählt einmal, auch ohne Bewertung. Die Statistikfilter gelten hier nicht.")
                 .font(.footnote)

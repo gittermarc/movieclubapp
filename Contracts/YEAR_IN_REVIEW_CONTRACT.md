@@ -754,3 +754,26 @@ Diese Ergänzung betrifft allein die flüchtige Versorgung künftiger Szenen. Ja
 6. Nur vorhandene lokale Pixel verwenden. Die [Cachegrenzen](QUALITY_CONTRACT.md) und die [Laufzeitisolation](RUNTIME_ISOLATION_CONTRACT.md) gelten auch für die Detailabfrage. Keine Neuberechnung fachlicher Werte, keine dauerhafte Zuordnung und keine Erweiterung der Freigabe auf Bilder.
 
 [Anschluss, Entscheidungen und Prüfungen zu PR01](../PR_NOTES/TMC_FILMJAHR_PR01.md)
+
+## Filmjahr · PR02 · Film ab! · 21.12.2026
+
+### Dieselbe Öffnung
+
+Club und Statistik öffnen den bisherigen Bericht „Unser Jahr“. Jahr und Profilwahl verbleiben beim Modell dieser Öffnung. „Film ab!“ wechselt innerhalb desselben Statistikziels zur ersten zugelassenen Szene. „Alle Zahlen“ zeigt den vollständigen Bericht und setzt den Fokus auf die zur Perspektive gehörende Filmzahl. Die normale Zurückgeste verlässt weiterhin das Statistikziel. Das Schließsymbol führt intern zum Bericht. Die Kapitelübersicht hat eine eigene Rückkehr zur Szene.
+
+| Grundlage der ausgewählten Periode | Vorspann | Zweite Szene, falls positiv |
+| --- | --- | --- |
+| Unser Jahr | Filme mit Sichtungsdatum bis zum Stichtag | Zugeordnete Beiträge einschließlich reiner Texte |
+| Mein Jahr | Filme mit Beitrag des bewusst gewählten Profils | Filme mit eigener Zahl aus Fazit oder Kriterien |
+
+Die Filmzahl muss positiv sein. Der Club bleibt ohne Profil zugänglich. Persönlich müssen Mitglied, Gruppenbindung, Listenrevision, Jahr und Zeitfenster zum aktuellen Bericht passen. Fehlende, leere oder ausstehende persönliche Werte berechtigen zu keiner Clubersatzanzeige. Die vorhandenen Hinweise, Jahreswahl und direkte Kartenaktion bleiben beim Bericht. Der Abschluss führt bei Zulassung in denselben Karteneditor. Kein Motiv oder Szenentext wird dadurch zum Karteninhalt.
+
+### Gültigkeit und Rückkehr
+
+- Die Folge besteht aus fachlichen Szenenkennungen. Vor, zurück, Kapitelwahl und Wiederholung verwenden ausschließlich vorhandene Kapitel. Blättern startet weder Indexierung noch eine Berichtsberechnung.
+- Die Szenenkennung ist ein Rückkehrpunkt. Die Berechtigung wechselt mit jedem Übergang. Der Aufrufer muss das aktuelle Bedienelement, die aktuelle Öffnung und den noch lesbaren Bericht besitzen. Die Rückkehr zur gleichen Szene lässt frühere Aktionen gesperrt.
+- Der Editor behält seine eigenen Auftrags-, Vorschau- und Freigabeprüfungen. Nach dem Schließen kehrt er je nach Herkunft zur noch gültigen Szene oder zum Bericht zurück. Ein veralteter Abschluss beeinflusst keinen neuen Editor.
+- Bei Tabwechsel, neuer Shell-Präsentation oder Hintergrund stoppt die lokale Bildarbeit. Kapitelmenü und alte Bedienelemente entfallen. Tab und Vordergrund müssen beide wieder freigegeben sein. Die bestehende Freigabesitzung behält die Verantwortung für ein bereits präsentiertes Systemblatt.
+- Bei bewusster Wahl eines anderen Jahres oder einer anderen Perspektive aus dem Durchlauf beginnt die neue freigegebene Folge vorn. Ändert sich die Datenquelle, das Profil, das Leserecht oder der lokale Tag mit Zeitzone, verfällt die bisherige Position. Zielersetzung, Gruppenwechsel und Fensterende beenden weiterhin die ursprüngliche Öffnung. Die Statistikfilter, Aufträge und Entwurfsdialoge gehören der Shell.
+
+[Umsetzung, Testdaten und Praxisprüfung](../PR_NOTES/TMC_FILMJAHR_PR02.md)

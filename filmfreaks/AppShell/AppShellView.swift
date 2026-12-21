@@ -146,7 +146,11 @@ struct AppShellView: View {
             .onChange(of: movieNightStore.localPersistenceError) { _, _ in drainPushInbox() }
             .onReceive(NotificationCenter.default.publisher(for: .pushDeepLinkRequested)) { _ in drainPushInbox() }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { refreshLocalTime() }
+                if phase == .background {
+                    navigation.yearInReviewOpening?.model?.setStoryBackgrounded(true)
+                } else if phase == .active {
+                    refreshLocalTime(resuming: true)
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in refreshLocalTime() }
             .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in refreshLocalTime() }

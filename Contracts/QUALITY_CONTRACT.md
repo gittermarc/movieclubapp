@@ -598,3 +598,9 @@ Für die lokale Szenenprobe gilt eine engere Regel als für den gewöhnlichen Di
 Der Rückblick kann über `readRetainingBytes` gezielt passende Filmdetails lesen. Nur verwendbare positive Einträge mit übereinstimmender Filmkennung und Erstellzeitpunkt bis zum Abfragezeitpunkt ergeben Darstellungskandidaten. Auch bei `stale` findet keine Revalidierung statt. Ein Pfad allein ist kein Bildtreffer. Die Regeln für optionale Metadatenarbeit, Personenfrische und Pflichtrefresh bleiben erhalten.
 
 [Anwendung und Tests](../PR_NOTES/TMC_FILMJAHR_PR01.md)
+
+## Filmjahr · PR02 · Rückblick bedienen · 21.12.2026
+
+Der Einstieg steht direkt unter der bisherigen Filmzahl. Die im Messvertrag v1 benötigten Felder behalten ihre Reihenfolge. Die Kinotypografie gilt ausschließlich im Rückblick. Die aktuelle Fensterbreite bestimmt die Anordnung. Ab 720 pt stehen die Kapitel neben der Bühne, bei Bedienungshilfengrößen darunter. In schmalen Fenstern öffnet die Kapiteltaste eine eigene Ansicht auf derselben Ebene des Statistikpfads.
+
+Es gibt keine Zeitvorgabe. Die horizontale Geste ist auf das nicht interaktive Szenenmotiv mit Abstand zum Systemrand begrenzt. Vertikales Scrollen und sichtbare Tasten bleiben verfügbar. VoiceOver benennt Inhalt und Kapitelposition, fokussiert die neue Überschrift und verlässt per Escape die aktuelle Ebene. Dekoration bleibt stumm. Reduzierte Bewegung unterdrückt die einmalige Einblendbewegung. Der [Hostingtest](../PR_NOTES/TMC_FILMJAHR_PR02.md) kontrolliert Rollenvollständigkeit, Mehrfachmontage, Mindestgrößen, Umbrüche im verfügbaren Bereich und tatsächliche Erreichbarkeit durch Scrollen.

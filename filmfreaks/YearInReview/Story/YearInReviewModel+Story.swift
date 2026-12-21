@@ -1,0 +1,98 @@
+import Combine
+import Foundation
+
+extension YearInReviewModel {
+    private var storyFacts: YearInReviewStoryFacts? {
+        guard !storyHidden, !cardSession.hasDraft, let snapshot else { return nil }
+        return YearInReviewStoryFacts(
+            club: snapshot.report, perspective: perspective, profile: profile?.id,
+            personal: personal?.report, canOpenCard: canOpenCard
+        )
+    }
+
+    var canStartStory: Bool { story.scene == nil && storyFacts != nil }
+
+    /// Also validate the short-lived control. A brief read interruption need
+    /// not invalidate the expensive report or change its generation.
+    func acceptsReport(generation stamp: UUID, control: UUID) -> Bool {
+        guard !storyHidden, !cardSession.hasDraft, stamp == generation,
+              control == story.token, storyPage == nil else { return false }
+        return control == story.token
+    }
+
+    var storyPage: YearInReviewStoryPage? {
+        guard let scene = story.scene, let facts = storyFacts,
+              facts.scenes.contains(scene), let snapshot else { return nil }
+        return YearInReviewStoryPage(
+            year: snapshot.report.year, perspective: perspective,
+            filmCount: facts.films, highlightCount: facts.highlight,
+            canChangePerspective: profile != nil, scenes: facts.scenes,
+            scene: scene, chaptersOpen: story.chaptersOpen, token: story.token,
+            cutoff: YearInReviewViewText.cutoff(snapshot)
+        )
+    }
+
+    func startStory(generation token: UUID) {
+        guard generation == token, story.scene == nil, let first = storyFacts?.scenes.first else { return }
+        // Retire the report's year menu, perspective and editor callbacks.
+        leaveCardTarget()
+        story.reset(to: first)
+    }
+
+    func showStoryNumbers(generation token: UUID) {
+        guard generation == token, canStartStory else { return }
+        objectWillChange.send()
+        story.reset(numbers: true)
+    }
+
+    func sendStory(_ action: YearInReviewStoryAction, token: UUID) {
+        guard token == story.token, let page = storyPage, page.token == token else { return }
+        if let next = story.moving(action, in: page.scenes, token: token) {
+            objectWillChange.send()
+            invalidateImages()
+            story = next
+            return
+        }
+        switch action {
+        case .changePerspective where page.canChangePerspective:
+            select(perspective: page.perspective == .club ? .personal : .club, generation: generation)
+        case .openCard where page.scene == .finale && !page.chaptersOpen:
+            openCard(generation: generation)
+            if cardSession.hasDraft { story.reset(to: page.scene) }
+        case .allNumbers, .close:
+            leaveCardTarget()
+            story.reset(numbers: action == .allNumbers)
+        default:
+            break
+        }
+    }
+
+    var storyHidden: Bool { storyCovered || storyBackgrounded }
+
+    /// Shell coverage and scene lifetime are independent. Changing one of them
+    /// cannot authorize work while the other still hides the opening.
+    func setStoryCovered(_ value: Bool) {
+        guard storyCovered != value else { return }
+        storyCovered = value
+        refreshStoryVisibility()
+    }
+
+    func setStoryBackgrounded(_ value: Bool) {
+        guard storyBackgrounded != value else { return }
+        storyBackgrounded = value
+        refreshStoryVisibility()
+    }
+
+    private func refreshStoryVisibility() {
+        objectWillChange.send()
+        invalidateImages()
+        story.reset(to: story.scene)
+        if storyHidden {
+            // A mounted activity may temporarily take the scene out of focus.
+            // Its original share session governs dismissal and admission.
+            if storyCovered || !cardSession.preview.share.busy { leaveCardTarget() }
+        } else {
+            refreshTime()
+        }
+    }
+}

@@ -7,7 +7,7 @@ internal import SwiftUI
 final class AppShellState: ObservableObject {
     @Published var selectedTab: AppTab = .club {
         didSet {
-            if oldValue == .stats, selectedTab != .stats { yearInReviewOpening?.model?.leaveCardTarget() }
+            if oldValue != selectedTab { updateReviewVisibility() }
             if selectedTab != .club, pendingActivityFeedback != nil { pendingActivityFeedback = nil }
         }
     }
@@ -39,8 +39,12 @@ final class AppShellState: ObservableObject {
     private(set) lazy var collectionExport = CollectionExportWindow(navigation: self)
     @Published var presentation: AppShellPresentation? {
         didSet {
-            if presentation != nil, presentation != oldValue { yearInReviewOpening?.model?.leaveCardTarget() }
+            if presentation != oldValue { updateReviewVisibility() }
         }
+    }
+
+    private func updateReviewVisibility() {
+        yearInReviewOpening?.setCovered(selectedTab != .stats || presentation != nil)
     }
     @Published private(set) var context: MovieRatingWriteContext?
     @Published private(set) var discoverFocusRequestID: UUID?
@@ -140,6 +144,7 @@ final class AppShellState: ObservableObject {
             case .yearInReview(let id):
                 yearInReviewOpening?.close()
                 yearInReviewOpening = YearInReviewOpening(id: id, context: capturedContext)
+                updateReviewVisibility()
                 statsPath = NavigationPath([destination])
             }
         }

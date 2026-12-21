@@ -21,14 +21,19 @@ struct YearInReviewHostingTests {
             try #require(fixture.club.comparison != nil && own.comparison != nil)
             for personal in [false, true] {
                 var actions: [Part] = [.club, .personal, .year]
-                var values: [Part] = [.films, .selected, .previous, .filmChange, .averageChange]
-                if empty { values.append(.empty) } else { actions.append(.openCard) }
+                var values: [Part] = [.profile, .films, .selected, .previous, .filmChange, .averageChange]
+                if empty {
+                    values.append(.empty)
+                } else {
+                    actions += [.openCard, .storyStart, .storyNumbers]
+                }
                 let name = "Bericht · persönlich \(personal) · leer \(empty)"
-                try await window.check(name, actions: actions, texts: values) {
+                try await window.check(name, actions: actions, texts: values,
+                                       initialAtStandardSize: [.year, .profile, .films]) {
                     YearInReviewContentView(
                         phase: .ready(fixture.club), onSelect: { _ in }, onRetry: {}, profile: profile,
                         personal: personal ? own : nil, isPersonalRequested: personal,
-                        onPerspective: { _ in }, onOpenCard: {}
+                        onPerspective: { _ in }, onOpenCard: {}, onStartStory: {}, onShowNumbers: {}
                     )
                 }
             }
@@ -44,7 +49,63 @@ struct YearInReviewHostingTests {
 
     private func status(_ phase: YearInReviewPhase) -> YearInReviewContentView {
         YearInReviewContentView(phase: phase, onSelect: { _ in }, onRetry: {}, profile: nil,
-                                personal: nil, isPersonalRequested: false, onPerspective: { _ in })
+                                personal: nil, isPersonalRequested: false, onPerspective: { _ in },
+                                onStartStory: {}, onShowNumbers: {})
+    }
+
+    @Test(arguments: [280, 320, 768, 1024])
+    func clubWithoutProfileShortStoryAndPendingPersonalReport(width: Int) async throws {
+        let window = try YearInReviewHostingWindow(width: width)
+        defer { window.close() }
+        let setup = try YearInReviewModelSetup()
+        defer { setup.rig.fixture.cleanup() }
+        setup.users.selectedUser = nil
+        let unrated = try #require(setup.movies.movies.first { $0.id == YearInReviewHistory.id(15) })
+        setup.movies.movies = [unrated]
+        let model = setup.owner()
+        defer { model.close() }
+        model.start()
+        let snapshot = try await model.finishedSnapshot()
+        try #require(model.profile == nil && snapshot.report.totals.filmCount == 1)
+        try await window.check("Club ohne Profil", actions: [.year, .openCard, .storyStart, .storyNumbers],
+                               texts: [.films, .selected, .previous, .filmChange, .averageChange],
+                               initialAtStandardSize: [.year, .films]) {
+            YearInReviewContentView(phase: .ready(snapshot), onSelect: { _ in }, onRetry: {}, profile: nil,
+                                    personal: nil, isPersonalRequested: false, onPerspective: { _ in },
+                                    onOpenCard: {}, onStartStory: {}, onShowNumbers: {})
+        }
+        let member = YearInReviewHistory.a
+        let profile = YearInReviewProfile(id: member.id, name: member.name)
+        try await window.check("Persönliche Berechnung", actions: [.club, .personal, .year],
+                               texts: [.profile, .loading], initialAtStandardSize: [.year, .profile]) {
+            YearInReviewContentView(phase: .ready(snapshot), onSelect: { _ in }, onRetry: {}, profile: profile,
+                                    personal: nil, isPersonalRequested: true, onPerspective: { _ in },
+                                    onOpenCard: {}, onStartStory: {}, onShowNumbers: {})
+        }
+        let story = YearInReviewHostingStory(window: window, width: width)
+        try await story.check(model, scenes: [.opening, .finale], perspective: .club, canChange: false)
+        #expect(window.verifiedLayoutCount == 80)
+    }
+
+    @Test(arguments: [280, 320, 768, 1024])
+    func storyAndChaptersRemainReachableInBothPerspectives(width: Int) async throws {
+        let window = try YearInReviewHostingWindow(width: width)
+        defer { window.close() }
+        let fixture = try YearInReviewEntryFixture()
+        defer { fixture.cleanup() }
+        try await fixture.stores.prepare()
+        fixture.submit(try fixture.request())
+        let opening = try #require(fixture.shell.yearInReviewOpening)
+        let started = opening.start(movies: fixture.stores.movies, users: fixture.stores.users, clock: fixture.clock)
+        let model = try #require(started)
+        _ = try await model.finishedSnapshot()
+        let story = YearInReviewHostingStory(window: window, width: width)
+        for perspective in [YearInReviewPerspective.club, .personal] {
+            if perspective == .personal { try await model.openPersonalYear() }
+            try await story.check(model, scenes: [.opening, .highlight, .finale],
+                                  perspective: perspective, canChange: true)
+        }
+        #expect(window.verifiedLayoutCount == 128)
     }
 
     @Test(arguments: [280, 320, 768, 1024])

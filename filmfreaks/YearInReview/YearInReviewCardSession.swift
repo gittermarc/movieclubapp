@@ -25,7 +25,7 @@ final class YearInReviewCardSession {
 
 extension YearInReviewModel {
     var canOpenCard: Bool {
-        guard let snapshot, cardSession.draft == nil else { return false }
+        guard !storyHidden, let snapshot, cardSession.draft == nil else { return false }
         switch perspective {
         case .club: return snapshot.report.totals.filmCount > 0
         case .personal: return (personal?.report.filmCount ?? 0) > 0

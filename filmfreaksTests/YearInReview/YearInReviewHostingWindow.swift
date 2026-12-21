@@ -61,6 +61,7 @@ final class YearInReviewHostingWindow {
     /// Keep contrast and reduced motion independent of the color scheme
     /// and of each other. Each combination receives a fresh geometry sink.
     func check<V: View>(_ name: String, actions: [Part], texts: [Part],
+                        initialAtStandardSize: [Part] = [],
                         @ViewBuilder content: () -> V) async throws {
         for text in [DynamicTypeSize.large, .accessibility5] {
             for color in [ColorScheme.light, .dark] {
@@ -74,7 +75,9 @@ final class YearInReviewHostingWindow {
                         let page = content()
                             .frame(width: viewport.width, height: viewport.height, alignment: .topLeading)
                             .yearInReviewFootprint(.viewport)
-                            .environment(\.yearInReviewGeometry, { part, frame in frames.latest[part] = frame })
+                            .environment(\.yearInReviewGeometry, { part, instance, frame in
+                                frames.record(part, instance: instance, frame: frame)
+                            })
                             .environmentObject(display)
                             .environment(\.calendar, calendar)
                             .environment(\.timeZone, calendar.timeZone)
@@ -85,7 +88,8 @@ final class YearInReviewHostingWindow {
                             .environment(\.movieDetailAccessibilityOverride, settings)
                             .ignoresSafeArea()
                         let root = try await mount(page)
-                        try await frames.verify(label, root: root, viewport: viewport, actions: actions, texts: texts)
+                        try await frames.verify(label, root: root, viewport: viewport, actions: actions, texts: texts,
+                                                initiallyVisible: text == .large ? initialAtStandardSize : [])
                         try #require(root.window === window && host.appearances == 1 && host.departures == 0)
                         verifiedLayoutCount += 1
                     }

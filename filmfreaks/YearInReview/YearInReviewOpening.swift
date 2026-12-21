@@ -8,6 +8,12 @@ final class YearInReviewOpening {
     let context: MovieRatingWriteContext
     private(set) var model: YearInReviewModel?
     private var closed = false
+    private var covered = false
+
+    func setCovered(_ value: Bool) {
+        covered = value
+        model?.setStoryCovered(value)
+    }
 
     init(id: UUID, context: MovieRatingWriteContext) {
         self.id = id
@@ -22,6 +28,7 @@ final class YearInReviewOpening {
         if model == nil {
             model = YearInReviewModel(movies: movies, users: users, expected: context,
                                       clock: clock, work: work, imageClient: imageClient)
+            model?.setStoryCovered(covered)
         }
         model?.start()
         return model

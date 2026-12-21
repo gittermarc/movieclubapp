@@ -1,5 +1,11 @@
 # PROJECT_CONTEXT.md
 
+## Filmjahr · PR 02/09 · Film ab! · 21.12.2026
+
+In Club und Statistik öffnet sich weiterhin „Unser Jahr“. Direkt unter der Filmzahl starten „Film ab!“ und „Alle Zahlen“. Der Rückblick zeigt das gewählte Jahr, bei vorhandenen Belegen die Beiträge des Clubs oder die Zahl der Filme mit eigener Note und schließlich den Zugang zur bisherigen Jahreskarte. Rein persönliche Texte zählen als Beiträge. Die persönliche Ansicht setzt eine bewusste Auswahl voraus.
+
+Die Jahreszahl trägt die Eröffnung bis zur Postermontage in PR03. Kapitel, Karteneditor und Bericht bleiben in derselben Öffnung. [Bedienung und Grenzen](PR_NOTES/TMC_FILMJAHR_PR02.md) · [Prüfstand](SERIES_ACCEPTANCE.md).
+
 ## Filmjahr · PR 01/09 · Lokale Bilder und Gestaltung · 21.12.2026
 
 Der bisherige Jahresrückblick bleibt sichtbar. Eine geöffnete Jahresauswertung kann jetzt auf ausdrückliche Anforderung bereits vorhandene Poster, Szenenbilder und Porträts vorbereiten. Auch ein persönlicher Textbeitrag zählt für den richtigen Film und Monat. Die erste sichtbare Bedienung folgt in späteren PRs. Zahlen, Ticket, Freigabe und Sammlungsexport bleiben erhalten.

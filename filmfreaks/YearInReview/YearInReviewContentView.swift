@@ -11,21 +11,30 @@ struct YearInReviewContentView: View {
     let isPersonalRequested: Bool
     let onPerspective: (YearInReviewPerspective) -> Void
     var onOpenCard: (() -> Void)? = nil
+    var onStartStory: (() -> Void)? = nil
+    var onShowNumbers: (() -> Void)? = nil
+    var numbersRequest: UUID? = nil
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
-        ScrollView {
-            YearInReviewPageView(phase: phase, onSelect: onSelect, onRetry: onRetry,
-                                 profile: profile, personal: personal,
-                                 isPersonalRequested: isPersonalRequested, onPerspective: onPerspective,
-                                 onOpenCard: onOpenCard)
-                .yearInReviewFootprint(.page)
-                .appSectionReadableWidth()
-                .padding()
+        ScrollViewReader { reader in
+            ScrollView {
+                YearInReviewPageView(phase: phase, onSelect: onSelect, onRetry: onRetry,
+                                     profile: profile, personal: personal,
+                                     isPersonalRequested: isPersonalRequested, onPerspective: onPerspective,
+                                     onOpenCard: onOpenCard, onStartStory: onStartStory,
+                                     onShowNumbers: onShowNumbers, numbersRequest: numbersRequest)
+                    .yearInReviewFootprint(.page)
+                    .appSectionReadableWidth()
+                    .padding()
+            }
+            .accessibilityIdentifier("yearInReview.scroll")
+            .onChange(of: numbersRequest, initial: true) { _, value in
+                if value != nil { reader.scrollTo(YearInReviewNumbersAnchor.Target.films, anchor: .top) }
+            }
         }
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
         .fontDesign(displaySettings.preferredFontDesign)
-        .accessibilityIdentifier("yearInReview.scroll")
     }
 }
 
@@ -39,6 +48,9 @@ struct YearInReviewPageView: View {
     var isPersonalRequested = false
     var onPerspective: (YearInReviewPerspective) -> Void = { _ in }
     var onOpenCard: (() -> Void)? = nil
+    var onStartStory: (() -> Void)? = nil
+    var onShowNumbers: (() -> Void)? = nil
+    var numbersRequest: UUID? = nil
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
 
@@ -51,14 +63,19 @@ struct YearInReviewPageView: View {
                 unavailable
             case .ready(let snapshot):
                 let mine = profile != nil && (isPersonalRequested || personal != nil)
-                YearInReviewSummaryView(snapshot: snapshot, onSelect: onSelect, profile: profile,
-                                        perspective: mine ? .personal : .club, onPerspective: onPerspective)
+                YearInReviewSummaryView(
+                    snapshot: snapshot, onSelect: onSelect, profile: profile,
+                    perspective: mine ? .personal : .club, onPerspective: onPerspective,
+                    entry: !mine && !isPersonalRequested ? entry(personal: false) : nil,
+                    numbersRequest: numbersRequest
+                )
                 if mine {
                     if let personal, personal.report.memberID == profile?.id,
                        personal.report.scope == snapshot.report.scope,
                        personal.report.libraryRevision == snapshot.report.libraryRevision,
                        personal.report.year == snapshot.report.year {
-                        YearInReviewPersonalView(snapshot: personal, onOpenCard: onOpenCard)
+                        YearInReviewPersonalView(snapshot: personal, onOpenCard: onOpenCard,
+                                                 entry: entry(personal: true), numbersRequest: numbersRequest)
                     } else {
                         loading
                     }
@@ -79,6 +96,11 @@ struct YearInReviewPageView: View {
         }
         .lineLimit(nil)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func entry(personal: Bool) -> YearInReviewStoryEntryView? {
+        guard let onStartStory, let onShowNumbers else { return nil }
+        return YearInReviewStoryEntryView(personal: personal, start: onStartStory, numbers: onShowNumbers)
     }
 
     private var loading: some View {

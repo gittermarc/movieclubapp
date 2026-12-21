@@ -5,6 +5,8 @@ internal import SwiftUI
 struct YearInReviewPersonalView: View {
     let snapshot: YearInReviewPersonalSnapshot
     var onOpenCard: (() -> Void)? = nil
+    var entry: YearInReviewStoryEntryView? = nil
+    var numbersRequest: UUID? = nil
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     private var report: YearInReviewPersonalReport { snapshot.report }
@@ -34,6 +36,8 @@ struct YearInReviewPersonalView: View {
                 .monospacedDigit()
                 .accessibilityIdentifier("yearInReview.personal.films")
                 .yearInReviewFootprint(.films)
+                .modifier(YearInReviewNumbersAnchor(request: numbersRequest))
+            if report.filmCount > 0, let entry { entry }
             Text(verbatim: YearInReviewPersonalText.numeric(report.numericCount))
                 .accessibilityIdentifier("yearInReview.personal.numeric")
             if report.filmCount == 0 {

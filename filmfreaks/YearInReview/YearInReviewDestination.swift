@@ -35,6 +35,12 @@ private struct YearInReviewScreen: View {
                 onClose: { model.closeCard(cardID: id) }
             )
             .navigationTitle("Karte zusammenstellen")
+        } else if model.storyHidden && model.story.scene != nil {
+            Color.clear.accessibilityHidden(true)
+        } else if let page = model.storyPage {
+            YearInReviewStoryView(page: page) { action in
+                model.sendStory(action, token: page.token)
+            }
         } else {
             report
         }
@@ -44,19 +50,38 @@ private struct YearInReviewScreen: View {
         let token = model.generation
         let phase = model.visiblePhase
         let profile = model.profile
+        let reportControl = model.story.token
+        let ready = model.canStartStory
+        let retryVisible = phase == .unavailable
+        let current: () -> Bool = {
+            model.acceptsReport(generation: token, control: reportControl)
+        }
         // Keep the title during a year change or rename. A retired profile
         // has already returned to the club before the next view update.
         let showPersonal = model.perspective == .personal && (profile != nil || phase == .loading)
         return YearInReviewContentView(
             phase: phase,
-            onSelect: { year in model.select(year: year, generation: token) },
+            onSelect: { year in
+                if current() { model.select(year: year, generation: token) }
+            },
             onRetry: {
-                guard token == model.generation, model.visiblePhase == .unavailable else { return }
+                guard retryVisible, current() else { return }
                 model.retry()
             },
             profile: profile, personal: model.personal, isPersonalRequested: showPersonal,
-            onPerspective: { model.select(perspective: $0, generation: token) },
-            onOpenCard: model.canOpenCard ? { model.openCard(generation: token) } : nil
+            onPerspective: { choice in
+                if current() { model.select(perspective: choice, generation: token) }
+            },
+            onOpenCard: model.canOpenCard ? {
+                if current() { model.openCard(generation: token) }
+            } : nil,
+            onStartStory: ready ? {
+                if current() { model.startStory(generation: token) }
+            } : nil,
+            onShowNumbers: ready ? {
+                if current() { model.showStoryNumbers(generation: token) }
+            } : nil,
+            numbersRequest: model.story.numbersRequest
         )
         .navigationTitle(showPersonal ? "Mein Jahr" : "Unser Jahr")
     }

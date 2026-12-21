@@ -8,9 +8,22 @@ import UIKit
 @MainActor
 final class YearInReviewHostingFrames {
     typealias Part = YearInReviewLayoutPart
-    var latest: [Part: CGRect] = [:]
+    private var mounted: [Part: [UUID: CGRect]] = [:]
+    private(set) var latest: [Part: CGRect] = [:]
 
-    func verify(_ label: String, root: UIView, viewport: CGSize, actions: [Part], texts: [Part]) async throws {
+    func record(_ part: Part, instance: UUID, frame: CGRect?) {
+        mounted[part, default: [:]][instance] = frame
+        latest[part] = mounted[part]?.values.first
+    }
+
+    private func verifyRoles(_ expected: Set<Part>, label: String) {
+        #expect(Set(latest.keys) == expected, "\(label) · unerwartete Inhalte")
+        let duplicates = mounted.filter { $0.value.count > 1 }.map { $0.key }
+        #expect(duplicates.isEmpty, "\(label) · mehrfach montierte Rollen \(duplicates)")
+    }
+
+    func verify(_ label: String, root: UIView, viewport: CGSize, actions: [Part], texts: [Part],
+                initiallyVisible: [Part]) async throws {
         let parts = actions + texts
         let expected = Set(parts + [.page, .viewport])
         var previous: [Part: CGRect] = [:]
@@ -21,7 +34,8 @@ final class YearInReviewHostingFrames {
                 defer { previous = self.latest }
                 return previous == self.latest && expected.allSatisfy { self.latest[$0]?.isEmpty == false }
             }
-            #expect(Set(latest.keys) == expected, "\(label) · unerwartete Inhalte")
+            #expect(parts.count + 2 == expected.count, "\(label) · doppelte Sollrolle")
+            verifyRoles(expected, label: label)
             let bounds = try #require(latest[.viewport])
             let page = try #require(latest[.page])
             let outer = Self.container(in: root)
@@ -33,6 +47,12 @@ final class YearInReviewHostingFrames {
             #expect(page.minX >= bounds.minX - 1 && page.maxX <= bounds.maxX + 1, "\(label)")
             #expect(scroll.contentSize.height >= page.height - 1, "\(label)")
             try checkSiblings(label, page: page, parts: parts, actions: Set(actions))
+            // The v1 measurement reads these fields without scrolling first.
+            for part in initiallyVisible {
+                let frame = try #require(latest[part])
+                #expect(bounds.insetBy(dx: -1, dy: -1).contains(frame),
+                        "\(label) · \(part) vor dem Scrollen nicht vollständig sichtbar")
+            }
             let ordered = parts.sorted { (latest[$0]?.minY ?? 0) < (latest[$1]?.minY ?? 0) }
             let reader = YearInReviewHostingScroll(root: root, scroll: scroll, viewport: bounds)
             try await reader.reveal(.page, edge: .top, frames: self, label: label)
@@ -47,6 +67,7 @@ final class YearInReviewHostingFrames {
                 }
             }
             try await reader.reveal(.page, edge: .bottom, frames: self, label: label)
+            verifyRoles(expected, label: label)
         } catch {
             let missing = expected.subtracting(latest.keys)
             Issue.record("\(label) · fehlend \(missing) · letzte Geometrie \(latest)")

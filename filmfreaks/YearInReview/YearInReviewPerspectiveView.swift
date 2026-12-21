@@ -22,6 +22,7 @@ struct YearInReviewPerspectiveView: View {
                 .font(.subheadline.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("yearInReview.profile")
+                .yearInReviewFootprint(.profile)
         } else {
             Text("Für „Mein Jahr“ wähle unter „Mehr“ im Menü „Mitglieder & Profil“ dein Profil aus.")
                 .font(.subheadline)

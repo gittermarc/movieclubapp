@@ -41,3 +41,7 @@ Reine Tests injizieren Werte und kontrollierte Folgen von Erkennungsdaten in eig
 Der Standard für die Bildabhängigkeit ist eine leere lokale Quelle. Die isolierte Shell, die Messwurzel mit direkter Modellöffnung und Vorschauen benötigen keinen produktiven Cache. Tests injizieren ausschließlich eigene Quellen und temporäre Verzeichnisse. Nur die Livewurzel bindet die Produktionsabhängigkeit. Sie löst die beiden lokalen Cachezugänge erst bei zugelassenem Bedarf nach Prüfung der Laufzeit auf. Die Bildquelle prüft die Freigabe auch im Metadaten-Actor unmittelbar vor dem Dateizugriff. Ein späterer Wechsel in die Isolation entwertet den bisherigen Anzeigeauftrag. Der lokale Bildpfad löst in keinem Betriebsmodus einen Download aus.
 
 [Prüfungen im isolierten Host](../PR_NOTES/TMC_FILMJAHR_PR01.md)
+
+## Filmjahr · PR02 · Isolierte Szenenprüfung · 21.12.2026
+
+Der Durchlauf verarbeitet die bereits berechneten Kennzahlen der lokalen Jahresauswertung und nutzt ausschließlich gebündelte Gestaltungsmittel. Er fragt keine externen Bilder an. Die UI-Tests verwenden die bestehende isolierte Shell mit synthetischer Historie. Der vorhandene lokale Empfänger prüft die Freigabe. Die neun benannten App-Aufnahmen je Gerät bleiben als lokale Testanlagen erhalten. Der Prüfstarter exportiert nur diese Motive in den lokalen Bilderordner. Die Ergebnis-ZIPs enthalten die Sollauswahl und den gefilterten Prüfbericht. Screenshots, Rohprotokolle, Systemsprachen und produktive Daten gehören nicht in die ZIPs.

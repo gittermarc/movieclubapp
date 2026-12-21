@@ -1,11 +1,16 @@
 import CoreGraphics
+import Foundation
 internal import SwiftUI
 
 /// Fixed layout roles only. No movie, member, displayed value or PNG data.
 nonisolated enum YearInReviewLayoutPart: Hashable, Sendable {
     case viewport, page
     case loading, unavailable, retry
-    case club, personal, year, films, empty, openCard
+    case club, personal, profile, year, films, empty, openCard
+    case storyStart, storyNumbers, storyClose, storyChapters, storyBackToScene
+    case storyHeading, storyProgress, storyPrevious, storyNext, storyRestart
+    case storyPerspective, storyAllNumbers, storyCard
+    case storyChapter(YearInReviewStoryScene), storyScene(YearInReviewStoryScene)
     case selected, previous, filmChange, averageChange
     case option(YearInReviewCardOption)
     case previewAction(String)
@@ -23,7 +28,7 @@ extension View {
 }
 
 #if DEBUG && targetEnvironment(simulator)
-typealias YearInReviewGeometrySink = @MainActor @Sendable (YearInReviewLayoutPart, CGRect) -> Void
+typealias YearInReviewGeometrySink = @MainActor @Sendable (YearInReviewLayoutPart, UUID, CGRect?) -> Void
 
 private nonisolated struct YearInReviewGeometryKey: EnvironmentKey {
     static let defaultValue: YearInReviewGeometrySink? = nil
@@ -44,13 +49,27 @@ private struct YearInReviewHostingProbe: View {
 
     var body: some View {
         if let sink {
-            Color.clear
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                    sink(part, frame)
-                }
+            YearInReviewMeasuredPart(part: part, sink: sink)
         }
+    }
+}
+
+/// Two simultaneously mounted controls with the same role must remain
+/// distinguishable even if their measured rectangles coincide.
+private struct YearInReviewMeasuredPart: View {
+    let part: YearInReviewLayoutPart
+    let sink: YearInReviewGeometrySink
+    @State private var identity = UUID()
+
+    var body: some View {
+        let instance = identity
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                sink(part, instance, frame)
+            }
+            .onDisappear { sink(part, instance, nil) }
     }
 }
 #endif

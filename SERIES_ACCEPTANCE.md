@@ -1,5 +1,13 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Filmjahr · PR 02/09 · 21.12.2026
+
+**Implementiert, native Prüfung offen.** Die Sollauswahl umfasst 96 Unit-Suiten, 384 Methoden und 441 Ausführungen. Auf iPhone und iPad sind jeweils 24 UI-Methoden in acht Rückblick-Suiten einschließlich vier neuer Szenentests und neun benannter Aufnahmen vorgesehen. Die frühere Messreihe v1 bleibt unverändert. Kein neuer Messwert wird aus der Testauswahl abgeleitet. [Ablauf, Werkzeugprüfungen und offene Abnahme](PR_NOTES/TMC_FILMJAHR_PR02.md).
+
+### Nachtrag zum eingereichten Lauf PR01 FIX01
+
+Das Ergebnis vom iPhone 17 Pro mit iOS 26.5 bestätigt Xcode-Code 0, die vollständigen 59 Suiten mit 231 Methoden und 245 Ausführungen, keine Auslassungen, keine Swift-Fehler und unveränderte deutsche Sprachreihenfolge. Alle 72 gemeldeten Swift-Warnungen betreffen 51 gegenüber dem PR01-Eingang unveränderte Dateien. Der Testbaum ist bestanden. Wegen dieser Warnungen blieb die strikte Gesamtwertung offen. Dieser Befund betrifft ausschließlich PR01 FIX01. Der frühere Release-Nachweis bleibt getrennt.
+
 ## Filmjahr · PR 01/09 FIX01 · 21.12.2026
 
 **Erster Prüfversuch vor FIX01** · Buildabbruch mit Xcode-Code 65 wegen einer doppelten lokalen Deklaration. Keine Unit-Methode ausgeführt. Der alte Prüfstarter meldete danach einen Folgefehler beim Auslesen des leeren Berichts. Die Sprachreihenfolge blieb unverändert. Die [Korrektur](PR_NOTES/TMC_FILMJAHR_PR01.md) erhält die 59 Suiten, 231 Methoden und 245 vorgesehenen Ausführungen. Die native Abnahme von FIX01 steht aus.

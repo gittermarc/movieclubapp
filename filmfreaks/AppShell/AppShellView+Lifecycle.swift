@@ -48,8 +48,13 @@ extension AppShellView {
         pushInbox.release(windowID: windowID)
     }
 
-    func refreshLocalTime() {
-        navigation.yearInReviewOpening?.model?.refreshTime()
+    func refreshLocalTime(resuming: Bool = false) {
+        let review = navigation.yearInReviewOpening?.model
+        if resuming, let review, review.storyBackgrounded {
+            review.setStoryBackgrounded(false)
+        } else {
+            review?.refreshTime()
+        }
         clubHomeModel.refresh()
     }
 
