@@ -9,8 +9,10 @@ struct MovieNightFilmPollFlowView: View {
     @ObservedObject var users: UserStore
     @Environment(\.movieNightCompletion) private var completionCoordinator
     @Environment(\.calendar) private var calendar
+    @Environment(\.timeZone) private var timeZone
     @StateObject private var identity: MovieNightPresentationIdentity
     @State private var pollID: UUID?
+    @State private var openedPoll: MovieNightPoll?
     @State private var proposing = false
     let authority: MovieNightPlanningAuthority?
     let eventID: UUID?
@@ -37,24 +39,25 @@ struct MovieNightFilmPollFlowView: View {
             if let authority, identity.context != authority.context {
                 unavailable("Die ursprüngliche Gruppe wurde geändert. Öffne die Filmabstimmung erneut.")
             } else if let pollID {
-                if let poll = nights.pollsByGroup[identity.context.groupId ?? ""]?.first(where: { $0.id == pollID }) {
+                if let poll = detailSeed(for: pollID) {
                     MovieNightFilmPollDetailView(poll: poll, groupID: poll.groupId,
                         authority: authority, makeAuthority: makeAuthority, nights: nights, users: users,
                         movies: movies,
                         onClose: onClose, onProtectionChange: onProtectionChange, now: pollNow)
                         .id(pollID)
+                        .onAppear { openedPoll = poll }
                 } else { unavailable("Die Abstimmung ist nicht mehr verfügbar.") }
             } else if let authority {
                 MovieNightFilmPollCreateView(authority: authority, nights: nights,
                     movies: movies, users: users, eventID: eventID, presetID: presetID,
                     makeAuthority: makeAuthority, onClose: onClose,
                     onCreated: { id in
-                        guard identity.isCurrent else { return }
+                        guard identity.isCurrent, authority.isCurrent else { return }
                         pollID = id
                     }, onPropose: {
                         guard identity.isCurrent, authority.isCurrent else { return }
                         proposing = true
-                    }, onProtectionChange: onProtectionChange, identity: identity, now: pollNow)
+                    }, onProtectionChange: onProtectionChange, identity: identity, timeZone: timeZone, now: pollNow)
             } else { unavailable("Zum Erstellen ist ein ausgewähltes Mitglied mit bestätigtem Schreibzugang erforderlich.") }
         }
         .sheet(isPresented: $proposing) {
@@ -63,6 +66,16 @@ struct MovieNightFilmPollFlowView: View {
                     context: identity.context)
             }
         }
+    }
+
+    /// Keep a mounted editor when the projection disappears. The detail and
+    /// information models still require a unique live poll for every change.
+    private func detailSeed(for id: UUID) -> MovieNightPoll? {
+        guard let group = identity.context.groupId else { return nil }
+        if let openedPoll, openedPoll.id == id, openedPoll.groupId == group { return openedPoll }
+        let matches = (nights.pollsByGroup[group] ?? []).filter { $0.id == id }
+        guard matches.count == 1, matches.first?.groupId == group else { return nil }
+        return matches.first
     }
 
     private var proposedStart: Date {

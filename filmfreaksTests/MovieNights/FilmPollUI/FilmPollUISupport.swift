@@ -18,10 +18,10 @@ enum FilmPollUISupport {
     }
 
     static func creation(_ f: CompletionWorkflowFixture, eventID: UUID? = nil,
-                         presetID: UUID? = nil) -> MovieNightFilmPollCreateModel {
+                         presetID: UUID? = nil, timeZone: TimeZone = .current) -> MovieNightFilmPollCreateModel {
         MovieNightFilmPollCreateModel(authority: f.planningAuthority(), nights: f.nights,
             movies: f.movies, users: f.users, eventID: eventID, presetID: presetID,
-            makeAuthority: { f.planningAuthority() }, now: { PollTestSupport.now },
+            makeAuthority: { f.planningAuthority() }, now: { PollTestSupport.now }, timeZone: timeZone,
             perform: { command, authority in
                 await f.nights.performPoll(command, authority: authority, now: PollTestSupport.now)
             })

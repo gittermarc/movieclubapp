@@ -4,6 +4,83 @@ import Testing
 
 @MainActor
 struct FilmPollCreationSurfaceTests {
+    @Test func suggestionUsesDisplayedTargetDayUntilManuallyReplacedAndCanBeRestored() async throws {
+        try await withPlanningFixture { f in
+            let berlin = try #require(TimeZone(identifier: "Europe/Berlin"))
+            let newYork = try #require(TimeZone(identifier: "America/New_York"))
+            var january = f.event
+            january.proposedStart = try #require(ISO8601DateFormatter().date(from: "2027-01-08T23:30:00Z"))
+            var february = january
+            february.id = UUID()
+            february.proposedStart = try #require(ISO8601DateFormatter().date(from: "2027-02-13T19:00:00Z"))
+            f.nights.eventsByGroup[f.group] = [january, february]
+            let model = FilmPollUISupport.creation(f, timeZone: berlin)
+            #expect(model.effectiveInvitation.title == "Filmwahl" && !model.hasChanges)
+            let preselected = FilmPollUISupport.creation(f, eventID: january.id, timeZone: newYork)
+            #expect(preselected.effectiveInvitation.title == "Filmwahl am 8. Januar")
+            #expect(!preselected.protectsDismissal)
+            model.selectEvent(january.id)
+            #expect(model.effectiveInvitation.title == "Filmwahl am 9. Januar")
+            model.selectEvent(february.id)
+            #expect(model.effectiveInvitation.title == "Filmwahl am 13. Februar")
+
+            let manual = MovieNightPollInvitationInput(title: model.invitationSuggestion, note: "Du entscheidest! 🎬")
+            model.setInvitationEditing(true)
+            let applied = model.applyInvitation(manual)
+            model.setInvitationEditing(false)
+            #expect(applied)
+            model.selectEvent(january.id)
+            #expect(model.effectiveInvitation.title == "Filmwahl am 13. Februar")
+            model.setInvitationEditing(true)
+            let reset = model.applyInvitation(.init(note: manual.note))
+            model.setInvitationEditing(false)
+            #expect(reset && model.effectiveInvitation.title == "Filmwahl am 9. Januar")
+            #expect(model.effectiveInvitation.note == manual.note)
+            #expect(model.submission == nil && f.nights.pollRecords.isEmpty)
+        }
+    }
+
+    @Test func invitationProtectsUnappliedInputAndPublishesTheExactValidatedPreview() async throws {
+        try await withPlanningFixture { f in
+            FilmPollUISupport.addSecondMovie(f)
+            let model = FilmPollUISupport.creation(f, eventID: f.event.id)
+            let before = try await f.local.loadConfirmed()
+            let original = model.draft
+            model.setInvitationEditing(true)
+            #expect(model.protectsDismissal && !model.hasChanges)
+            model.setInvitationEditing(false)
+            #expect(!model.protectsDismissal && model.draft == original)
+            FilmPollUISupport.prepare(model, f)
+            #expect(model.canSave)
+            model.setInvitationEditing(true)
+            #expect(!model.canSave)
+            await model.save()
+            #expect(model.submission == nil)
+
+            let title = String(repeating: "👩🏽‍🚀", count: 80)
+            let note = "A\n\nB" + String(repeating: "🍿", count: 996)
+            let valid = MovieNightPollInvitationInput(title: title, note: note)
+            let invalid: [MovieNightPollInvitationInput] = [.init(title: ""), .init(title: " \n"),
+                .init(title: title + "🎬"), .init(title: title, note: note + "!")]
+            for input in invalid {
+                let accepted = model.applyInvitation(input)
+                #expect(!accepted && model.draft.invitation == original.invitation)
+            }
+            let applied = model.applyInvitation(valid)
+            #expect(applied && model.isEditingInvitation && !model.canSave)
+            model.setInvitationEditing(false)
+            let preview = model.effectiveInvitation
+            #expect(preview.title == title && preview.note == note && model.canSave)
+            let untouched = try await f.local.loadConfirmed()
+            #expect(untouched == before)
+            await model.save()
+            let saved = try await f.local.loadConfirmed()
+            let poll = try #require(saved.pollsByGroup[f.group]?.first)
+            #expect(poll.title == preview.title && poll.note == preview.note)
+            #expect(saved.pollRecords.count == 1 && model.isComplete)
+        }
+    }
+
     @Test func noImplicitTargetOrWriteAndExplicitSelectionEnforcesTwoThroughTwentyMovieIDs() async throws {
         try await withPlanningFixture { f in
             let movies = (1...21).map { index in

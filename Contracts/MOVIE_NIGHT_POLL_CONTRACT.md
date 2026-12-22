@@ -1,5 +1,16 @@
 # Gemeinsame Termin- und Filmabstimmungen – TMC-PLANUNG-PR 04–12/12
 
+## Einladung und Vorschau ab Abstimmungen PR 03
+
+1. Neue Terminfragen verwenden den Monat der ausgewählten Ortsdaten in der Planungszone. Bei gleichem Monat und Jahr lautet der Vorschlag beispielsweise „Filmabend im Januar“. Ohne Termin oder über Monats- bzw. Jahresgrenzen hinweg lautet er „Nächster Filmabend“. Eine neue Filmfrage heißt ohne Ziel „Filmwahl“ und mit Ziel beispielsweise „Filmwahl am 9. Januar“. Der Tag stammt aus dem angezeigten Zielabend.
+2. Nur unberührte Vorschläge folgen der Auswahl. Eine Notiz allein lässt den Titel automatisch. Ein manuell eingegebener Titel bleibt auch bei gleichem Wortlaut eigenständig. „Vorschlag verwenden“ stellt die Automatik ausschließlich bei Neuanlage wieder her. Ein unveränderter Vorschlag erzeugt keine Verwerfrückfrage. Gespeichert wird der aufgelöste Titel im bestehenden Feld.
+3. Der Stift öffnet „Deine Einladung“. „Notiz hinzufügen“ blendet den optionalen Bereich ein. Abbrechen verwirft nur diese Kopie. „Übernehmen“ aktualisiert den lokalen Entwurf. Die Vorschau und der Auftrag verwenden denselben Text einschließlich Leerzeichen und Zeilenumbrüchen. Es gelten die bisherigen Grenzen von 80 und 1.000 Swift-Zeichen. Die Zähler erscheinen ab 68 bzw. 850 Zeichen. Eine geleerte oder nur aus Leerraum bestehende Überschrift bleibt ungültig.
+4. Bei bestehenden Fragen ist ausschließlich der gespeicherte Text Ausgangspunkt. Das Formular erfindet keinen Vorschlag. Das ursprüngliche Mitglied, die unveränderte Aktivierung, der aktuelle Schreibzugang, eine lesbare offene Frage und das bisherige Erstellerrecht bleiben erforderlich. Ein neuer Stand verlangt die bewusste Prüfung der Ausgangslage. Der separate bestätigte Abbruch der Abstimmung übernimmt keine ungespeicherten Texte.
+5. „Termine prüfen (n)“ öffnet eine eigene Vorschau im aktuellen Fenster. „Termine ändern“ erhält Monat, Position, Options-IDs, gemeinsame Startzeit, Einzelzeiten, Vorkommen und Einladung. Es gibt keinen Schreibzugriff bei Vorschau oder Textübernahme. Erst „Abstimmung veröffentlichen“ prüft den Auftrag mit aktueller Uhr und Zulassung. Die Optionen bleiben danach fest. Eine eigene Filmvorschau folgt in Abstimmungen PR 07.
+6. Bei bestätigter oder lokal angenommener Speicherung ist die zurückgegebene UUID die Operations-ID. Der Übergang verwendet die reservierte **Poll-ID** im ursprünglichen Gruppenkontext und den passenden lokalen Beleg. Genau eine übereinstimmende, lesbare Frage öffnet sich einmal im bisherigen Host. Der Ersteller hat noch keine Stimme abgegeben. Die Synchronisierung der Veröffentlichung steht getrennt bei der Frage. Bei fehlender oder mehrdeutiger Projektion bleibt der Rückweg zur Übersicht ohne weitere Veröffentlichung offen. Bei Fehler, Konflikt oder Kontextwechsel erfolgt kein automatischer Wechsel. Nach unklarem Speicherfehler wird derselbe Auftrag geprüft.
+
+[Bedienung, Tests und Abgrenzung](../PR_NOTES/TMC_ABSTIMMUNGEN_PR03.md)
+
 ## Kalenderauswahl ab Abstimmungen PR 02
 
 1. Die Erstellung beginnt mit „Wann habt ihr Zeit?“ im Planungsmonat der injizierten Uhr. Es ist kein Termin ausgewählt. Die Woche beginnt montags. Raster und Tagesliste enthalten den ganzen Monat. Die Liste ersetzt das Raster bei zu schmaler Breite oder großer Schrift. Heute, frühere Tage, Auswahl und mehrere Uhrzeiten sind unterscheidbar. Vergangene Tage sind gesperrt. Für heute zählt, ob die jeweilige Minute noch bevorsteht.
@@ -227,8 +238,9 @@ Gewinnerübernahme und Losentscheid bleiben ausdrücklich PR 09.
   Zwei bis zwanzig unterschiedliche Movie-UUIDs, vollständige Titel/Jahre und
   aktuelle Zielinformationen werden vor Veröffentlichung ausdrücklich bestätigt.
   Änderungen am Ziel entwerten die Bestätigung und laufende alte Zulassung.
-- Titel ist optional (ohne Eingabe Filmwahl für den Filmabend), Notiz optional;
-  die bestehenden Textgrenzen gelten ohne Kürzung. Kandidatenbestätigung nennt:
+- Der Titel folgt dem Zielabend oder dem eigenen Text gemäß den
+  [Einladungsregeln](#einladung-und-vorschau-ab-abstimmungen-pr-03). Die Notiz
+  ist optional. Die Textgrenzen gelten ohne Kürzung. Die Bestätigung lautet
   Diese Auswahl wird für die Abstimmung festgehalten. Deine gespeicherte Auswahl
   bleibt bestehen. Der erzeugte Command bleibt über IO-Retry identisch.
 
@@ -484,7 +496,7 @@ zentralen Refresh an. Keine Repositoryaufrufe aus Zellen oder onAppear.
 | Fremder eigener Ballot / Informationskonflikt | Lokale Eingabe unverändert halten; aktuellen gespeicherten Stand zeigen, Baseline nur ausdrücklich prüfen; keine Union und kein automatisches Rebase |
 | Kontextwechsel / bestätigter Rechteverlust | Ursprüngliche Sitzung für neue Mutationen sperren; zurückkehrendes A erneuert sie nicht |
 
-Die [Kalenderauswahl](#kalenderauswahl-ab-abstimmungen-pr-02) beginnt ohne Vorschlag und ohne Abfrage der Zeitzone. Neue Termine gelten in deutscher Ortszeit (`Europe/Berlin`). Der Entwurf erlaubt null bis zwölf Vorschläge. Zum Veröffentlichen sind zwei bis zwölf verschiedene künftige UTC-Minuten erforderlich. Titel mit 1–80 und Notiz mit bis zu 1000 Zeichen werden vollständig übernommen. Für Zeitprüfung, Anzeige, Zeitumstellung und erneute Prüfung bei der Annahme gelten die [Terminzeiten ab Abstimmungen PR 01](#terminzeiten-ab-abstimmungen-pr-01).
+Die [Kalenderauswahl](#kalenderauswahl-ab-abstimmungen-pr-02) beginnt ohne Vorschlag und ohne Abfrage der Zeitzone. Neue Termine gelten in deutscher Ortszeit (`Europe/Berlin`). Der Entwurf erlaubt null bis zwölf Vorschläge. Zum Veröffentlichen sind zwei bis zwölf verschiedene künftige UTC-Minuten erforderlich. Der aufgelöste Titel mit 1–80 und die optionale Notiz mit bis zu 1.000 Zeichen werden nach der [Vorschau](#einladung-und-vorschau-ab-abstimmungen-pr-03) vollständig übernommen. Für Zeitprüfung, Anzeige, Zeitumstellung und erneute Prüfung bei der Annahme gelten die [Terminzeiten ab Abstimmungen PR 01](#terminzeiten-ab-abstimmungen-pr-01).
 
 Eigene Ballots behalten originale Poll-/Ballotbaseline und Aktivierung. Jede
 Option bietet Passt, Vielleicht, Passt nicht und Offen mit mindestens 44 Punkten.
@@ -801,9 +813,10 @@ Die Mitglieder antworten für diesen Abend erneut.“ Alle Teilnahmeantworten,
 einschließlich des Erstellers, bleiben offen. Kein Ballot wird zur Zusage.
 
 Der Abend verwendet ausschließlich resultEventID und den PR-03-Festlegungsfakt
-mit dem bestehenden scheduled-Wert. Kein Film wird gewählt. Titel und Notiz
-stehen vollständig als Titel + zwei Zeilenumbrüche + ursprüngliche Notiz in
-event.note; nil und eine ausdrücklich leere Notiz bleiben im Plan unterscheidbar.
+mit dem bestehenden scheduled-Wert. Kein Film wird gewählt. Ohne Notiz enthält
+`event.note` genau den Titel. Bei vorhandener Notiz folgen zwei Zeilenumbrüche
+und die ursprüngliche Notiz. So bleiben nil und eine ausdrücklich leere Notiz
+im Plan unterscheidbar.
 Operations-/Terminrevision, Urheber, Erstellungs-/Festlegungszeit und das komplette
 Event sind einmal im Plan fixiert. Retry erzeugt keine neuen Fachidentitäten.
 Sichtung, Abschlussdaten, Rating und Entwürfe werden nicht geschrieben.

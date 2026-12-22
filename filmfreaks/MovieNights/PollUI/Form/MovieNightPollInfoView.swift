@@ -13,7 +13,7 @@ struct MovieNightPollInfoView: View {
     let onProtectionChange: ((Bool) -> Void)?
 
     init(poll: MovieNightPoll, authority: MovieNightPlanningAuthority, nights: MovieNightStore,
-         makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority,
+         makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority?,
          onClose: @escaping () -> Void, onProtectionChange: ((Bool) -> Void)? = nil,
          now: @escaping @MainActor () -> Date = { Date() }) {
         _model = StateObject(wrappedValue: MovieNightPollInfoModel(poll: poll,
@@ -25,10 +25,12 @@ struct MovieNightPollInfoView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Abstimmung bearbeiten").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                MovieNightPollInvitationSection(input: model.invitation, suggestion: nil,
+                    canEdit: model.canEditInvitation && contextIsCurrent,
+                    isEditing: Binding(get: { model.isEditingInvitation }, set: model.setInvitationEditing),
+                    onApply: model.applyInvitation, originalNote: model.baseline.note)
                 Text(isFilm ? "Die veröffentlichten Filmkandidaten bleiben fest. Titel und Notiz ändern keine Stimmen."
                     : "Die veröffentlichten Terminoptionen bleiben fest. Titel und Notiz ändern keine Stimmen.").font(.callout)
-                fields.disabled(!model.canEdit || !contextIsCurrent)
                 if model.requiresReview { reviewCard }
                 if let issue = model.availabilityIssue { Text(issue).font(.callout) }
                 if let issue = model.textIssue { Text(issue).font(.callout) }
@@ -46,11 +48,13 @@ struct MovieNightPollInfoView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
+        .navigationTitle("Abstimmung bearbeiten")
+        .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button(model.isComplete ? "Fertig" : "Abbrechen", action: requestClose)
-                    .disabled(model.isSaving).accessibilityIdentifier("movieNight.poll.info.close")
+                    .disabled(model.isSaving || model.isEditingInvitation).accessibilityIdentifier("movieNight.poll.info.close")
             }
         }
         .interactiveDismissDisabled(model.protectsDismissal)
@@ -72,7 +76,7 @@ struct MovieNightPollInfoView: View {
         .onChange(of: model.protectsDismissal) { _, value in onProtectionChange?(value) }
         .onDisappear { onProtectionChange?(false) }
         .movieNightPollEditorProtection(id: model.id, hasChanges: model.hasChanges || model.needsStorageRetry,
-            isSaving: model.isSaving, onClose: onClose)
+            isSaving: model.isSaving || model.isEditingInvitation, onClose: onClose)
         .fontDesign(displaySettings.preferredFontDesign)
         .movieNightPage(displaySettings)
         .accessibilityIdentifier("movieNight.poll.info.form")
@@ -87,19 +91,6 @@ struct MovieNightPollInfoView: View {
     }
 
     private var isFilm: Bool { (try? model.baseline.kind()) == .film }
-
-    private var fields: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TextField("Titel", text: Binding(get: { model.title }, set: model.setTitle), axis: .vertical)
-                .movieNightField().frame(minHeight: 44)
-                .accessibilityIdentifier("movieNight.poll.info.title")
-            Text("\(model.title.count)/80 Zeichen").font(.caption)
-            TextField("Optionale Notiz", text: Binding(get: { model.note }, set: model.setNote), axis: .vertical)
-                .movieNightField().lineLimit(3...8).frame(minHeight: 44)
-                .accessibilityIdentifier("movieNight.poll.info.note")
-            Text("\(model.note.count)/1000 Zeichen").font(.caption)
-        }
-    }
 
     private var reviewCard: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -134,7 +125,7 @@ struct MovieNightPollInfoView: View {
     }
 
     private func requestClose() {
-        guard !model.isSaving else { return }
+        guard !model.isSaving, !model.isEditingInvitation else { return }
         if model.protectsDismissal { showsDiscard = true }
         else { onClose() }
     }

@@ -33,7 +33,7 @@ final class MovieNightPollTimeUITests: AcceptanceJourneyUITestCase {
         assertCount(1, in: app)
         assertSelection("2031-03-30.2000", contains: "Gemeinsame Startzeit", in: app)
         XCTAssertFalse(app.buttons["movieNight.poll.selection.edit.2031-03-30.0230"].exists)
-        XCTAssertFalse(app.buttons["movieNight.poll.create.save"].isEnabled)
+        XCTAssertFalse(app.buttons["movieNight.poll.create.review"].isEnabled)
         close.tap()
         let discard = app.buttons["Eingaben verwerfen"]
         XCTAssertTrue(discard.waitForExistence(timeout: 5))
@@ -63,15 +63,7 @@ final class MovieNightPollTimeUITests: AcceptanceJourneyUITestCase {
         exposeInput(first, in: app)
         keepPollScreen("Red Carpet · Erste Ortszeit", in: app)
 
-        let title = enterTitle("Zeitumstell", in: app)
-        app.buttons["shell.fixture.night.theme"].tap()
-        waitLabel("shell.fixture.theme.resolved", equals: "driveIn-light", in: app)
-        // No tap or scroll between changing the theme and completing the title.
-        XCTAssertTrue(title.isHittable)
-        XCTAssertEqual(title.value as? String, "Zeitumstell")
-        title.typeText("ung")
-        XCTAssertEqual(title.value as? String, "Zeitumstellung")
-        XCTAssertFalse(app.buttons["movieNight.poll.create.save"].isEnabled)
+        XCTAssertFalse(app.buttons["movieNight.poll.create.review"].isEnabled)
         openTime("2030-10-27.0230.first", in: app)
         tapTime("add", in: app)
         chooseOccurrence("first", offset: "UTC+02:00", in: app)
@@ -94,6 +86,8 @@ final class MovieNightPollTimeUITests: AcceptanceJourneyUITestCase {
             contains: "Sonntag, 27.10.2030, 02:30 Uhr (UTC+01:00)", in: app)
         XCTAssertTrue(second.label.contains("Bei dir: Sonntag, 27.10.2030, 01:30 Uhr"))
         XCTAssertLessThan(first.frame.minY, second.frame.minY)
+        startReview(count: 2, title: "Filmabend im Oktober", in: app)
+        checkAutumnInvitationAcrossThemes(in: app)
         publishAndAnswerAutumnPoll(titled: "Zeitumstellung", in: app)
     }
 

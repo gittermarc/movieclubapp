@@ -26,7 +26,7 @@ nonisolated struct MovieNightPollTimes: Sendable {
                   deviceTimeZone: deviceTimeZone)
     }
 
-    private init(options: [MovieNightPollDateOption], planningTimeZoneID: String?, deviceTimeZone: TimeZone) {
+    init(options: [MovieNightPollDateOption], planningTimeZoneID: String?, deviceTimeZone: TimeZone) {
         self.planningTimeZoneID = planningTimeZoneID
         self.deviceTimeZone = deviceTimeZone
         var values: [MovieNightPollDateOption: MovieNightPollTimeLabel] = [:]

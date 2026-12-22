@@ -3,52 +3,66 @@ internal import SwiftUI
 
 struct MovieNightPollCreateView: View {
     @StateObject private var model: MovieNightPollCreateModel
-    @Environment(\.dynamicTypeSize) private var textSize
     @EnvironmentObject private var displaySettings: DisplaySettings
     @EnvironmentObject private var movies: MovieStore
     @EnvironmentObject private var users: UserStore
     @EnvironmentObject private var groups: CloudKitGroupStore
-    private enum Field: Hashable { case title, note }
-    @FocusState private var focusedField: Field?
     @State private var showsDiscard = false
     let onClose: () -> Void
+    let onPublished: (MovieNightPoll) -> Void
     let onProtectionChange: ((Bool) -> Void)?
 
     init(authority: MovieNightPlanningAuthority, nights: MovieNightStore,
          makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority,
-         onClose: @escaping () -> Void, onProtectionChange: ((Bool) -> Void)? = nil,
+         onClose: @escaping () -> Void, onPublished: @escaping (MovieNightPoll) -> Void,
+         onProtectionChange: ((Bool) -> Void)? = nil,
          now: @escaping @MainActor () -> Date = { Date() }) {
         _model = StateObject(wrappedValue: MovieNightPollCreateModel(authority: authority,
             nights: nights, makeAuthority: makeAuthority, now: now))
         self.onClose = onClose
+        self.onPublished = onPublished
         self.onProtectionChange = onProtectionChange
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    MovieNightPollSelectionView(model: model, proxy: proxy)
-                        .disabled(!model.canEdit || !contextIsCurrent)
-                    textFields.disabled(!model.canEdit || !contextIsCurrent)
-                    feedback
+        ZStack {
+            // Keep the calendar mounted with its real scroll position and month.
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        MovieNightPollSelectionView(model: model, proxy: proxy)
+                            .disabled(!model.canEditCalendar || !contextIsCurrent)
+                        if !model.isReviewing { feedback }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .appSectionReadableWidth(maximum: 760).padding(16)
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .appSectionReadableWidth(maximum: 760).padding(16)
+                .accessibilityIdentifier("movieNight.poll.create.form")
             }
-            .scrollDismissesKeyboard(.interactively)
-            .accessibilityIdentifier("movieNight.poll.create.form")
+            .opacity(model.isReviewing ? 0 : 1)
+            .accessibilityHidden(model.isReviewing)
+            .allowsHitTesting(!model.isReviewing)
+            if model.isReviewing {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        feedback
+                        MovieNightPollReviewView(model: model, contextIsCurrent: contextIsCurrent)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .appSectionReadableWidth(maximum: 760).padding(16)
+                }
+                .accessibilityIdentifier("movieNight.poll.review.form")
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
+        .navigationTitle(model.isReviewing ? "Termine prüfen" : "Terminabstimmung")
+        .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button(model.isComplete ? "Fertig" : "Abbrechen", action: requestClose).disabled(model.isSaving)
+                Button(model.isComplete ? "Zur Übersicht" : "Abbrechen", action: requestClose).disabled(model.blocksHandoff)
                     .accessibilityIdentifier("movieNight.poll.create.close")
             }
-        }
-        .onChange(of: model.timeSession?.id) { _, opened in
-            if opened != nil { focusedField = nil }
         }
         .sheet(isPresented: Binding(get: { model.timeSession != nil }, set: { shown in
             if !shown { model.cancelTime() }
@@ -69,7 +83,7 @@ struct MovieNightPollCreateView: View {
         .onChange(of: model.protectsDismissal) { _, value in onProtectionChange?(value) }
         .onDisappear { onProtectionChange?(false) }
         .movieNightPollEditorProtection(id: model.id, hasChanges: model.hasChanges || model.needsStorageRetry,
-            isSaving: model.isSaving || model.timeSession != nil, onClose: onClose)
+            isSaving: model.blocksHandoff, onClose: onClose)
         .fontDesign(displaySettings.preferredFontDesign)
         .movieNightPage(displaySettings)
     }
@@ -96,54 +110,58 @@ struct MovieNightPollCreateView: View {
         }
     }
 
-    private var textFields: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Titel").font(.headline)
-            TextField("Titel", text: Binding(get: { model.draft.title }, set: { value in model.edit { $0.title = value } }), axis: .vertical)
-                .movieNightField().frame(minHeight: 44)
-                .focused($focusedField, equals: .title)
-                .accessibilityIdentifier("movieNight.poll.create.title")
-            Text("\(model.draft.title.count)/80 Zeichen").font(.caption)
-            Text("Optionale Notiz").font(.headline)
-            TextField("Optionale Notiz", text: Binding(get: { model.draft.note }, set: { value in model.edit { $0.note = value } }), axis: .vertical)
-                .movieNightField().lineLimit(3...8).frame(minHeight: 44)
-                .focused($focusedField, equals: .note)
-                .accessibilityIdentifier("movieNight.poll.create.note")
-            Text("\(model.draft.note.count)/1000 Zeichen").font(.caption)
-            Text("Nach der Veröffentlichung bleiben die Termine fest. Eine Präferenz ist noch keine Zusage für einen Filmabend.")
-                .font(.footnote)
-        }
-    }
-
     private var actionTitle: String {
-        if model.isComplete { return "Fertig" }
+        if !model.isReviewing { return "Termine prüfen (\(model.draft.options.count))" }
+        if model.isComplete { return "Zur Übersicht" }
         if model.isSaving { return "Wird gespeichert" }
         if model.needsStorageRetry { return "Speicherung prüfen" }
         return "Abstimmung veröffentlichen"
     }
 
     private var saveBar: some View {
-        Button {
-            if model.isComplete { onClose() }
-            else { Task { await model.save() } }
-        } label: {
-            VStack(spacing: 4) {
-                if model.isSaving { ProgressView().accessibilityLabel("Abstimmung wird gespeichert") }
-                Text(textSize.isAccessibilitySize && !model.isComplete && !model.isSaving && !model.needsStorageRetry
-                    ? "Erstellen" : actionTitle)
-                    .font(.headline).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }.frame(maxWidth: .infinity, minHeight: 44)
+        VStack(spacing: 6) {
+            if model.isComplete {
+                Text("Die Frage lässt sich gerade nicht öffnen. Prüfe die Übersicht der ursprünglichen Gruppe.")
+                    .font(.footnote).fixedSize(horizontal: false, vertical: true)
+                Button(action: onClose) { actionLabel }
+                    .appearancePrimaryAction(displaySettings)
+                    .accessibilityIdentifier("movieNight.poll.create.overview")
+            } else if model.isReviewing {
+                Button(action: publish) { actionLabel }
+                    .appearancePrimaryAction(displaySettings)
+                    .disabled(!model.canSave || !contextIsCurrent)
+                    .accessibilityIdentifier("movieNight.poll.create.save")
+            } else {
+                Button(action: model.beginReview) { actionLabel }
+                    .appearancePrimaryAction(displaySettings)
+                    .disabled(!model.canReview || !contextIsCurrent)
+                    .accessibilityIdentifier("movieNight.poll.create.review")
+            }
         }
-        .appearancePrimaryAction(displaySettings).disabled(!model.isComplete && (!model.canSave || !contextIsCurrent))
-        .accessibilityLabel(actionTitle)
-        .accessibilityIdentifier("movieNight.poll.create.save")
         .padding(.horizontal, 16).padding(.vertical, 8)
         .appSectionReadableWidth(maximum: 760).movieNightBarSurface()
     }
 
+    private var actionLabel: some View {
+        VStack(spacing: 4) {
+            if model.isSaving { ProgressView().accessibilityHidden(true) }
+            Text(actionTitle).font(.headline).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .accessibilityLabel(actionTitle)
+    }
+
+    private func publish() {
+        guard !model.isComplete, contextIsCurrent, !model.blocksHandoff else { return }
+        Task { @MainActor in
+            await model.save()
+            if let poll = model.takePublishedPoll() { onPublished(poll) }
+        }
+    }
+
     private func requestClose() {
-        guard !model.isSaving, model.timeSession == nil else { return }
+        guard !model.blocksHandoff else { return }
         if model.protectsDismissal { showsDiscard = true }
         else { onClose() }
     }

@@ -24,9 +24,16 @@ extension AppShellUITestFixture {
         guard let phase = AppShellUITestConfiguration.acceptancePhase, !acceptancePreparationStarted else { return }
         acceptancePreparationStarted = true
         do {
-            guard ["planning", "film-selection", "started"].contains(phase), preparationError == nil else {
+            #if targetEnvironment(simulator)
+            let offlineInvitation = Self.usesOfflineInvitation
+            #else
+            let offlineInvitation = false
+            #endif
+            guard ["planning", "film-selection", "started"].contains(phase) || offlineInvitation,
+                  preparationError == nil else {
                 throw MovieNightPlanningError.invalidContext
             }
+            let includesEvent = phase == "film-selection" || phase == "started"
             await movieNightStore.initialLoadTask?.value
             let context = movieStore.ratingWriteContext
             userStore.activate(context: context)
@@ -43,7 +50,7 @@ extension AppShellUITestFixture {
                 }
                 userStore.selectedUser = Self.members[0]
                 try await prepareAcceptanceDatePoll()
-                if phase != "planning" {
+                if includesEvent {
                     try await prepareAcceptanceScheduledEvent()
                     try await prepareAcceptanceFilmPoll(applyFilm: phase == "started")
                 }
@@ -52,13 +59,16 @@ extension AppShellUITestFixture {
                 movieStore.persistence.flushPendingWritesForTesting()
                 let saved = try await movieNightStore.persistence.loadConfirmed()
                 guard saved.pollsByGroup[Self.groupA]?.contains(where: { $0.id == AppShellUITestAcceptanceData.datePollID }) == true,
-                      saved.eventsByGroup[Self.groupA]?.count ?? 0 == (phase == "planning" ? 0 : 1) else {
+                      saved.eventsByGroup[Self.groupA]?.count ?? 0 == (includesEvent ? 1 : 0) else {
                     throw MovieNightPlanningError.storage
                 }
                 try AppShellUITestSessionSeed.complete(marker, root: root)
             }
             // Store construction has loaded the actual files on relaunch. No
             // collection or successful workflow state is assigned here.
+            #if targetEnvironment(simulator)
+            if offlineInvitation { installOfflineInvitationQueue() }
+            #endif
             acceptanceState = "ready"
             clubDataReady = true
             isReady = !AppShellUITestConfiguration.holdsReadiness

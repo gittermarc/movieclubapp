@@ -34,6 +34,8 @@ Hosts. Weitere Qualitäts-PRs werden hierdurch nicht vorweggenommen.
 
 ## Gemeinsame Darstellung und Accessibility
 
+Für [Einladungen](MOVIE_NIGHT_POLL_CONTRACT.md#einladung-und-vorschau-ab-abstimmungen-pr-03) bleiben Feldnamen sichtbar, auch wenn bereits Text eingegeben wurde. Titel, mehrzeilige Notizen, Korrekturtexte, Ortszeiten und die untere Aktion müssen bis AX5 umbrechen können. Der Editor lässt sich ohne Tastatureingabe wieder verlassen. Tastatur und untere Aktion dürfen sich nicht verdecken. Auswahl und Fokus bleiben auch mit erhöhtem Kontrast und reduzierter Bewegung oder Transparenz erkennbar. Für VoiceOver zählt neben 44-pt-Zielen die Unterscheidung zwischen Abbrechen der Eingabe und Abbrechen der Abstimmung. Nach erfolgreicher Veröffentlichung müssen alle eigenen Optionen noch offen sein.
+
 Die [Kalenderauswahl](MOVIE_NIGHT_POLL_CONTRACT.md#kalenderauswahl-ab-abstimmungen-pr-02) benötigt bei sieben Spalten mindestens 44 pt je Tag zuzüglich Zwischenräumen und Außenabständen. Bei 320 pt und ab den Accessibility-Schriftgrößen steht jeder Tag in der Monatsliste. VoiceOver benennt das volle Datum, Heute, die Anzahl und die mögliche Aktion. Zeitwahl und Auswahl der Tage benötigen keine Tastatur. Große Schrift verwendet native Menüs für Stunde und Minute. Eine gescheiterte Änderung bleibt am betroffenen Datum korrigierbar.
 
 Die [Terminoptionen](MOVIE_NIGHT_POLL_CONTRACT.md#terminzeiten-ab-abstimmungen-pr-01) bleiben bei AX5 und schmaler Fensterbreite vollständig lesbar. Das gilt auch für „Bei dir“ mit eigenem Datum und für beide Zeitversätze einer doppelten Ortszeit. VoiceOver verbindet jede Antwort mit dem betreffenden Termin und ihrem Wert. Die beiden Vorkommen haben eigene Bedienziele mit mindestens 44 pt Höhe.

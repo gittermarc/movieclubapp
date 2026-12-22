@@ -1,12 +1,20 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Abstimmungen · PR 03/13 · 22.12.2026
+
+Der eingereichte Lauf nach PR 02 FIX01 hat 229 Methoden mit allen 253 Ausführungen auf dem iPhone 17 Pro unter iOS 26.5 bestanden. 60 Swift-Warnstellen waren bereits in PR 02 vorhanden. Die Swift-Quellen des Ausgangsprojekts passen zu diesem Ergebnis. Die UI-Läufe blieben zurückgestellt.
+
+Für PR 03 beginnt die native Prüfung mit `PRUEFEN.command`, Wahl 1. Vorgesehen sind 323 Methoden in 83 Suiten mit 372 Ausführungen. Wahl 2 und 3 prüfen später je 15 UI-Methoden auf iPhone und iPad. Getrennt bewerten, ob alle Fälle liefen, welche Warnungen hinzugekommen sind und ob die manuellen Geräteprüfungen abgeschlossen sind. Für PR 03 liegt noch kein Xcode-Ergebnis vor.
+
+[Prüfbericht und konkrete Auswahl](PR_NOTES/TMC_ABSTIMMUNGEN_PR03.md) · [Gestaltung, Seiten 6, 1, 3 und 7](PR_NOTES/TMC_ABSTIMMUNGEN_DESIGN/TMC-Abstimmungen.pdf)
+
 ## Abstimmungen · PR 02/13 · 22.12.2026
 
 [Prüfbericht, Auswahl und offene Geräteprüfungen](PR_NOTES/TMC_ABSTIMMUNGEN_PR02.md) · [Gestaltung, Seiten 1, 6 und 7](PR_NOTES/TMC_ABSTIMMUNGEN_DESIGN/TMC-Abstimmungen.pdf)
 
 Für den Ausgangsstand PR 01 bestätigt der eingereichte Unit-Lauf 212 von 212 Methoden in 231 Ausführungen. Die dort vertagten UI-Läufe bleiben offen. PR 02 migriert die Erstellung auf Kalendertipps und native Zeitwahl. Die Tests für Uhr, Antwort, Festlegung und Auswertung bleiben Bestandteil der Prüfung. Die Fortsetzung verwendet die festen UTC-Fälle von 1970, die Freitage 8., 15. und 22. Januar 2027, beide Zeitwechsel 2027 und den Schalttag 2028. Der bestehende UI-Testhost beginnt am 18.10.2030. Die passenden UI-Fälle verwenden deshalb den 27.10.2030, drei Freitage im Januar 2031 und den 30.03.2031.
 
-Im Paket für PR 02 `PRUEFEN.command` getrennt für Unit und Hosting, iPhone sowie iPad starten. Die Auswahl umfasst 229 Methoden in 53 Suiten mit 253 Ausführungen und je zehn UI-Methoden pro Gerätefamilie. Die native Abnahme für diesen Stand ist offen. Zusätzlich die beiden Referenzpresets, VoiceOver, 320 pt, AX5, Fensterbreiten und Übergaben mit ungespeicherten Eingaben prüfen.
+Im Paket für PR 02 `PRUEFEN.command` getrennt für Unit und Hosting, iPhone sowie iPad starten. Die Auswahl umfasst 229 Methoden in 53 Suiten mit 253 Ausführungen und je zehn UI-Methoden pro Gerätefamilie. Die Unit-Prüfung wurde nach FIX01 bestanden. Beide UI-Läufe bleiben offen. Zusätzlich die beiden Referenzpresets, VoiceOver, 320 pt, AX5, Fensterbreiten und Übergaben mit ungespeicherten Eingaben prüfen.
 
 ## Darstellung · PR 12/12 · 22.12.2026
 

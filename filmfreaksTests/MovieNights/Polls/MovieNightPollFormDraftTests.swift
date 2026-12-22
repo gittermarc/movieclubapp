@@ -12,7 +12,7 @@ struct MovieNightPollFormDraftTests {
         var draft = MovieNightPollCreateDraft()
         #expect(draft.planningTimeZoneID == zone && draft.sharedTime == .standard)
         #expect(draft.options.isEmpty && !draft.hasChanges)
-        draft.title = "Unser Filmabend"
+        draft.invitation.title = "Unser Filmabend"
         #expect(throws: (any Error).self) { _ = try command(draft) }
         try draft.apply(.add(day(8)), now: now)
         #expect(throws: (any Error).self) { _ = try command(draft) }
@@ -21,7 +21,7 @@ struct MovieNightPollFormDraftTests {
         #expect(content.options.count == 2)
         for id in draft.options.map(\.id) { draft.removeOption(id: id) }
         #expect(draft.options.isEmpty && draft.hasChanges)
-        draft.title = ""
+        draft.invitation.title = nil
         #expect(!draft.hasChanges)
     }
 
@@ -58,7 +58,7 @@ struct MovieNightPollFormDraftTests {
         let last = try time.resolved(in: zone, occurrence: .last)
         #expect(last.timeIntervalSince(first) == 3_600)
         var draft = MovieNightPollCreateDraft()
-        draft.title = "Zeitumstellung"
+        draft.invitation.title = "Zeitumstellung"
         try draft.apply(.add(day, individual: halfPastTwo), now: now, occurrences: [day: .last])
         let lastID = try #require(draft.options.first?.id)
         try draft.apply(.add(day, individual: halfPastTwo), now: now, occurrences: [day: .first])
@@ -108,7 +108,7 @@ struct MovieNightPollFormDraftTests {
 
     @Test func creationPreservesExplicitIdentitiesAndAcceptsTwelveDifferentOptions() throws {
         var draft = MovieNightPollCreateDraft()
-        draft.title = "Unser Filmabend"
+        draft.invitation.title = "Unser Filmabend"
         for number in 1...12 { try draft.apply(.add(day(number)), now: now) }
         let operation = UUID(), pollID = UUID(), resultID = UUID(), revision = UUID()
         let command = try draft.command(groupID: "A", creatorID: PollTestSupport.creator,
@@ -125,7 +125,7 @@ struct MovieNightPollFormDraftTests {
 
     @Test func duplicatesPastDatesAndFieldLimitsAreRejectedWithoutChangingInput() throws {
         var draft = MovieNightPollCreateDraft()
-        draft.title = "Unser Filmabend"
+        draft.invitation.title = "Unser Filmabend"
         try draft.apply(.add(day(1)), now: now)
         try draft.apply(.add(day(2)), now: now)
         let original = draft
@@ -133,10 +133,10 @@ struct MovieNightPollFormDraftTests {
         let past = MovieNightPollDay(year: 2020, month: 1, day: 1)
         #expect(throws: (any Error).self) { try draft.apply(.add(past), now: now) }
         #expect(draft == original)
-        draft.title = String(repeating: "x", count: MovieNightPollLimits.maximumTitleCharacters + 1)
+        draft.invitation.title = String(repeating: "x", count: MovieNightPollLimits.maximumTitleCharacters + 1)
         #expect(throws: (any Error).self) { _ = try command(draft) }
         draft = original
-        draft.note = String(repeating: "x", count: MovieNightPollLimits.maximumNoteCharacters + 1)
+        draft.invitation.note = String(repeating: "x", count: MovieNightPollLimits.maximumNoteCharacters + 1)
         #expect(throws: (any Error).self) { _ = try command(draft) }
     }
 
@@ -153,6 +153,70 @@ struct MovieNightPollFormDraftTests {
         try draft.apply(.add(day(13)), now: now)
         #expect(draft.options.dropLast() == full.options.dropLast())
         #expect(draft.options.last?.id != lastID)
+    }
+
+    @Test func monthAndYearAreFromTheSelectedCivilDaysAndOnlyUntouchedTitlesFollowThem() throws {
+        var draft = MovieNightPollCreateDraft()
+        #expect(!draft.hasChanges && draft.effectiveInvitation.title == "Nächster Filmabend")
+        try draft.apply(.add(day(1), individual: .init(hour: 0, minute: 5)), now: now)
+        try draft.apply(.add(day(9)), now: now)
+        #expect(draft.effectiveInvitation.title == "Filmabend im Januar")
+        draft.invitation.note = "Wer bringt Popcorn mit?"
+        try draft.apply(.add(.init(year: 2028, month: 1, day: 2)), now: now)
+        #expect(draft.effectiveInvitation.title == "Nächster Filmabend")
+        let last = try #require(draft.options.last)
+        draft.removeOption(id: last.id)
+        draft.invitation.title = draft.suggestedTitle
+        try draft.apply(.add(.init(year: 2027, month: 2, day: 1)), now: now)
+        #expect(draft.suggestedTitle == "Nächster Filmabend")
+        #expect(draft.effectiveInvitation.title == "Filmabend im Januar")
+        draft.invitation.title = nil
+        let sent = try command(draft).targetPoll
+        #expect(sent.title == "Nächster Filmabend" && sent.note == draft.invitation.note)
+        for empty in ["", "  \n "] {
+            draft.invitation.title = empty
+            #expect(draft.effectiveInvitation.title == empty)
+            #expect(throws: (any Error).self) { _ = try command(draft) }
+        }
+    }
+
+    @Test func emojiLimitsAndMultilineInvitationReachTheExactCommandAndFinalEvent() throws {
+        var draft = MovieNightPollCreateDraft()
+        try draft.apply(.add(day(8)), now: now)
+        try draft.apply(.add(day(9)), now: now)
+        let emoji = "👩🏽‍🚀"
+        let title = String(repeating: emoji, count: 80)
+        let note = " \n" + String(repeating: emoji, count: 997) + "\n"
+        #expect(title.count == 80 && note.count == 1_000)
+        draft.invitation.title = title
+        for text in ["", note] {
+            draft.invitation.note = text
+            let poll = try command(draft).targetPoll
+            #expect(poll.title == title && poll.note == draft.effectiveInvitation.note)
+            let option = try #require(draft.options.first)
+            let plan = try MovieNightPollFinalizationPlan(baseline: poll, selectedOptionID: option.id,
+                actorID: poll.creatorID, actorName: "Marc", memberIDs: [poll.creatorID], ballots: [], now: now)
+            let expected = text.isEmpty ? title : title + "\n\n" + note
+            #expect(plan.resultEvent.note == expected)
+            if text.isEmpty {
+                var old = poll
+                old.note = ""
+                let preserved = try MovieNightPollFinalizationPlan(baseline: old, selectedOptionID: option.id,
+                    actorID: old.creatorID, actorName: "Marc", memberIDs: [old.creatorID], ballots: [], now: now)
+                #expect(preserved.resultEvent.note == title + "\n\n")
+            }
+        }
+        draft.invitation.note += emoji
+        #expect(throws: (any Error).self) { _ = try command(draft) }
+        #expect(draft.invitation.note.count == 1_001)
+        draft.invitation.note = note
+        draft.invitation.title = title + emoji
+        #expect(throws: (any Error).self) { _ = try command(draft) }
+        #expect(draft.effectiveInvitation.title.count == 81)
+        #expect(!MovieNightPollInvitation.showsCount(67, limit: 80))
+        #expect(MovieNightPollInvitation.showsCount(68, limit: 80))
+        #expect(!MovieNightPollInvitation.showsCount(849, limit: 1_000))
+        #expect(MovieNightPollInvitation.showsCount(850, limit: 1_000))
     }
 
     private func day(_ number: Int) -> MovieNightPollDay {

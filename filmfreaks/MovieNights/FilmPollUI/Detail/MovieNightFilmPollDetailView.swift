@@ -35,9 +35,9 @@ struct MovieNightFilmPollDetailView: View {
                     movies: movies, nights: model.nights, users: model.users,
                     makeAuthority: model.makeAuthority, onClose: { showsFinalization = false },
                     onProtectionChange: onProtectionChange, now: model.now)
-            } else if showsInfo, let authority = model.authority, let poll = model.currentPoll {
-                MovieNightPollInfoView(poll: poll, authority: authority, nights: model.nights,
-                    makeAuthority: { model.makeAuthority() ?? authority }, onClose: { showsInfo = false },
+            } else if showsInfo, let authority = model.authority {
+                MovieNightPollInfoView(poll: displayedPoll, authority: authority, nights: model.nights,
+                    makeAuthority: model.makeAuthority, onClose: { showsInfo = false },
                     onProtectionChange: onProtectionChange, now: model.now)
             } else {
                 detail
@@ -265,7 +265,7 @@ struct MovieNightFilmPollDetailView: View {
         return plans.count == 1 ? plans.first?.plan : nil
     }
     private var canOpenFinalization: Bool {
-        guard contextIsCurrent, let actorID = model.authority?.actorID,
+        guard contextIsCurrent, model.currentPoll != nil, let actorID = model.authority?.actorID,
               model.currentEvent?.proposerUserId == actorID else { return false }
         let status = try? displayedPoll.status()
         return (status == .open && targetIsOpen) || (status == .claimed && resultPlan != nil)
@@ -278,6 +278,7 @@ struct MovieNightFilmPollDetailView: View {
         }
     }
     private var statusText: String {
+        guard model.currentPoll != nil else { return "Abstimmung nicht mehr verfügbar · nur lesen" }
         switch try? displayedPoll.status() {
         case .open: return targetIsOpen ? "Offen" : "Historie · Zielabend nicht mehr zur Abstimmung verfügbar"
         case .cancelled: return "Abgebrochen · Historie"

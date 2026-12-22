@@ -13,8 +13,11 @@ extension MovieNightPollTimeUITests {
         XCTAssertTrue(open.isEnabled)
         open.tap()
         XCTAssertTrue(app.scrollViews["movieNight.poll.create.form"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["movieNight.poll.create.save"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["movieNight.poll.create.save"].isEnabled)
+        let review = app.buttons["movieNight.poll.create.review"]
+        XCTAssertTrue(review.waitForExistence(timeout: 5))
+        XCTAssertFalse(review.isEnabled)
+        XCTAssertFalse(app.buttons["movieNight.poll.create.save"].exists)
+        XCTAssertFalse(pollElement("invitation.edit", in: app).exists)
         XCTAssertTrue(app.staticTexts["Wann habt ihr Zeit?"].exists)
         XCTAssertFalse(app.keyboards.firstMatch.exists)
         assertMonth("Oktober 2030", in: app)
@@ -25,16 +28,6 @@ extension MovieNightPollTimeUITests {
         for field in app.textFields.allElementsBoundByIndex {
             XCTAssertFalse(field.placeholderValue?.contains("Europe/Berlin") == true)
         }
-    }
-
-    func enterTitle(_ text: String, in app: XCUIApplication) -> XCUIElement {
-        let id = "movieNight.poll.create.title"
-        let field = app.textFields[id].exists ? app.textFields[id] : app.textViews[id]
-        exposeInput(field, in: app)
-        field.tap()
-        field.typeText(text)
-        XCTAssertEqual(field.value as? String, text)
-        return field
     }
 
     func pollElement(_ id: String, in app: XCUIApplication) -> XCUIElement {
@@ -87,12 +80,14 @@ extension MovieNightPollTimeUITests {
         add(capture)
     }
 
-    /// The interactive keyboard can move the pinned action during a drag.
-    /// Recalculate the visible area and use the existing margin gesture.
+    /// Both stages have a separate pinned action. Drag only on the visible
+    /// scroll view, away from the month controls and the bottom action.
     func exposeInput(_ input: XCUIElement, in app: XCUIApplication, forward: Bool = true) {
         let window = app.windows.firstMatch
-        let scroll = app.scrollViews["movieNight.poll.create.form"]
-        let save = app.buttons["movieNight.poll.create.save"]
+        let preview = app.scrollViews["movieNight.poll.review.form"]
+        let reviewing = preview.exists
+        let scroll = reviewing ? preview : app.scrollViews["movieNight.poll.create.form"]
+        let save = app.buttons[reviewing ? "movieNight.poll.create.save" : "movieNight.poll.create.review"]
         let bar = app.navigationBars.firstMatch
         let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch
         let sections = app.descendants(matching: .any).matching(identifier: "movieNight.planning.section").firstMatch

@@ -1,8 +1,16 @@
 # PROJECT_CONTEXT.md
 
+## Abstimmungen · PR 03/13 · 22.12.2026
+
+Über „Termine prüfen (3)“ öffnet sich die Einladung mit allen ausgewählten Zeiten. Wer den Titel übernimmt, kommt ohne Tastatur bis zur eigenen Antwort. „Termine ändern“ bringt die Auswahl an derselben Stelle zurück. Über den Stift lassen sich Titel und Notiz anpassen. Neue Vorschläge folgen Monat und Jahr der Termine oder dem Datum des Zielabends einer Filmwahl. Bei bestehenden Fragen bleibt der gespeicherte Text maßgeblich.
+
+Nach bestätigter oder lokal angenommener Veröffentlichung öffnet sich die eigene Terminfrage mit offenen Antworten. Der Synchronisierungsstand der Frage ist von dem einer späteren Antwort getrennt. Zurück führt zur Übersicht. Der Filmweg behält seine Kandidatenbestätigung im bisherigen Formular.
+
+[Einladungsregeln](Contracts/MOVIE_NIGHT_POLL_CONTRACT.md#einladung-und-vorschau-ab-abstimmungen-pr-03) · [Prüfung und Grenzen](PR_NOTES/TMC_ABSTIMMUNGEN_PR03.md)
+
 ## Abstimmungen · PR 02/13 · 22.12.2026
 
-„Wann habt ihr Zeit?“ öffnet den laufenden Monat in der Planungszone. Der Entwurf startet leer. Ein Tipp wählt einen Tag um 20:00 Uhr oder zur gewählten gemeinsamen Startzeit. Ein zweiter Tipp entfernt einen einzelnen Termin. Bei mehreren Zeiten führt er zu den Einträgen unter „Deine Termine“. Dort können Mitglieder eine Uhrzeit ändern, ergänzen, wieder an die gemeinsame Zeit binden oder einzeln entfernen. Die Auswahl bleibt beim Blättern erhalten. Für die Veröffentlichung gelten weiterhin der Titel und zwei bis zwölf verschiedene künftige Termine. [Kalenderregeln](Contracts/MOVIE_NIGHT_POLL_CONTRACT.md#kalenderauswahl-ab-abstimmungen-pr-02) · [Prüfbericht](PR_NOTES/TMC_ABSTIMMUNGEN_PR02.md)
+„Wann habt ihr Zeit?“ öffnet den laufenden Monat in der Planungszone. Der Entwurf startet leer. Ein Tipp wählt einen Tag um 20:00 Uhr oder zur gewählten gemeinsamen Startzeit. Ein zweiter Tipp entfernt einen einzelnen Termin. Bei mehreren Zeiten führt er zu den Einträgen unter „Deine Termine“. Dort können Mitglieder eine Uhrzeit ändern, ergänzen, wieder an die gemeinsame Zeit binden oder einzeln entfernen. Die Auswahl bleibt beim Blättern erhalten. Für die Veröffentlichung gelten zwei bis zwölf verschiedene künftige Termine und ein gültiger vorgeschlagener oder eigener Titel. [Kalenderregeln](Contracts/MOVIE_NIGHT_POLL_CONTRACT.md#kalenderauswahl-ab-abstimmungen-pr-02) · [Prüfbericht](PR_NOTES/TMC_ABSTIMMUNGEN_PR02.md)
 
 Seit PR 01 verwenden neue Terminabstimmungen deutsche Ortszeit. Bei der Zeitumstellung muss eine fehlende Uhrzeit korrigiert und eine doppelte Uhrzeit ausdrücklich gewählt werden. Auf Reisen ergänzt „Bei dir“ die geplante Zeit, wenn die Ortszeiten voneinander abweichen. Bestehende Abstimmungen behalten Zone und Zeitpunkt. Die [Zeitregeln](Contracts/MOVIE_NIGHT_POLL_CONTRACT.md#terminzeiten-ab-abstimmungen-pr-01) gelten bis zur Ergebnisansicht einschließlich VoiceOver.
 

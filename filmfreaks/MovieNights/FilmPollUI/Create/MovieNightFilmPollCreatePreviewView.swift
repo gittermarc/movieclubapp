@@ -6,8 +6,16 @@ struct MovieNightFilmPollCreatePreviewView: View {
     @ObservedObject var model: MovieNightFilmPollCreateModel
 
     var body: some View {
+        let invitation = model.effectiveInvitation
         VStack(alignment: .leading, spacing: 12) {
             Text("Vorschau").font(.headline).accessibilityAddTraits(.isHeader)
+            Text(invitation.title).font(.body.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("movieNight.filmPoll.create.preview.title")
+            if let note = invitation.note {
+                Text(note).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("movieNight.filmPoll.create.preview.note")
+            }
             Text("Diese Auswahl wird für die Abstimmung festgehalten. Deine gespeicherte Auswahl bleibt bestehen.")
                 .font(.callout)
             Text("Nach der Veröffentlichung bleiben die Kandidaten unveränderlich. Die Abstimmung wählt noch keinen endgültigen Film.")

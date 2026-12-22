@@ -16,7 +16,7 @@ struct MovieNightPollFormModelTests {
             model.tap(day)
             let id = try #require(model.draft.options.first?.id)
             model.tap(.init(year: 2099, month: 6, day: 2))
-            model.edit { $0.title = "Unser nächster Filmabend" }
+            model.edit { $0.invitation.title = "Unser nächster Filmabend" }
             model.openTime(id)
             model.updateTime(.init(hour: 2, minute: 30))
             model.commitTime()
@@ -24,8 +24,10 @@ struct MovieNightPollFormModelTests {
             #expect(!model.canSave && issue.candidates.count == 2)
             model.choose(.last, for: issue)
             model.commitTime()
-            model.edit { $0.note = "Zeitumstellung" }
+            model.edit { $0.invitation.note = "Zeitumstellung" }
+            model.beginReview()
             #expect(model.canSave && model.draft.options.first?.occurrence == .last)
+            model.changeDates()
             model.openTime(id)
             model.commitTime()
             let renewed = try #require(model.timeSession?.issue)
@@ -38,6 +40,7 @@ struct MovieNightPollFormModelTests {
             #expect(model.timeSession?.occurrences.isEmpty == true)
             model.choose(.first, for: updated)
             model.commitTime()
+            model.beginReview()
             #expect(model.canSave && model.draft.options.first?.id == id)
             await model.save()
             let disk = try await f.local.loadConfirmed()
@@ -71,9 +74,11 @@ struct MovieNightPollFormModelTests {
             #expect(disk.pollsByGroup[f.group]?.isEmpty ?? true)
             #expect(model.canEdit && !model.canSave && model.submission == nil)
             #expect(model.message?.contains("Zukunft") == true && model.draft == draft)
+            model.changeDates()
             model.openTime(first.id)
             model.updateTime(.init(hour: 19, minute: 31))
             model.commitTime()
+            model.beginReview()
             #expect(model.canSave)
             await model.save()
             let saved = try await f.local.loadConfirmed()
@@ -115,10 +120,16 @@ struct MovieNightPollFormModelTests {
             await model.save()
             #expect(model.isComplete && !model.canSave && !model.protectsDismissal)
             let operation = try #require(model.submission?.id)
+            let published = try #require(model.takePublishedPoll())
+            #expect(published.id == model.pollID && published.id != operation)
+            #expect(published.resultEventID == model.resultEventID && published.groupId == f.group)
+            #expect(model.takePublishedPoll() == nil)
             await model.save()
             let stored = try await f.local.loadConfirmed()
             #expect(stored.pollsByGroup[f.group]?.count == 1)
             #expect(stored.pollRecords.count == 1 && stored.pollRecords.first?.id == operation)
+            #expect(stored.pollBallotsByGroup[f.group]?.isEmpty ?? true)
+            #expect(model.takePublishedPoll() == nil)
             #expect(stored.eventsByGroup[f.group] == [f.event])
             #expect(f.movies.movies == [f.watched] && f.movies.backlogMovies == [f.backlog])
         }
@@ -134,10 +145,15 @@ struct MovieNightPollFormModelTests {
             let command = try #require(model.submission)
             if case .storageFailure? = model.outcome {} else { Issue.record("Read-back muss als Speicherfehler sichtbar sein.") }
             #expect(model.draft == input && model.needsStorageRetry && !model.canEdit)
-            model.edit { $0.title = "Darf den unklaren Auftrag nicht ändern" }
+            #expect(model.takePublishedPoll() == nil)
+            model.changeDates()
+            #expect(model.isReviewing)
+            model.edit { $0.invitation.title = "Darf den unklaren Auftrag nicht ändern" }
             #expect(model.draft == input)
             await model.save()
             #expect(model.isComplete && model.submission == command)
+            let poll = try #require(model.takePublishedPoll())
+            #expect(poll.id == model.pollID && poll.resultEventID == model.resultEventID)
             let saved = try await f.local.loadConfirmed()
             #expect(saved.pollRecords.count == 1 && saved.pollRecords.first?.command == command)
             #expect(saved.pollsByGroup[f.group]?.count == 1)
@@ -158,7 +174,7 @@ struct MovieNightPollFormModelTests {
             f.activate(f.group)
             gate.release()
             await save.value
-            #expect(!model.isCurrent && model.hasChanges)
+            #expect(!model.isCurrent && model.hasChanges && model.takePublishedPoll() == nil)
             let saved = try await f.local.loadConfirmed()
             let hasNoPolls = saved.pollsByGroup[f.group]?.isEmpty ?? true
             #expect(saved.pollRecords.isEmpty && hasNoPolls)
@@ -170,7 +186,10 @@ struct MovieNightPollFormModelTests {
             let poll = try await seedPoll(f)
             let model = infoModel(poll, f)
             #expect(!model.canSave && !model.hasChanges)
-            model.setTitle("Mein noch ungespeicherter Titel")
+            model.setInvitationEditing(true)
+            let appliedByModel = model.applyInvitation(.init(title: "Mein noch ungespeicherter Titel", note: model.note))
+            #expect(appliedByModel)
+            model.setInvitationEditing(false)
             let remote = try MovieNightPollCommand.updateInformation(baseline: poll,
                 title: "Neuer Titel vom zweiten Gerät", note: "Neue Notiz", now: PollTestSupport.now)
             let result = await f.nights.performPoll(remote, authority: f.planningAuthority())
@@ -193,12 +212,18 @@ struct MovieNightPollFormModelTests {
             f.users.selectedUser = f.namesake
             let foreign = infoModel(poll, f)
             #expect(!foreign.canEdit && !foreign.canCancel && !foreign.canSave)
-            foreign.setTitle("Fremde Änderung")
+            foreign.setInvitationEditing(true)
+            let appliedByForeign = foreign.applyInvitation(.init(title: "Fremde Änderung", note: foreign.note))
+            #expect(!appliedByForeign)
+            foreign.setInvitationEditing(false)
             await foreign.save(cancel: true)
             #expect(foreign.title == poll.title && foreign.submission == nil)
             f.users.selectedUser = f.member
             let creator = infoModel(poll, f)
-            creator.setNote("Nicht unbemerkt mit dem Abbruch speichern")
+            creator.setInvitationEditing(true)
+            let appliedByCreator = creator.applyInvitation(.init(title: creator.title, note: "Nicht unbemerkt mit dem Abbruch speichern"))
+            #expect(appliedByCreator)
+            creator.setInvitationEditing(false)
             #expect(creator.canCancel)
             await creator.save(cancel: true)
             #expect(creator.isComplete)
@@ -221,6 +246,12 @@ struct MovieNightPollFormModelTests {
             if case .acceptedPendingSync? = model.outcome {} else { Issue.record("Offlineannahme braucht einen sichtbaren Pendingbeleg.") }
             #expect(model.isComplete && model.message?.contains("Lokal gespeichert") == true)
             let command = try #require(model.submission)
+            let published = try #require(model.takePublishedPoll())
+            #expect(published.id == model.pollID && published.resultEventID == model.resultEventID)
+            #expect(model.takePublishedPoll() == nil)
+            let status = f.nights.pollPublicationSyncMessage(groupID: f.group, pollID: published.id)
+            #expect(status?.contains("ausstehend") == true)
+            #expect(f.nights.pollSyncMessage(groupID: f.group, pollID: published.id, memberID: f.member.id) == nil)
             await f.restart()
             let saved = try await f.local.loadConfirmed()
             #expect(saved.pollRecords.count == 1 && saved.pollRecords.first?.command == command)
@@ -258,7 +289,7 @@ struct MovieNightPollFormModelTests {
     }
 
     private func fill(_ model: MovieNightPollCreateModel) {
-        model.edit { $0.title = "Unser nächster Filmabend" }
+        model.edit { $0.invitation.title = "Unser nächster Filmabend" }
         model.tap(.init(year: 2099, month: 6, day: 1))
         guard let id = model.draft.options.first?.id else {
             Issue.record("Der erste Kalendertermin fehlt.")
@@ -268,6 +299,7 @@ struct MovieNightPollFormModelTests {
         model.updateTime(.init(hour: 19, minute: 30))
         model.commitTime()
         model.tap(.init(year: 2099, month: 6, day: 2))
+        model.beginReview()
     }
 
     private func seedPoll(_ f: CompletionWorkflowFixture) async throws -> MovieNightPoll {

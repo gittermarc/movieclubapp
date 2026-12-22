@@ -10,6 +10,7 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
     let users: UserStore
     let makeAuthority: @MainActor () -> MovieNightPlanningAuthority?
     let now: @MainActor () -> Date
+    let timeZone: TimeZone
     let perform: @MainActor (MovieNightPollCommand, MovieNightPlanningAuthority) async -> MovieNightPollOutcome
     let pickerChanges: MovieNightPickerChanges
     let presentationIdentity: MovieNightPresentationIdentity?
@@ -21,6 +22,7 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
         }
     }
     @Published private(set) var isSaving = false
+    @Published private(set) var isEditingInvitation = false
     @Published private(set) var isComplete = false
     @Published private(set) var message: String?
     @Published private(set) var outcome: MovieNightPollOutcome?
@@ -40,9 +42,11 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
          users: UserStore, eventID: UUID? = nil, presetID: UUID? = nil,
          makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority?,
          now: @escaping @MainActor () -> Date = { Date() },
+         timeZone: TimeZone = .current,
          presentationIdentity: MovieNightPresentationIdentity? = nil,
          perform: (@MainActor (MovieNightPollCommand, MovieNightPlanningAuthority) async -> MovieNightPollOutcome)? = nil) {
         openingAuthority = authority
+        self.timeZone = timeZone
         self.presentationIdentity = presentationIdentity
         pickerChanges = MovieNightPickerChanges(nights: nights, users: users, observesPresets: true)
         self.nights = nights; self.movies = movies; self.users = users
@@ -86,11 +90,12 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
     }
 
     var groupID: String { openingAuthority.context.groupId ?? "" }
-    var isCurrent: Bool { openingAuthority.isCurrent }
+    var isCurrent: Bool { openingAuthority.isCurrent && presentationIdentity?.isCurrent != false }
     var needsStorageRetry: Bool { submission != nil && !isComplete }
     var hasChanges: Bool { !isComplete && draft != initialDraft }
-    var protectsDismissal: Bool { isSaving || hasChanges || needsStorageRetry }
+    var protectsDismissal: Bool { isEditingInvitation || isSaving || hasChanges || needsStorageRetry }
     var canEdit: Bool { isCurrent && !isSaving && !isComplete && submission == nil && !isConflicted && !permissionWasDenied }
+    private var canChangeSelection: Bool { canEdit && !isEditingInvitation }
     var publishedPollID: UUID? { isComplete ? submission?.pollID : nil }
     var currentEvent: MovieNightEvent? {
         let matches = (nights.eventsByGroup[groupID] ?? []).filter { $0.id == draft.eventID }
@@ -135,12 +140,20 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
         .init(groupID: groupID, backlogMovies: movies.backlogMovies, watchedMovies: movies.movies)
     }
     var targetIsConfirmed: Bool { confirmedEvent != nil && currentEvent == confirmedEvent }
+    // A storage retry still previews the exact command, even after a target change.
+    var invitationSuggestion: String {
+        submission?.targetPoll.title ?? MovieNightPollInvitation.filmSuggestion(
+            start: currentEvent?.proposedStart, zone: timeZone)
+    }
+    var effectiveInvitation: MovieNightPollInvitation {
+        draft.invitation.effective(suggestion: invitationSuggestion)
+    }
     var validationMessage: String? {
         do { _ = try command(operationID: id); return nil }
         catch { return error.localizedDescription }
     }
     var canSave: Bool {
-        isCurrent && !isSaving && !isComplete && !permissionWasDenied && !isConflicted
+        isCurrent && !isEditingInvitation && !isSaving && !isComplete && !permissionWasDenied && !isConflicted
             && (needsStorageRetry ? (targetIsConfirmed || hasAcceptedSubmission) : validationMessage == nil)
     }
     private var hasAcceptedSubmission: Bool {
@@ -149,18 +162,31 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
             && $0.command == submission && $0.sourceRemoved != true }
     }
 
+    func setInvitationEditing(_ editing: Bool) {
+        guard !editing || canEdit else { return }
+        isEditingInvitation = editing
+    }
+
+    func applyInvitation(_ input: MovieNightPollInvitationInput) -> Bool {
+        guard isEditingInvitation, canEdit, input.effective(suggestion: invitationSuggestion).issue == nil else { return false }
+        draft.invitation = input
+        message = nil
+        outcome = nil
+        return true
+    }
+
     func edit(_ update: (inout MovieNightFilmPollCreateDraft) -> Void) {
-        guard canEdit else { return }
+        guard canChangeSelection else { return }
         update(&draft); message = nil; outcome = nil
     }
 
     func selectEvent(_ id: UUID) {
-        guard canEdit, targetEvents.contains(where: { $0.id == id }) else { return }
+        guard canChangeSelection, targetEvents.contains(where: { $0.id == id }) else { return }
         draft.eventID = id; confirmedEvent = nil; targetWasInvalidated = false
     }
 
     func useSource(presetID: UUID?) {
-        guard canEdit else { return }
+        guard canChangeSelection else { return }
         draft.presetID = presetID
         sourceSnapshot = currentPreset
         draft.selectedMovieIDs = []
@@ -170,7 +196,7 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
     }
 
     func toggle(_ movieID: UUID) {
-        guard canEdit else { return }
+        guard canChangeSelection else { return }
         if draft.selectedMovieIDs.contains(movieID) { draft.selectedMovieIDs.removeAll { $0 == movieID } }
         else if candidates.eligibleMovieIDs.contains(movieID), draft.selectedMovieIDs.count < MovieNightFilmPollLimits.maximumOptions {
             draft.selectedMovieIDs.append(movieID)
@@ -180,7 +206,7 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
     }
 
     func confirmTarget() {
-        guard canEdit, isEligible(currentEvent), !targetWasInvalidated else { return }
+        guard canChangeSelection, isEligible(currentEvent), !targetWasInvalidated else { return }
         confirmedEvent = currentEvent
         objectWillChange.send()
     }
@@ -220,8 +246,8 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
             throw MovieNightPollError.invalidInput("Wähle einen aktuellen eigenen Filmabend. Entfernte, abgesagte oder abgeschlossene Abende sind nicht zulässig.")
         }
         guard targetIsConfirmed else { throw MovieNightPollError.invalidInput("Prüfe und bestätige den aktuell angezeigten Zielabend vor Veröffentlichung.") }
-        try MovieNightPoll.validateText(title: draft.title.isEmpty ? "Filmwahl für den Filmabend" : draft.title,
-            note: draft.note.isEmpty ? nil : draft.note)
+        let invitation = effectiveInvitation
+        try invitation.validate()
         guard draft.confirmsCandidates else { throw MovieNightPollError.invalidInput("Prüfe die Vorschau und bestätige die ausgewählten Kandidaten.") }
         let options: [MovieNightPollFilmOption]
         let source: MovieNightFilmPollSource?
@@ -234,21 +260,20 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
             source = nil
         }
         return try .createFilmPoll(event: event, creatorID: actor,
-            title: draft.title.isEmpty ? "Filmwahl für den Filmabend" : draft.title,
-            note: draft.note.isEmpty ? nil : draft.note, options: options, source: source,
+            title: invitation.title, note: invitation.note, options: options, source: source,
             pollID: id, contentRevision: id, operationID: operationID, now: now())
     }
 
     func save() async {
-        guard canSave else { return }
+        guard !Task.isCancelled, canSave else { return }
         isSaving = true
         defer { isSaving = false }
         do {
             for movieID in draft.selectedMovieIDs where optionIDs[movieID] == nil { optionIDs[movieID] = UUID() }
             let command = try submission ?? self.command(operationID: id)
-            submission = command
             guard let authority = makeAuthority(), isCurrent, authority.isCurrent,
                   authority.context == openingAuthority.context,
+                  authority.storeRevision == openingAuthority.storeRevision,
                   authority.actorID == openingAuthority.actorID,
                   authority.profileActivationID == openingAuthority.profileActivationID else {
                 message = MovieNightPollOutcome.invalidContext.message; return
@@ -257,6 +282,7 @@ final class MovieNightFilmPollCreateModel: ObservableObject {
                 message = "Der Zielabend hat sich geändert. Die vorbereitete Veröffentlichung wird nicht ungeprüft fortgesetzt. Prüfe die Abstimmungsliste nach dem Schließen."
                 return
             }
+            submission = command
             activeSubmissionAuthority = authority
             defer { activeSubmissionAuthority = nil }
             let result = await perform(command, authority)

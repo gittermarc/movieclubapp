@@ -38,9 +38,9 @@ struct MovieNightPollDetailView: View {
                     nights: model.nights, users: model.users,
                     makeAuthority: { model.makeAuthority() ?? authority }, onClose: { showsFinalization = false },
                     onProtectionChange: onProtectionChange, now: model.now)
-            } else if showsInfo, let authority = model.authority, let poll = model.currentPoll {
-                MovieNightPollInfoView(poll: poll, authority: authority, nights: model.nights,
-                    makeAuthority: { model.makeAuthority() ?? authority }, onClose: { showsInfo = false },
+            } else if showsInfo, let authority = model.authority {
+                MovieNightPollInfoView(poll: displayedPoll, authority: authority, nights: model.nights,
+                    makeAuthority: model.makeAuthority, onClose: { showsInfo = false },
                     onProtectionChange: onProtectionChange, now: model.now)
             } else {
                 detail
@@ -140,8 +140,14 @@ struct MovieNightPollDetailView: View {
     private func overview(comparison: MovieNightPollComparison?, times: MovieNightPollTimes?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(displayedPoll.title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("movieNight.poll.detail.title")
             if let note = displayedPoll.note, !note.isEmpty { Text(note) }
             Text(statusText).font(.subheadline.bold())
+            if model.authority?.actorID == displayedPoll.creatorID,
+               let publication = model.nights.pollPublicationSyncMessage(groupID: displayedPoll.groupId,
+                   pollID: displayedPoll.id) {
+                Text(publication).font(.callout).accessibilityIdentifier("movieNight.poll.publication.sync")
+            }
             if model.requiresReview, (try? displayedPoll.status()) == .open {
                 Text("Die Abstimmung oder deine gespeicherte Antwort hat sich geändert. Deine Eingaben bleiben erhalten.").font(.callout)
                 if let comparison, let times, let ownID = model.authority?.actorID {
@@ -212,7 +218,7 @@ struct MovieNightPollDetailView: View {
             && (try? displayedPoll.validate()) != nil && (try? displayedPoll.dateContent()) != nil
     }
     private var canStartFinalization: Bool {
-        guard contextIsCurrent, displayedPoll.creatorID == model.authority?.actorID,
+        guard contextIsCurrent, model.currentPoll != nil, displayedPoll.creatorID == model.authority?.actorID,
               displayedPoll.issue == nil, !model.needsStorageRetry else { return false }
         let status = try? displayedPoll.status()
         return status == .open || status == .claimed
@@ -224,9 +230,11 @@ struct MovieNightPollDetailView: View {
         }
     }
     private var resultRoute: MovieNightPollResultRoute? {
-        MovieNightPollResultRoute(poll: displayedPoll, movies: movies, users: model.users, nights: model.nights)
+        guard model.currentPoll != nil else { return nil }
+        return MovieNightPollResultRoute(poll: displayedPoll, movies: movies, users: model.users, nights: model.nights)
     }
     private var statusText: String {
+        guard model.currentPoll != nil else { return "Abstimmung nicht mehr verfügbar" }
         switch try? displayedPoll.status() {
         case .open: return "Offen"
         case .cancelled: return "Abgebrochen"
@@ -244,6 +252,8 @@ struct MovieNightPollDetailView: View {
     }
 
     private func finishClose() {
+        if closeIntent == .information && !canEditInformation { return }
+        if closeIntent == .finalization && !canStartFinalization { return }
         model.discardLocalChanges()
         switch closeIntent {
         case .overview: onClose()

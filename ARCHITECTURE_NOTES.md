@@ -1,5 +1,13 @@
 # ARCHITECTURE_NOTES.md
 
+## Abstimmungen · PR 03/13 · 22.12.2026
+
+- `MovieNightPollInvitationInput` trennt `nil` als automatische Titelwahl vom absichtlich bearbeiteten Titel. `effective` löst die Eingabe für Anzeige, Domainprüfung und Auftrag auf. Die ursprüngliche optionale Notiz einer vorhandenen Frage bleibt bei unveränderter Eingabe einschließlich einer expliziten leeren Zeichenkette erhalten.
+- `MovieNightPollInvitationSection` und `MovieNightPollInvitationEditor` gehören zu den drei vorhandenen Formularen. Die Sheet-Kopie wird lokal geprüft und nur auf ausdrückliche Übernahme in das jeweilige Modell geschrieben. Eine neue Filmwahl verwendet den gregorianischen Kalendertag in derselben Zone wie die Anzeige des Zielabends. Dessen separate Prüfung und Kandidatenbestätigung bleiben erhalten.
+- Die Terminvorschau liest denselben Entwurf und dieselben IDs wie der Kalender. Dessen ScrollView bleibt montiert und ist während der Prüfung für Berührung und VoiceOver ausgeblendet. Die Terminauswahl bleibt bis zur ausdrücklichen Rückkehr gesperrt. Die bestehende erneute Zeitprüfung bei der lokalen Veröffentlichung bleibt maßgeblich.
+- `MovieNightPollCreateModel.takePublishedPoll()` prüft nach erfolgreichem Auftrag dessen Beleg, Ersteller, Aktivierung, Gruppe, reservierte Ergebnis-ID und eindeutige Projektion zur `pollID`. `MovieNightPollListView` tauscht nur die noch zugehörige Inline-Präsentation aus. Verspätetes Schließen kann das neue Detail nicht entfernen. Der anfängliche Fragewert hält eine laufende Bearbeitung bei Quellenverlust sichtbar. Nur die aktuelle, eindeutig lesbare Frage erlaubt weitere Änderungen.
+- [Prüfbericht](PR_NOTES/TMC_ABSTIMMUNGEN_PR03.md) und [Fensterübergaben](Contracts/RATING_CONTINUATION_CONTRACT.md#einladungen-und-fensterwechsel) beschreiben die Abgrenzung. Die Änderungen benötigen weder zusätzliche Stores oder Refreshs noch neue Speicherfelder.
+
 ## Abstimmungen · PR 02/13 · 22.12.2026
 
 - Die Originalzulassung, die injizierte Uhr und der flüchtige Entwurf gehören zum bisherigen `MovieNightPollCreateModel` je Fenster. Der heutige Tag wird in der Planungszone bestimmt. `MovieNightPollMonth` nutzt `MonthGridBuilder` mit einem neutralen gregorianischen Kalender ab Montag. Das Raster und die vollständige Tagesliste lesen dieselben Slots. Der bestehende Filmabendkalender mit Einfachauswahl und gefilterter Agenda bleibt eigenständig.

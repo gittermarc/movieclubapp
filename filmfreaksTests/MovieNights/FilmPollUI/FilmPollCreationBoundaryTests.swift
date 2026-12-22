@@ -7,8 +7,10 @@ struct FilmPollCreationBoundaryTests {
     @Test func currentTargetDateMustBeReviewedAgainBeforeTheSameDraftCanPublish() async throws {
         try await withPlanningFixture { f in
             FilmPollUISupport.addSecondMovie(f)
-            let model = FilmPollUISupport.creation(f, eventID: f.event.id)
+            let zone = try #require(TimeZone(secondsFromGMT: 0))
+            let model = FilmPollUISupport.creation(f, eventID: f.event.id, timeZone: zone)
             FilmPollUISupport.prepare(model, f)
+            let initialTitle = model.effectiveInvitation.title
             #expect(model.canSave)
             let newDate = f.event.proposedStart.addingTimeInterval(86_400)
             let change = MovieNightEventChange(baseline: f.event, proposedStart: newDate,
@@ -16,6 +18,8 @@ struct FilmPollCreationBoundaryTests {
             let outcome = await f.nights.apply(change, authority: f.planningAuthority())
             #expect(outcome == .confirmed(change.operationID))
             #expect(model.currentEvent?.proposedStart == newDate)
+            let revisedTitle = model.effectiveInvitation.title
+            #expect(revisedTitle != initialTitle)
             #expect(!model.targetIsConfirmed && !model.canSave)
             #expect(model.draft.selectedMovieIDs == f.movies.backlogMovies.map(\.id))
             await model.save()
@@ -27,6 +31,7 @@ struct FilmPollCreationBoundaryTests {
             let saved = try await f.local.loadConfirmed()
             let poll = try #require(saved.pollsByGroup[f.group]?.first)
             #expect(poll.resultEventID == f.event.id)
+            #expect(poll.title == revisedTitle)
             #expect(saved.eventsByGroup[f.group]?.first?.proposedStart == newDate)
             #expect(saved.pollRecords.count == 1)
         }
@@ -43,7 +48,9 @@ struct FilmPollCreationBoundaryTests {
             if case .storageFailure? = model.outcome {} else { Issue.record("Creation requires a successful read-back boundary.") }
             let original = try #require(model.submission)
             #expect(model.needsStorageRetry && model.canSave && !model.canEdit)
-            model.edit { $0.title = "Must not replace an uncertain operation" }
+            model.edit { $0.invitation.title = "Must not replace an uncertain operation" }
+            model.setInvitationEditing(true)
+            #expect(!model.isEditingInvitation && original.targetPoll.title == model.effectiveInvitation.title)
             #expect(model.draft == input)
             await model.save()
             #expect(model.isComplete && model.submission == original)

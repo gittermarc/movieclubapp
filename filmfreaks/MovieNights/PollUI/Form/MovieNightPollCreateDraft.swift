@@ -2,8 +2,10 @@ import Foundation
 
 /// An unsaved poll is transient UI input, never a second domain collection.
 nonisolated struct MovieNightPollCreateDraft: Equatable, Sendable {
-    var title = ""
-    var note = ""
+    var invitation = MovieNightPollInvitationInput()
+    var suggestedTitle: String { MovieNightPollInvitation.dateSuggestion(for: options) }
+    var effectiveInvitation: MovieNightPollInvitation { invitation.effective(suggestion: suggestedTitle) }
+
     let planningTimeZoneID: String
     private(set) var options: [MovieNightPollOptionDraft] = []
     private(set) var sharedTime = MovieNightPollStartTime.standard
@@ -13,7 +15,7 @@ nonisolated struct MovieNightPollCreateDraft: Equatable, Sendable {
     }
 
     var hasChanges: Bool {
-        !title.isEmpty || !note.isEmpty || !options.isEmpty || sharedTime != .standard
+        invitation.hasChanges || !options.isEmpty || sharedTime != .standard
     }
 
     var counts: [MovieNightPollDay: Int] {
@@ -81,7 +83,7 @@ nonisolated struct MovieNightPollCreateDraft: Equatable, Sendable {
 
     /// Validate the form without repeatedly encoding and decoding a poll in the view.
     func validatedContent(revision: UUID, at now: Date) throws -> MovieNightDatePollContent {
-        try MovieNightPoll.validateText(title: title, note: note.isEmpty ? nil : note)
+        try effectiveInvitation.validate()
         guard options.count >= MovieNightPollLimits.minimumOptions,
               options.count <= MovieNightPollLimits.maximumOptions else {
             throw MovieNightPollError.invalidInput("Lege zwei bis zwölf Terminoptionen an.")
@@ -99,8 +101,9 @@ nonisolated struct MovieNightPollCreateDraft: Equatable, Sendable {
     func command(groupID: String, creatorID: UUID, operationID: UUID, pollID: UUID,
                  resultEventID: UUID, contentRevision: UUID, now: Date) throws -> MovieNightPollCommand {
         let content = try validatedContent(revision: contentRevision, at: now)
+        let text = effectiveInvitation
         return try MovieNightPollCommand.createDatePoll(groupID: groupID, creatorID: creatorID,
-            title: title, note: note.isEmpty ? nil : note, options: content.options,
+            title: text.title, note: text.note, options: content.options,
             planningTimeZoneID: planningTimeZoneID, pollID: pollID, resultEventID: resultEventID,
             contentRevision: contentRevision, operationID: operationID, now: now)
     }

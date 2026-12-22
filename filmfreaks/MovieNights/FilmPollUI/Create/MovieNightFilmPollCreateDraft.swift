@@ -2,8 +2,7 @@ import Foundation
 
 /// Transient input. Neither the preset nor the movie collection is modified.
 nonisolated struct MovieNightFilmPollCreateDraft: Equatable, Sendable {
-    var title = ""
-    var note = ""
+    var invitation = MovieNightPollInvitationInput()
     var eventID: UUID?
     var presetID: UUID?
     var selectedMovieIDs: [UUID] = []

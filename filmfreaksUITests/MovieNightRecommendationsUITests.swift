@@ -12,6 +12,7 @@ final class MovieNightRecommendationsUITests: MovieNightCompletionUITestCase {
     @MainActor
     func testPollOrderPreservesTheSelectedPreview() {
         let app = openForm("movieNight.filmPoll.open")
+        verifyFilmInvitation(in: app)
         tap("movieNight.filmPoll.create.confirmTarget", on: .poll, in: app)
         enableOrder(row: pollRow, on: .poll, in: app)
         tap(pollRow + preferred, on: .poll, in: app)
@@ -96,11 +97,31 @@ final class MovieNightRecommendationsUITests: MovieNightCompletionUITestCase {
     }
 
     @MainActor
+    private func verifyFilmInvitation(in app: XCUIApplication) {
+        // The recommendation fixture proposes 19 October at noon in its UTC calendar.
+        let suggestion = "Filmwahl am 19. Oktober"
+        assertInvitationTitle(suggestion, in: app)
+        waitLabel("movieNight.filmPoll.create.preview.title", equals: suggestion, in: app)
+        openInvitation(addingNote: true, in: app)
+        let note = invitationField("note", in: app)
+        note.tap()
+        note.typeText("Für die ganze Runde")
+        finishInvitation(apply: true, in: app)
+        openInvitation(in: app)
+        replaceInvitationTitle(with: "Unsere Filmwahl", in: app)
+        finishInvitation(apply: true, in: app)
+        assertInvitationTitle("Unsere Filmwahl", in: app)
+        XCTAssertFalse(app.scrollViews["movieNight.poll.review.form"].exists)
+    }
+
+    @MainActor
     private func assertPreview(in app: XCUIApplication) {
         let prefix = "movieNight.filmPoll.create.preview."
         let first = app.staticTexts[prefix + preferred]
         let second = app.staticTexts[prefix + newer]
         revealNightAction(first, on: .poll, in: app)
+        waitLabel(prefix + "title", equals: "Unsere Filmwahl", in: app)
+        waitLabel(prefix + "note", equals: "Für die ganze Runde", in: app)
         waitLabel(prefix + preferred, equals: "Helle Nacht (2024)", in: app)
         waitLabel(prefix + newer, equals: "Am Kanal (2025)", in: app)
         XCTAssertLessThan(first.frame.minY, second.frame.minY)

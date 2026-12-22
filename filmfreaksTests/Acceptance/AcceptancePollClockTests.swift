@@ -87,7 +87,7 @@ struct AcceptancePollClockTests {
             let create = MovieNightPollCreateModel(authority: f.authority(), nights: f.nights,
                 makeAuthority: { f.authority() }, now: { f.now })
             #expect(!create.hasChanges && !create.protectsDismissal)
-            create.edit { $0.title = "Zeitumstellung" }
+            create.edit { $0.invitation.title = "Zeitumstellung" }
             let spring = MovieNightPollDay(year: 2027, month: 3, day: 28)
             let autumn = MovieNightPollDay(year: 2027, month: 10, day: 31)
             create.setSharedTime(.init(hour: 2, minute: 30))
@@ -112,6 +112,7 @@ struct AcceptancePollClockTests {
             create.choose(.first, for: second)
             create.commitTime(adding: true)
             let ids = create.draft.options.map(\.id)
+            create.beginReview()
             try #require(create.canSave)
             await create.save()
             try #require(create.isComplete)
@@ -152,9 +153,11 @@ struct AcceptancePollClockTests {
             #expect(before.pollRecords.isEmpty)
             #expect(before.pollsByGroup[f.group]?.isEmpty ?? true)
             let first = try #require(draft.options.first)
+            create.changeDates()
             create.openTime(first.id)
             create.updateTime(.init(hour: 20, minute: 1))
             create.commitTime()
+            create.beginReview()
             try #require(create.canSave)
             await create.save()
             let content = try f.poll(create.pollID).dateContent()
@@ -171,9 +174,10 @@ struct AcceptancePollClockTests {
     private func makeCreation(_ f: AcceptanceJourneyFixture) -> MovieNightPollCreateModel {
         let model = MovieNightPollCreateModel(authority: f.authority(), nights: f.nights,
             makeAuthority: { f.authority() }, planningTimeZoneID: "UTC", now: { f.now })
-        model.edit { $0.title = "Die injizierte Uhr gilt bis zum bestätigten Write" }
+        model.edit { $0.invitation.title = "Die injizierte Uhr gilt bis zum bestätigten Write" }
         model.tap(.init(year: 1970, month: 1, day: 2))
         model.tap(.init(year: 1970, month: 1, day: 3))
+        model.beginReview()
         return model
     }
 }

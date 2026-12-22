@@ -101,6 +101,8 @@ Beide setzen Jahr, Datum, Bewertung, TMDb-Ersatzwert und Kompaktposter auf sicht
 
 ## Filmabende ab PR 06
 
+- [Einladung und Terminvorschau](MOVIE_NIGHT_POLL_CONTRACT.md#einladung-und-vorschau-ab-abstimmungen-pr-03) verwenden die Planungsseite und deren Karten, eingelassene Flächen, native Felder, Wahlbuttons und primäre Aktionen. Der beschriftete Stift, die Akzentkontur bei Fokus und die Textrollen folgen dem aktiven Preset. Alle sechs Presets erhalten die Identität des Editors und des Kalenders. Red Carpet und Drive-In dienen als Referenzen für schmale und variable Breiten.
+
 - Die [Kalenderauswahl](MOVIE_NIGHT_POLL_CONTRACT.md#kalenderauswahl-ab-abstimmungen-pr-02) verwendet die Planungsflächen und die bestehenden Kalenderfarben. Die gemeinsame Zeit, Einzelzeiten, Haken, Anzahl und der heutige Tag bleiben auch ohne Farberkennung erkennbar. Red Carpet und Drive-In sind die Referenzen. Bei jedem der sechs Presets bleiben Monat, Auswahl, offene Zeitwahl, Textfokus und Scrollposition erhalten.
 - Für [Terminabstimmungen](MOVIE_NIGHT_POLL_CONTRACT.md#terminzeiten-ab-abstimmungen-pr-01) gelten dieselben sechs Presets. Die Wahl bei einer Zeitumstellung verwendet die eingelassene Fläche und die Auswahlbuttons der Planung. Haken, Zeitversatz und ausgewählter Zustand bleiben ohne Farberkennung verständlich. Ein Wechsel des Presets erhält Fokus, Position, Eingaben und Vorkommen.
 

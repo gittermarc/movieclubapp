@@ -62,6 +62,22 @@ private struct AppShellUITestAcceptanceEvidence: View {
                 status("textOnly", ownRating.map { $0.averageScoreNormalizedTo10 == nil && $0.fazitScore == nil ? "true" : "false" } ?? "none")
             }
             status("lastComment", ownRating?.comment ?? "none")
+            #if targetEnvironment(simulator)
+            if AppShellUITestFixture.usesOfflineInvitation {
+                let evidence = AppShellUITestInvitationEvidence(nights)
+                HStack(spacing: 1) {
+                    status("invitationPolls", String(evidence.pollCount))
+                    status("invitationBallots", String(evidence.ballotCount))
+                    status("invitationReceipts", String(evidence.recordCount))
+                    status("invitationQueued", evidence.queued ? "yes" : "no")
+                }
+                HStack(spacing: 1) {
+                    status("invitationPollID", evidence.pollID)
+                    status("invitationResultID", evidence.resultID)
+                    status("invitationOperationID", evidence.operationID)
+                }
+            }
+            #endif
         }
     }
 

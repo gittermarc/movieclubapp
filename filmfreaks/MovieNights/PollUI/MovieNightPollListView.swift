@@ -195,29 +195,33 @@ struct MovieNightPollListView: View {
         if item.isFilm {
             MovieNightFilmPollFlowView(nights: nights, movies: movies, users: users,
                 authority: item.authority, pollID: item.pollID,
-                makeAuthority: { makeAuthority() }, onClose: { presentation = nil })
+                makeAuthority: { makeAuthority() }, onClose: { close(item) })
                 .id(item.id)
-        } else if let pollID = item.pollID,
-                  let poll = nights.pollsByGroup[item.context.groupId ?? ""]?.first(where: { $0.id == pollID }) {
+        } else if let poll = item.seed {
             MovieNightPollDetailView(poll: poll, groupID: item.context.groupId ?? "",
                 authority: item.authority, makeAuthority: { makeAuthority() }, nights: nights, users: users,
-                onClose: { presentation = nil }, now: pollNow)
-                .id(item.id)
-        } else if item.pollID == nil {
-            MovieNightPollCreateView(authority: item.authority, nights: nights,
-                makeAuthority: { makeAuthority() }, onClose: { presentation = nil }, now: pollNow)
+                onClose: { close(item) }, now: pollNow)
                 .id(item.id)
         } else {
-            ContentUnavailableView {
-                Label("Abstimmung nicht mehr verfügbar", systemImage: "checklist")
-            } description: {
-                Text("Der gespeicherte Stand wurde entfernt. Öffne eine aktuelle Abstimmung aus der Übersicht.")
-            } actions: {
-                Button("Zur Übersicht") { presentation = nil }
-                    .frame(minHeight: 44)
-            }
-            .movieNightPage(displaySettings)
+            MovieNightPollCreateView(authority: item.authority, nights: nights,
+                makeAuthority: { makeAuthority() }, onClose: { close(item) },
+                onPublished: { openPublished($0, from: item) }, now: pollNow)
+                .id(item.id)
         }
+    }
+
+    private func close(_ item: Presentation) {
+        guard presentation?.id == item.id else { return }
+        presentation = nil
+    }
+
+    private func openPublished(_ poll: MovieNightPoll, from item: Presentation) {
+        guard presentation?.id == item.id, item.pollID == nil, !item.isFilm, canCreate,
+              item.authority.isCurrent, item.context == movies.ratingWriteContext,
+              poll.groupId == item.context.groupId, poll.creatorID == item.authority.actorID,
+              nights.pollsByGroup[poll.groupId]?.filter({ $0.id == poll.id }) == [poll] else { return }
+        presentation = Presentation(seed: poll, isFilm: false,
+            context: item.context, authority: item.authority)
     }
 
     private func makeAuthority() -> MovieNightPlanningAuthority {
@@ -232,7 +236,7 @@ struct MovieNightPollListView: View {
         let authority = makeAuthority()
         let open: @MainActor @Sendable () -> Void = {
             guard authority.isCurrent, canCreate, presentation == nil else { return }
-            presentation = Presentation(pollID: nil, isFilm: false, context: authority.context, authority: authority)
+            presentation = Presentation(seed: nil, isFilm: false, context: authority.context, authority: authority)
         }
         if let handoff { handoff.request(open, admission: { authority.isCurrent }) }
         else { open() }
@@ -245,8 +249,8 @@ struct MovieNightPollListView: View {
         let open: @MainActor @Sendable () -> Void = {
             guard identity.isCurrent, movies.ratingWriteContext == context, poll.groupId == context.groupId,
                   presentation == nil,
-                  nights.pollsByGroup[poll.groupId]?.contains(where: { $0.id == poll.id }) == true else { return }
-            presentation = Presentation(pollID: poll.id, isFilm: (try? poll.kind()) == .film,
+                  nights.pollsByGroup[poll.groupId]?.filter({ $0.id == poll.id }) == [poll] else { return }
+            presentation = Presentation(seed: poll, isFilm: (try? poll.kind()) == .film,
                 context: context, authority: authority)
         }
         if let handoff {
@@ -258,7 +262,10 @@ struct MovieNightPollListView: View {
 
     private struct Presentation: Identifiable {
         let id = UUID()
-        let pollID: UUID?
+        // A live projection can disappear while an invitation or ballot is
+        // being edited. The seed holds the host, never authorizes a write.
+        let seed: MovieNightPoll?
+        var pollID: UUID? { seed?.id }
         let isFilm: Bool
         let context: MovieRatingWriteContext
         let authority: MovieNightPlanningAuthority
@@ -269,7 +276,7 @@ struct MovieNightPollListView: View {
         let authority = makeAuthority()
         let open: @MainActor @Sendable () -> Void = {
             guard authority.isCurrent, canCreate, presentation == nil else { return }
-            presentation = Presentation(pollID: nil, isFilm: true,
+            presentation = Presentation(seed: nil, isFilm: true,
                 context: authority.context, authority: authority)
         }
         if let handoff { handoff.request(open, admission: { authority.isCurrent }) }

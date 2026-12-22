@@ -4,6 +4,38 @@ import Testing
 
 @MainActor
 struct MovieNightPollCloseProtectionTests {
+    @Test func invitationProtectsItsWindowUntilCancelledThenReviewStillOwnsTheDraft() async throws {
+        try await withPlanningFixture { f in
+            let model = MovieNightPollCreateModel(authority: f.planningAuthority(), nights: f.nights,
+                makeAuthority: { f.planningAuthority() }, now: { PollTestSupport.now })
+            model.tap(.init(year: 2099, month: 1, day: 9))
+            model.tap(.init(year: 2099, month: 1, day: 16))
+            model.beginReview()
+            let original = model.draft
+            model.setInvitationEditing(true)
+            let handoff = AppRatingHandoffCoordinator()
+            let decision = MovieNightPollCloseDecision()
+            decision.update(hasChanges: model.hasChanges, isSaving: model.blocksHandoff)
+            var navigated = false
+            handoff.register(id: model.id, close: {
+                await decision.prepareForHandoff(handoff, sessionID: model.id)
+            }, dismiss: { Issue.record("Der offene Editor darf nicht verschwinden.") })
+            handoff.request { navigated = true }
+            try await dataSafetyEventually("Editor behält diese Fenstersitzung.") { !handoff.isTransitioning }
+            #expect(!navigated && !handoff.hasPendingRequest && !decision.isAsking)
+            #expect(handoff.activeSessionID == model.id && model.protectsDismissal)
+            model.setInvitationEditing(false)
+            #expect(model.draft == original && model.protectsDismissal && !model.blocksHandoff)
+            decision.update(hasChanges: model.hasChanges, isSaving: model.blocksHandoff)
+            let close = Task { await decision.prepareToClose() }
+            try await dataSafetyEventually("Vorschau erfordert Verwerfen oder Weiterbearbeiten.") { decision.isAsking }
+            decision.resolve(discard: false)
+            let closed = await close.value
+            #expect(!closed && model.isReviewing && model.draft == original)
+            handoff.didDismiss(id: model.id)
+        }
+    }
+
     @Test func activePollSaveBlocksNavigationWithoutReportingARatingCheckpointFailure() async throws {
         let decision = MovieNightPollCloseDecision()
         decision.update(hasChanges: true, isSaving: true)

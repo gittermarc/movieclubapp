@@ -1,5 +1,11 @@
 # Bewertungsentwürfe und sicherer endlicher Bewertungsdurchlauf
 
+## Einladungen und Fensterwechsel
+
+Der [Abstimmungsentwurf](MOVIE_NIGHT_POLL_CONTRACT.md#einladung-und-vorschau-ab-abstimmungen-pr-03) verwendet die vorhandene Registrierung seines Fensters. Kalender und Vorschau teilen sich eine Sitzung. Ein offener Einladungseditor blockiert wie die Zeitwahl eine Übergabe, bis die Person übernimmt oder abbricht. Die Textkopie gehört weder zur Bewertung noch zum Bewertungsarchiv. Eine blockierte Übergabe meldet keinen fehlgeschlagenen Bewertungscheckpoint.
+
+Nach dem Schließen des Editors gilt wieder der bestehende Verwerfschutz des Formulars. Der direkte Wechsel von der bestätigten Erstellung zur eigenen Antwort gibt die bisherige Registrierung frei. Die neue Sitzung wartet bei Bedarf auf diese Freigabe. Ein älterer Schließaufruf darf das neu geöffnete Detail nicht entfernen. Die Prüfung aller betroffenen Fenster vor einem gemeinsamen Kontextwechsel bleibt erhalten.
+
 ## Ergänzung 15.12.2026 · Empfehlungen PR02-FIX07
 
 Für Laden, Schreiben und Entfernen gilt derselbe logische Schlüssel aus
