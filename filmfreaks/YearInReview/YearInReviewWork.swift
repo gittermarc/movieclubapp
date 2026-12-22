@@ -24,6 +24,7 @@ nonisolated struct YearInReviewResult: Sendable {
     let snapshot: YearInReviewSnapshot
     let directory: YearInReviewDirectory
     let filmCalendar: YearInReviewFilmCalendar
+    let clubScenes: YearInReviewClubScenes
 }
 
 /// The detached job owns no store, observer, view or window.
@@ -69,6 +70,10 @@ nonisolated struct YearInReviewJob: Sendable {
               ),
               let filmCalendar = try? YearInReviewFilmCalendar.make(
                   index: index, club: report, checkpoint: { try Task.checkCancellation() }
+              ),
+              let clubScenes = try? YearInReviewClubScenes.make(
+                  index: index, report: report, calendar: filmCalendar, source: source,
+                  checkpoint: { try Task.checkCancellation() }
               ), !Task.isCancelled else { return nil }
 
         var titles: [UUID: String] = [:]
@@ -86,6 +91,6 @@ nonisolated struct YearInReviewJob: Sendable {
             comparison: comparison
         )
         return YearInReviewResult(index: index, snapshot: snapshot, directory: source.directory,
-                                  filmCalendar: filmCalendar)
+                                  filmCalendar: filmCalendar, clubScenes: clubScenes)
     }
 }

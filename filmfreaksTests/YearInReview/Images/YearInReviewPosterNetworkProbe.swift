@@ -58,8 +58,10 @@ final class YearInReviewPosterNetworkProbe {
         return session
     }
 
-    func show(_ session: YearInReviewImageSession, _ current: [Request], next: [Request] = []) -> UUID {
-        let plan = YearInReviewImagePlan(current: .init(current), next: .init(next))
+    func show(_ session: YearInReviewImageSession, _ current: [Request], next: [Request] = [],
+              distinguishPosters: Bool = false) -> UUID {
+        let scene = YearInReviewImageScene(current, distinguishPosters: distinguishPosters)
+        let plan = YearInReviewImagePlan(current: scene, next: .init(next))
         let scope = PosterImageScope(identity: "fixture") { self.valid }
         return session.replace(with: plan, context: context, scope: scope) {
             self.notifications += 1

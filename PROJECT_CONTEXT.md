@@ -1,5 +1,11 @@
 # PROJECT_CONTEXT.md
 
+## Filmjahr · PR 04/09 · Rätsel, Filmwelt und Auszeichnung · 21.12.2026
+
+„Unser Jahr“ zeigt nach dem Filmkalender bis zu drei weitere Kapitel. Bei „Geteilte Meinungen“ könnt ihr unter drei Filmen tippen, direkt auflösen oder weiterblättern. „Unsere Filmwelt“ zeigt, welche Genres in wie vielen Filmen vorkommen. Die Auszeichnung gilt dem nach den bisherigen Clubregeln am besten bewerteten Film oder allen gleichauf Führenden. Für jedes Kapitel müssen ausreichend Daten vorliegen.
+
+Die persönliche Folge bleibt unverändert. „Alle Zahlen“ führt weiterhin zur ausführlichen Auswertung. Der Karteneditor startet mit denselben Voreinstellungen wie bisher. Ein Tipp im Rätsel erteilt keine Freigabe. [Darstellung, Beispiele und Testablauf](PR_NOTES/TMC_FILMJAHR_PR04.md) · [Prüfstand](SERIES_ACCEPTANCE.md).
+
 ## Filmjahr · PR 03/09 · Postervorspann und Filmkalender · 21.12.2026
 
 Unter der Filmzahl zeigen „Unser Jahr“ und „Mein Jahr“ eine kleine Auswahl aus dem gewählten Filmjahr. „Film ab!“ öffnet den großen Vorspann. Danach zeigt der Filmkalender zuerst einen stärksten Monat. Weitere belegte Monate und alle Filme eines Monats sind über Tasten erreichbar. „Alle Zahlen“ enthält auch persönlich zwölf Monatswerte samt Kennzeichnung der noch ausstehenden Monate.

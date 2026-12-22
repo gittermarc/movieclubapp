@@ -24,8 +24,10 @@ struct YearInReviewStoryFooterView: View {
                             .yearInReviewFootprint(.storyPrevious)
                     }
                     if page.scene != page.scenes.last {
-                        YearInReviewStoryButtonView(label: "Weiter", symbol: "arrow.forward", id: "next",
-                                                    accent: style.accent, primary: true) { send(.next) }
+                        let skip = page.quiz?.revealed == false
+                        YearInReviewStoryButtonView(label: skip ? "Überspringen" : "Weiter",
+                                                    symbol: "arrow.forward", id: "next",
+                                                    accent: style.accent, primary: !skip) { send(.next) }
                             .yearInReviewFootprint(.storyNext)
                     }
                     if page.scene == .finale {

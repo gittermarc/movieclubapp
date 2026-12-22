@@ -18,9 +18,34 @@ struct YearInReviewStorySceneView: View {
         switch page.scene {
         case .opening, .calendar:
             posterPage(layout: layout, display: display)
+        case .quiz, .genres, .award:
+            clubPage
         case .finale:
             surface(finale, label: "Jahreskarte \(page.year). \(cardHelp)")
         }
+    }
+
+    private var clubPage: some View {
+        let art = YearInReviewClubLayout(size: size, page: page)
+        let heading = YearInReviewClubHeading(layout: art, display: display)
+        let gallery = YearInReviewPosterGallery(reel: page.reel, display: display)
+        return VStack(spacing: 13) {
+            surface(heading, label: heading.label, status: gallery.status)
+            if art.isQuestion, let quiz = page.quiz {
+                YearInReviewClubBallot(films: quiz.choices, display: display,
+                                       stacked: art.stacksChoices, width: art.posterWidth,
+                                       accent: style.accent) { guess in
+                    send(.answerQuiz(guess, token: page.reel.token))
+                }
+            } else if let club = page.club {
+                YearInReviewClubResults(club: club, layout: art, display: display)
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(swipe)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .font(YearInReviewStoryStyle.copy)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func posterPage(layout: YearInReviewPosterLayout, display: YearInReviewPosterDisplay) -> some View {

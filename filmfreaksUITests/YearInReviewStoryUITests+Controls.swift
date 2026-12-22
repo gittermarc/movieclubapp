@@ -49,7 +49,16 @@ extension YearInReviewStoryUIFlow where Self: AppShellUITestCase {
         XCTAssertTrue(container.waitForExistence(timeout: 8))
         let matches = app.buttons.matching(identifier: "yearInReview.story.\(action)")
         let button = matches.firstMatch
-        revealInViewport(button, name: action, scroll: container, in: app, attempts: 40)
+        if scroll == "yearInReview.scroll" {
+            // At the largest text size the perspective controls span all three
+            // usual drag lanes. Use the same clear margin as the card entry.
+            let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch
+            viewportLog(action, scroll: container, inset: nil, in: app)
+            revealForMeasurement(button, scroll: container, below: header, in: app,
+                                 attempts: 40, centerWrappedStats: true)
+        } else {
+            revealInViewport(button, name: action, scroll: container, in: app, attempts: 40)
+        }
         XCTAssertEqual(matches.count, 1)
         XCTAssertGreaterThanOrEqual(button.frame.height, 44)
         XCTAssertGreaterThanOrEqual(button.frame.width, 44)

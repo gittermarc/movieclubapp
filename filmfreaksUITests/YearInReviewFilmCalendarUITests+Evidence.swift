@@ -4,10 +4,11 @@ import Foundation
 import XCTest
 
 @MainActor
-extension YearInReviewFilmCalendarUITests {
-    func launchPosters(missing: Bool = false) -> XCUIApplication {
+extension YearInReviewStoryUIFlow where Self: AppShellUITestCase {
+    func launchPosters(missing: Bool = false, clubOption: String? = nil) -> XCUIApplication {
         let mode = missing ? "-shell-ui-year-missing" : "-shell-ui-year-posters"
-        let app = launchShell(arguments: ["-shell-ui-year-in-review", mode])
+        let extra = clubOption.map { ["-shell-ui-year-club-" + $0] } ?? []
+        let app = launchShell(arguments: ["-shell-ui-year-in-review", mode] + extra)
         waitLabel("shell.fixture.network", equals: "offline", in: app)
         selectTab("Statistik", rawValue: "stats", in: app)
         waitLabel("shell.fixture.statsPathCount", equals: "0", in: app)
@@ -22,6 +23,17 @@ extension YearInReviewFilmCalendarUITests {
         return app
     }
 
+    func waitForPosters(_ ready: Int, of total: Int, on element: XCUIElement) {
+        let noun = total == 1 ? "Plakat" : "Plakaten"
+        let expected = "\(ready) von \(total) \(noun)"
+        let update = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected),
+                                               object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [update], timeout: 8), .completed, expected)
+    }
+}
+
+@MainActor
+extension YearInReviewFilmCalendarUITests {
     func checkMontage(_ titles: [String], missing: Bool = false, in app: XCUIApplication) {
         let preview = app.descendants(matching: .any).matching(identifier: "yearInReview.story.montage").firstMatch
         // The small fan is decorative, so only its adjacent start control needs to accept a tap.
@@ -34,14 +46,6 @@ extension YearInReviewFilmCalendarUITests {
         let started = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", "0"), object: reads)
         XCTAssertEqual(XCTWaiter.wait(for: [started], timeout: 8), .completed)
         assertTitles(titles, on: preview)
-    }
-
-    func waitForPosters(_ ready: Int, of total: Int, on element: XCUIElement) {
-        let noun = total == 1 ? "Plakat" : "Plakaten"
-        let expected = "\(ready) von \(total) \(noun)"
-        let update = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected),
-                                               object: element)
-        XCTAssertEqual(XCTWaiter.wait(for: [update], timeout: 8), .completed, expected)
     }
 
     func assertTitles(_ titles: [String], on element: XCUIElement) {

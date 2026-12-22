@@ -396,7 +396,7 @@ final class AppShellUITestFixture: ObservableObject {
             let history = AppShellUITestYearInReview.movies(groupID: groupID,
                 holdPeople: AppShellUITestConfiguration.holdsYearInReviewPeople)
             #if targetEnvironment(simulator)
-            return AppShellUITestYearPosters.addPaths(to: history)
+            return AppShellUITestYearPosters.addPaths(to: AppShellUITestYearClubData.movies(history))
             #else
             return history
             #endif

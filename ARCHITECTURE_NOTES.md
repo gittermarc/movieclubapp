@@ -1,5 +1,11 @@
 # ARCHITECTURE_NOTES.md
 
+## Filmjahr · PR 04/09 · Belege und Bedienung der Club-Szenen · 21.12.2026
+
+YearInReviewJob erzeugt im bestehenden Hintergrundauftrag aus dem ausgewählten Bericht, dessen Index und dem Filmkalender die begrenzten YearInReviewClubScenes. Die bisherigen Leader bestimmen alle Spitzen, Stimmenbasen und Gleichstände. Nur für die Auswahl unterscheidbarer Rätselalternativen vergleicht der Auftrag vorübergehend bekannte Motivschlüssel der Originalquelle. Die Schlüssel gelangen weder in den Jahresindex noch in die Ansicht.
+
+YearInReviewStoryCursor hält die Lösungsposition und das Ergebnis der laufenden Runde im Speicher. Eine gültige Antwort ersetzt die Kennungen von Kapitel und Bildauftrag. Der Model-Zugriff übergibt der ungelösten Frage nur die Kandidaten. Der gemeinsame Bildauftrag prüft bei Bedarf höchstens drei sichtbare Posterausschnitte auf Verwechslung. Die bisherigen Karten-, Vorschau- und Freigabewege bleiben eigenständig. [Regeln](Contracts/YEAR_IN_REVIEW_CONTRACT.md) · [Tests und Grenzen](PR_NOTES/TMC_FILMJAHR_PR04.md).
+
 ## Filmjahr · PR 03/09 · Filmkalender und Bildanzeige · 21.12.2026
 
 Die vorhandenen Club- und Profilaufträge erstellen neben dem Bericht einen YearInReviewFilmCalendar aus der geprüften Jahresauswahl. Der Hintergrundauftrag ordnet die lokalen Tage und legt die Montage fest. Der YearInReviewModel gibt nur die passende Projektion frei. YearInReviewReel begrenzt die Übergabe an die Ansicht auf fünf oder drei Filme. Die Seitenkennung wechselt auch innerhalb eines Kapitels. So bleiben die vertikale Ansicht und die Berichtsberechnung bei Monatswechsel erhalten.

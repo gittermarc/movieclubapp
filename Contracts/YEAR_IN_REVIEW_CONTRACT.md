@@ -799,3 +799,32 @@ Die lokale Regel aus PR01 gilt weiterhin für Einstieg, Öffnen, Blättern, Verg
 - Die Freigabe endet mit diesem Abruf. Eine Wiederholung nach Fehler benötigt einen neuen Tipp. Kein weiterer Abruf durch erneutes Anzeigen oder Neustart. Bildtreffer ändern weder Auswertung noch Filmdaten. Bilder und Ersatzmotive werden nicht in die Jahreskarte übernommen.
 
 [Cache und Darstellung](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md)
+
+## Filmjahr · PR04 · Drei weitere Club-Kapitel · 21.12.2026
+
+### Folge und Belege
+
+Nach dem Filmkalender folgen bei „Unser Jahr“ in dieser Reihenfolge „Geteilte Meinungen“, „Unsere Filmwelt“ und „Auszeichnung“. Jedes dieser Kapitel benötigt mindestens einen Führenden in der zugehörigen Auswertung des ausgewählten Zeitraums. Fehlende Kapitel entfallen auch in Fortschritt und Kapitelwahl. Die Jahreskarte bleibt der Abschluss, wenn der Karteneditor zulässig ist. Der persönliche Durchlauf bleibt unverändert.
+
+Der bisherige Bericht bestimmt auf ungerundeten Werten die Führenden und die vollständige Zahl aller Gleichstände. Eine Szene kann höchstens drei gleichrangige Beispiele zeigen. Sie nennt bei geteilter Spitze deren tatsächliche Größe und bei mehr als drei Treffern den Beispielcharakter. Die Jahresauswertung enthält weiterhin die Gründe für fehlende Werte.
+
+### Geteilte Meinungen
+
+- Maßgeblich ist die positive Populationsstandardabweichung über der bisherigen Toleranz aus mindestens zwei bereinigten individuellen Zahlen. Jede Person zählt einmal mit ihrem Fazit oder ersatzweise dem eigenen Kriterienwert. Ein Film mit Streuung null darf als Alternative dienen.
+- Nur eine eindeutige Führung mit zwei weiteren vergleichbaren, unterscheidbaren Filmen aus demselben ausgewählten Jahr ermöglicht eine Frage. Die Titel müssen auch gesprochen unterscheidbar sein. Bekannte gemeinsame Posterpfade oder identische positive TMDB-Filmkennungen verhindern diese Kombination. Sind die drei Plätze nicht sicher zu besetzen, erscheinen die vorhandenen Ergebnisse direkt. Bei fehlender positiver Streuung entfällt die Szene.
+- Die Antwortposition bleibt in einer Runde stabil. Vor der Auflösung enthalten die Ansichtsbelege der Frage ausschließlich die Alternativen. Alle haben gleichartige Bedienung und neutrale Beschriftungen. Ein gültiger Tipp oder „Auflösen“ zeigt den echten Spitzenbeleg. Bei einem falschen Tipp bleibt dasselbe Ergebnis maßgeblich. Weiterblättern ist ohne Tipp möglich.
+- Intern sind bis zu sechs sortierte anonyme Einzelnoten zulässig. Bei mehr Stimmen erscheinen Anzahl und Streuung. Keine Zuordnung zu Personen, keine Kommentare, Teilnahme- oder Gesprächsaussagen. Die Runde behält lediglich die Position und ob mit oder ohne richtigen Tipp aufgelöst wurde. Es gibt keine Punkte, Ablage oder Übertragung.
+
+### Filmwelt und Auszeichnung
+
+Die Häufigkeit folgt `genres.mostFrequent` und den Einträgen in `frequencies`. Deren ID-Reihenfolge ist keine Rangfolge. Jedes sichtbare Motiv belegt die konkrete Genre-ID aus dem Katalog. Bezugsgröße ist die Gesamtzahl der ausgewählten Clubfilme. Die Zahl der Filme mit bekanntem Genre erscheint separat. Filme mit mehreren Genres dürfen mehrfach zugeordnet sein. Die Häufigkeiten ergeben keine Aussage zur Beliebtheit.
+
+Der Preis verwendet `bestRated` und die dort hinterlegte Filmwertung. Bei mindestens einem Fazit zählen ausschließlich die Fazits dieses Films, andernfalls die persönlichen Kriterienwerte. Der Preis erfordert mindestens zwei tatsächlich verwendete Stimmen. Die Darstellung nennt den Titel, die Note von zehn, die Stimmenzahl und deren Quelle. „Drei Stimmen. Dreimal die 9.“ erfordert genau drei verwendete Einzelwerte von jeweils neun. Die Regel für den Jahresdurchschnitt bleibt eigenständig.
+
+### Lebensdauer und Freigabe
+
+Öffnung, Gruppe, Berechtigung, Revision, Profil, Perspektive, Jahr, Tag und Bedienkennung bleiben vor Anzeige und Aktion erforderlich. Ein Tipp entwertet die Frage samt Bildauftrag. Ein gültiger Rückweg im selben Bericht behält die Auflösung, eine Wiederholung startet eine neue Runde. Ein Quellenwechsel, selbst mit sofortiger Rückkehr, entzieht alten Aufrufen und Bildrückgaben die Berechtigung.
+
+Die eng begrenzte Bildaktion aus PR03 gilt auch für die tatsächlich sichtbaren Motive der drei neuen Kapitel. Sie gilt weder für die Auflösung einer noch offenen Frage noch für andere Kapitel im Voraus. Ausschließlich der bisherige Editor bestimmt den Inhalt der Karte. Die dortigen Voreinstellungen und alle Regeln für Freigabe und Vorschau bestehen fort.
+
+[Umsetzung, Beispiele und Abnahme](../PR_NOTES/TMC_FILMJAHR_PR04.md)

@@ -19,6 +19,7 @@ final class YearInReviewImageSession {
     private var results: [Request: State] = [:]
     private var missing: [Request: String] = [:]
     private var batch = YearInReviewPosterBatch()
+    private var quizCheck = YearInReviewQuizPictureCheck.clear
     private(set) var controlID = UUID()
     private(set) var ticket: UUID?
     var catalog: YearInReviewImageCatalog?
@@ -46,6 +47,7 @@ final class YearInReviewImageSession {
         pending.removeAll()
         for token in batch.active { running[token]?.cancel() }
         batch = YearInReviewPosterBatch()
+        resetQuizCheck()
 
         var wanted: Set<Request> = []
         for scene in [next.current, next.next] {
@@ -79,6 +81,20 @@ final class YearInReviewImageSession {
     var isLoadingMissingPosters: Bool { batch.loading }
     var missingPosterLoadFailed: Bool { batch.failed && !batch.loading }
 
+    func needsDistinctTitleCards(ticket: UUID) -> Bool {
+        guard self.ticket == ticket, plan?.current.distinguishPosters == true else { return false }
+        guard scope?.isCurrent() == true else {
+            invalidate()
+            return true
+        }
+        return quizCheck != .clear
+    }
+
+    private func resetQuizCheck() {
+        if case .comparing(let id) = quizCheck { running[id]?.cancel() }
+        quizCheck = plan?.current.distinguishPosters == true ? .pending : .clear
+    }
+
     private func offers(for ticket: UUID) -> [YearInReviewPosterDownload] {
         guard self.ticket == ticket else { return [] }
         guard scope?.isCurrent() == true else {
@@ -100,6 +116,7 @@ final class YearInReviewImageSession {
         let requests = offers(for: ticket)
         guard !requests.isEmpty else { return false }
         batch = YearInReviewPosterBatch(requests)
+        resetQuizCheck()
         pump()
         notify?()
         return true
@@ -115,6 +132,7 @@ final class YearInReviewImageSession {
         results.removeAll()
         missing.removeAll()
         batch = YearInReviewPosterBatch()
+        quizCheck = .clear
         consumers.removeAll()
         for task in running.values { task.cancel() }
     }
@@ -144,6 +162,40 @@ final class YearInReviewImageSession {
                 self?.finish(job, id: id, lookup: lookup)
             }
         }
+        checkQuizWhenReady()
+    }
+
+    /// Reuse prepared work, even after promotion from a non-quiz scene. A
+    /// cancelled comparison keeps its original queue slot until it returns.
+    private func checkQuizWhenReady() {
+        guard quizCheck == .pending, running.count < 2, !batch.loading,
+              let scene = plan?.current, scene.requests.allSatisfy({ results[$0] != nil }) else { return }
+        guard scope?.isCurrent() == true else {
+            invalidate()
+            return
+        }
+        let pictures = scene.requests.compactMap { request -> PreparedImageBitmap? in
+            guard case .ready(let bitmap)? = results[request] else { return nil }
+            return bitmap
+        }
+        let id = UUID()
+        quizCheck = .comparing(id)
+        running[id] = Task { @MainActor [weak self] in
+            let distinct = await YearInReviewQuizPictureCheck.canDisplay(pictures)
+            self?.finishQuizCheck(id: id, distinct: distinct)
+        }
+    }
+
+    private func finishQuizCheck(id: UUID, distinct: Bool) {
+        running[id] = nil
+        defer { pump() }
+        guard !Task.isCancelled, quizCheck == .comparing(id) else { return }
+        guard scope?.isCurrent() == true else {
+            invalidate()
+            return
+        }
+        quizCheck = distinct ? .clear : .useTitles
+        notify?()
     }
 
     private func finish(_ job: Job, id: UUID, lookup: YearInReviewImageLookup?) {

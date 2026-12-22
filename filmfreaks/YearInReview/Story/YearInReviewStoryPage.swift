@@ -1,12 +1,15 @@
 import Foundation
 
 nonisolated enum YearInReviewStoryScene: String, Hashable, Sendable {
-    case opening, calendar, finale
+    case opening, calendar, quiz, genres, award, finale
 
     var title: String {
         switch self {
         case .opening: "Vorspann"
         case .calendar: "Filmkalender"
+        case .quiz: "Geteilte Meinungen"
+        case .genres: "Unsere Filmwelt"
+        case .award: "Auszeichnung"
         case .finale: "Jahreskarte"
         }
     }
@@ -18,6 +21,7 @@ nonisolated enum YearInReviewStoryAction: Equatable, Sendable {
     case changePerspective, openCard, close, allNumbers
     case selectMonth(Int, token: UUID)
     case selectFilmPage(Int, token: UUID)
+    case answerQuiz(UUID?, token: UUID)
 }
 
 /// A single rendering. Neither a source nor a permission to select another year.
@@ -34,6 +38,8 @@ nonisolated struct YearInReviewStoryPage: Equatable, Sendable {
     let cutoff: String
     let activeMemberCount: Int
     let reel: YearInReviewReel
+    let club: YearInReviewClubScenes?
+    let quiz: YearInReviewQuiz?
 }
 
 /// Derive the sequence only from the selected period. A text contribution
@@ -60,6 +66,11 @@ nonisolated struct YearInReviewStoryFacts: Equatable, Sendable {
         }
         // Every dated film has an admitted month, even without a single rating.
         var available: [YearInReviewStoryScene] = [.opening, .calendar]
+        if perspective == .club {
+            if club.mostDivisive.count > 0 { available.append(.quiz) }
+            if club.genres.mostFrequent.count > 0 { available.append(.genres) }
+            if club.bestRated.count > 0 { available.append(.award) }
+        }
         if canOpenCard { available.append(.finale) }
         scenes = available
     }

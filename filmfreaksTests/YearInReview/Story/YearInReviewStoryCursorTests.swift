@@ -11,7 +11,10 @@ struct YearInReviewStoryCursorTests {
     @Test func noFixedLengthNoBoundaryWrapAndNoMissingChapters() throws {
         let cases: [[Scene]] = [
             [.opening], [.opening, .finale], [.calendar, .finale],
-            [.opening, .calendar], [.opening, .calendar, .finale]
+            [.opening, .calendar], [.opening, .calendar, .finale],
+            [.opening, .calendar, .quiz, .award, .finale],
+            [.opening, .calendar, .genres, .finale],
+            [.opening, .calendar, .quiz, .genres, .award, .finale]
         ]
         for scenes in cases {
             var cursor = Cursor()
@@ -31,7 +34,7 @@ struct YearInReviewStoryCursorTests {
                 cursor = try #require(previous)
                 #expect(cursor.scene == chapter)
             }
-            for missing in [Scene.opening, .calendar, .finale] where !scenes.contains(missing) {
+            for missing in [Scene.opening, .calendar, .quiz, .genres, .award, .finale] where !scenes.contains(missing) {
                 #expect(cursor.moving(.jump(missing), in: scenes, token: cursor.token) == nil)
             }
             #expect(cursor.moving(.restart, in: [], token: cursor.token) == nil)
@@ -62,7 +65,7 @@ struct YearInReviewStoryCursorTests {
         let club = fixture.club.report
         let facts = try #require(Facts(club: club, perspective: .club, profile: nil,
                                        personal: nil, canOpenCard: false))
-        #expect(facts.scenes == [.opening, .calendar])
+        #expect(facts.scenes == [.opening, .calendar, .quiz, .genres, .award])
         #expect(facts.films == 5 && facts.highlight == 10)
         let onlyText = try YearInReviewCardFixture([Club.watched[3]])
         let report = try onlyText.personal().report

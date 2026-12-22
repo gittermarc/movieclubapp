@@ -40,13 +40,28 @@ struct YearInReviewStoryView: View {
         let art = YearInReviewPosterLayout(width: opening ? fanWidth : size.artWidth,
                                            count: page.reel.films.count)
         if page.reel.permitsExplicitLoad {
-            let width = opening ? art.posterWidth : art.stripWidth
+            let width = posterWidth(size, art: art)
             YearInReviewPosterStage(reel: page.reel, posterWidth: width) { display in
                 stage(size, art: art, display: display)
             }
         } else {
             stage(size, art: art, display: YearInReviewPosterDisplay())
         }
+    }
+
+    private func posterWidth(_ size: YearInReviewStorySize, art: YearInReviewPosterLayout) -> CGFloat {
+        switch page.scene {
+        case .opening: art.posterWidth
+        case .calendar: art.stripWidth
+        case .quiz, .genres, .award: YearInReviewClubLayout(size: size, page: page).posterWidth
+        case .finale: 0
+        }
+    }
+
+    private func portrait(_ display: YearInReviewPosterDisplay) -> Image? {
+        guard page.scene == .award, page.club?.awardCount == 1,
+              let film = page.reel.films.first else { return nil }
+        return display.image(for: film)
     }
 
     private func stage(_ size: YearInReviewStorySize, art: YearInReviewPosterLayout,
@@ -78,7 +93,9 @@ struct YearInReviewStoryView: View {
             .padding(.vertical, 16)
             .frame(width: size.width)
             .frame(minHeight: size.height, alignment: .top)
-            .background { YearInReviewStoryBackdropView(scene: page.scene, style: style) }
+            .background {
+                YearInReviewStoryBackdropView(scene: page.scene, style: style, portrait: portrait(display))
+            }
             .clipShape(RoundedRectangle(cornerRadius: size.hasIndex ? 26 : 0, style: .continuous))
 
             if size.hasIndex && !page.chaptersOpen {

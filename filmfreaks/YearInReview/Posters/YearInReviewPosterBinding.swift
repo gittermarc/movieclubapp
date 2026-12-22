@@ -27,7 +27,7 @@ final class YearInReviewPosterBinding {
         guard let model, !reel.films.isEmpty, model.story.reelID == reel.token else { return false }
         switch reel.location {
         case .entry: return model.entryReel == reel
-        case .opening, .calendar: return model.storyPage?.reel == reel
+        case .opening, .calendar, .quiz, .genres, .award: return model.storyPage?.reel == reel
         case .hidden: return false
         }
     }
@@ -44,7 +44,8 @@ final class YearInReviewPosterBinding {
         // Do not even capture a catalog for those hosts.
         guard session.supportsLocalPosters else { return nil }
         let requests = reel.films.map { YearInReviewImageRequest(filmID: $0.id, spec: spec) }
-        let plan = YearInReviewImagePlan(current: .init(requests, month: reel.month))
+        let scene = YearInReviewImageScene(requests, month: reel.month, distinguishPosters: reel.distinguishPosters)
+        let plan = YearInReviewImagePlan(current: scene)
         guard let ticket = model.prepareImages(plan, access: access) else { return nil }
         let next = YearInReviewPosterMount(ticket: ticket, token: reel.token, context: access.context, spec: spec)
         active = next
@@ -74,6 +75,9 @@ final class YearInReviewPosterBinding {
             }
         }
         guard accepts(mount, reel: reel) else { return YearInReviewPosterDisplay() }
+        if reel.distinguishPosters && session.needsDistinctTitleCards(ticket: mount.ticket) {
+            result.bitmaps.removeAll()
+        }
         guard reel.permitsExplicitLoad else { return result }
         result.loading = session.isLoadingMissingPosters
         result.failed = session.missingPosterLoadFailed

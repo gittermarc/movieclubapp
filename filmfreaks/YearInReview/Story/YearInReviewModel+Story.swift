@@ -27,8 +27,15 @@ extension YearInReviewModel {
 
     var storyPage: YearInReviewStoryPage? {
         guard let scene = story.scene, let facts = storyFacts,
-              facts.scenes.contains(scene), let snapshot, let calendar = selectedFilmCalendar,
-              let reel = YearInReviewReel(calendar: calendar, cursor: story) else { return nil }
+              facts.scenes.contains(scene), let snapshot, let calendar = selectedFilmCalendar else { return nil }
+        let isClubScene = scene == .quiz || scene == .genres || scene == .award
+        let club = isClubScene && !story.chaptersOpen ? selectedClubScenes : nil
+        let quiz = scene == .quiz ? club.map { YearInReviewQuiz(club: $0, run: story.quizRun) } : nil
+        // Until a deliberate reveal, the SwiftUI hierarchy receives only the
+        // alternatives. The solution and the votes remain with the owner.
+        let visible = quiz?.revealed == false ? nil : club
+        guard let reel = YearInReviewReel(calendar: calendar, cursor: story,
+                                           club: visible, quiz: quiz) else { return nil }
         return YearInReviewStoryPage(
             year: snapshot.report.year, perspective: perspective,
             filmCount: facts.films, highlightCount: facts.highlight,
@@ -36,7 +43,7 @@ extension YearInReviewModel {
             scene: scene, chaptersOpen: story.chaptersOpen, token: story.token,
             cutoff: YearInReviewViewText.cutoff(snapshot),
             activeMemberCount: perspective == .club ? snapshot.report.totals.activeMemberCount : 0,
-            reel: reel
+            reel: reel, club: visible, quiz: quiz
         )
     }
 
@@ -57,7 +64,8 @@ extension YearInReviewModel {
     func sendStory(_ action: YearInReviewStoryAction, token: UUID) {
         guard token == story.token, let page = storyPage, page.token == token else { return }
         if let next = story.moving(action, in: page.scenes, token: token)
-            ?? story.selecting(action, on: page.reel) {
+            ?? story.selecting(action, on: page.reel)
+            ?? selectedClubScenes.flatMap({ story.answering(action, on: page, club: $0) }) {
             objectWillChange.send()
             invalidateImages()
             story = next
@@ -96,7 +104,7 @@ extension YearInReviewModel {
     private func refreshStoryVisibility() {
         objectWillChange.send()
         invalidateImages()
-        story.reset(to: story.scene)
+        story = story.retiringControls()
         if storyHidden {
             // A mounted activity may temporarily take the scene out of focus.
             // Its original share session governs dismissal and admission.

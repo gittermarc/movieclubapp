@@ -24,7 +24,8 @@ struct YearInReviewHostingStory {
             let page = try #require(model.storyPage)
             try #require(page.perspective == perspective && page.canChangePerspective == canChange)
             try #require(page.scenes == scenes && page.scene == scene && !page.chaptersOpen)
-            try await checkScene(page, model: model, calendar: scene == .calendar ? calendar : nil)
+            try await checkScene(page, model: model, calendar: scene == .calendar ? calendar : nil,
+                                 moment: YearInReviewHostingMoment.september(scene))
             model.sendStory(index + 1 == scenes.count ? .showChapters : .next, token: page.token)
         }
 
@@ -40,7 +41,8 @@ struct YearInReviewHostingStory {
     }
 
     func checkScene(_ page: YearInReviewStoryPage, model: YearInReviewModel,
-                    calendar: YearInReviewHostingMonth? = nil, probe: YearInReviewPosterProbe? = nil) async throws {
+                    calendar: YearInReviewHostingMonth? = nil, moment: YearInReviewHostingMoment? = nil,
+                    probe: YearInReviewPosterProbe? = nil) async throws {
         let index = try #require(page.scenes.firstIndex(of: page.scene))
         var actions: [Part] = [.storyClose, .storyAllNumbers]
         var texts: [Part] = [.storyHeading, .storyProgress, .storyScene(page.scene)]
@@ -58,6 +60,11 @@ struct YearInReviewHostingStory {
             try expected.verify(page.reel)
             actions += expected.actions
             texts += expected.texts
+        }
+        if let moment {
+            try moment.verify(page)
+            actions += moment.actions
+            texts += moment.texts
         }
         if let probe {
             texts.append(.storyLoadHelp)

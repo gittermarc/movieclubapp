@@ -39,6 +39,11 @@ struct AppShellUITestYearInReviewControls: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     action("Bewerten", "save") { changeRating(delete: false) }
+                    #if targetEnvironment(simulator)
+                    if let response = fixture.yearPosters?.response {
+                        AppShellUITestYearPosterRelease(response: response)
+                    }
+                    #endif
                     action("Löschen", "delete") { changeRating(delete: true) }
                     action("Cachefehler", "break") { changeCache(damage: true) }
                     action("Wiederherstellen", "restore") { changeCache(damage: false) }

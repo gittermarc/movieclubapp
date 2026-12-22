@@ -5,12 +5,17 @@ internal import SwiftUI
 struct YearInReviewStoryBackdropView: View {
     let scene: YearInReviewStoryScene
     let style: YearInReviewStoryStyle
+    var portrait: Image? = nil
     @MovieDetailAccessibility private var accessibility
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var light: Color {
         switch scene {
         case .opening: return Color(red: 0.17, green: 0.29, blue: 0.47)
         case .calendar: return Color(red: 0.30, green: 0.13, blue: style.personal ? 0.40 : 0.32)
+        case .quiz: return Color(red: 0.44, green: 0.07, blue: 0.11)
+        case .genres: return Color(red: 0.05, green: 0.33, blue: 0.35)
+        case .award: return Color(red: 0.34, green: 0.21, blue: 0.13)
         case .finale: return Color(red: 0.16, green: 0.24, blue: 0.35)
         }
     }
@@ -27,6 +32,9 @@ struct YearInReviewStoryBackdropView: View {
                             .fill(RadialGradient(colors: [.white.opacity(0.09), .clear], center: .center,
                                                  startRadius: 0, endRadius: radius))
                     }
+                    if scene == .award, let portrait, textSize <= .large, proxy.size.width >= 320 {
+                        YearInReviewPrizePortrait(image: portrait, size: proxy.size)
+                    }
                 }
             }
         }
@@ -35,6 +43,14 @@ struct YearInReviewStoryBackdropView: View {
     }
 
     private var backdrop: [Color] {
+        if !accessibility.increasedContrast {
+            switch scene {
+            case .quiz: return [YearInReviewClubInk.claret, YearInReviewClubInk.plum]
+            case .genres: return [YearInReviewStoryStyle.navy, YearInReviewClubInk.petrol]
+            case .award: return [YearInReviewClubInk.amber, YearInReviewClubInk.petrol, YearInReviewClubInk.petrol]
+            default: break
+            }
+        }
         if scene == .calendar && !accessibility.increasedContrast {
             return [Color(red: 0.10, green: 0.09, blue: 0.22),
                     Color(red: 0.23, green: 0.09, blue: 0.23),

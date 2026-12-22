@@ -26,6 +26,7 @@ struct YearInReviewDestination: View {
 
 private struct YearInReviewScreen: View {
     @ObservedObject var model: YearInReviewModel
+    @State private var quizFeedback = false
 
     var body: some View {
         if let editor = model.cardEditor, let id = model.cardID {
@@ -42,7 +43,12 @@ private struct YearInReviewScreen: View {
             YearInReviewStoryView(page: page) { action in
                 guard model.story.reelID == page.reel.token else { return }
                 model.sendStory(action, token: page.token)
+                guard case .answerQuiz = action, page.quiz?.revealed == false,
+                      let current = model.storyPage, current.token != page.token,
+                      current.quiz?.revealed == true, DataSafetyRuntime.allowsLiveServices else { return }
+                quizFeedback.toggle()
             }
+            .sensoryFeedback(.selection, trigger: quizFeedback)
         } else {
             report
         }

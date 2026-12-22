@@ -3,11 +3,14 @@ import Foundation
 /// A bounded slice for the current rendering. No image paths, source movies
 /// or entire month arrays travel to the SwiftUI hierarchy.
 nonisolated struct YearInReviewReel: Equatable, Sendable {
-    nonisolated enum Location: Equatable, Sendable { case entry, opening, calendar, hidden }
+    nonisolated enum Location: Equatable, Sendable {
+        case entry, opening, calendar, quiz, genres, award, hidden
+    }
 
     let location: Location
     let token: UUID
     let animateFan: Bool
+    let distinguishPosters: Bool
     let films: [YearInReviewPosterFilm]
     let months: [Int]
     let leaders: [Int]
@@ -16,7 +19,8 @@ nonisolated struct YearInReviewReel: Equatable, Sendable {
     let pageIndex: Int
     let pageCount: Int
 
-    init?(calendar: YearInReviewFilmCalendar, cursor: YearInReviewStoryCursor) {
+    init?(calendar: YearInReviewFilmCalendar, cursor: YearInReviewStoryCursor,
+          club: YearInReviewClubScenes? = nil, quiz: YearInReviewQuiz? = nil) {
         guard !calendar.opening.isEmpty, let first = calendar.leaders.first else { return nil }
         token = cursor.reelID
         months = calendar.months
@@ -26,8 +30,12 @@ nonisolated struct YearInReviewReel: Equatable, Sendable {
         case (nil, false): location = .entry
         case (.opening, false): location = .opening
         case (.calendar, false): location = .calendar
+        case (.quiz, false): location = .quiz
+        case (.genres, false): location = .genres
+        case (.award, false): location = .award
         }
         animateFan = location == .opening && cursor.animateFan
+        distinguishPosters = location == .quiz && quiz?.revealed == false
         if location == .calendar {
             let selected = cursor.month ?? first
             let rows = calendar.films(in: selected)
@@ -40,7 +48,29 @@ nonisolated struct YearInReviewReel: Equatable, Sendable {
             pageIndex = cursor.page
             pageCount = pages
         } else {
-            films = location == .hidden ? [] : calendar.opening
+            switch location {
+            case .quiz:
+                guard let quiz else { return nil }
+                if quiz.revealed {
+                    guard let club, !club.disputes.isEmpty else { return nil }
+                    films = club.disputes.map(\.film)
+                } else {
+                    guard quiz.choices.count == 3 else { return nil }
+                    films = quiz.choices
+                }
+            case .genres:
+                guard let club, !club.genres.isEmpty else { return nil }
+                var ids: Set<UUID> = []
+                let images = club.genres.flatMap(\.films).filter { ids.insert($0.id).inserted }
+                guard !images.isEmpty, images.count <= 5 else { return nil }
+                films = images
+            case .award:
+                guard let club, !club.awards.isEmpty else { return nil }
+                films = club.awards.map(\.film)
+            case .hidden: films = []
+            case .entry, .opening: films = calendar.opening
+            case .calendar: return nil
+            }
             month = nil
             monthFilmCount = 0
             pageIndex = 0
@@ -48,5 +78,5 @@ nonisolated struct YearInReviewReel: Equatable, Sendable {
         }
     }
 
-    var permitsExplicitLoad: Bool { location == .opening || location == .calendar }
+    var permitsExplicitLoad: Bool { location != .entry && location != .hidden && !films.isEmpty }
 }

@@ -20,12 +20,17 @@ final class YearInReviewModel: ObservableObject {
     private var directory: YearInReviewDirectory?
     private var requestedMember: UUID?
     private var clubCalendar: YearInReviewFilmCalendar?
+    private var clubScenes: YearInReviewClubScenes?
     private var personalCalendar: YearInReviewFilmCalendar?
     private var clubGeneration = UUID()
     let cardSession = YearInReviewCardSession()
     private let imageSession: YearInReviewImageSession
     private(set) lazy var posterBinding = YearInReviewPosterBinding(model: self, session: imageSession)
-    var story = YearInReviewStoryCursor()
+    // Choose once per opening. The isolated host uses a reproducible first
+    // layout for screenshots. Replay rotates through all three positions.
+    var story = YearInReviewStoryCursor(
+        solutionPosition: DataSafetyRuntime.requiresIsolation ? 1 : Int.random(in: 0..<3)
+    )
     var storyCovered = false
     var storyBackgrounded = false
     @Published private(set) var generation = UUID() {
@@ -98,6 +103,12 @@ final class YearInReviewModel: ObservableObject {
         return personalCalendar
     }
 
+    var selectedClubScenes: YearInReviewClubScenes? {
+        guard requestedMember == nil, !storyHidden, !cardSession.hasDraft,
+              snapshot != nil else { return nil }
+        return clubScenes
+    }
+
     func start() {
         guard !closed else { return }
         guard observation == nil else {
@@ -125,6 +136,7 @@ final class YearInReviewModel: ObservableObject {
         guard !closed else { return }
         closed = true
         clubCalendar = nil
+        clubScenes = nil
         personalCalendar = nil
         clubGeneration = UUID()
         requestedMember = nil
@@ -159,9 +171,9 @@ final class YearInReviewModel: ObservableObject {
     func leaveCardTarget() {
         cardSession.discard()
         guard !closed, case .ready = phase, requestedMember == nil || detail != nil else { return }
-        let bookmark = story.scene
+        let bookmark = story.retiringControls()
         generation = UUID()
-        if let bookmark { story.reset(to: bookmark) }
+        if bookmark.scene != nil { story = bookmark }
     }
 
     func select(year: Int) {
@@ -231,6 +243,7 @@ final class YearInReviewModel: ObservableObject {
         clubGeneration = token
         generation = token
         clubCalendar = nil
+        clubScenes = nil
         personalCalendar = nil
         detail = nil
         directory = nil
@@ -275,6 +288,7 @@ final class YearInReviewModel: ObservableObject {
         }
         index = result.index
         clubCalendar = result.filmCalendar
+        clubScenes = result.clubScenes
         directory = result.directory
         fallbackFromYear = result.snapshot.fallbackFromYear
         if fallbackFromYear != nil { explicitYear = nil }

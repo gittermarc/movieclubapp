@@ -10,6 +10,7 @@ final class AppShellUITestYearPosters: ObservableObject {
     private typealias Poster = ShellYearPoster
     private enum Mode: Equatable { case local, missing }
     private let mode: Mode
+    let response: AppShellUITestYearPosterResponse?
     @Published private(set) var reads = 0
     @Published private(set) var requests = 0
 
@@ -25,10 +26,13 @@ final class AppShellUITestYearPosters: ObservableObject {
     init?() {
         guard let selected = Self.selected else { return nil }
         mode = selected
+        response = selected == .missing && AppShellUITestYearClubData.holdResponse
+            ? AppShellUITestYearPosterResponse() : nil
     }
 
     private static func poster(for id: UUID) -> Poster? {
-        Poster.allCases.first { AppShellUITestYearInReview.id($0.rawValue) == id }
+        if AppShellUITestYearClubData.usesBridgeArtwork(id) { return .bridge }
+        return Poster.allCases.first { AppShellUITestYearInReview.id($0.rawValue) == id }
     }
 
     static func addPaths(to history: [Movie]) -> [Movie] {
@@ -50,7 +54,9 @@ final class AppShellUITestYearPosters: ObservableObject {
         posterLoader: { [weak self] url, target in
             try Task.checkCancellation()
             guard let motif = await self?.request(url) else { throw URLError(.badURL) }
-            return try await motif.render(target)
+            let pixels = try await motif.render(target)
+            await self?.response?.holdFirst()
+            return pixels
         }
     )
 

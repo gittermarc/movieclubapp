@@ -15,11 +15,13 @@ nonisolated struct YearInReviewImageScene: Equatable, Sendable {
     typealias Request = YearInReviewImageRequest
     let requests: [Request]
     let month: Int?
+    let distinguishPosters: Bool
 
     /// Three portraits plus three posters also cover the five-poster opening.
-    init(_ requests: [Request], month: Int? = nil) {
-        self.requests = Array(requests.prefix(6))
+    init(_ requests: [Request], month: Int? = nil, distinguishPosters: Bool = false) {
+        self.requests = Array(requests.prefix(distinguishPosters ? 3 : 6))
         self.month = month
+        self.distinguishPosters = distinguishPosters
     }
 
     /// Only bounded set lookups here. No traversal of a year or of the library.
@@ -34,7 +36,7 @@ nonisolated struct YearInReviewImageScene: Equatable, Sendable {
             guard let personID = request.personID else { return true }
             return index.films[request.filmID]?.cast[personID] != nil
         }
-        return Self(admitted, month: month)
+        return Self(admitted, month: month, distinguishPosters: distinguishPosters)
     }
 }
 

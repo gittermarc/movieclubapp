@@ -65,6 +65,23 @@ nonisolated struct YearInReviewSource: Sendable {
         return YearInReviewImageCatalog(index: index, watched: watched)
     }
 
+    /// Only the detached quiz projection uses these transient comparisons.
+    /// No path enters the annual index or survives in a scene or card.
+    func quizArtwork(for ids: Set<UUID>, checkpoint: () throws -> Void) rethrows -> [UUID: YearInReviewQuizArtwork] {
+        guard !ids.isEmpty else { return [:] }
+        var matches: [UUID: YearInReviewQuizArtwork] = [:]
+        for movie in watched {
+            try checkpoint()
+            guard ids.contains(movie.id) else { continue }
+            matches[movie.id] = YearInReviewQuizArtwork(
+                posterPath: YearInReviewImagePath.checked(movie.posterPath)?.lowercased(),
+                tmdbID: movie.tmdbId.flatMap { $0 > 0 ? $0 : nil }
+            )
+            if matches.count == ids.count { break }
+        }
+        return matches
+    }
+
     func index(calendar: YearInReviewCalendar) -> YearInReviewIndex {
         index(calendar: calendar, checkpoint: {})
     }

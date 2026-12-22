@@ -22,7 +22,7 @@ extension YearInReviewHostingStory {
         model.startStory(generation: model.generation)
         let opening = try #require(model.storyPage)
         try #require(opening.scene == .opening && opening.canChangePerspective)
-        try #require(opening.scenes == [.opening, .calendar, .finale])
+        try #require(opening.scenes == [.opening, .calendar, .quiz, .genres, .award, .finale])
         for state in [YearInReviewPosterProbe.available, .loading, .failed] {
             try await checkScene(opening, model: model, probe: state)
         }

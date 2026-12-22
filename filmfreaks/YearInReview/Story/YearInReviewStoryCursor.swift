@@ -1,6 +1,6 @@
 import Foundation
 
-/// A bookmark carries only a semantic scene ID. Every accepted transition
+/// One ephemeral run per opening. Every accepted chapter transition
 /// replaces its controls, even a replay or an immediate A to B to A.
 nonisolated struct YearInReviewStoryCursor: Equatable, Sendable {
     typealias Scene = YearInReviewStoryScene
@@ -13,6 +13,11 @@ nonisolated struct YearInReviewStoryCursor: Equatable, Sendable {
     private(set) var month: Int?
     private(set) var page = 0
     private(set) var animateFan = false
+    private(set) var quizRun: YearInReviewQuizRun
+
+    init(solutionPosition: Int = 1) {
+        quizRun = YearInReviewQuizRun(position: solutionPosition)
+    }
 
     mutating func reset(to destination: Scene? = nil, numbers: Bool = false, premiere: Bool = false) {
         scene = destination
@@ -23,6 +28,15 @@ nonisolated struct YearInReviewStoryCursor: Equatable, Sendable {
         month = nil
         page = 0
         animateFan = premiere && destination == .opening
+        if destination == nil { quizRun = YearInReviewQuizRun(position: quizRun.position) }
+    }
+
+    /// Retire interactive controls, preserving the round for a valid return
+    /// within this same report. A source change calls reset() instead.
+    func retiringControls() -> Self {
+        var result = self
+        result.reset(to: scene)
+        return result
     }
 
     /// The read interruption itself already retired the visible controls.
@@ -52,12 +66,29 @@ nonisolated struct YearInReviewStoryCursor: Equatable, Sendable {
             result.reset(to: scenes[position - 1])
         case .restart where !chaptersOpen:
             result.reset(to: scenes.first, premiere: true)
+            result.quizRun = quizRun.replaying()
             return result
         default:
             return nil
         }
         result.month = month
         result.page = page
+        return result
+    }
+
+    func answering(_ action: YearInReviewStoryAction, on page: YearInReviewStoryPage,
+                   club: YearInReviewClubScenes) -> Self? {
+        guard case .answerQuiz(let guess, let control) = action, control == reelID,
+              page.token == token, page.reel.token == control, page.perspective == .club,
+              scene == .quiz, page.scene == .quiz, !chaptersOpen, !page.chaptersOpen,
+              !quizRun.answered, let quiz = page.quiz, !quiz.revealed,
+              quiz.choices == club.choices(solutionIndex: quizRun.position),
+              club.disputeCount == 1, let winner = club.disputes.first else { return nil }
+        if let guess, !quiz.choices.contains(where: { $0.id == guess }) { return nil }
+        var result = self
+        result.quizRun.reveal(guess: guess, winner: winner.film.id)
+        result.token = UUID()
+        result.reelID = UUID()
         return result
     }
 

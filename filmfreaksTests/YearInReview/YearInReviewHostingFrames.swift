@@ -48,6 +48,8 @@ final class YearInReviewHostingFrames {
             #expect(scroll.contentSize.height >= page.height - 1, "\(label)")
             try checkSiblings(label, page: page, parts: parts, actions: Set(actions))
             try checkFilmRows(label, texts: texts)
+            if actions.contains(.storyReveal) { try checkChoices(label) }
+            if texts.contains(.storyResult(0)) { try checkArticles(label, texts: texts) }
             if actions.contains(.storyLoad) {
                 let notice = try #require(latest[.storyLoadHelp])
                 let button = try #require(latest[.storyLoad])
