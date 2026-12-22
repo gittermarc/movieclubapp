@@ -1,5 +1,9 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Darstellung · PR 01/12 · 22.12.2026
+
+Native Prüfung offen. Zuerst Paletten, Kontrast, Hosting, DisplaySettings und Filmjahr-Kontrast prüfen, danach getrennt die bestehende Darstellungs-UI. Die Auswahl und Ergebnisse stehen im [Prüfstand](PR_NOTES/TMC_THEMES_PR01.md). Foto-, Material- und Verlaufssichtprüfung gemäß [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) separat führen.
+
 ## Filmjahr · PR 09/09 · Abnahme vorbereitet · 22.12.2026
 
 **Noch keine Serienfreigabe.** Die gezielte Debug-Auswahl umfasst 831 Methoden mit 1.082 Ausführungen. Die iPhone-Auswahl enthält 90 UI-Fälle, die iPad-Auswahl 94. Beide schließen den früheren Rückblick, die neuen Reisen und den Sammlungsexport ein. Auf die v1-Probe folgen nur nach bewusster Wahl die große v1-Messung, die visuelle Messung, der reguläre Gesamtlauf und der separate Release-Build. [Abnahmematrix](PR_NOTES/TMC_FILMJAHR_PR09_ABNAHME.md) · [Praxischeck](PR_NOTES/TMC_FILMJAHR_PR09_PRAXISCHECK.md)

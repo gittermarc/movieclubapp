@@ -1,5 +1,9 @@
 # ARCHITECTURE_NOTES.md
 
+## Darstellung · PR 01/12 · 22.12.2026
+
+Unter `filmfreaks/Settings/DisplaySettings/Appearance` trennt `AppearanceSwatches` die sRGB-Werte von SwiftUI. `AppearancePaletteReader` liest effektives Schema und vorhandene Accessibility-Overrides. `DisplaySettings.appearancePalette` nutzt die übergebene Instanz ohne Schreibzugriff. Für die Kombination von Stil und Akzent gilt der [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md).
+
 ## Filmjahr · PR 09/09 · Abnahmewege · 22.12.2026
 
 YearInReviewAcceptanceRun führt beide Perspektiven durch dieselbe produktive Öffnung je Test. YearInReviewJourneyState vergleicht dabei den isolierten Zustand einschließlich eines zuvor tatsächlich gesicherten Bewertungsentwurfs. YearInReviewExportBoundaryTests teilt sich die Teststores mit dem Sammlungsexport und prüft den Widerruf eines Postermotivs während zweier Abholungen. Weder der Export noch die Anwendungsnavigation erhalten einen weiteren Übergabeweg.

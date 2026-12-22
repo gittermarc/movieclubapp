@@ -1,5 +1,7 @@
 # TMC-QUALITAET – verbindliche Darstellungsregeln
 
+Der [Gestaltungsvertrag](APPEARANCE_CONTRACT.md) ergänzt die Regeln für Kontrastpaare, Flächenstile und rein dekorative Rollen. Bestehende Regeln für Bedienbarkeit, Zustandserkennung und reduzierte Bewegung gelten weiterhin.
+
 ## Gültigkeit ab PR 1/7
 
 Dieser Vertrag ergänzt die bestehenden Fach-, Runtime- und Bewertungsverträge.

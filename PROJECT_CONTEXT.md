@@ -1,5 +1,9 @@
 # PROJECT_CONTEXT.md
 
+## Darstellung · PR 01/12 · 22.12.2026
+
+Die Farbrollen für Red Carpet und Drive-In sind im App-Target verfügbar. Die vier bisherigen Presets bleiben sichtbar und unverändert. Speicherung und Anbindung der Wurzeln folgen in PR 02, die Auswahl in PR 03. Siehe [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) und [Stand von PR 01](PR_NOTES/TMC_THEMES_PR01.md).
+
 ## Filmjahr · PR 09/09 · Beide Rückblicke abnehmen · 22.12.2026
 
 Zwei zusammenhängende Tests begleiten den Weg aus dem Club bis zur Kinokarte und aus der gefilterten Statistik bis zur persönlichen Story. Ein weiterer iPad-Fall wechselt vom Kapitelindex zur schmalen Ansicht und zurück. Die bisherigen Szenen, die Kartenfreigabe und der eigenständige Sammlungsexport bleiben erhalten. Die Freigabe fremder Siegercover ist in der normalen App weiterhin gesperrt.

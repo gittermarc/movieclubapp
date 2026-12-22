@@ -1,0 +1,76 @@
+# The Movie Club · Darstellung
+
+Stand 22.12.2026 · TMC-THEMES · PR 01/12
+
+[Entwürfe](../PR_NOTES/TMC_THEMES_DESIGN/TMC-Themes.pdf) · [Prüfstand](../PR_NOTES/TMC_THEMES_PR01.md) · [Qualitätsregeln](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md) · [Filmjahr](YEAR_IN_REVIEW_CONTRACT.md)
+
+## Aktueller Umfang
+
+PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende SwiftUI-Anbindung zur Verfügung. Die App zeigt weiterhin die bisherigen vier Presets. Es gibt noch keinen neuen Speicherschlüssel, keinen Eingriff in die Startreihenfolge und keinen Wechsel der sichtbaren Oberflächen. PR 02 übernimmt die Speicherung und die Anbindung der Wurzeln. PR 03 ergänzt die zwei auswählbaren Presets.
+
+| PR | Aufgabe | Stand |
+|---|---|---|
+| 01 | Paletten, Kontrastpaare, alternative Schemata, Tests und Vertrag | Implementiert, native Prüfung offen |
+| 02 | Speicherung, App- und Testwurzeln, gemeinsame Aktionen | Geplant |
+| 03 | Presetauswahl, Akzentwahl und Live-Vorschau | Geplant |
+| 04 | Club und gemeinsame Navigation | Geplant |
+| 05 | Filme, Backlog, Kompaktliste und Cover-Grid | Geplant |
+| 06 | Filmabend, Planung, Kalender, Roulette und Abstimmungen | Geplant |
+| 07 | Entdecken, Suche und Empfehlungen | Geplant |
+| 08 | Film-, Metadaten- und Personendetails | Geplant |
+| 09 | Bewertungen, Entwürfe und Rezensionen | Geplant |
+| 10 | Statistik, Timeline, Ziele und Filmjahr-Bedienung | Geplant |
+| 11 | Einstellungen, Gruppen, Export und restliche App-Flächen | Geplant |
+| 12 | Zusammenspiel und native Abnahme aller sechs Presets | Geplant |
+
+## Farbrollen und wirksames Schema
+
+Die stabilen Rohwerte von `AppearanceSurfaceStyle` sind `standard`, `redCarpet` und `driveIn`. Der Stil ist unabhängig von der exakten Erkennung einer Kombination durch `currentPreset`. Die erste und dritte Farbspalte entsprechen den freigegebenen Modi. Die Zwischentöne der eingelassenen Flächen und die beiden alternativen Schemata sind Ergänzungen für die Darstellung. Alle tabellierten Werte sind opake sRGB-Werte.
+
+| Rolle | Red Carpet dunkel | Bordeaux hell | Drive-In hell | Kobalt dunkel |
+|---|---|---|---|---|
+| Grundfläche | #1B0B14 | #FFF4EC | #FFF3D6 | #091632 |
+| Karte oder Nebenfläche | #4B1629 | #FFFCF7 | #FFFCF3 | #102450 |
+| Eingelassene Fläche | #351321 | #F4DFD7 | #F8E9C9 | #132B57 |
+| Kopfbereich | #591125 | #F9E4DF | #FFF3D6 | #142F62 |
+| Text | #FFF2DC | #391120 | #112456 | #FFF3D6 |
+| Metadaten | #E4C0BA | #724051 | #485575 | #C4D5FF |
+| Akzent und Primärfüllung | #FFD383 | #861D42 | #153FC4 | #A4C1FF |
+| Schrift auf Primärfüllung | #1B0B14 | #FFFFFF | #FFFFFF | #091632 |
+| Weiche Akzentfläche | #63303A | #F5DCCD | #E2E9FF | #1B3568 |
+| Datumsfläche | #63303A | #F7E5D7 | #FFDFB4 | #243864 |
+| Zierlinie | #925A46 | #BF8B74 | #ADBAD9 | #526996 |
+| Dekor | #FFD383 | #95602C | #C43921 | #FF826C |
+
+`AppearanceSwatches` enthält die Werte ohne SwiftUI-Abhängigkeit. `DisplaySettings.appearancePalette` liefert die typisierten Rollen. In einer SwiftUI-Ansicht liest `AppearancePaletteReader` als DynamicProperty die tatsächliche Umgebung und nutzt `MovieDetailAccessibility` samt lokalem Override. Übergebe die vorhandenen DisplaySettings. Lege keine zusätzliche Instanz an. Die Auswahl des Schemas beruht auf dem wirksamen `EnvironmentValues.colorScheme`, auch im Sheet oder bei lokaler Vorschau. Die Auflösung ist eine reine Leseoperation.
+
+Für `standard` bleiben die semantischen Systemfarben, der bisherige Tint und die bestehenden Helfer aus DisplaySettings+TintStyles maßgeblich. Eine fehlende `primaryAction` steht für die bisherige native Tastenbehandlung. Bei Material bleibt der bisherige Aufrufer für Materialtyp und deckende Alternative zuständig. `cardSurface` gibt bei reduzierter Transparenz diese Alternative aus. Abweichende bisherige Systemflächen behalten ihre jeweilige Rolle. Für die neuen Paletten ist die Karte opak.
+
+## Bedienung und Kontrast
+
+- `primaryAction` und `selection` halten Füllung und Beschriftung jeweils zusammen. Red Carpet zeigt die Auswahl auf der weichen Akzentfläche mit Akzentschrift und einer funktionalen Kennzeichnung. Drive-In nutzt das Primärpaar. Die feine Zierlinie und das Ornament dürfen ausschließlich schmücken. Weder Zustände noch Bediengrenzen dürfen allein daran erkennbar sein.
+- Die funktionale Kontur verwendet auf den vorgesehenen Grundflächen den Akzent, bei höherem Kontrast die Textfarbe. Die Trennlinie verwendet die Metadatenfarbe mit 82 Prozent Deckkraft, bei reduzierter Transparenz oder höherem Kontrast vollständig deckend. Die Primärfüllung hat eine eigene lesbare Schrift. Aktive Texte müssen mindestens 4,5 zu 1 erreichen, relevante Grenzen und Erkennungsmerkmale mindestens 3 zu 1. Diese Werte betreffen die vorgesehenen Kombinationen der neuen Paletten.
+- Der Primärkontrast beträgt rund 13,49 zu 1 für dunkle Schrift auf Champagner und 8,27 zu 1 für Weiß auf Kobalt. Weiß auf Champagner erreicht nur etwa 1,41 zu 1. Text auf den übrigen Flächen verwendet die Rollen Text, Metadaten oder Akzent. Die Tests lösen die SwiftUI-Farben im jeweiligen Schema auf. Bei einer transparenten Linie wird die ungünstigere Mischung in linearem und kodiertem sRGB über der jeweiligen opaken Fläche gewertet.
+- `AppearanceAccentSource.design` liefert die definierte Variante. Bei `currentSetting` wird der individuelle Tint aufgelöst. Die Berechnung begrenzt die Komponenten auf sRGB und mischt bei Bedarf in linearem Licht in Richtung Weiß oder Schwarz. Maßgeblich ist die ungünstigste Helligkeit aus Grundfläche, Karte, eingelassener Fläche, Kopfbereich, Datum, weicher Akzentfläche und Primärbeschriftung. Ziel mit Reserve sind 4,65 zu 1, bei erhöhtem Kontrast 7 zu 1 für diese manuelle Akzentberechnung. Die abgeleitete Füllung ist deckend. Die gespeicherte Wahl bleibt unverändert.
+- Ab PR 02 wird der Flächenstil eigenständig in der vorhandenen Darstellung gespeichert. Bei geänderter Systemdarstellung bleibt er erhalten. Rückkehr zum ursprünglichen Schema stellt die Originalwerte wieder her. Ein manuell gewählter Akzent verwendet die angepasste Variante. Ein anderer Jahresschalter, die Schriftwahl oder ein geändertes Layout dürfen die Flächen nicht abschalten. Ein früheres Preset oder Reset setzt den Stil wieder auf standard.
+- Auswahl zusätzlich durch Haken, Text oder eindeutige Form und zugänglichen Wert kennzeichnen. Status, Erfolg, Warnung, Fehler und Wertung behalten ihre fachliche Bedeutung. Tomatenrot ist Dekor. Die App respektiert große Schrift, VoiceOver und die vorhandenen Mindestgrößen der Ziele. Dekor weicht vor Text, empfängt keine Taps und wird von VoiceOver ignoriert. Keine Übergangsanimation oder Bewegung bei deaktivierter Bewegung. Systemmaterial nur gemäß der jeweiligen Fachregel.
+
+## Profile ab PR 03
+
+| Einstellung | Red Carpet | Drive-In |
+|---|---|---|
+| Untertitel | Samtrot und Gold zur Premiere | Sommerabend im Autokino |
+| Schema und Farbe | Dunkel, Champagner | Hell, Kobalt |
+| Schrift, Dichte, Ecken | Serif, Cozy, Rund | Rounded, Normal, Extra |
+| Liste, Raster | Cards, groß | Plain, normal |
+| Listenbewertung | Stern und Zahl | Ø und Zahl |
+
+Beide setzen Jahr, Datum, Bewertung, TMDb-Ersatzwert und Kompaktposter auf sichtbar. Ort und Vorschlagender sind zunächst ausgeblendet. Die bisherigen Schalter bleiben bedienbar. Maßstab des Durchschnitts, Aktivitätszugang und persönlich gewählte Listenansicht bleiben unabhängig. Die vier alten Presets bleiben in Reihenfolge und Wirkung erhalten.
+
+## Grenzen der drei Referenzseiten
+
+1. **Club.** Der nächste Filmabend erhält bei Red Carpet eine weinrote Bühne, feine goldene Raute und dunkle Schrift auf Gold. Bei Drive-In liegt der Filmabend auf Creme mit kobaltblauer Kontur, Datumsfläche und kleinem Stern mit Schweif. Der Kopfbereich darf in der regulären Darstellung dezent aufhellen. Der native Inline-Titel, die Kontextleiste und Tab- und Split-Navigation bleiben erhalten.
+2. **Filme.** Bordeauxkarten gegenüber einer offenen Liste auf Creme. Bewertung und echte Quelle bleiben unter den Filmdaten, der eigene Status und die Bewertungsaktion getrennt. Filmbilder behalten ihre Farben.
+3. **Darstellung.** Die Auswahlkarten zeigen den jeweils eigenen Stil, die tatsächlichen Tags, den Untertitel und ein erkennbares Symbol. Die Farbtabellen und Kontrastwerte sind Spezifikation. Keine zusätzliche Diagnoseseite in der App.
+
+PDF, Werbeschriftzüge, Plakate, Beispieldaten, Geräteumrisse und äußere Seitenhintergründe bleiben außerhalb der App-Targets. Bilder, Skalen, Statusfarben, Systemdialoge, eigenständige Filmjahr-Szenen, Ticketgrafik und Exportinhalte bleiben unberührt. Keine neuen Netzwerk-, Bild-, Refresh- oder Speicheraufträge durch Palettenauflösung. Für Verläufe, Fotos, reale Materialien und Interaktionszustände bleibt die Sichtprüfung zusätzlich erforderlich.
