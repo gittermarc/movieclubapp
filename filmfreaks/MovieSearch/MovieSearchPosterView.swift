@@ -2,6 +2,7 @@ internal import SwiftUI
 
 /// The reserved 2:3 slot is identical for missing, loading and loaded artwork.
 struct MovieSearchPosterView: View {
+    @MovieSearchTheme private var theme
     let path: String?
     var pointSize: CGSize? = nil
     @EnvironmentObject private var displaySettings: DisplaySettings
@@ -9,7 +10,7 @@ struct MovieSearchPosterView: View {
 
     var body: some View {
         Rectangle()
-            .fill(Color(.tertiarySystemFill))
+            .fill(theme.palette?.inset ?? Color(.tertiarySystemFill))
             .aspectRatio(2.0 / 3.0, contentMode: .fit)
             .overlay {
                 if let pointSize {
@@ -33,7 +34,7 @@ struct MovieSearchPosterView: View {
                 transaction: Transaction(animation: accessibility.reduceMotion ? nil : .easeOut(duration: 0.25))) { phase in
                 switch phase {
                 case .success(let image):
-                    image.resizable().scaledToFill()
+                    image.renderingMode(.original).resizable().scaledToFill()
                         .transition(accessibility.reduceMotion ? .identity : .opacity)
                 case .failure:
                     placeholder
@@ -51,7 +52,7 @@ struct MovieSearchPosterView: View {
     private var placeholder: some View {
         Image(systemName: "film")
             .font(.title2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(theme.metadata)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

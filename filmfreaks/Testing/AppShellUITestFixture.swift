@@ -17,6 +17,7 @@ final class AppShellUITestFixture: ObservableObject {
     let displaySettings: DisplaySettings
     let draftStore: RatingDraftStore
     let searchViewModel: MovieSearchViewModel
+    let searchThemeTrace: AppShellUITestSearchTrace?
     let recommendations: AppShellUITestRecommendations?
     let discoveryProgress: AppShellUITestDiscoveryProgress?
     let statsProgress: AppShellUITestStatsProgress?
@@ -236,9 +237,11 @@ final class AppShellUITestFixture: ObservableObject {
         }
         let progress = AppShellUITestDiscoveryProgress.isEnabled ? AppShellUITestDiscoveryProgress() : nil
         discoveryProgress = progress
+        let trace = AppShellUITestConfiguration.searchCinemaPreset == nil ? nil : AppShellUITestSearchTrace()
+        searchThemeTrace = trace
         searchViewModel = scenario?.makeModel(movies: movieStore.movies, backlog: movieStore.backlogMovies)
             ?? AppShellUITestSearch.makeModel(movies: movieStore.movies,
-            backlog: movieStore.backlogMovies, discovery: progress?.client)
+            backlog: movieStore.backlogMovies, discovery: progress?.client, trace: trace)
         let stats = AppShellUITestStatsProgress.isEnabled || AppShellUITestConfiguration.holdsYearInReviewPeople
             ? AppShellUITestStatsProgress() : nil
         statsProgress = stats
@@ -263,6 +266,9 @@ final class AppShellUITestFixture: ObservableObject {
             displaySettings.ratingDisplayMode = .fazitAverage
         }
         prepareSettingsErrorData()
+        if let preset = AppShellUITestConfiguration.searchCinemaPreset {
+            displaySettings.applyPreset(preset)
+        }
         if let preset = AppShellUITestConfiguration.nightCinemaPreset {
             displaySettings.applyPreset(preset)
         }

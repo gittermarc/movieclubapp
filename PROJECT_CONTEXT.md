@@ -1,5 +1,9 @@
 # PROJECT_CONTEXT.md
 
+## Darstellung · PR 07/12 · 22.12.2026
+
+Red Carpet und Drive-In gestalten Entdecken und die modale Filmsuche einschließlich Empfehlungen, Verlauf, Treffer, Scanner-Vorschlägen und Rückmeldungen. Beim erneuten Versuch nach einem Seitenfehler bleibt die bisherige Liste erhalten. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 07](PR_NOTES/TMC_THEMES_PR07.md)
+
 ## Darstellung · PR 06/12 · 22.12.2026
 
 Red Carpet und Drive-In begleiten den Filmabend vom Kalender oder Club über Roulette, Vorschlag und Abstimmungen bis zur Teilnahme und zum Abschluss. Persönliche Erinnerungen und Kalenderkopien bleiben getrennte Entscheidungen. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 06](PR_NOTES/TMC_THEMES_PR06.md)

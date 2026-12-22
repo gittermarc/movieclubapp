@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieSearchDiscoverySectionHeaderView: View {
+    @MovieSearchTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var direction
@@ -39,7 +40,7 @@ struct MovieSearchDiscoverySectionHeaderView: View {
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -49,7 +50,11 @@ struct MovieSearchDiscoverySectionHeaderView: View {
     }
 
     private var heading: some View {
-        Label(title, systemImage: shelf.kind.symbolName)
+        Label {
+            Text(title).foregroundStyle(theme.text)
+        } icon: {
+            Image(systemName: shelf.kind.symbolName).foregroundStyle(theme.action)
+        }
             .font(.subheadline.weight(.semibold))
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -63,12 +68,11 @@ struct MovieSearchDiscoverySectionHeaderView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
                 .frame(minHeight: 44)
-                .background(Color(.secondarySystemBackground),
-                    in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
+                .searchControl(displaySettings, ink: AnyShapeStyle(
+                    accessibility.increasedContrast ? Color.primary : displaySettings.tintColor))
         }
         .buttonStyle(.plain)
         .disabled(state.isBusy)
-        .foregroundStyle(accessibility.increasedContrast ? Color.primary : displaySettings.tintColor)
         .accessibilityLabel(state.canRetry ? "\(title) erneut laden" : "\(title) aktualisieren")
         .accessibilityIdentifier("discover.shelf.\(shelf.kind.rawValue).refresh")
         .recommendationFootprint(.refresh)
@@ -81,6 +85,9 @@ struct MovieSearchDiscoverySectionHeaderView: View {
                 if state.isBusy {
                     MovieSearchLoadingIndicator(title: statusText)
                         .accessibilityIdentifier("discover.shelf.\(state.kind.rawValue).loading")
+                } else if state.canRetry {
+                    Image(systemName: "exclamationmark.circle")
+                        .foregroundStyle(theme.metadata)
                 } else {
                     Color.clear
                 }
@@ -89,7 +96,7 @@ struct MovieSearchDiscoverySectionHeaderView: View {
             .accessibilityHidden(true)
             Text(statusText)
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("discover.shelf.\(state.kind.rawValue).state")
                 .accessibilityValue(state.phase.rawValue)

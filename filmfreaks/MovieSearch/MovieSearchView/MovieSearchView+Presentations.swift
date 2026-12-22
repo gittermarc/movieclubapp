@@ -92,7 +92,11 @@ extension MovieSearchView {
                 if showToast, let toastMessage, viewModel.currentContext == collection.currentContext {
                     MovieSearchToastView(message: toastMessage)
                         .transition(accessibility.reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
-                        .padding(.bottom, 16)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, keyboard.height + 16)
+                        .animation(accessibility.reduceMotion ? nil : .easeOut(duration: keyboard.animationDuration),
+                                   value: keyboard.height)
+                        .allowsHitTesting(false)
                 }
             }
     }

@@ -10,11 +10,9 @@ struct MovieSearchView: View {
     @StateObject var feedbackActions = MovieFeedbackActions()
     @StateObject var keyboard = KeyboardMonitor()
     @Environment(\.scenePhase) var scenePhase
-    @Environment(\.appShellContextAction) private var shellAction
+    @EnvironmentObject private var displaySettings: DisplaySettings
     private var appearanceReader = AppearancePaletteReader()
     @MovieDetailAccessibility var accessibility
-    @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
-    var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
     @State var resultsModel = MovieSearchResultsModel()
     @StateObject var detailPresentation = MovieSearchDetailPresentation()
@@ -54,10 +52,7 @@ struct MovieSearchView: View {
 
     var searchSurface: some View {
         ZStack {
-            LinearGradient(
-                colors: [Color(.systemBackground), Color(.secondarySystemBackground)],
-                startPoint: .top, endPoint: .bottom
-            ).ignoresSafeArea()
+            MovieSearchCanvas()
             if viewModel.currentContext == collection.currentContext {
                 VStack(spacing: 0) {
                     stickySearchHeader
@@ -79,14 +74,18 @@ struct MovieSearchView: View {
     }
 
     private var navigationBackground: AnyShapeStyle {
-        if shellAction != nil, let surface = appearanceReader.current?.shellSurface {
+        if let surface = appearanceReader.customPalette(for: displaySettings)?.shellSurface {
             return AnyShapeStyle(surface.header)
+        }
+        if accessibility.reduceTransparency || accessibility.increasedContrast {
+            return AnyShapeStyle(Color(.systemBackground))
         }
         return AnyShapeStyle(.ultraThinMaterial)
     }
 
     var body: some View {
         applyingPresentations(to: searchSurface)
+        .modifier(MovieSearchAppearance())
         .environment(\.posterImageScope, collection.posterImageScope(for: collection.actionContext))
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
@@ -126,13 +125,9 @@ struct MovieSearchView: View {
             viewModel.setDiscoveryVisible(shouldShowDiscovery && isVisible && scenePhase == .active)
             requestDiscovery()
         }
-        .onChange(of: watchProvidersRegionCode) { _, _ in requestDiscovery() }
-        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+        .modifier(MovieSearchPreferenceObservation(collection: collection, defaults: DataSafetyRuntime.defaults) {
             requestDiscovery()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .watchProviderPreferencesDidChange)) { _ in
-            requestDiscovery()
-        }
+        })
         .onChange(of: scenePhase) { _, phase in
             viewModel.discoverySceneIsActive = phase == .active
             if phase == .active, isVisible {
@@ -197,6 +192,13 @@ struct MovieSearchView: View {
                 scrollPositionID: $viewModel.scrollPositionID,
                 membershipState: membershipState(for:),
                 onLoadMore: { guard accepts(context) else { return }; startLoadMore() },
+                onRetry: { [token = viewModel.activeSearchToken] in
+                    guard isVisible, scenePhase == .active, accepts(context),
+                          viewModel.activeSearchToken == token, errorMessage != nil,
+                          !viewModel.isLoading, viewModel.results.isEmpty else { return }
+                    isSearchFieldFocused = false
+                    startSearch(reset: true)
+                },
                 onOpenDetail: { openDetail($0, context: context) },
                 onAddToWatched: { handleAdd($0, to: .watched, context: context) },
                 onAddToBacklog: { handleAdd($0, to: .backlog, context: context) }

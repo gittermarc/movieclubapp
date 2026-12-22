@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieSearchDiscoveryShelfView<Card: View>: View {
+    @MovieSearchTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     let state: MovieDiscoveryShelfState
     var scrollPositionID: Binding<Int?> = .constant(nil)
@@ -70,14 +71,14 @@ struct MovieSearchDiscoveryShelfView<Card: View>: View {
         if !hasCards && state.phase == .empty {
             Text(emptyMessage)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal)
         }
         if let error = state.errorMessage {
             Text(error)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal)
                 .accessibilityIdentifier("discover.shelf.\(state.kind.rawValue).error")
@@ -85,7 +86,7 @@ struct MovieSearchDiscoveryShelfView<Card: View>: View {
         if let shelf = state.value?.shelf, !shelf.isPartial, let lastUpdated = shelf.lastUpdated {
             Text("Zuletzt aktualisiert: \(lastUpdated.formatted(date: .abbreviated, time: .shortened))")
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .padding(.horizontal)
         }
     }

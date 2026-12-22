@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieFeedbackHideMenuItem: View {
+    @MovieSearchTheme private var theme
     let movieID: Int
     let perform: @MainActor () -> Void
 
@@ -9,7 +10,11 @@ struct MovieFeedbackHideMenuItem: View {
             Button {
                 perform()
             } label: {
-                Label("Für mich ausblenden", systemImage: "eye.slash")
+                Label {
+                    Text("Für mich ausblenden")
+                } icon: {
+                    Image(systemName: "eye.slash").foregroundStyle(theme.action)
+                }
             }
             .accessibilityIdentifier("recommendations.hide.\(movieID)")
             .accessibilityHint("Nur für dein Profil in dieser Gruppe auf diesem Gerät.")

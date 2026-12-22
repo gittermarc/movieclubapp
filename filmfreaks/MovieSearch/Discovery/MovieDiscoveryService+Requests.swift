@@ -63,6 +63,6 @@ extension MovieDiscoveryService {
         if case TMDbError.missingAPIKey = error {
             return "TMDb API-Key fehlt. Bitte TMDB_API_KEY in der Info.plist setzen."
         }
-        return "Konnte diese Discovery-Reihe nicht laden."
+        return MovieSearchFailureCopy.message(for: error, fallback: "Konnte diese Discovery-Reihe nicht laden.")
     }
 }

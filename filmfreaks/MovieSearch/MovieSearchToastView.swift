@@ -6,6 +6,7 @@
 internal import SwiftUI
 
 struct MovieSearchToastView: View {
+    @MovieSearchTheme private var theme
     let message: String
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
@@ -13,7 +14,10 @@ struct MovieSearchToastView: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(theme.action)
+                .accessibilityHidden(true)
             Text(message)
+                .foregroundStyle(theme.text)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .font(.subheadline)
@@ -21,7 +25,9 @@ struct MovieSearchToastView: View {
         .padding(.vertical, 10)
         .fontDesign(displaySettings.preferredFontDesign)
         .background {
-            if accessibility.reduceTransparency {
+            if let surface = theme.palette {
+                surface.card
+            } else if accessibility.reduceTransparency || accessibility.increasedContrast {
                 Color(.secondarySystemBackground)
             } else {
                 Rectangle().fill(.ultraThinMaterial)
@@ -29,9 +35,11 @@ struct MovieSearchToastView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius))
         .overlay {
-            if accessibility.increasedContrast {
+            if theme.palette != nil || accessibility.increasedContrast {
                 RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                    .strokeBorder(Color.primary, lineWidth: 1.5)
+                    .strokeBorder(theme.palette?.controlOutline ?? .primary, lineWidth: accessibility.increasedContrast ? 2 : 1)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
             }
         }
         .accessibilityElement(children: .combine)

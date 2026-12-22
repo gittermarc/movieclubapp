@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieSearchStickyHeaderView: View {
+    @MovieSearchTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var direction
@@ -29,29 +30,36 @@ struct MovieSearchStickyHeaderView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("discover.search.header")
         .background {
-            if accessibility.reduceTransparency {
+            if let surface = theme.palette {
+                surface.header
+            } else if accessibility.reduceTransparency || accessibility.increasedContrast {
                 Color(.systemBackground)
             } else {
                 Rectangle().fill(.ultraThinMaterial)
             }
         }
-        .overlay(alignment: .bottom) { Divider() }
+        .overlay(alignment: .bottom) {
+            Divider().overlay(theme.palette?.separator ?? Color.clear).allowsHitTesting(false)
+        }
     }
 
     private var searchField: some View {
-        HStack(spacing: 4) {
+        let placeholder = "Filmtitel suchen\u{2026}"
+        let prompt: Text? = theme.palette.map { Text(placeholder).foregroundStyle($0.metadata) }
+        return HStack(spacing: 4) {
             Group {
                 if isLoading {
                     MovieSearchLoadingIndicator(title: "Filme werden gesucht")
                         .accessibilityIdentifier("discover.search.loading")
                 } else {
                     Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .accessibilityHidden(true)
                 }
             }
             .frame(width: 24)
-            TextField("Filmtitel suchen…", text: $query)
+            TextField(placeholder, text: $query, prompt: prompt)
+                .foregroundStyle(theme.text)
                 .accessibilityIdentifier("discover.search.field")
                 .focused(focusBinding)
                 .textFieldStyle(.plain)
@@ -62,7 +70,7 @@ struct MovieSearchStickyHeaderView: View {
             if !query.isEmpty {
                 Button(action: onClear) {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -71,12 +79,15 @@ struct MovieSearchStickyHeaderView: View {
             }
         }
         .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
-        .background(Color(.secondarySystemBackground),
+        .background(theme.palette?.inset ?? Color(.secondarySystemBackground),
             in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
         .overlay {
-            if accessibility.increasedContrast {
+            if theme.palette != nil || accessibility.increasedContrast {
+                let strong = accessibility.increasedContrast || focusBinding.wrappedValue
                 RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius)
-                    .strokeBorder(Color.primary, lineWidth: 1)
+                    .strokeBorder(theme.palette?.controlOutline ?? .primary, lineWidth: strong ? 2 : 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -88,8 +99,7 @@ struct MovieSearchStickyHeaderView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
                 .frame(minHeight: 44)
-                .background(Color(.secondarySystemBackground),
-                    in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
+                .searchControl(displaySettings)
         }
         .buttonStyle(.plain)
         .foregroundStyle(accessibility.increasedContrast ? Color.primary : displaySettings.tintColor)

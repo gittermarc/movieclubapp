@@ -49,6 +49,14 @@ struct RecommendationLayout {
     let title = "Die unerwartete Reise durch die nächtlichen Straßen einer vergessenen Stadt"
     let display = DisplaySettings.transient()
 
+    private var appearance: MovieClubAppearance? {
+        guard display.surfaceStyle != .standard else { return nil }
+        let scheme: ColorScheme = adapted ? .dark : .light
+        let context = AppearanceTestContext(scheme, high: adapted, opaque: adapted)
+        let palette = context.resolve(display.surfaceStyle, display, accent: .currentSetting)
+        return MovieClubAppearance(settings: display, scheme: scheme, source: .currentSetting, palette: palette)
+    }
+
     static func matrix(_ width: Int) throws -> [Self] {
         let runtime = DataSafetyRuntime.currentSnapshot
         try #require(runtime.launchDecision.mode == .testing)
@@ -76,6 +84,7 @@ struct RecommendationLayout {
             .recommendationFootprint(.host)
             .environment(\.movieRecommendationProbe, { part, frame in frames.latest[part] = frame })
             .environmentObject(display)
+            .environment(\.movieClubAppearance, appearance)
             .environment(\.locale, Locale(identifier: "de_DE"))
             .environment(\.calendar, Calendar(identifier: .gregorian))
             .environment(\.timeZone, TimeZone(secondsFromGMT: 0)!)

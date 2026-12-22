@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieSearchSkeletonResultsView: View {
+    @MovieSearchTheme private var theme
     let keyboardHeight: CGFloat
     let keyboardAnimationDuration: Double
     @EnvironmentObject private var displaySettings: DisplaySettings
@@ -11,13 +12,14 @@ struct MovieSearchSkeletonResultsView: View {
             LazyVStack(spacing: displaySettings.metrics.rowHStackSpacing) {
                 ForEach(0..<6, id: \.self) { _ in
                     HStack(spacing: 12) {
-                        Rectangle().frame(width: MovieSearchUI.posterWidth, height: MovieSearchUI.posterHeight)
+                        RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius)
+                            .frame(width: MovieSearchUI.posterWidth, height: MovieSearchUI.posterHeight)
                         VStack(alignment: .leading, spacing: 8) {
                             RoundedRectangle(cornerRadius: 6).frame(height: 16)
                             RoundedRectangle(cornerRadius: 6).frame(maxWidth: 160).frame(height: 12)
                         }
                     }
-                    .foregroundStyle(Color(.tertiarySystemFill))
+                    .foregroundStyle(theme.skeleton)
                     .modifier(MovieSearchSurface())
                 }
             }
@@ -32,13 +34,14 @@ struct MovieSearchSkeletonResultsView: View {
 }
 
 struct MovieSearchRecommendationsSkeletonView: View {
+    @MovieSearchTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
             Text("Vorschläge werden geladen")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .padding(.horizontal)
             ScrollView(.horizontal, showsIndicators: false) {
                 MovieSearchRecommendationsSkeletonStrip()
@@ -51,18 +54,20 @@ struct MovieSearchRecommendationsSkeletonView: View {
 
 /// Placeholders only. The recommendation row keeps its own scroll view.
 struct MovieSearchRecommendationsSkeletonStrip: View {
+    @MovieSearchTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
         HStack(alignment: .top, spacing: displaySettings.metrics.rowHStackSpacing) {
             ForEach(0..<6, id: \.self) { _ in
                 VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
-                    Rectangle().aspectRatio(2.0 / 3.0, contentMode: .fit)
+                    RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius)
+                        .aspectRatio(2.0 / 3.0, contentMode: .fit)
                     RoundedRectangle(cornerRadius: 6).frame(height: 16)
                     RoundedRectangle(cornerRadius: 6).frame(height: 12)
                     RoundedRectangle(cornerRadius: 6).frame(height: 44)
                 }
-                .foregroundStyle(Color(.tertiarySystemFill))
+                .foregroundStyle(theme.skeleton)
                 .modifier(MovieSearchSurface())
                 .modifier(MovieSearchDiscoveryCardWidth())
             }
@@ -77,11 +82,12 @@ private struct MovieSearchSkeletonMotion: ViewModifier {
     @State private var pulse = false
 
     func body(content: Content) -> some View {
+        let still = accessibility.reduceMotion || accessibility.increasedContrast || accessibility.reduceTransparency
         content
-            .opacity(accessibility.reduceMotion ? 1 : (pulse ? 0.55 : 0.85))
-            .animation(accessibility.reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
-            .onAppear { pulse = !accessibility.reduceMotion }
-            .onChange(of: accessibility.reduceMotion) { _, reduced in pulse = !reduced }
+            .opacity(still ? 1 : (pulse ? 0.55 : 0.85))
+            .animation(still ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
+            .onAppear { pulse = !still }
+            .onChange(of: still) { _, reduced in pulse = !reduced }
             .onDisappear { pulse = false }
     }
 }

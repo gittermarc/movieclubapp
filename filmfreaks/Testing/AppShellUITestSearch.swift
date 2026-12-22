@@ -3,16 +3,18 @@ import Foundation
 
 @MainActor
 enum AppShellUITestSearch {
-    static func makeModel(movies: [Movie], backlog: [Movie], discovery: MovieDiscoveryClient? = nil) -> MovieSearchViewModel {
+    static func makeModel(movies: [Movie], backlog: [Movie], discovery: MovieDiscoveryClient? = nil,
+                          trace: AppShellUITestSearchTrace? = nil) -> MovieSearchViewModel {
         MovieSearchViewModel(existingWatched: movies, existingBacklog: backlog, dependencies: .init(
-            searchMoviesPaged: { _, page in
+            searchMoviesPaged: { query, page in
+                if let trace { return try trace.reply(to: query, page: page) }
                 if AppShellUITestDiscoveryData.isEnabled { return AppShellUITestDiscoveryData.search(page: page) }
                 return TMDbSearchResponse(page: page, results: [result], total_pages: 1, total_results: 1)
             },
             loadRecentQueries: { [] },
             addRecentQuery: { _ in },
             clearRecentQueries: {},
-            discovery: discovery ?? discoveryClient(),
+            discovery: discovery ?? discoveryClient(trace: trace),
             now: { Date(timeIntervalSince1970: 1_700_000_000) },
             makeSearchMetadata: { localMetadata() }
         ))
@@ -38,10 +40,13 @@ enum AppShellUITestSearch {
         ))
     }
 
-    private static func discoveryClient() -> MovieDiscoveryClient {
+    private static func discoveryClient(trace: AppShellUITestSearchTrace?) -> MovieDiscoveryClient {
         let enabled = AppShellUITestDiscoveryData.isEnabled
         return MovieDiscoveryClient(kinds: enabled ? [.topRated, .popular] : []) { request, kinds, _ in
-            let shelves = await MainActor.run { AppShellUITestDiscoveryData.shelves(request: request).shelves }
+            let shelves = await MainActor.run {
+                trace?.record(kinds)
+                return AppShellUITestDiscoveryData.shelves(request: request).shelves
+            }
             return AsyncStream { continuation in
                 for kind in kinds {
                     guard let shelf = shelves.first(where: { $0.kind == kind }) else { continue }

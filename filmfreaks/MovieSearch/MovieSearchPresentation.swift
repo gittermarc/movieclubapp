@@ -3,18 +3,30 @@ internal import SwiftUI
 struct MovieSearchSurface: ViewModifier {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
+    var reader = AppearancePaletteReader()
 
     func body(content: Content) -> some View {
+        let surface = reader.customPalette(for: displaySettings)?.shellSurface
+        let colors = MovieSearchColors(palette: surface)
+        let shape = RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
+        let plain = displaySettings.cardStyle == .plain
         content
             .padding(displaySettings.metrics.cardPadding)
-            .background {
-                RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                    .fill(displaySettings.cardStyle == .plain ? Color.clear : Color(.secondarySystemBackground))
-            }
+            .background(colors.surface(displaySettings.cardStyle), in: shape)
             .overlay {
                 if accessibility.increasedContrast {
-                    RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                        .strokeBorder(Color.primary, lineWidth: 1.5)
+                    shape.strokeBorder(surface?.controlOutline ?? .primary, lineWidth: 1.5)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                } else if let surface, !plain {
+                    shape.strokeBorder(surface.decorativeLine, lineWidth: 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if let surface, plain, !accessibility.increasedContrast {
+                    Rectangle().fill(surface.separator).frame(height: 1)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -25,14 +37,15 @@ struct MovieSearchSurface: ViewModifier {
 
 struct MovieSearchLoadingIndicator: View {
     let title: String
+    @MovieSearchTheme private var theme
     @MovieDetailAccessibility private var accessibility
 
     var body: some View {
         Group {
             if accessibility.reduceMotion {
-                Image(systemName: "hourglass")
+                Image(systemName: "hourglass").foregroundStyle(theme.action)
             } else {
-                ProgressView()
+                ProgressView().tint(theme.palette?.accent)
             }
         }
         .accessibilityElement(children: .ignore)

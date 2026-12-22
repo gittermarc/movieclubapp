@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieSearchClubModeButton: View {
+    @MovieSearchTheme private var theme
     let state: MovieDiscoveryShelfState
     let mode: MovieRecommendationMode
     let onToggle: (MovieRecommendationMode) -> Void
@@ -22,16 +23,12 @@ struct MovieSearchClubModeButton: View {
                     .padding(.vertical, 6)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
-                    .background(active ? accent.opacity(0.13) : Color(.secondarySystemBackground),
-                                in: RoundedRectangle(cornerRadius: display.pillCornerRadius))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: display.pillCornerRadius)
-                            .strokeBorder(active || accessibility.increasedContrast ? accent : display.tintStroke)
-                            .allowsHitTesting(false)
-                    }
+                    .searchControl(display, selected: active,
+                        standard: active ? accent.opacity(0.13) : Color(.secondarySystemBackground),
+                        ink: AnyShapeStyle(accent),
+                        border: active || accessibility.increasedContrast ? accent : display.tintStroke)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(accent)
             .accessibilityValue(active ? "Ein" : "Aus")
             .accessibilityAddTraits(active ? .isSelected : [])
             .accessibilityHint(active ? "Stellt die normale Reihenfolge wieder her."
@@ -43,7 +40,7 @@ struct MovieSearchClubModeButton: View {
                      ? "Mit den aktuellen Vorschlägen ergibt sich dieselbe Reihenfolge."
                      : "Sobald Vorschläge vorliegen, berücksichtigen wir deine Wahl.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("discover.club.variety.message")
             }

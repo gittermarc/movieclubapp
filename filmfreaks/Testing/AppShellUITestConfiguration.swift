@@ -101,6 +101,24 @@ enum AppShellUITestConfiguration {
     static var probesClubLayout: Bool { usesClubHomeData && contains("-club-home-layout-probes") }
     static var clubStartsWithLargeText: Bool { contains("-club-home-large-text") }
     static var clubDisplayStyle: String? { argument(after: "-club-home-display") }
+    static var searchCinemaPreset: DisplaySettings.AppearancePreset? {
+        #if targetEnvironment(simulator)
+        guard isEnabled, DataSafetyRuntime.requiresIsolation, !DataSafetyRuntime.allowsLiveServices,
+              !testsDisplayPersistence, !usesExport, !usesYearInReview, !usesClubHomeData,
+              !contains("-tmc-performance"), !contains("-tmc-discovery-measure"),
+              !contains("-tmc-year-review-measure"),
+              AppShellUITestDiscoveryData.isEnabled || usesRecommendations,
+              let name = argument(after: "-shell-ui-search-theme") else { return nil }
+        switch name {
+        case "redCarpet": return .redCarpet
+        case "driveIn": return .driveIn
+        default: return nil
+        }
+        #else
+        return nil
+        #endif
+    }
+
     static var nightCinemaPreset: DisplaySettings.AppearancePreset? {
         #if targetEnvironment(simulator)
         guard isEnabled, DataSafetyRuntime.requiresIsolation, !DataSafetyRuntime.allowsLiveServices,

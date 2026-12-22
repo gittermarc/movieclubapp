@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieSearchResultsToolbarView: View {
+    @MovieSearchTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var direction
@@ -15,7 +16,7 @@ struct MovieSearchResultsToolbarView: View {
             forceVertical: dynamicTypeSize.isAccessibilitySize, direction: direction) {
             Text("\(resultsCount) von \(totalResults) Treffer")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("discover.search.count")
@@ -42,14 +43,7 @@ struct MovieSearchResultsToolbarView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
                 .frame(minHeight: 44)
-                .background(Color(.secondarySystemBackground),
-                    in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
-                .overlay {
-                    if accessibility.increasedContrast {
-                        RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius)
-                            .strokeBorder(Color.primary, lineWidth: 1)
-                    }
-                }
+                .searchControl(displaySettings, border: accessibility.increasedContrast ? .primary : nil)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Treffer sortieren")

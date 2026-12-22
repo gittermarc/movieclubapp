@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieSearchIdleContentView: View {
+    @MovieSearchTheme private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var direction
     @ScaledMetric(relativeTo: .headline) private var titleMinimum: CGFloat = 110
@@ -42,10 +43,10 @@ struct MovieSearchIdleContentView: View {
                     VStack(spacing: 8) {
                         Image(systemName: "magnifyingglass")
                             .font(.largeTitle)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                         Text("Suche nach Filmtiteln auf TMDb")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.top, 40)
@@ -90,11 +91,13 @@ struct MovieSearchIdleContentView: View {
         MovieSearchAdaptiveRow(primaryMinimum: titleMinimum, spacing: 12,
             forceVertical: dynamicTypeSize.isAccessibilitySize, direction: direction) {
             Text("Entdecken")
+                .foregroundStyle(theme.text)
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button { onRefreshDiscovery(nil) } label: {
                 Label("Alle aktualisieren", systemImage: "arrow.clockwise")
+                    .foregroundStyle(theme.action)
                     .font(.caption.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(minHeight: 44)

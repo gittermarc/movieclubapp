@@ -1,6 +1,6 @@
 # The Movie Club · Darstellung
 
-Stand 22.12.2026 · TMC-THEMES · PR 06/12
+Stand 22.12.2026 · TMC-THEMES · PR 07/12
 
 [Entwürfe](../PR_NOTES/TMC_THEMES_DESIGN/TMC-Themes.pdf) · [PR 01](../PR_NOTES/TMC_THEMES_PR01.md) · [PR 02](../PR_NOTES/TMC_THEMES_PR02.md) · [PR 03](../PR_NOTES/TMC_THEMES_PR03.md) · [Qualitätsregeln](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md) · [Refresh](APP_REFRESH_CONTRACT.md) · [Filmjahr](YEAR_IN_REVIEW_CONTRACT.md)
 
@@ -17,8 +17,8 @@ PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende Swift
 | 03 | Presetauswahl, Akzentwahl und Live-Vorschau | 43/43 nach FIX01 bestanden, UI vertagt, FIX02 in PR 04 |
 | 04 | Club und gemeinsame Navigation | 74/74 Unit und Hosting bestanden, UI vertagt |
 | 05 | Filme, Backlog, Kompaktliste und Cover-Grid | 111/111 Unit und Hosting bestanden, UI vertagt |
-| 06 | Filmabend, Planung, Kalender, Roulette und Abstimmungen | Implementiert, native Prüfung und Sichtkontrolle offen |
-| 07 | Entdecken, Suche und Empfehlungen | Geplant |
+| 06 | Filmabend, Planung, Kalender, Roulette und Abstimmungen | 121/121 Unit und Hosting bestanden, UI vertagt |
+| 07 | [Entdecken, Suche und Empfehlungen](../PR_NOTES/TMC_THEMES_PR07.md) | Implementiert, native Prüfung und Sichtkontrolle offen |
 | 08 | Film-, Metadaten- und Personendetails | Geplant |
 | 09 | Bewertungen, Entwürfe und Rezensionen | Geplant |
 | 10 | Statistik, Timeline, Ziele und Filmjahr-Bedienung | Geplant |
@@ -105,6 +105,12 @@ Beide setzen Jahr, Datum, Bewertung, TMDb-Ersatzwert und Kompaktposter auf sicht
 - „Heute“ ist im gestalteten Raster unterstrichen und in der Agenda ausgeschrieben. Die Tagesauswahl hat eine eigene Kontur oder einen Haken. Ereignismarker behalten Kontrast zur jeweils sichtbaren Füllung. Teilnahme und erneuter Antwortbedarf verwenden eigene Wörter und Symbole. Abgelehnte, fehlende und gesperrte Werte bleiben unterscheidbar.
 - Die feste Gewinneranzeige und die bewegungsarme Bühne lesen dieselbe Auslosung. Roulette-Auswahlen bleiben [Filmfilter](MOVIE_NIGHT_SELECTION_FILTER_CONTRACT.md). Eine geänderte Darstellung löst weder [Terminänderungen](MOVIE_NIGHT_PLANNING_CONTRACT.md) noch [Stimmen oder eine Übernahme](MOVIE_NIGHT_POLL_CONTRACT.md) aus.
 - [Fokusfristen](MOVIE_NIGHT_LIFECYCLE_CONTRACT.md) und [persönliche Planung](MOVIE_NIGHT_PERSONAL_PLANNING_CONTRACT.md) bleiben unabhängig von Farben. Native Kalendereditoren und Berechtigungsdialoge bleiben beim System. Der [Abschluss](MOVIE_NIGHT_COMPLETION_CONTRACT.md) behält seine Vorgangs-ID. Nur die ausdrückliche Bewertungsaktion startet die bestehende [Übergabe](RATING_CONTINUATION_CONTRACT.md).
+
+## Entdecken und Suche ab PR 07
+
+- Tab und modale Filmsuche teilen die lokale Auflösung für Bühne, native Leiste, fixierten Suchkopf, Karten und Toast. Cards verwendet eine opake Karte mit Zierkante, Plain die durchgehende Bühne mit Trennlinie. Bei erhöhtem Kontrast oder reduzierter Transparenz bleiben die Flächen deckend und der Verlauf entfällt. Reduzierte Bewegung unterbindet das Pulsieren der Platzhalter.
+- Club und persönliche Perspektive kennzeichnen die Auswahl mit Symbol und VoiceOver-Merkmal. Ein fehlgeschlagener Erstabruf bietet die Wiederholung der passenden Suche, ein fehlgeschlagener Folgeabruf lässt die Treffer stehen. Kamerabild, Poster und Logos behalten ihre Farben. Detailziele und gemeinsame Zugehörigkeitsbadges folgen in PR 08.
+- Eine Darstellungsmeldung mit unveränderten `MovieSearchDiscoveryPreferences` löst keinen neuen Regalauftrag aus. Region und Anbietermenge werden beim Lesen normalisiert. Manuelles Aktualisieren, Wiederaufnahme, Profilwechsel und echte Filteränderungen behalten ihre bisherigen Wege. Für Schlüssel, Ranking, Gültigkeitsfristen und Ausblenden gelten die [Empfehlungsregeln](MOVIE_RECOMMENDATIONS_CONTRACT.md).
 
 ## Grenzen der drei Referenzseiten
 

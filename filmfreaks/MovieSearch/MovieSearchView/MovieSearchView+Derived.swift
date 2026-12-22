@@ -1,3 +1,4 @@
+import Foundation
 internal import SwiftUI
 
 extension MovieSearchView {
@@ -21,6 +22,9 @@ extension MovieSearchView {
     }
 
     var errorMessage: String? {
-        viewModel.errorMessage
+        guard query.trimmingCharacters(in: .whitespacesAndNewlines) == viewModel.submittedSearchQuery else {
+            return nil
+        }
+        return viewModel.errorMessage
     }
 }

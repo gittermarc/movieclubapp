@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieSearchResultsContentView: View {
+    @MovieSearchTheme private var theme
 
     let viewState: MovieSearchViewState
     let errorMessage: String?
@@ -16,18 +17,13 @@ struct MovieSearchResultsContentView: View {
 
     let membershipState: (TMDbMovieResult) -> MovieSearchMembershipState
     let onLoadMore: () -> Void
+    let onRetry: () -> Void
     let onOpenDetail: (TMDbMovieResult) -> Void
     let onAddToWatched: (TMDbMovieResult) -> Void
     let onAddToBacklog: (TMDbMovieResult) -> Void
 
     var body: some View {
         Group {
-            if let errorMessage {
-                Text(errorMessage)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal)
-            }
-
             switch viewState.primaryContent {
             case .loadingSkeleton:
                 MovieSearchSkeletonResultsView(
@@ -39,12 +35,19 @@ struct MovieSearchResultsContentView: View {
                 // A short landscape viewport must not push the pinned field
                 // or club header up to satisfy the empty state's ideal height.
                 ScrollView {
-                    Text("Keine Treffer. Bitte prüfe die Schreibweise.")
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, keyboardHeight > 0 ? 8 : 40)
-                        .padding(.bottom, keyboardHeight)
-                        .frame(maxWidth: .infinity)
+                    Group {
+                        if let errorMessage {
+                            MovieSearchFailureView(message: errorMessage, retry: onRetry)
+                        } else {
+                            Text("Keine Treffer. Bitte prüfe die Schreibweise.")
+                                .foregroundStyle(theme.metadata)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(.horizontal)
+                    .padding(.top, keyboardHeight > 0 ? 8 : 40)
+                    .padding(.bottom, keyboardHeight)
+                    .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize, axes: .vertical)
 
@@ -53,6 +56,7 @@ struct MovieSearchResultsContentView: View {
                     results: results,
                     canLoadMore: canLoadMore,
                     isLoadingMore: isLoadingMore,
+                    pageError: errorMessage,
                     totalResults: totalResults,
                     selectedSort: $selectedSort,
                     keyboardHeight: keyboardHeight,

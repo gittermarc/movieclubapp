@@ -92,6 +92,9 @@ struct AppShellUITestContent: View {
             if AppShellUITestConfiguration.nightCinemaPreset != nil {
                 AppShellUITestNightThemeControls(fixture: fixture)
             }
+            if let trace = fixture.searchThemeTrace {
+                AppShellUITestSearchThemeControls(fixture: fixture, trace: trace)
+            }
             #endif
             shell
         }

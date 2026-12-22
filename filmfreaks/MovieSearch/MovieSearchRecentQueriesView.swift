@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieSearchRecentQueriesView: View {
+    @MovieSearchTheme private var theme
     let recentQueries: [String]
     let onTap: (String) -> Void
     let onClearHistory: () -> Void
@@ -9,7 +10,7 @@ struct MovieSearchRecentQueriesView: View {
     var body: some View {
         HStack(spacing: displaySettings.metrics.cardInnerSpacing) {
             Image(systemName: "clock")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .accessibilityHidden(true)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: displaySettings.metrics.cardInnerSpacing) {
@@ -19,9 +20,8 @@ struct MovieSearchRecentQueriesView: View {
                                 .font(.caption)
                                 .lineLimit(1)
                                 .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
-                                .frame(minHeight: 44)
-                                .background(Color(.secondarySystemBackground),
-                                    in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
+                                .frame(minWidth: 44, minHeight: 44)
+                                .searchControl(displaySettings)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Erneut suchen: \(term)")
@@ -32,10 +32,10 @@ struct MovieSearchRecentQueriesView: View {
             if !recentQueries.isEmpty {
                 Button(action: onClearHistory) {
                     Image(systemName: "trash")
+                        .foregroundStyle(theme.palette?.accent ?? .secondary)
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
                 .accessibilityLabel("Suchverlauf löschen")
             }
         }

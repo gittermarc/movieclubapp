@@ -2,6 +2,7 @@ internal import SwiftUI
 
 /// Presentation only. Mutations are callbacks into the existing context gate.
 struct MovieSearchCardActionsView: View {
+    @MovieSearchTheme private var theme
     let result: TMDbMovieResult
     let membership: MovieSearchMembershipState
     let onOpenDetail: () -> Void
@@ -23,7 +24,7 @@ struct MovieSearchCardActionsView: View {
         let palette = appearance.customPalette(for: displaySettings)
         let colors = palette?.actionColors(.secondary, enabled: enabled && !membership.isKnown)
         let border = accessibility.increasedContrast ? Color.primary : displaySettings.tintStroke
-        let layout = onMoreLikeThis == nil
+        let layout = onMoreLikeThis == nil && !dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(HStackLayout(alignment: .center, spacing: 4))
             : AnyLayout(MovieSearchAdaptiveRow(primaryMinimum: primaryWidth, spacing: 4,
                 forceVertical: dynamicTypeSize.isAccessibilitySize, direction: direction))
@@ -40,7 +41,10 @@ struct MovieSearchCardActionsView: View {
                         in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
                     .overlay {
                         RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius)
-                            .strokeBorder(palette?.controlOutline ?? border, lineWidth: 1)
+                            .strokeBorder(palette?.controlOutline ?? border,
+                                lineWidth: accessibility.increasedContrast ? 2 : 1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
             }
             .buttonStyle(.plain)
@@ -84,8 +88,10 @@ struct MovieSearchCardActionsView: View {
             }
         } label: {
             Image(systemName: "ellipsis")
+                .foregroundStyle(theme.action)
                 .font(.body.weight(.semibold))
                 .frame(minWidth: 44, minHeight: 44)
+                .searchControl(displaySettings, standard: .clear)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

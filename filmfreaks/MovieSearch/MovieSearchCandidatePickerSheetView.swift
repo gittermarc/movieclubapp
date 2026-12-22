@@ -9,6 +9,8 @@ internal import SwiftUI
 ///
 /// Ziel: MovieSearchView bleibt schlank – dieses Sheet ist reine UI.
 struct MovieSearchCandidatePickerSheetView: View {
+    @MovieSearchTheme private var theme
+    @Environment(\.movieClubAppearance) private var appearance
 
     let tappedText: String?
     let candidates: [String]
@@ -16,6 +18,11 @@ struct MovieSearchCandidatePickerSheetView: View {
     let onSelectCandidate: (String) -> Void
     let onManualEdit: (String) -> Void
     let onCancel: () -> Void
+
+    private var rowFill: Color? {
+        guard let palette = theme.palette else { return nil }
+        return appearance?.settings.cardStyle == .plain ? palette.canvas : palette.card
+    }
 
     private var trimmedTappedText: String? {
         let trimmed = tappedText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -30,20 +37,23 @@ struct MovieSearchCandidatePickerSheetView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Du hast angetippt:")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.metadata)
                             Text(tapped)
                                 .font(.subheadline.weight(.semibold))
-                                .lineLimit(3)
+                                .foregroundStyle(theme.text)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(.vertical, 4)
                     }
+                    .listRowBackground(rowFill)
                 }
 
-                Section("Erkannten Titel auswählen") {
+                Section {
                     if candidates.isEmpty {
                         Text("Keine brauchbaren Vorschläge erkannt. Tippe auf „Manuell bearbeiten“.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
+                            .fixedSize(horizontal: false, vertical: true)
                     } else {
                         ForEach(candidates, id: \.self) { candidate in
                             Button {
@@ -52,16 +62,23 @@ struct MovieSearchCandidatePickerSheetView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(candidate)
                                         .font(.body)
-                                        .foregroundStyle(.primary)
+                                        .foregroundStyle(theme.text)
+                                        .fixedSize(horizontal: false, vertical: true)
                                     Text("Suche starten")
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(theme.palette?.accent ?? .secondary)
                                 }
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
                                 .padding(.vertical, 4)
                             }
                         }
                     }
+                } header: {
+                    Text("Erkannten Titel auswählen").foregroundStyle(theme.metadata)
                 }
+                .listRowBackground(rowFill)
+                .listRowSeparatorTint(theme.palette?.separator)
 
                 Section {
                     Button {
@@ -72,7 +89,20 @@ struct MovieSearchCandidatePickerSheetView: View {
                         onManualEdit(fallback)
                     } label: {
                         Label("Manuell bearbeiten", systemImage: "pencil")
+                            .foregroundStyle(theme.action)
+                            .frame(minHeight: 44)
                     }
+                }
+                .listRowBackground(rowFill)
+            }
+            .scrollContentBackground(theme.palette == nil ? .automatic : .hidden)
+            .background {
+                if let palette = theme.palette {
+                    palette.canvas.ignoresSafeArea()
+                        .toolbarBackground(palette.header, for: .navigationBar)
+                        .toolbarBackground(.visible, for: .navigationBar)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
                 }
             }
             .navigationTitle("Scan-Vorschläge")

@@ -45,6 +45,7 @@ extension MovieSearchViewModel {
         let searchToken = activeSearchToken
         let context = currentContext
         paginationQueryInFlight = trimmed
+        errorMessage = nil
         isLoadingMore = true
         paginationTask = Task { @MainActor [weak self] in
             await self?.loadMore(
@@ -85,7 +86,8 @@ extension MovieSearchViewModel {
             errorMessage = "TMDb API-Key fehlt. Bitte TMDB_API_KEY in der Info.plist setzen."
         } catch {
             guard activeSearchToken == token, isCurrent(context: context), !Task.isCancelled else { return }
-            errorMessage = "Fehler bei der Suche. Bitte später nochmal versuchen."
+            errorMessage = MovieSearchFailureCopy.message(for: error,
+                fallback: "Fehler bei der Suche. Bitte später nochmal versuchen.")
         }
     }
 
@@ -122,7 +124,15 @@ extension MovieSearchViewModel {
         } catch {
             guard activeSearchToken == searchToken, activePaginationToken == paginationToken,
                   isCurrent(context: context), !Task.isCancelled else { return }
-            errorMessage = "Konnte nicht mehr laden. Bitte später nochmal versuchen."
+            errorMessage = MovieSearchFailureCopy.message(for: error,
+                fallback: "Konnte nicht mehr laden. Bitte später nochmal versuchen.")
         }
+    }
+}
+
+nonisolated enum MovieSearchFailureCopy {
+    static func message(for error: Error, fallback: String) -> String {
+        guard (error as? URLError)?.code == .notConnectedToInternet else { return fallback }
+        return "Du bist offline. Prüfe deine Internetverbindung."
     }
 }

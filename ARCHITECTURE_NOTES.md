@@ -1,5 +1,9 @@
 # ARCHITECTURE_NOTES.md
 
+## Darstellung · PR 07/12 · 22.12.2026
+
+`MovieSearchAppearance` löst die vorhandene Darstellung in der gemeinsamen `MovieSearchView` für Tab und Sheet auf. `MovieSearchPreferenceObservation` vergleicht normalisierte Region und Anbietermenge pro Suchansicht. Die übrigen Auslöser des gebundenen Laders und `MovieSearchReadKey` bleiben unverändert. [Vertrag](Contracts/APPEARANCE_CONTRACT.md) · [PR 07](PR_NOTES/TMC_THEMES_PR07.md)
+
 ## Darstellung · PR 06/12 · 22.12.2026
 
 `MovieNightPage` gibt die effektive Palette an Seiten, Listen und Formulare weiter. `MovieNightTheme` liest sie für Zeilen und Auswahlzustände. `MovieNightSurface` behält die drei Rollen für Karte, Einlass und Leiste. Es gibt keinen neuen Store und keinen Stil in den Schlüsseln für Kalender, Auslosung oder Übergabe. [Vertrag](Contracts/APPEARANCE_CONTRACT.md) · [PR 06](PR_NOTES/TMC_THEMES_PR06.md)

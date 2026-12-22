@@ -9,6 +9,7 @@ struct MovieFeedbackStatusView: View {
     let origin: MovieFeedbackActions.Origin
     let isCurrent: @MainActor () -> Bool
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @MovieSearchTheme private var theme
     @AccessibilityFocusState private var actionFocused: Bool
 
     var body: some View {
@@ -36,9 +37,14 @@ struct MovieFeedbackStatusView: View {
                         Task { await store.load(context: context) }
                     }
                 } else if let error = store.state.error {
-                    Text(error.localizedDescription).font(.footnote).padding(.horizontal)
+                    Text(error.localizedDescription).font(.footnote)
+                        .foregroundStyle(theme.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal)
                 } else {
                     ProgressView("Ausblendungen werden geladen").font(.footnote)
+                        .foregroundStyle(theme.text)
+                        .tint(theme.palette?.accent ?? displaySettings.tintColor)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
             }
@@ -59,11 +65,10 @@ struct MovieFeedbackStatusView: View {
                 .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
                 .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
-                .background(displaySettings.tintColor.opacity(0.1),
-                            in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
+                .searchControl(displaySettings, standard: displaySettings.tintColor.opacity(0.1),
+                               ink: AnyShapeStyle(Color.primary))
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.primary)
         .disabled(actions.busy)
         .accessibilityLabel(Text(text + ". " + hint))
         .accessibilityIdentifier(id)

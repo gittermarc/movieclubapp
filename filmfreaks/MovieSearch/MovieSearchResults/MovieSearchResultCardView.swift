@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieSearchResultCardView: View {
+    @MovieSearchTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var direction
@@ -22,12 +23,12 @@ struct MovieSearchResultCardView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(result.title)
                             .font(.headline)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(theme.text)
                             .fixedSize(horizontal: false, vertical: true)
                         MovieSearchCardMetadataView(result: result)
                         Label("Details & Trailer", systemImage: "chevron.right")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(displaySettings.tintColor)
+                            .foregroundStyle(theme.palette?.accent ?? displaySettings.tintColor)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

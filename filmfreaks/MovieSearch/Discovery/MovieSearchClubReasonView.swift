@@ -3,6 +3,7 @@ internal import SwiftUI
 /// Keep explanatory text outside the detail button so VoiceOver reads each
 /// fact once. Only the disclosure owns its expanded state.
 struct MovieSearchClubReasonView: View {
+    @MovieSearchTheme private var theme
     let movieID: Int
     let explanation: MovieSearchClubExplanation
     @State private var expanded = false
@@ -13,7 +14,7 @@ struct MovieSearchClubReasonView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(explanation.summary)
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.primary)
+                .foregroundStyle(theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("discover.club.\(movieID).reason")
                 .recommendationFootprint(.searchReason)
@@ -33,7 +34,7 @@ struct MovieSearchClubReasonView: View {
                     .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
                 }
-                .foregroundStyle(accessibility.increasedContrast ? Color.primary : display.tintColor)
+                .foregroundStyle(theme.palette?.accent ?? (accessibility.increasedContrast ? Color.primary : display.tintColor))
                 .buttonStyle(.plain)
                 .accessibilityLabel("Weitere Gründe")
                 .accessibilityValue(expanded ? "Geöffnet" : "Geschlossen")
@@ -43,7 +44,7 @@ struct MovieSearchClubReasonView: View {
                     ForEach(explanation.details.indices, id: \.self) { index in
                         Text(explanation.details[index])
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("discover.club.\(movieID).evidence.\(index)")
                             .recommendationFootprint(.evidenceLine(index))

@@ -3,6 +3,7 @@ internal import SwiftUI
 /// The two choices change the audience of this row only. Selection belongs
 /// to the search window, including when a personal plan has no seeds.
 struct MovieSearchPerspectivePicker: View {
+    @MovieSearchTheme private var theme
     let cards: MovieSearchClubCards
     let onSelect: (MovieSearchClubCards, MovieRecommendationPerspective) -> Void
 
@@ -17,6 +18,7 @@ struct MovieSearchPerspectivePicker: View {
         VStack(alignment: .leading, spacing: 6) {
             if let message {
                 Text(message)
+                    .foregroundStyle(theme.text)
                     .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("discover.club.perspective.unavailable")
@@ -28,7 +30,7 @@ struct MovieSearchPerspectivePicker: View {
             if message == nil {
                 Text("Für die Vorschläge erhält TMDb die Film-IDs. Dein Profil und deine Bewertungen werden dabei nicht übermittelt.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("discover.club.perspective.privacy")
                     .recommendationFootprint(.privacy)
@@ -51,7 +53,6 @@ struct MovieSearchPerspectivePicker: View {
     private func option(_ choice: MovieRecommendationPerspective, title: String, id: String) -> some View {
         let selected = cards.perspective == choice
         let accent = accessibility.increasedContrast ? Color.primary : display.tintColor
-        let shape = RoundedRectangle(cornerRadius: display.pillCornerRadius)
         return Button {
             if !selected { onSelect(cards, choice) }
         } label: {
@@ -63,14 +64,12 @@ struct MovieSearchPerspectivePicker: View {
                 .padding(.vertical, 4)
                 .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
-                .background(selected ? accent.opacity(0.13) : Color(.secondarySystemBackground), in: shape)
-                .overlay {
-                    shape.strokeBorder(selected || accessibility.increasedContrast ? accent : display.tintStroke)
-                        .allowsHitTesting(false)
-                }
+                .searchControl(display, selected: selected,
+                    standard: selected ? accent.opacity(0.13) : Color(.secondarySystemBackground),
+                    ink: AnyShapeStyle(selected ? accent : Color.primary),
+                    border: selected || accessibility.increasedContrast ? accent : display.tintStroke)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(selected ? accent : Color.primary)
         .accessibilityLabel("\(title) empfohlen")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("discover.club.perspective.\(id)")

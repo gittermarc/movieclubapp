@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieSearchRecommendationCardView: View {
+    @MovieSearchTheme private var theme
     let result: TMDbMovieResult
     let isInWatched: Bool
     let isInBacklog: Bool
@@ -20,7 +21,7 @@ struct MovieSearchRecommendationCardView: View {
                     Text(result.title)
                         .font(.footnote.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(theme.text)
                     MovieSearchCardMetadataView(result: result)
                 }
                 .multilineTextAlignment(.leading)
