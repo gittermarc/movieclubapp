@@ -4,7 +4,7 @@ import Foundation
 import XCTest
 
 @MainActor
-extension YearInReviewCreditsUITests {
+extension YearInReviewAcceptanceChecks where Self: AppShellUITestCase {
     func waitValue(_ element: XCUIElement, equals expected: String) {
         XCTAssertTrue(element.waitForExistence(timeout: 8))
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected),
@@ -22,7 +22,10 @@ extension YearInReviewCreditsUITests {
         waitValue(app.staticTexts["shell.fixture.year.portraits"], equals: expected)
         XCTAssertFalse(app.staticTexts["shell.fixture.error"].exists)
     }
+}
 
+@MainActor
+extension YearInReviewCreditsUITests {
     func releaseState(_ value: String, in app: XCUIApplication) {
         waitValue(app.buttons["shell.fixture.year.releasePerson"], equals: value)
     }

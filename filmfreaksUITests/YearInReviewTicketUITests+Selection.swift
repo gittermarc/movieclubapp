@@ -37,7 +37,10 @@ extension YearInReviewTicketUITests {
         if source == .held { XCTAssertGreaterThan(candidate.frame.height, 40) }
         return app
     }
+}
 
+@MainActor
+extension YearInReviewAcceptanceChecks where Self: AppShellUITestCase {
     func revealTicket(_ element: XCUIElement, in app: XCUIApplication) {
         let scroll = app.scrollViews["yearInReview.card.scroll"]
         let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch

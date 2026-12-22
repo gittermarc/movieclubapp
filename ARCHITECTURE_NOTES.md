@@ -1,5 +1,11 @@
 # ARCHITECTURE_NOTES.md
 
+## Filmjahr · PR 09/09 · Abnahmewege · 22.12.2026
+
+YearInReviewAcceptanceRun führt beide Perspektiven durch dieselbe produktive Öffnung je Test. YearInReviewJourneyState vergleicht dabei den isolierten Zustand einschließlich eines zuvor tatsächlich gesicherten Bewertungsentwurfs. YearInReviewExportBoundaryTests teilt sich die Teststores mit dem Sammlungsexport und prüft den Widerruf eines Postermotivs während zweier Abholungen. Weder der Export noch die Anwendungsnavigation erhalten einen weiteren Übergabeweg.
+
+Der gesonderte Bildlauf verwendet eine eigene lokale Testquelle im vorhandenen ImageCacheStore. Nur DEBUG im Simulator mit TMC_FILMJAHR_VISUAL kompiliert den Beobachter in YearInReviewPosterBinding, die zusätzliche Montage im Testfenster und die Messmethoden. Die bestehenden Arbeitsgrenzen gelten auch hier. Die v1-Messung mit PerformanceCollection, temporärer Vorlage und gepinnten Eingängen bleibt getrennt. [Messpunkte und Auswertung](PR_NOTES/TMC_FILMJAHR_PR09.md)
+
 ## Filmjahr · PR 08 FIX01 · Breite des Filmkalenders · 22.12.2026
 
 YearInReviewStorySize.artWidth bestimmt die Kalenderbreite einschließlich der Aufteilung mit Kapitelindex. Der Filmstreifen übernimmt sie über YearInReviewPosterLayout.width, die Bedienung direkt aus der Szenengröße. YearInReviewCalendarTitle fasst Monatsname und Akzentpunkt in einem skalierbaren Text mit fester Zeilenfläche zusammen. Die Probe storyMonthName erfasst den Text innerhalb der gemeinsamen Szene ohne zusätzliche Ansage. Im isolierten Testfenster teilen sich die bestehende Layoutmatrix und der Monatsvergleich die Umgebung und den Lebenszyklus des Controllers.

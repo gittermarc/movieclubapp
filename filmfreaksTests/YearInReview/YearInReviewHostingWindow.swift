@@ -80,6 +80,21 @@ final class YearInReviewHostingWindow {
         return try await mount(page)
     }
 
+    #if DEBUG && targetEnvironment(simulator) && TMC_FILMJAHR_VISUAL
+    /// Warm the same non-key window once and reuse it across both openings.
+    func mountVisual<V: View>(_ content: V) async throws {
+        let settings = MovieDetailAccessibilitySettings(
+            reduceMotion: true, reduceTransparency: false, increasedContrast: false
+        )
+        let root = try await mount(content, frames: YearInReviewHostingFrames(),
+                                   text: .large, color: .dark, settings: settings)
+        root.setNeedsLayout()
+        root.layoutIfNeeded()
+        try #require(root.window === window && host.appearances == 1 && host.departures == 0)
+        verifiedLayoutCount += 1
+    }
+    #endif
+
     func calendarFrames(for value: YearInReviewStoryPage, text: DynamicTypeSize) async throws -> [Part: CGRect] {
         let frames = YearInReviewHostingFrames()
         let settings = MovieDetailAccessibilitySettings(

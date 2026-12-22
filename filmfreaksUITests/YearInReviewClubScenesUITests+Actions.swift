@@ -19,7 +19,10 @@ extension YearInReviewClubScenesUITests {
         progress(3, of: chapters, in: app)
         return app
     }
+}
 
+@MainActor
+extension YearInReviewAcceptanceChecks where Self: AppShellUITestCase {
     func progress(_ index: Int, of total: Int = 6, in app: XCUIApplication) {
         waitLabel("yearInReview.story.progress", equals: "Kapitel \(index) von \(total)", in: app)
     }
@@ -76,7 +79,10 @@ extension YearInReviewClubScenesUITests {
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).count, 0)
         XCTAssertFalse(app.buttons["yearInReview.story.quiz.reveal"].exists)
     }
+}
 
+@MainActor
+extension YearInReviewClubScenesUITests {
     func captureClub(_ name: String, in app: XCUIApplication) {
         waitLabel("shell.fixture.network", equals: "offline", in: app)
         XCTAssertEqual(app.state, .runningForeground)

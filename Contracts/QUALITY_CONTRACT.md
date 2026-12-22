@@ -660,3 +660,9 @@ Zur Praxisabnahme gehören zwei iPad-Fenster, Drehung und schmale Ansicht, die V
 Bei gleicher Fensterbreite, Schriftstufe und Perspektive behalten Filmkalender und Monatsauswahl ihre horizontalen Grenzen beim Monatswechsel. Der ausgeschriebene Monatsname und der farbige Punkt passen gemeinsam in die Spalte. Die typografische Überschrift bleibt einzeilig, die zugängliche Monatsangabe bleibt Teil der gemeinsamen Ansage. Datum, Filmtitel und Bedientexte dürfen in die Höhe wachsen. Der dekorative Rand des schrägen Filmstreifens darf bis zum Bühnenrand laufen.
 
 Der Vergleich umfasst alle zwölf deutschen Monatsnamen in beiden Perspektiven bei Standardschrift und AX5. Die schmale UI-Abnahme vergleicht die Kanten mit Mai und kontrolliert die vollständige Ausgabe einschließlich September.
+
+## Filmjahr · PR 09/09 · Abnahme beider Perspektiven · 22.12.2026
+
+Die Vorschau- und Hostingprüfungen bleiben auch bei durchgehenden Abläufen verbindlich. Für die Vollfarben der Bühne und ihrer Schaltflächen gilt im neuen Farbtest ein Mindestkontrast von 4,5 zu 1. Der bestehende Rastertest der Karten behält 7 zu 1. Fotobereiche, Verläufe, Fokusfolge, Escape, Gesten am Systemrand, Haptik und die native Zielauswahl benötigen die zusätzliche Sicht- und Geräteprüfung.
+
+Pro Gerät werden vollständige Durchläufe und ausdrücklich angeforderte Einzelfälle getrennt geführt. Ein übersprungener iPad-Fall im regulären iPhone-Lauf benötigt seinen eigenen Nachweis derselben Kennung im iPad-Lauf. Die [Abnahmematrix](../PR_NOTES/TMC_FILMJAHR_PR09_ABNAHME.md) trennt ausgewählte Methoden, Parametrisierungen, Auslassungen, Diagnosen und offene Geräteprüfungen.

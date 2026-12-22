@@ -3,7 +3,7 @@ import Foundation
 import XCTest
 
 @MainActor
-extension YearInReviewClubScenesUITests {
+extension YearInReviewAcceptanceChecks where Self: AppShellUITestCase {
     @discardableResult
     func result(_ scene: String, at index: Int = 0, containing parts: [String],
                 in app: XCUIApplication) -> XCUIElement {
@@ -29,7 +29,10 @@ extension YearInReviewClubScenesUITests {
         result("quiz", containing: ["Hafen", "3 Einzelnoten", "Streuung 1,633", "6, 8, 10"], in: app)
         XCTAssertFalse(item("quiz.result.1", in: app).exists)
     }
+}
 
+@MainActor
+extension YearInReviewClubScenesUITests {
     func checkTie(_ chapter: String, in app: XCUIApplication) {
         let noun = chapter == "genres" ? "Genres" : "Filme"
         let top = scene(chapter, contains: "Gleichstand · 5 " + noun, in: app)
@@ -43,7 +46,10 @@ extension YearInReviewClubScenesUITests {
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
         XCTAssertEqual(rows.count, 3)
     }
+}
 
+@MainActor
+extension YearInReviewAcceptanceChecks where Self: AppShellUITestCase {
     func showThriller(in app: XCUIApplication) {
         tapStory("next", in: app)
         progress(4, in: app)
@@ -61,7 +67,10 @@ extension YearInReviewClubScenesUITests {
         waitForPosters(1, of: 1, on: award)
         result("award", containing: ["Flut", "9 von 10", "3 Fazitstimmen", "Drei Stimmen. Dreimal die 9."], in: app)
     }
+}
 
+@MainActor
+extension YearInReviewClubScenesUITests {
     func checkCardAfterQuiz(in app: XCUIApplication) {
         tapStory("next", in: app)
         scene("finale", contains: "Jahreskarte", in: app)

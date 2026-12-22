@@ -1,5 +1,11 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Filmjahr · PR 09/09 · Abnahme vorbereitet · 22.12.2026
+
+**Noch keine Serienfreigabe.** Die gezielte Debug-Auswahl umfasst 831 Methoden mit 1.082 Ausführungen. Die iPhone-Auswahl enthält 90 UI-Fälle, die iPad-Auswahl 94. Beide schließen den früheren Rückblick, die neuen Reisen und den Sammlungsexport ein. Auf die v1-Probe folgen nur nach bewusster Wahl die große v1-Messung, die visuelle Messung, der reguläre Gesamtlauf und der separate Release-Build. [Abnahmematrix](PR_NOTES/TMC_FILMJAHR_PR09_ABNAHME.md) · [Praxischeck](PR_NOTES/TMC_FILMJAHR_PR09_PRAXISCHECK.md)
+
+**Nachtrag PR08 FIX01.** iPhone 17 Pro, iOS 26.5, Plan TMC-Deutsch. Kurzprüfung 4/4 Methoden in 8 Ausführungen, 98 bereits bekannte Swift-Warnstellen, keine im Fix. Vollständige damalige Unit-Auswahl 626/626 in 733 Ausführungen, ohne Warnung in diesem Lauf. Keine Auslassung oder Wiederholung. Der korrigierte Formattest und die 240 Kalenderlayouts waren grün. Die damaligen iPhone- und iPad-UI-Läufe wurden zurückgestellt.
+
 ## Filmjahr · PR 08 FIX01 · 22.12.2026
 
 **Eingesandter PR08-Unit-Lauf.** Auf dem iPhone 17 Pro mit iOS 26.5 wurden alle 728 geplanten Ausführungen erfasst. 624 von 625 Methoden bestanden. Zwei Meldungen in derselben Methode betreffen die Seitenverhältnisse. Alle 64 Swift-Warnungen waren aus PR07 bekannt, keine betraf die PR08-Lieferung. Ein separater Diagnosehinweis mit Code 72 blieb im Protokoll.

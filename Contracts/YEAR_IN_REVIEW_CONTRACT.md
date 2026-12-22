@@ -904,3 +904,11 @@ YearInReviewShareTicket bindet zusätzlich zur bisherigen Berechtigung die Geome
 Es gibt genau eine Repräsentation public.png mit neutralem Jahresnamen wie Filmjahr-2026.png. Sie liefert die vollständigen bereits geprüften Bytes der sichtbaren Vorschau. Die App fügt weder weitere Bildtypen noch Links, Begleittext oder eine zweite Datei hinzu. Der bisherige Umgang mit Abbruch, Fehler, spätem Ergebnis und tatsächlichem Ende des Dialogs bleibt verbindlich. Eine gültige Vorschau kann nach Abbruch erneut verwendet werden. Bereits abgerufene Kopien bleiben außerhalb des Zugriffs der App. Die App bestätigt keine Veröffentlichung oder Ablage.
 
 [Gestaltung und Abnahme](../PR_NOTES/TMC_FILMJAHR_PR08.md)
+
+## Filmjahr · PR 09/09 · Integrierte Nachweise · 22.12.2026
+
+Eine Story einschließlich Tipp, Auflösung, Wiederholung, Bildwahl und Übergabe verändert keine Bewertung, keinen Entwurf, keine Sichtung und keine Gruppen-, Backlog-, Journal- oder Sync-Daten. Beide Perspektiven verwenden weiter genau die Belege der gültigen Öffnung. Bereits zugelassene Lesefassung und PNG bleiben bis zur Rücknahme derselben Freigabe identisch. Bei Widerruf einer Coverfreigabe bleibt ein unabhängiger Sammlungsexport in einem anderen Fenster gültig.
+
+Die Sitzung mit PerformanceCollection v1 und die neue Bildmessung haben getrennte Ausgangsdaten, Messpunkte und Berichte. Die v1-Anforderungen einschließlich Standardkarte, Datumskorrektur, Quellzählern und Dateihashes bleiben unverändert. Im Bildlauf werden je Öffnung nur die Motive des sichtbaren Ausschnitts angefragt. Die erste lokale Index- und Katalogbildung bleibt eine eigene, abbrechbare Arbeit. Kaltstart mit ausdrücklicher Bildaktion und erneute Öffnung mit warmem Bildspeicher sind getrennt auszuweisen.
+
+[Bedingungen und Messgrößen](../PR_NOTES/TMC_FILMJAHR_PR09.md) · [Abnahme](../PR_NOTES/TMC_FILMJAHR_PR09_ABNAHME.md)

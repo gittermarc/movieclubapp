@@ -91,3 +91,9 @@ Das Format ist eine flüchtige Entscheidung im Kartenauftrag der ursprünglichen
 Der bestehende Weg über YearInReviewShareRoute und den fenstergebundenen AppRatingHandoffCoordinator gilt auch für 9:16. Am sichtbaren Quellbutton, vor der Montage und beim Abruf sind Öffnung, Leserecht, Sitzung und erforderlicher Fensterzustand zu prüfen. Nach Montage kann iOS die Quelltaste verdecken oder das Fenster vorübergehend inaktiv machen. Die Zuordnung zu Quelle, Host und Auftrag bleibt erforderlich. Ein Entzug sperrt den Anbieter sofort. Das tatsächliche Ende einer montierten Präsentation gibt die Reservierung frei.
 
 Automatisierte Versuche bleiben auf den isolierten lokalen Empfänger mit synthetischen Daten beschränkt. Es gibt weder echte Ziel-Apps noch eine Übergabe an Produktivdienste in Tests und Vorschauen. Der Sammlungsexport und die Übernahme von Bewertungsentwürfen behalten ihre eigenen Zugriffsregeln.
+
+## Filmjahr · PR 09/09 · Lokale Gesamtabnahme · 22.12.2026
+
+Nur im isolierten Simulator darf der persönliche UI-Durchlauf die Testvarianten für Plakate, Abspann und das eigene Flut-Plakat gemeinsam verwenden. Dafür müssen unter den Shell-Optionen genau die vier Schalter für Jahresrückblick, lokale Plakate, Credits und Testkarte vorliegen. Das Recht bleibt auf die synthetische Film-ID und deren festen Pfad beschränkt. Die normale Motivfreigabe, die Basishistorie und die gesonderte Kontrolle für zurückgehaltene Personendaten bleiben unverändert.
+
+Die Bildmessung setzt zusätzlich die Übersetzungsbedingung TMC_FILMJAHR_VISUAL im Debug-Simulator voraus. Sie verwendet temporäre, isolierte Speicherorte, künstlich gezeichnete Motive und einen lokalen Transport. Der Beobachter sieht ausschließlich die vom regulären Posteranschluss geprüfte Darstellung. Nur die definierten Zähler, Größen und Zeitwerte der Messung dürfen in den gefilterten Bericht. Ein Start der App, der reguläre Testplan und die v1-Messung aktivieren diesen Lauf nicht.

@@ -19,6 +19,12 @@ final class YearInReviewPosterBinding {
     private var permission = UUID()
     private var animated: UUID?
 
+    #if DEBUG && targetEnvironment(simulator) && TMC_FILMJAHR_VISUAL
+    // Observe the actual validated display handoff to the mounted SwiftUI
+    // stage, including the first partial result, without publishing state.
+    var visualPresentation: (@MainActor (YearInReviewPosterMount, YearInReviewPosterDisplay) -> Void)?
+    #endif
+
     init(model: YearInReviewModel, session: YearInReviewImageSession) {
         self.model = model
         self.session = session
@@ -104,6 +110,9 @@ final class YearInReviewPosterBinding {
                 self.session.loadMissingPosters(ticket: mount.ticket)
             }
         }
+        #if DEBUG && targetEnvironment(simulator) && TMC_FILMJAHR_VISUAL
+        visualPresentation?(mount, result)
+        #endif
         return result
     }
 }

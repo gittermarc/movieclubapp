@@ -3,7 +3,7 @@ import Foundation
 import XCTest
 
 @MainActor
-extension YearInReviewTicketUITests {
+extension YearInReviewAcceptanceChecks where Self: AppShellUITestCase {
     func waitTicketValue(_ element: XCUIElement, equals expected: String) {
         XCTAssertTrue(element.waitForExistence(timeout: 8))
         let value = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected),
@@ -74,7 +74,10 @@ extension YearInReviewTicketUITests {
         assertNoTicket(in: app)
         XCTAssertTrue(app.buttons["yearInReview.card.preview"].waitForExistence(timeout: 8))
     }
+}
 
+@MainActor
+extension YearInReviewTicketUITests {
     func correctCover(revoked: Bool, in app: XCUIApplication) {
         let error = app.staticTexts["yearInReview.card.error"]
         XCTAssertTrue(error.waitForExistence(timeout: 8))

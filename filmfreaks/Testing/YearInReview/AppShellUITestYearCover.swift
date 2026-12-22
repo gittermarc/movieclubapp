@@ -36,6 +36,14 @@ final class AppShellUITestYearCover: ObservableObject {
               args.contains("-shell-ui-year-posters") != args.contains("-shell-ui-year-missing") else {
             return false
         }
+        // The combined journey may reuse only the locally drawn Flut poster.
+        // Hold, missing, profile and unrelated launch scenarios stay separate.
+        if args.contains("-shell-ui-year-club-credits") {
+            let journey: Set<String> = ["-shell-ui-year-in-review", "-shell-ui-year-posters",
+                                        "-shell-ui-year-club-credits", "-shell-ui-year-ticket"]
+            return AppShellUITestYearClubData.usesCredits
+                && Set(args.filter { $0.hasPrefix("-shell-ui-") }) == journey
+        }
         return args.allSatisfy { !$0.hasPrefix("-shell-ui-") || allowed.contains($0) }
     }
 

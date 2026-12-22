@@ -43,8 +43,12 @@ extension YearInReviewCreditsUITests {
         }
         return storyButton(id, in: app)
     }
+}
 
-    func checkCredits(_ person: Person, images: Images = .all, large: Bool = false, in app: XCUIApplication) {
+@MainActor
+extension YearInReviewAcceptanceChecks where Self: AppShellUITestCase {
+    func checkCredits(_ person: YearInReviewCreditsUITests.Person, images: YearInReviewCreditsUITests.Images = .all,
+                      large: Bool = false, in app: XCUIApplication) {
         if large {
             let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch
             let selection = app.descendants(matching: .any).matching(identifier: "yearInReview.story.credits").firstMatch
@@ -70,7 +74,7 @@ extension YearInReviewCreditsUITests {
         let candidates = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix + "person."))
         XCTAssertEqual(candidates.count, person == .ada ? 0 : 2)
         if person != .ada {
-            for (index, actor) in [Person.liv, Person.jonas].enumerated() {
+            for (index, actor) in [YearInReviewCreditsUITests.Person.liv, .jonas].enumerated() {
                 let button = app.buttons[prefix + "person.\(index)"]
                 XCTAssertEqual(button.label, "\(actor.rawValue), Besetzung, 3 Filme mit deinem Beitrag")
                 XCTAssertEqual(button.isSelected, person == actor)
@@ -89,7 +93,10 @@ extension YearInReviewCreditsUITests {
             XCTAssertFalse(app.staticTexts["yearInReview.story.loadHelp"].exists)
         }
     }
+}
 
+@MainActor
+extension YearInReviewCreditsUITests {
     func exposeTitles(_ person: Person, in app: XCUIApplication) {
         let scroll = app.scrollViews["yearInReview.story.scroll"]
         let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch

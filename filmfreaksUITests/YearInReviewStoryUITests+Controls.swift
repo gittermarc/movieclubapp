@@ -7,9 +7,10 @@ protocol YearInReviewStoryUIFlow: YearInReviewUIFlow {}
 
 @MainActor
 extension YearInReviewStoryUIFlow where Self: AppShellUITestCase {
-    func enterFromClub(largeText: Bool = false) -> XCUIApplication {
+    func enterFromClub(largeText: Bool = false, posters: Bool = false) -> XCUIApplication {
         let size = largeText ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : []
-        let app = launchShell(arguments: ["-shell-ui-year-in-review"] + size)
+        let images = posters ? ["-shell-ui-year-posters"] : []
+        let app = launchShell(arguments: ["-shell-ui-year-in-review"] + size + images)
         waitLabel("shell.fixture.network", equals: "offline", in: app)
         waitLabel("shell.fixture.selectedTab", equals: "club", in: app)
         let scroll = app.scrollViews["shell.tab.club"]

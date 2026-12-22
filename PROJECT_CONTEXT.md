@@ -1,5 +1,11 @@
 # PROJECT_CONTEXT.md
 
+## Filmjahr · PR 09/09 · Beide Rückblicke abnehmen · 22.12.2026
+
+Zwei zusammenhängende Tests begleiten den Weg aus dem Club bis zur Kinokarte und aus der gefilterten Statistik bis zur persönlichen Story. Ein weiterer iPad-Fall wechselt vom Kapitelindex zur schmalen Ansicht und zurück. Die bisherigen Szenen, die Kartenfreigabe und der eigenständige Sammlungsexport bleiben erhalten. Die Freigabe fremder Siegercover ist in der normalen App weiterhin gesperrt.
+
+Der letzte eingesandte Unit-Nachweis gehört zu PR08 FIX01. Für PR09 sind die nativen Ergebnisse und die Sichtkontrolle offen. [Ablauf](PR_NOTES/TMC_FILMJAHR_PR09.md) · [Nachweise](PR_NOTES/TMC_FILMJAHR_PR09_ABNAHME.md) · [Praxischeck](PR_NOTES/TMC_FILMJAHR_PR09_PRAXISCHECK.md)
+
 ## Filmjahr · PR 08 FIX01 · Filmkalender und Formattest · 22.12.2026
 
 Beim Monatswechsel in „Unser Jahr“ und „Mein Jahr“ behalten Filmstreifen, Datum, Filmtitel und Monatsauswahl dieselbe Spaltenbreite. Der große Monatsname mit farbigem Punkt passt sich dem vorhandenen Platz an. Die vollständigen Namen bleiben sichtbar und für VoiceOver erhalten. Die beiden Kartenformate und die erzeugten Dateien bleiben unverändert. [Befund und Nachprüfung](PR_NOTES/TMC_FILMJAHR_PR08_FIX01.md)

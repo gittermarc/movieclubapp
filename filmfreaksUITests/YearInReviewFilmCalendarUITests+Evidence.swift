@@ -33,7 +33,7 @@ extension YearInReviewStoryUIFlow where Self: AppShellUITestCase {
 }
 
 @MainActor
-extension YearInReviewFilmCalendarUITests {
+extension YearInReviewAcceptanceChecks where Self: AppShellUITestCase {
     func checkMontage(_ titles: [String], missing: Bool = false, in app: XCUIApplication) {
         let preview = app.descendants(matching: .any).matching(identifier: "yearInReview.story.montage").firstMatch
         // The small fan is decorative, so only its adjacent start control needs to accept a tap.
@@ -78,7 +78,10 @@ extension YearInReviewFilmCalendarUITests {
         let rows = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
         XCTAssertEqual(rows.allElementsBoundByAccessibilityElement.map(\.label), days)
     }
+}
 
+@MainActor
+extension YearInReviewFilmCalendarUITests {
     func capturePosters(_ name: String, in app: XCUIApplication) {
         waitLabel("shell.fixture.network", equals: "offline", in: app)
         XCTAssertEqual(app.state, .runningForeground)
