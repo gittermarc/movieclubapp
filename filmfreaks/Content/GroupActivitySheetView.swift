@@ -7,11 +7,13 @@ struct GroupActivitySheetView: View {
     var body: some View {
         NavigationStack {
             GroupActivityListView()
+                .modifier(MovieDetailBar())
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Fertig") { dismiss() }
                     }
                 }
         }
+        .modifier(MovieDetailAppearance())
     }
 }

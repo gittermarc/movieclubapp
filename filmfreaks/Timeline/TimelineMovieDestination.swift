@@ -27,7 +27,8 @@ struct TimelineMovieDetailDestinationView: View {
            let movie = movieStore.movies.first(where: { $0.id == destination.movieID }) {
             MovieDetailView(movie: binding(fallback: movie), isBacklog: false)
         } else {
-            ContentUnavailableView("Film nicht verfügbar", systemImage: "film", description: Text("Die Gruppe wurde gewechselt oder der Film entfernt."))
+            AppUnavailableNotice(title: "Film nicht verfügbar", systemImage: "film",
+                                 message: "Die Gruppe wurde gewechselt oder der Film entfernt.")
         }
     }
 

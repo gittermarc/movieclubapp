@@ -73,7 +73,7 @@ struct SearchResultDetailView: View {
             if isCurrentContext {
                 detailScroll
             } else {
-                ContentUnavailableView("Gruppe oder Profil gewechselt", systemImage: "person.2.slash")
+                AppUnavailableNotice(title: "Gruppe oder Profil gewechselt", systemImage: "person.2.slash")
             }
         }
         .navigationTitle(result.title)

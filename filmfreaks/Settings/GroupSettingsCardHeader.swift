@@ -3,6 +3,7 @@ internal import SwiftUI
 /// The active card has a decorative mark and heading. Local and discovered
 /// groups use the same name, detail and status layout with a subtitle.
 struct GroupSettingsCardHeader: View {
+    @MovieDetailTheme private var theme
     let name: String
     let subtitle: String?
     let detail: String
@@ -16,9 +17,9 @@ struct GroupSettingsCardHeader: View {
             if subtitle == nil {
                 Image(systemName: "person.3.fill")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(displaySettings.tintColor)
+                    .foregroundStyle(theme.palette?.accent ?? displaySettings.tintColor)
                     .frame(width: 48, height: 48)
-                    .background(displaySettings.tintColor.opacity(0.14),
+                    .background(theme.palette?.softAccent ?? displaySettings.tintColor.opacity(0.14),
                         in: RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius))
                     .accessibilityHidden(true)
             }
@@ -45,6 +46,7 @@ struct GroupSettingsCardHeader: View {
                     .foregroundStyle(detailColor)
                     .accessibilityIdentifier(identifier("detail"))
             }
+            .foregroundStyle(theme.text)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -54,7 +56,7 @@ struct GroupSettingsCardHeader: View {
     }
 
     private var detailColor: Color {
-        accessibility.increasedContrast ? .primary : .secondary
+        accessibility.increasedContrast ? theme.text : theme.metadata
     }
 
     private func identifier(_ part: String) -> String {
@@ -64,6 +66,7 @@ struct GroupSettingsCardHeader: View {
 }
 
 struct GroupSettingsBadgeView: View {
+    @MovieDetailTheme private var theme
     let text: String
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
@@ -72,14 +75,15 @@ struct GroupSettingsBadgeView: View {
         let shape = RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius, style: .continuous)
         Text(text)
             .font(.caption.weight(.semibold))
-            .foregroundStyle(Color.primary)
+            .foregroundStyle(theme.text)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
             .padding(.vertical, displaySettings.metrics.chipVerticalPadding)
-            .background(Color(.tertiarySystemBackground), in: shape)
+            .background(theme.palette?.softAccent ?? Color(.tertiarySystemBackground), in: shape)
             .overlay {
                 shape.strokeBorder(MovieRatingCardStyle.border(tint: displaySettings.tintColor,
-                    accessibility: accessibility, emphasized: true), lineWidth: accessibility.increasedContrast ? 1.5 : 1)
+                    accessibility: accessibility, emphasized: true, palette: theme.palette),
+                    lineWidth: accessibility.increasedContrast ? 1.5 : 1)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }

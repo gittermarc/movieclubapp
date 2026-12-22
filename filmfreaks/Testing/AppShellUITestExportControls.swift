@@ -1,4 +1,5 @@
 #if DEBUG && targetEnvironment(simulator)
+import Foundation
 internal import SwiftUI
 
 /// Harness only. The settings path, selection, progress and review belong to the real shell.
@@ -37,6 +38,10 @@ struct AppShellUITestExportControls: View {
             .lineLimit(1)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
+                    if AppShellUITestConfiguration.usesExport,
+                       ProcessInfo.processInfo.arguments.contains("-shell-ui-export-theme") {
+                        ExportFixtureThemeSwitch(display: fixture.displaySettings)
+                    }
                     action("Schmal", "resize.compact") { fixture.forcedWidth = 540 }
                     action("Fensterbreite", "resize.wide") { fixture.forcedWidth = nil }
                     action("Profil", "profile", perform: fixture.switchProfile)
@@ -66,6 +71,21 @@ struct AppShellUITestExportControls: View {
             defaults: fixture.continuationResources.defaults) else { return }
         fixture.movieStore.activateGroup(id: group.id, name: group.name, refresh: false)
         fixture.synchronizeContext()
+    }
+}
+
+@MainActor
+private struct ExportFixtureThemeSwitch: View {
+    @ObservedObject var display: DisplaySettings
+
+    var body: some View {
+        Button("Design") {
+            display.applyPreset(display.surfaceStyle == .redCarpet ? .driveIn : .redCarpet)
+        }
+        .buttonStyle(.bordered)
+        .frame(minHeight: 44)
+        .accessibilityIdentifier("shell.fixture.export.theme")
+        .accessibilityValue(Text(verbatim: display.surfaceStyle.rawValue))
     }
 }
 

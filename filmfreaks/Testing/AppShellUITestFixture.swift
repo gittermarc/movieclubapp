@@ -212,6 +212,9 @@ final class AppShellUITestFixture: ObservableObject {
             }
             displaySettings = DisplaySettings(defaults: resources.defaults,
                 archive: DisplaySettingsArchive(root: resources.rootURL), launchProbe: probe)
+        } else if AppShellUITestConfiguration.deniesDisplayArchive {
+            displaySettings = DisplaySettings(defaults: defaults,
+                archive: DisplaySettingsArchive(root: resources.rootURL, allowsAccess: { false }))
         } else {
             displaySettings = DisplaySettings(defaults: defaults)
         }
@@ -266,6 +269,9 @@ final class AppShellUITestFixture: ObservableObject {
             displaySettings.ratingDisplayMode = .fazitAverage
         }
         prepareSettingsErrorData()
+        if let preset = AppShellUITestConfiguration.settingsCinemaPreset {
+            displaySettings.applyPreset(preset)
+        }
         if let preset = AppShellUITestConfiguration.statsCinemaPreset {
             displaySettings.applyPreset(preset)
         }

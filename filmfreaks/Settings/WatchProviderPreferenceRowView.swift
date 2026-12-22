@@ -8,7 +8,7 @@ internal import SwiftUI
 struct WatchProviderPreferenceRowView: View {
     let provider: TMDbWatchProvider
     let isSelected: Bool
-    // Supplied only by the film-night picker. Settings keeps its own system colors.
+    // Both Settings and the movie-night picker supply their local palette.
     var palette: AppearancePalette? = nil
 
     var body: some View {
@@ -42,6 +42,7 @@ struct WatchProviderPreferenceRowView: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var accessibilityLabel: Text {

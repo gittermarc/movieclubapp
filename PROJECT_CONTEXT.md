@@ -1,5 +1,9 @@
 # PROJECT_CONTEXT.md
 
+## Darstellung · PR 11/12 · 22.12.2026
+
+Red Carpet und Drive-In erreichen Einstellungen, Gruppen, Mitglieder, Exportvorschau und Nebenflächen. Die Darstellung bleibt unabhängig von Gruppenrechten und Dateiinhalten. [Umsetzung und Prüfung](PR_NOTES/TMC_THEMES_PR11.md) · [Bereiche und Ausnahmen](PR_NOTES/TMC_THEMES_ABDECKUNG.md) · [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md)
+
 ## Darstellung · PR 10/12 · 22.12.2026
 
 Statistik, Timeline, Ziele und die Bedienung des Filmjahrs verwenden Red Carpet und Drive-In. Story und PNG behalten ihre eigene Gestaltung. In „Filme“ zeigen „Details“ und „Liste kompakt“ bei allen sechs Presets dasselbe Bewertungssymbol mit eigenem VoiceOver-Namen. [Umsetzung und Prüfung](PR_NOTES/TMC_THEMES_PR10.md) · [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md)

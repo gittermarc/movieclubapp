@@ -4,6 +4,11 @@ import XCTest
 
 final class CollectionExportPhoneUITests: CollectionExportUITestCase {
     @MainActor
+    func testPreviewAndLocalCancellationAcrossThemes() throws {
+        try runPhone { previewAndLocalCancellationAcrossThemes(directSave: true) }
+    }
+
+    @MainActor
     func testSearchAndSafeJSON() throws { try runPhone(searchAndSafeJSON) }
 
     @MainActor

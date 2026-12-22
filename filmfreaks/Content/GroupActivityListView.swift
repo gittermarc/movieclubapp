@@ -71,10 +71,10 @@ private struct GroupActivityListContent: View {
                     ProgressView("Aktivitäten werden geladen")
                 }
             } else if unifiedEvents.isEmpty {
-                ContentUnavailableView(
-                    "Keine Aktivität",
+                AppUnavailableNotice(
+                    title: "Keine Aktivität",
                     systemImage: "sparkles",
-                    description: Text("Wenn in der Gruppe was passiert, siehst du es hier.")
+                    message: "Wenn in der Gruppe was passiert, siehst du es hier."
                 )
             } else {
                 List {

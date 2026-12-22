@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct SettingsSyncSectionView: View {
+    @MovieDetailTheme private var theme
     let presentation: SettingsSyncStatusPresentation
     let groupName: String
     let groupID: String?
@@ -11,44 +12,28 @@ struct SettingsSyncSectionView: View {
         Section {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Aktuelle Gruppe: \(groupName)")
+                    .foregroundStyle(theme.text)
                     .font(.subheadline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("settings.sync.group")
                 if let groupID {
                     Text("Gruppen-ID: \(groupID)")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                         .accessibilityIdentifier("settings.sync.groupID")
                 }
             }
 
-            HStack {
-                Label("Status", systemImage: presentation.iconName)
-                Spacer()
-                Text(presentation.statusText)
-                    .foregroundStyle(.secondary)
-            }
-
-            HStack {
-                Text("Ausstehende Änderungen")
-                Spacer()
-                Text(presentation.pendingText)
-                    .foregroundStyle(.secondary)
-            }
-
-            HStack {
-                Text("Zuletzt synchronisiert")
-                Spacer()
-                Text(presentation.lastSyncText)
-                    .foregroundStyle(.secondary)
-            }
+            SettingsValueRow(title: "Status", value: presentation.statusText, symbol: presentation.iconName)
+            SettingsValueRow(title: "Ausstehende Änderungen", value: presentation.pendingText)
+            SettingsValueRow(title: "Zuletzt synchronisiert", value: presentation.lastSyncText)
 
             if let errorText = presentation.errorText {
                 Text(errorText)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                     .accessibilityLabel("Letzter Sync-Fehler: \(errorText)")
@@ -58,38 +43,45 @@ struct SettingsSyncSectionView: View {
             if let onRetry {
                 Button(action: onRetry) {
                     Label("Jetzt synchronisieren", systemImage: "arrow.triangle.2.circlepath")
+                        .frame(minHeight: 44)
                 }
                 .disabled(isRetryDisabled)
                 .accessibilityIdentifier("settings.sync.retry")
             }
         } header: {
-            Text("Sammlung & Mitglieder")
+            Text("Sammlung & Mitglieder").foregroundStyle(theme.metadata)
         } footer: {
             Text("Synchronisierung von Filmen, Bewertungen und Mitgliedern in der aktuellen Sammlung.")
+                .foregroundStyle(theme.metadata)
         }
+        .settingsRow()
     }
 }
 
 struct SettingsDisplaySectionView: View {
+    @MovieDetailTheme private var theme
     var body: some View {
-        Section("Darstellung") {
+        SettingsSection("Darstellung") {
             NavigationLink(value: SettingsDestination.appearance) {
                 Label("Darstellung", systemImage: "paintbrush")
+                    .foregroundStyle(theme.text)
             }
             .accessibilityIdentifier("settings.display")
 
             Text("Passe Farbschema, Akzentfarbe und die Sichtbarkeit einzelner Elemente in den Listen an.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
     }
 }
 
 struct SettingsCollectionExportSectionView: View {
+    @MovieDetailTheme private var theme
     var body: some View {
-        Section("Export") {
+        SettingsSection("Export") {
             NavigationLink(value: SettingsDestination.collectionExport) {
                 Label("Sammlung exportieren", systemImage: "doc.text")
+                    .foregroundStyle(theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
@@ -100,10 +92,12 @@ struct SettingsCollectionExportSectionView: View {
 }
 
 struct SettingsHiddenRecommendationsSectionView: View {
+    @MovieDetailTheme private var theme
     var body: some View {
-        Section("Empfehlungen") {
+        SettingsSection("Empfehlungen") {
             NavigationLink(value: SettingsDestination.hiddenRecommendations) {
                 Label("Ausgeblendete Empfehlungen", systemImage: "eye.slash")
+                    .foregroundStyle(theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
@@ -115,35 +109,31 @@ struct SettingsHiddenRecommendationsSectionView: View {
 }
 
 struct SettingsStreamingSectionView: View {
+    @MovieDetailTheme private var theme
     let watchProvidersRegionLabel: String
 
     var body: some View {
-        Section("Streaming") {
+        SettingsSection("Streaming") {
             NavigationLink(value: SettingsDestination.streamingRegion) {
-                HStack {
-                    Label("Streaming-Land", systemImage: "globe")
-                    Spacer()
-                    Text(watchProvidersRegionLabel)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing)
-                        .lineLimit(2)
-                }
+                SettingsValueRow(title: "Streaming-Land", value: watchProvidersRegionLabel, symbol: "globe")
             }
             .accessibilityIdentifier("settings.streaming.region")
 
             NavigationLink(value: SettingsDestination.preferredProviders) {
                 Label("Bevorzugte Anbieter", systemImage: "play.tv")
+                    .foregroundStyle(theme.text)
             }
             .accessibilityIdentifier("settings.streaming.providers")
 
             Text("Wähle dein Streaming-Land und deine bevorzugten Anbieter. Deine Auswahl wird auf diesem Gerät pro Land gespeichert und in Filmdetails sowie beim Entdecken hervorgehoben.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
     }
 }
 
 struct SettingsCacheSectionView: View {
+    @MovieDetailTheme private var theme
     let isLoadingCacheSize: Bool
     let cacheSizeText: String
     let measurementNote: String?
@@ -152,11 +142,12 @@ struct SettingsCacheSectionView: View {
     let onClearCache: () -> Void
 
     var body: some View {
-        Section("Cache") {
+        SettingsSection("Cache") {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Bild-/Metadatencache")
+                    .foregroundStyle(theme.text)
                 HStack {
-                    Text(cacheSizeText).foregroundStyle(.secondary)
+                    Text(cacheSizeText).foregroundStyle(theme.metadata)
                     if isLoadingCacheSize { ProgressView() }
                 }
             }
@@ -166,7 +157,7 @@ struct SettingsCacheSectionView: View {
             if let measurementNote {
                 Text(measurementNote)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                 Button("Größe erneut ermitteln", action: onRetryMeasurement)
                     .disabled(isLoadingCacheSize || isClearingCache)
             }
@@ -186,53 +177,24 @@ struct SettingsCacheSectionView: View {
 
             Text("Die Größe umfasst nur Dateien im Bild- und TMDb-Metadatencache, keinen Arbeitsspeicher oder andere Appdaten. Neue Downloads können direkt wieder Speicher belegen. Filme, Bewertungen, Entwürfe, Ausblendungen und Avataroriginale bleiben erhalten.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
     }
 }
 
 struct SettingsInfoSectionView: View {
+    @MovieDetailTheme private var theme
     let versionString: String
 
     var body: some View {
-        Section("Info") {
-            HStack {
-                Text("Version")
-                Spacer()
-                Text(versionString)
-                    .foregroundStyle(.secondary)
-            }
+        SettingsSection("Info") {
+            SettingsValueRow(title: "Version", value: versionString)
 
             NavigationLink(value: SettingsDestination.attribution) {
                 Label("TMDB: Attribution & Datenschutz", systemImage: "info.circle")
+                    .foregroundStyle(theme.text)
             }
             .accessibilityIdentifier("settings.info.attribution")
-        }
-    }
-}
-
-struct SettingsToastView: View {
-    let message: String
-
-    var body: some View {
-        VStack {
-            Spacer()
-
-            HStack(spacing: 10) {
-                Image(systemName: "checkmark.circle.fill")
-                Text(message)
-                    .font(.callout)
-                    .lineLimit(2)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(.ultraThinMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .shadow(radius: 8)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(message)
         }
     }
 }

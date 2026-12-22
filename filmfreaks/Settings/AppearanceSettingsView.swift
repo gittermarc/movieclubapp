@@ -9,9 +9,16 @@ internal import SwiftUI
 internal import UIKit
 
 struct AppearanceSettingsView: View {
+    var body: some View {
+        AppearanceSettingsList()
+            .modifier(SettingsAppearanceBoundary())
+    }
+}
+
+private struct AppearanceSettingsList: View {
+    @MovieDetailTheme private var theme
 
     @EnvironmentObject private var displaySettings: DisplaySettings
-    private var reader = AppearancePaletteReader()
 
     private var uiDensityHelpText: String {
         "\(displaySettings.uiDensity.shortHint) Ändert Abstände und Zeilenhöhe in Listen, Karten und Details."
@@ -26,7 +33,6 @@ struct AppearanceSettingsView: View {
     }
 
     var body: some View {
-        let palette = reader.palette(for: displaySettings)
         List {
 
             if displaySettings.hasStorageError || displaySettings.launchProbe != nil {
@@ -39,11 +45,11 @@ struct AppearanceSettingsView: View {
                     .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
                     .listRowBackground(Color.clear)
             } header: {
-                Text("Presets")
+                Text("Presets").foregroundStyle(theme.metadata)
             } footer: {
                 Text("Du kannst jedes Preset anpassen. Seine Flächen bleiben dabei erhalten. Deinen Durchschnitt wählst du unabhängig davon unter „Listen & Inhalte“.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
 
             // Preview
@@ -52,45 +58,48 @@ struct AppearanceSettingsView: View {
                     .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
                     .listRowBackground(Color.clear)
             } header: {
-                Text("Vorschau")
+                Text("Vorschau").foregroundStyle(theme.metadata)
             }
 
             // Theme
-            Section("Farben") {
+            SettingsSection("Farben") {
                 Picker("Farbschema", selection: $displaySettings.colorScheme) {
                     ForEach(DisplaySettings.ColorSchemePreference.allCases) { option in
                         Text(option.label).tag(option)
                     }
                 }
                 .appearanceChoiceStyle()
+                .foregroundStyle(theme.text)
 
                 AccentColorGridPicker(selection: $displaySettings.accentColor)
             }
 
             // Typography
-            Section("Typografie") {
+            SettingsSection("Typografie") {
                 Picker("Schriftstil", selection: $displaySettings.fontDesign) {
                     ForEach(DisplaySettings.FontDesignPreference.allCases) { option in
                         Text(option.label).tag(option)
                     }
                 }
                 .appearanceChoiceStyle()
+                .foregroundStyle(theme.text)
 
                 FontDesignPreviewCard(design: displaySettings.preferredFontDesign)
             }
 
             // Layout
-            Section("Layout") {
+            SettingsSection("Layout") {
                 Picker("UI-Dichte", selection: $displaySettings.uiDensity) {
                     ForEach(DisplaySettings.UIDensity.allCases) { density in
                         Text(density.label).tag(density)
                     }
                 }
                 .appearanceChoiceStyle()
+                .foregroundStyle(theme.text)
 
                 Text(uiDensityHelpText)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
 
@@ -100,10 +109,11 @@ struct AppearanceSettingsView: View {
                     }
                 }
                 .appearanceChoiceStyle()
+                .foregroundStyle(theme.text)
 
                 Text(cardStyleHelpText)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
 
@@ -115,17 +125,19 @@ struct AppearanceSettingsView: View {
                     }
                 }
                 .appearanceChoiceStyle()
+                .foregroundStyle(theme.text)
 
                 Text(posterGridDensityHelpText)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
             }
 
             // List visibility
-            Section("Listen & Inhalte") {
+            SettingsSection("Listen & Inhalte") {
                 Toggle("Bewertung anzeigen", isOn: $displaySettings.showRatings)
+                    .foregroundStyle(theme.text)
 
                 if displaySettings.showRatings {
                     Picker("Durchschnitt", selection: $displaySettings.ratingDisplayMode) {
@@ -134,11 +146,12 @@ struct AppearanceSettingsView: View {
                         }
                     }
                     .appearanceChoiceStyle()
+                    .foregroundStyle(theme.text)
                     .accessibilityIdentifier("appearance.ratingDisplayMode")
 
                     Text(displaySettings.ratingDisplayMode.helpText)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 2)
 
@@ -147,34 +160,42 @@ struct AppearanceSettingsView: View {
                             Text(style.label).tag(style)
                         }
                     }
+                    .foregroundStyle(theme.text)
 
                     Text(displaySettings.ratingBadgeStyle.helpText)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 2)
 
                     Toggle("TMDb-Rating in Listen anzeigen", isOn: $displaySettings.showTMDbRatingsInLists)
+                        .foregroundStyle(theme.text)
 
                     Text("Wenn in der Gruppe noch keine Bewertung vorhanden ist, kann stattdessen das TMDb-Rating als Fallback angezeigt werden.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 2)
                 }
 
                 Toggle("Erscheinungsjahr anzeigen", isOn: $displaySettings.showMovieYearInLists)
+                    .foregroundStyle(theme.text)
                     .accessibilityIdentifier("appearance.showMovieYearInLists")
                 Toggle("Gesehen-Datum anzeigen", isOn: $displaySettings.showWatchedDate)
+                    .foregroundStyle(theme.text)
                     .accessibilityIdentifier("appearance.showWatchedDate")
                 Toggle("Ort anzeigen", isOn: $displaySettings.showWatchedLocation)
+                    .foregroundStyle(theme.text)
                 Toggle("„Vorgeschlagen von“ anzeigen", isOn: $displaySettings.showSuggestedBy)
+                    .foregroundStyle(theme.text)
 
                 Toggle("Poster in kompakter Liste", isOn: $displaySettings.showPosterInCompactList)
+                    .foregroundStyle(theme.text)
             }
 
-            Section("Gruppenaktivität") {
+            SettingsSection("Gruppenaktivität") {
                 Toggle("Aktivitätszugang anzeigen", isOn: $displaySettings.showGroupActivityCard)
+                    .foregroundStyle(theme.text)
             }
 
             Section {
@@ -186,11 +207,11 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("Setzt die Darstellung einschließlich der individuellen Einstellungen auf die Standardwerte zurück.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
+            .settingsRow()
         }
-        .scrollContentBackground(palette.style == .standard ? .automatic : .hidden)
-        .background(palette.canvasColor(standard: Color(.systemGroupedBackground)).ignoresSafeArea())
+        .settingsSurface()
         .accessibilityIdentifier("appearance.list")
         .navigationTitle("Darstellung")
         .navigationBarTitleDisplayMode(.inline)
@@ -200,6 +221,7 @@ struct AppearanceSettingsView: View {
 // MARK: - Typography Preview
 
 private struct FontDesignPreviewCard: View {
+    @MovieDetailTheme private var theme
 
     let design: Font.Design
 
@@ -207,19 +229,20 @@ private struct FontDesignPreviewCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Vorschau")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Auf meiner Filmliste")
+                    .foregroundStyle(theme.text)
                     .font(.headline)
 
                 Text("Dune • 2021 · 155 min")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
 
                 Text("„Den möchte ich noch einmal im Kino sehen.“")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
             .padding(.vertical, 6)
         }

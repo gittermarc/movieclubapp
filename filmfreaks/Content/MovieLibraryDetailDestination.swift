@@ -25,10 +25,10 @@ struct MovieLibraryDetailDestination: View {
                 .accessibilityIdentifier("shell.movies.detail.\(selection.movieID.uuidString)")
                 .appShellUITestMovieDetailProbe()
         } else {
-            ContentUnavailableView(
-                "Film nicht verfügbar",
+            AppUnavailableNotice(
+                title: "Film nicht verfügbar",
                 systemImage: "film",
-                description: Text("Die Gruppe wurde gewechselt oder der Film entfernt.")
+                message: "Die Gruppe wurde gewechselt oder der Film entfernt."
             )
             .accessibilityIdentifier("shell.movies.unavailable")
         }

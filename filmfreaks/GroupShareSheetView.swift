@@ -57,6 +57,8 @@ struct GroupShareSheetView: View {
 }
 
 private struct ShareParticipantsCard: View {
+    @MovieDetailTheme private var theme
+    @MovieDetailAccessibility private var accessibility
     let share: CKShare
     @Binding var isExpanded: Bool
 
@@ -84,14 +86,16 @@ private struct ShareParticipantsCard: View {
             HStack(spacing: 10) {
                 Image(systemName: "person.2")
                     .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(theme.palette?.accent ?? .primary)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Eingeladene Personen")
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(theme.text)
 
                     Text(invitedSummary)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .lineLimit(isExpanded ? 2 : 1)
                 }
 
@@ -101,7 +105,9 @@ private struct ShareParticipantsCard: View {
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
-                    .background(.thinMaterial)
+                    .foregroundStyle(theme.text)
+                    .background(MovieRatingCardStyle.surface(.thinMaterial, accessibility: accessibility,
+                                                              palette: theme.palette, inset: true))
                     .clipShape(Capsule())
 
                 Button {
@@ -111,7 +117,9 @@ private struct ShareParticipantsCard: View {
                 } label: {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.up")
                         .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(theme.palette?.accent ?? .primary)
                         .padding(8)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -122,7 +130,7 @@ private struct ShareParticipantsCard: View {
                 if invited.isEmpty {
                     Text("Noch niemand eingeladen – nutz einfach die Freigabe-Optionen darüber.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .padding(.vertical, 4)
                 } else {
                     ScrollView {
@@ -138,11 +146,14 @@ private struct ShareParticipantsCard: View {
             }
         }
         .padding(14)
-        .background(.ultraThinMaterial)
+        .background(MovieRatingCardStyle.surface(.ultraThinMaterial, accessibility: accessibility, palette: theme.palette))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(.separator, lineWidth: 0.5)
+                .strokeBorder(theme.palette?.separator ?? Color(.separator),
+                              lineWidth: accessibility.increasedContrast ? 1.5 : 0.5)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         )
     }
 
@@ -181,6 +192,7 @@ private struct ShareParticipantsCard: View {
 }
 
 private struct ShareParticipantRow: View {
+    @MovieDetailTheme private var theme
     let participant: CKShare.Participant
 
     private var name: String {
@@ -236,23 +248,25 @@ private struct ShareParticipantRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: "person.crop.circle")
                 .font(.system(size: 18))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
                     .font(.subheadline)
-                    .lineLimit(1)
+                    .foregroundStyle(theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text("\(statusText) • \(permissionText)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 0)
 
             Image(systemName: statusIcon)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
     }
 

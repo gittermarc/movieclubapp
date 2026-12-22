@@ -18,88 +18,22 @@ struct QuickStartView: View {
     var onDone: () -> Void
 
     @State private var page: Int = 0
+    @MovieDetailTheme private var theme
+    @MovieDetailAccessibility private var accessibility
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
-
-                TabView(selection: $page) {
-                    QuickStartPage(
-                        icon: "person.3.sequence.fill",
-                        title: "Erstmal eine Gruppe",
-                        text: "Erstelle eine Gruppe oder tritt einer bestehenden bei. So bleiben Filme & Bewertungen sauber getrennt."
-                    )
-                    .tag(0)
-
-                    QuickStartPage(
-                        icon: "person.3.fill",
-                        title: "Mitglieder hinzufügen",
-                        text: "Füg die Leute hinzu, die bewerten sollen. Sonst heißt am Ende jeder „Unbekannt“ – und das ist nur bei Thrillern cool."
-                    )
-                    .tag(1)
-
-                    QuickStartPage(
-                        icon: "magnifyingglass",
-                        title: "Ersten Film reinwerfen",
-                        text: "Suche auf TMDb und füge Filme zu „Gesehen“ oder in den Backlog hinzu. Ab dann läuft’s von allein."
-                    )
-                    .tag(2)
+            ScrollView {
+                VStack(spacing: 16) {
+                    QuickStartPager(page: $page)
+                    actions
                 }
-                .tabViewStyle(.page(indexDisplayMode: .always))
-                .frame(maxHeight: 420)
-
-                // Action Buttons (kontextabhängig)
-                VStack(spacing: 10) {
-                    if page == 0 {
-                        Button {
-                            onOpenGroups()
-                        } label: {
-                            Label("Gruppen verwalten", systemImage: "person.3.sequence.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .appearancePrimaryAction()
-                    } else if page == 1 {
-                        Button {
-                            onOpenUsers()
-                        } label: {
-                            Label("Mitglieder hinzufügen", systemImage: "person.3")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .appearancePrimaryAction()
-                    } else {
-                        Button {
-                            onOpenSearch()
-                        } label: {
-                            Label("Film suchen", systemImage: "magnifyingglass")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .appearancePrimaryAction()
-                    }
-
-                    HStack(spacing: 12) {
-                        Button("Überspringen") {
-                            onDone()
-                        }
-                        .buttonStyle(.bordered)
-
-                        Button(page == 2 ? "Fertig" : "Weiter") {
-                            if page < 2 {
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                                    page += 1
-                                }
-                            } else {
-                                onDone()
-                            }
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-
-                Spacer(minLength: 0)
+                .appSectionReadableWidth()
+                .padding(.top, 10)
             }
-            .padding(.top, 10)
+            .scrollBounceBehavior(.basedOnSize)
+            .background((theme.palette?.canvas ?? .clear).ignoresSafeArea())
+            .modifier(MovieDetailBar())
             .navigationTitle("Willkommen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -109,33 +43,58 @@ struct QuickStartView: View {
             }
         }
     }
-}
 
-private struct QuickStartPage: View {
-    let icon: String
-    let title: String
-    let text: String
+    private var actions: some View {
+        VStack(spacing: 10) {
+            if page == 0 {
+                Button(action: onOpenGroups) {
+                    Label("Gruppen verwalten", systemImage: "person.3.sequence.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .appearancePrimaryAction()
+            } else if page == 1 {
+                Button(action: onOpenUsers) {
+                    Label("Mitglieder hinzufügen", systemImage: "person.3")
+                        .frame(maxWidth: .infinity)
+                }
+                .appearancePrimaryAction()
+            } else {
+                Button(action: onOpenSearch) {
+                    Label("Film suchen", systemImage: "magnifyingglass")
+                        .frame(maxWidth: .infinity)
+                }
+                .appearancePrimaryAction()
+            }
 
-    var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 44, weight: .semibold))
-                .foregroundStyle(.tint)
-
-            Text(title)
-                .font(.title3.weight(.semibold))
-                .multilineTextAlignment(.center)
-
-            Text(text)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 10)
-
-            Spacer(minLength: 0)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { navigationActions }
+                VStack(spacing: 8) { navigationActions }
+            }
         }
-        .padding(.top, 18)
-        .padding(.horizontal, 18)
+        .lineLimit(nil)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal)
+        .padding(.bottom, 8)
+    }
+
+    @ViewBuilder private var navigationActions: some View {
+        Button("Überspringen", action: onDone)
+            .appearanceSecondaryAction()
+            .frame(minHeight: 44)
+
+        Button(page == 2 ? "Fertig" : "Weiter") {
+            if page == 2 {
+                onDone()
+            } else if accessibility.reduceMotion {
+                page += 1
+            } else {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                    page += 1
+                }
+            }
+        }
+        .appearanceSecondaryAction()
+        .frame(minHeight: 44)
     }
 }
 

@@ -26,10 +26,16 @@ struct CollectionExportDestination: View {
                         navigation: navigation, handoff: handoff
                     ))
                     .id(opening.id)
-            } else if target != nil {
-                ProgressView("Sammlung wird geprüft")
             } else {
-                ContentUnavailableView("Sammlung nicht verfügbar", systemImage: "doc")
+                Group {
+                    if target != nil {
+                        ProgressView("Sammlung wird geprüft")
+                    } else {
+                        ContentUnavailableView("Sammlung nicht verfügbar", systemImage: "doc")
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .modifier(CollectionExportSurface())
             }
         }
         .navigationTitle("Sammlung exportieren")

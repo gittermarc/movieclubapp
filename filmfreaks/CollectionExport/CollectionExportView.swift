@@ -1,6 +1,5 @@
 import Foundation
 internal import SwiftUI
-internal import UIKit
 
 struct CollectionExportView: View {
     @ObservedObject var opening: CollectionExportOpening
@@ -39,9 +38,7 @@ struct CollectionExportView: View {
         }
         .accessibilityIdentifier("export.scroll")
         .id(state.page)
-        .background(Color(uiColor: .systemGroupedBackground))
-        .fontDesign(display.preferredFontDesign)
-        .tint(display.tintColor)
+        .modifier(CollectionExportSurface())
         .transaction { transaction in
             if accessibility.reduceMotion { transaction.disablesAnimations = true }
         }

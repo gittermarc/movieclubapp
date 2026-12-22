@@ -1,8 +1,12 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Darstellung · PR 11/12 · 22.12.2026
+
+[PR 11](PR_NOTES/TMC_THEMES_PR11.md) umfasst 331 Unit- und Hostingmethoden in 89 Suiten, mit Varianten 488 Ausführungen. Die gesonderten UI-Auswahlen enthalten 52 iPhone- und 53 iPad-Tests. Native Prüfung, Warnvergleich und Sichtkontrolle der [Bereiche und Ausnahmen](PR_NOTES/TMC_THEMES_ABDECKUNG.md) sind offen.
+
 ## Darstellung · PR 10/12 · 22.12.2026
 
-[PR 10](PR_NOTES/TMC_THEMES_PR10.md) plant 223 Unit- und Hostingmethoden in 53 Suiten, mit Varianten 288 Ausführungen. Separat folgen 18 UI-Tests auf dem iPhone und 19 auf dem iPad. Native Prüfung, neue Warnungen und Sichtkontrolle sind offen.
+[PR 10](PR_NOTES/TMC_THEMES_PR10.md) hat 223/223 Unit- und Hostingmethoden in 53 Suiten auf dem iPhone 17 Pro mit iOS 26.5 bestanden. Alle 94 Swift-Warnstellen waren bekannt. Drei weitere Logmarkierungen sind ohne Rohprotokoll ungeklärt. Die UI-Läufe mit 18 iPhone- und 19 iPad-Tests bleiben vertagt.
 
 ## Darstellung · PR 09/12 · 22.12.2026
 

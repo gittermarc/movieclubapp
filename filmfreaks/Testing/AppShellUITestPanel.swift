@@ -15,6 +15,8 @@ struct AppShellUITestPanel: View {
                 Text(error).accessibilityIdentifier("shell.fixture.error")
             } else if fixture.clubDataReady {
                 Text("Isolierte produktive Shell").accessibilityIdentifier("shell.fixture.ready")
+                    .accessibilityValue(Text(verbatim: AppShellUITestConfiguration.settingsCinemaPreset == nil
+                        ? "" : fixture.displaySettings.surfaceStyle.rawValue))
             } else {
                 Text("Club-Testdaten werden geladen").accessibilityIdentifier("shell.fixture.preparing")
             }

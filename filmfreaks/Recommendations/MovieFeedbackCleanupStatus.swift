@@ -3,6 +3,7 @@ internal import SwiftUI
 /// Only exceptional group maintenance appears here. No labels or movies
 /// from the former profile are needed to resume the authorized work.
 struct MovieFeedbackCleanupStatus: View {
+    @MovieDetailTheme private var theme
     @ObservedObject var lifecycle: MovieFeedbackLifecycle
     let requestHandoff: @MainActor (String, MovieFeedbackPhase) -> Void
 
@@ -10,12 +11,14 @@ struct MovieFeedbackCleanupStatus: View {
         if lifecycle.hasFailure || !lifecycle.pending.isEmpty {
             GroupSettingsCardContainer {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Lokale Ausblendungen").font(.headline)
+                    Text("Lokale Ausblendungen").font(.headline).foregroundStyle(theme.text)
                     if lifecycle.hasFailure {
                         Text("Die App konnte den lokalen Speicher nicht vollständig prüfen oder bereinigen.")
+                            .foregroundStyle(theme.metadata)
                         Button("Speicher erneut prüfen") {
                             Task { await lifecycle.recover() }
                         }
+                        .appearanceSecondaryAction()
                         .frame(minHeight: 44)
                     }
                     ForEach(lifecycle.pending.keys.sorted(), id: \.self) { id in
@@ -33,6 +36,7 @@ struct MovieFeedbackCleanupStatus: View {
 }
 
 private struct MovieFeedbackCleanupRow: View {
+    @MovieDetailTheme private var theme
     let id: String
     let phase: MovieFeedbackPhase
     let lifecycle: MovieFeedbackLifecycle
@@ -42,18 +46,22 @@ private struct MovieFeedbackCleanupRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Gruppenkennung \(id)").font(.subheadline)
+            Text("Gruppenkennung \(id)").font(.subheadline).foregroundStyle(theme.text)
             if phase == .prepared {
                 Text("Die Gruppenaktion wurde unterbrochen. Bist du noch Mitglied, prüfe zuerst deinen Zugang. Entferne die Daten nur, wenn du die Gruppe endgültig verlassen oder gelöscht hast.")
+                    .foregroundStyle(theme.metadata)
                 Button("Zugang prüfen") {
                     Task { verificationFailed = !(await lifecycle.verifyReservation(groupID: id)) }
                 }
+                .appearanceSecondaryAction()
                 .frame(minHeight: 44)
                 if verificationFailed {
                     Text("Zugang ungeklärt. Prüfe die Gruppen erneut und versuche es noch einmal.")
+                        .foregroundStyle(theme.text)
                 }
             } else {
                 Text("Der Zugang ist beendet. Die lokale Bereinigung der Ausblendungen steht noch aus.")
+                    .foregroundStyle(theme.metadata)
             }
             Button("Lokale Ausblendungen entfernen", role: .destructive) { confirming = true }
                 .frame(minHeight: 44)

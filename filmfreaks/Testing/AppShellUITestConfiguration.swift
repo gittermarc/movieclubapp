@@ -26,6 +26,7 @@ enum AppShellUITestConfiguration {
         // Keep this session separate from all other feature scenarios.
         let allowed: Set<String> = ["-shell-ui-export", "-shell-ui-export-hold",
             "-shell-ui-export-no-profile", "-shell-ui-export-large-text", "-shell-ui-export-share",
+            "-shell-ui-export-theme",
             "-shell-ui-start-narrow", "-shell-ui-scroll-viewport"]
         return ProcessInfo.processInfo.arguments.allSatisfy { option in
             if option.hasPrefix("-shell-ui-") { return allowed.contains(option) }
@@ -174,6 +175,22 @@ enum AppShellUITestConfiguration {
     static var holdsPushRefresh: Bool { contains("-shell-ui-hold-push-refresh") }
     static var holdsDraftCleanup: Bool { contains("-shell-ui-hold-draft-cleanup") }
     static var usesSettingsErrorData: Bool { contains("-shell-ui-settings-errors") }
+    static var settingsCinemaPreset: DisplaySettings.AppearancePreset? {
+        #if targetEnvironment(simulator)
+        guard isEnabled, DataSafetyRuntime.requiresIsolation, !DataSafetyRuntime.allowsLiveServices,
+              !testsDisplayPersistence, !usesYearInReview, !contains("-shell-ui-export"),
+              !contains("-tmc-performance"), !contains("-tmc-discovery-measure"),
+              !contains("-tmc-year-review-measure"),
+              let name = argument(after: "-shell-ui-settings-theme") else { return nil }
+        return DisplaySettings.AppearancePreset(rawValue: name)
+        #else
+        return nil
+        #endif
+    }
+
+    static var deniesDisplayArchive: Bool {
+        settingsCinemaPreset != nil && contains("-shell-ui-settings-locked")
+    }
     static var groupDiscoveryScenario: String? { argument(after: "-shell-ui-group-discovery") }
     static var usesAccessibleGroups: Bool { isEnabled && groupDiscoveryScenario == "accessible-groups" }
     static var usesMonthActions: Bool { AppShellUITestStatsProgress.isEnabled && contains("-shell-ui-month-actions") }

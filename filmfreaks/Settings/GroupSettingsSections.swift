@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct GroupSettingsSectionHeaderView: View {
+    @MovieDetailTheme private var theme
     let title: String
     let subtitle: String?
 
@@ -8,12 +9,13 @@ struct GroupSettingsSectionHeaderView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.headline)
+                .foregroundStyle(theme.text)
                 .accessibilityAddTraits(.isHeader)
 
             if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -21,6 +23,7 @@ struct GroupSettingsSectionHeaderView: View {
 }
 
 struct GroupSettingsCardContainer<Content: View, BackgroundDecoration: View>: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
     let isHighlighted: Bool
@@ -39,12 +42,11 @@ struct GroupSettingsCardContainer<Content: View, BackgroundDecoration: View>: Vi
 
     var body: some View {
         content
-            .fontDesign(displaySettings.preferredFontDesign)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(displaySettings.metrics.cardPadding + 4)
             .background {
                 cardShape
-                    .fill(Color(.secondarySystemBackground))
+                    .fill(GroupCardColors(theme: theme, highlighted: isHighlighted).surface)
                     .overlay {
                         if !accessibility.reduceTransparency && !accessibility.increasedContrast {
                             backgroundDecoration.clipShape(cardShape)
@@ -54,9 +56,16 @@ struct GroupSettingsCardContainer<Content: View, BackgroundDecoration: View>: Vi
                     .allowsHitTesting(false)
             }
             .overlay {
-                cardShape.strokeBorder(borderColor, lineWidth: accessibility.increasedContrast || isHighlighted ? 1.5 : 1)
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
+                if theme.palette != nil && theme.plain && !isHighlighted && !accessibility.increasedContrast {
+                    Rectangle().fill(borderColor).frame(height: 1)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                } else {
+                    cardShape.strokeBorder(borderColor, lineWidth: accessibility.increasedContrast || isHighlighted ? 1.5 : 1)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                }
             }
             .shadow(color: shadowColor, radius: isHighlighted ? 12 : 5, x: 0, y: isHighlighted ? 6 : 2)
     }
@@ -66,6 +75,9 @@ struct GroupSettingsCardContainer<Content: View, BackgroundDecoration: View>: Vi
     }
 
     private var borderColor: Color {
+        if let outline = GroupCardColors(theme: theme, highlighted: isHighlighted).outline {
+            return outline
+        }
         if accessibility.increasedContrast {
             return MovieRatingCardStyle.border(tint: displaySettings.tintColor, accessibility: accessibility)
         }
@@ -76,6 +88,7 @@ struct GroupSettingsCardContainer<Content: View, BackgroundDecoration: View>: Vi
     }
 
     private var shadowColor: Color {
+        if theme.palette != nil { return .clear }
         if isHighlighted {
             return displaySettings.tintColor.opacity(0.10)
         }
@@ -90,6 +103,7 @@ extension GroupSettingsCardContainer where BackgroundDecoration == EmptyView {
 }
 
 struct GroupSettingsHeroCardView: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
 
@@ -125,7 +139,7 @@ struct GroupSettingsHeroCardView: View {
 
                 Text(summaryText)
                     .font(.subheadline)
-                    .foregroundStyle(accessibility.increasedContrast ? Color.primary : Color.secondary)
+                    .foregroundStyle(accessibility.increasedContrast ? theme.text : theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("groups.active.summary")
 
@@ -153,7 +167,7 @@ struct GroupSettingsHeroCardView: View {
             Button(action: onSwitchToLocalGroup) {
                 GroupSettingsActionLabel(title: "Zu lokal wechseln", systemImage: "iphone")
             }
-            .buttonStyle(.bordered)
+            .appearanceSecondaryAction(displaySettings)
             .disabled(isPerformingGroupAction)
             .accessibilityIdentifier("groups.active.local")
         }
@@ -161,16 +175,19 @@ struct GroupSettingsHeroCardView: View {
 }
 
 struct GroupSettingsHeroCardBackdropView: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     let snapshot: GroupSettingsActiveCardSnapshot
 
     var body: some View {
+        let colors = GroupCardColors(theme: theme, highlighted: true)
+        let accent = theme.palette?.accent ?? displaySettings.tintColor
         ZStack {
             LinearGradient(
                 colors: [
-                    displaySettings.tintColor.opacity(0.16),
-                    displaySettings.tintColor.opacity(0.06),
+                    accent.opacity(0.16),
+                    accent.opacity(0.06),
                     Color.clear
                 ],
                 startPoint: .topLeading,
@@ -192,9 +209,9 @@ struct GroupSettingsHeroCardBackdropView: View {
 
             LinearGradient(
                 colors: [
-                    Color(.secondarySystemBackground),
-                    Color(.secondarySystemBackground).opacity(0.92),
-                    Color(.secondarySystemBackground).opacity(0.24)
+                    colors.surface,
+                    colors.surface.opacity(0.92),
+                    colors.surface.opacity(colors.trailingOpacity)
                 ],
                 startPoint: .leading,
                 endPoint: .trailing
@@ -233,7 +250,7 @@ struct GroupSettingsHeroCardBackdropView: View {
     private var fallbackBackdrop: some View {
         Image(systemName: snapshot.backgroundSystemImage)
             .font(.system(size: 74, weight: .semibold))
-            .foregroundStyle(displaySettings.tintColor.opacity(0.12))
+            .foregroundStyle((theme.palette?.accent ?? displaySettings.tintColor).opacity(0.12))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
             .padding(.trailing, 14)
     }
@@ -284,7 +301,7 @@ struct GroupSettingsGroupCardView: View {
                 Button(action: onShareAction) {
                     secondaryLabel("Gruppe teilen", systemImage: "person.2.badge.plus")
                 }
-                .buttonStyle(.bordered)
+                .appearanceSecondaryAction(displaySettings)
                 .disabled(isPerformingGroupAction || !areCloudActionsAvailable)
                 .accessibilityLabel("Gruppe teilen")
                 .accessibilityIdentifier(actionIdentifier("share"))
@@ -327,7 +344,7 @@ struct GroupSettingsGroupCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.bordered)
+            .appearanceSecondaryAction(displaySettings)
             .disabled(true)
             .accessibilityIdentifier(actionIdentifier("switch"))
         } else {
@@ -346,6 +363,7 @@ struct GroupSettingsGroupCardView: View {
 }
 
 struct GroupSettingsCreateGroupCardView: View {
+    @MovieDetailTheme private var theme
     @Binding var newCloudGroupName: String
     let isDisabled: Bool
     let onCreateGroup: () -> Void
@@ -359,11 +377,10 @@ struct GroupSettingsCreateGroupCardView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Erstelle eine eigene Cloud-Gruppe, um Listen, Mitglieder und Aktivitäten mit anderen zu teilen.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
 
-                TextField("Name der Gruppe", text: $newCloudGroupName)
+                GroupNameField(title: "Name der Gruppe", text: $newCloudGroupName)
                     .textInputAutocapitalization(.words)
-                    .textFieldStyle(.roundedBorder)
                     .submitLabel(.done)
                     .onSubmit {
                         guard !trimmedGroupName.isEmpty, !isDisabled else { return }
@@ -381,6 +398,7 @@ struct GroupSettingsCreateGroupCardView: View {
 }
 
 struct GroupSettingsEmptyStateCardView: View {
+    @MovieDetailTheme private var theme
     let message: String
 
     var body: some View {
@@ -388,10 +406,11 @@ struct GroupSettingsEmptyStateCardView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Noch keine Cloud-Gruppen", systemImage: "icloud.slash")
                     .font(.headline)
+                    .foregroundStyle(theme.text)
 
                 Text(message)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
         }
     }

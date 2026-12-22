@@ -14,7 +14,13 @@ struct SettingsView: View {
     private var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
     @State private var showClearCacheConfirm = false
-    @StateObject private var cacheState = SettingsCacheViewModel.forCurrentRuntime()
+    @StateObject private var cacheState: SettingsCacheViewModel
+    @MovieDetailAccessibility private var accessibility
+
+    init(host: SettingsHost, cacheState: SettingsCacheViewModel? = nil) {
+        self.host = host
+        _cacheState = StateObject(wrappedValue: cacheState ?? SettingsCacheViewModel.forCurrentRuntime())
+    }
 
     @State private var showToast = false
     @State private var toastMessage: String = ""
@@ -94,20 +100,16 @@ struct SettingsView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .settingsSurface()
             .overlay {
                 if visibleSections.isEmpty {
-                    ContentUnavailableView(
-                        "Keine Einstellung gefunden",
-                        systemImage: "magnifyingglass",
-                        description: Text("Versuche zum Beispiel Darstellung, Empfehlungen, Streaming, Sync oder Cache.")
-                    )
-                    .accessibilityIdentifier("settings.search.empty")
+                    SettingsEmptySearch()
                 }
             }
 
             if showToast {
                 SettingsToastView(message: toastMessage)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(accessibility.reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
                     .zIndex(10)
             }
         }
@@ -115,7 +117,7 @@ struct SettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
                     prompt: "Einstellungen durchsuchen")
-        .animation(.spring(response: 0.35, dampingFraction: 0.9), value: showToast)
+        .animation(accessibility.reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.9), value: showToast)
         .onAppear { cacheState.appear() }
         .onDisappear {
             cacheState.disappear()
@@ -134,6 +136,7 @@ struct SettingsView: View {
             Text("Bereinigt lokal gespeicherte Bilder und TMDb-Metadaten. Diese können bei Bedarf erneut geladen werden. Filme, Bewertungen, Entwürfe, Ausblendungen und Avataroriginale bleiben erhalten.")
         }
         .appShellUITestRefreshControls()
+        .modifier(SettingsAppearanceBoundary())
     }
 
     @MainActor
@@ -141,16 +144,12 @@ struct SettingsView: View {
         let request = UUID()
         toastRequest = request
         toastMessage = message
-        withAnimation {
-            showToast = true
-        }
+        showToast = true
 
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 2_200_000_000)
             guard toastRequest == request else { return }
-            withAnimation {
-                showToast = false
-            }
+            showToast = false
         }
     }
 }

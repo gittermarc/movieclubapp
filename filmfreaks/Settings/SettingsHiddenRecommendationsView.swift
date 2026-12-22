@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct SettingsHiddenRecommendationsView: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var feedback: MovieFeedbackStore
     @EnvironmentObject private var display: DisplaySettings
     @EnvironmentObject private var movies: MovieStore
@@ -14,13 +15,17 @@ struct SettingsHiddenRecommendationsView: View {
                     scope(list.context)
                     status(list)
                 }
+                .settingsRow()
                 if let entries = list.state.snapshot?.entries {
                     if entries.isEmpty && list.state.phase == .ready {
                         Text("Keine ausgeblendeten Empfehlungen")
                             .accessibilityIdentifier("settings.hiddenRecommendations.empty")
+                            .foregroundStyle(theme.text)
+                            .settingsRow()
                     } else {
                         ForEach(entries, id: \.changeID) { entry in
                             row(entry, in: list)
+                                .settingsRow()
                         }
                     }
                 }
@@ -28,11 +33,14 @@ struct SettingsHiddenRecommendationsView: View {
                 Text(feedback.state.error?.errorDescription
                      ?? "Wähle ein Mitglied der aktuellen Gruppe, um seine ausgeblendeten Empfehlungen zu sehen.")
                     .accessibilityIdentifier("settings.hiddenRecommendations.inactive")
+                    .foregroundStyle(theme.text)
+                    .settingsRow()
             }
         }
         .transaction { $0.animation = nil }
         .onChange(of: feedback.context) { _, _ in retry = nil }
         .listStyle(.insetGrouped)
+        .settingsSurface()
         .navigationTitle("Ausgeblendete Empfehlungen")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -44,13 +52,13 @@ struct SettingsHiddenRecommendationsView: View {
         let group = context.scope.groupID == nil ? "Lokale Sammlung" : (groupName.isEmpty ? "Aktuelle Gruppe" : groupName)
         let profile = name.isEmpty ? "Gewähltes Profil" : name
         return VStack(alignment: .leading, spacing: display.metrics.cardInnerSpacing) {
-            Text(verbatim: "\(profile) · \(group)").font(.headline)
+            Text(verbatim: "\(profile) · \(group)").font(.headline).foregroundStyle(theme.text)
             Text("Die Ausblendungen gelten nur für dieses Profil in dieser Gruppe auf diesem Gerät. Sie betreffen „Für euch“ und „Für dich“ samt Abwechslung sowie „Mehr wie dieser Film“. Du kannst diese Filme weiter suchen und aufnehmen.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
             Text("Nach dem Einblenden kann der Film wieder vorgeschlagen werden, wenn er zur Auswahl passt.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -63,6 +71,7 @@ struct SettingsHiddenRecommendationsView: View {
             ProgressView("Änderung wird gespeichert")
         } else if let error = list.state.error {
             Text(error.localizedDescription)
+                .foregroundStyle(theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("settings.hiddenRecommendations.error")
             Button {
@@ -72,7 +81,7 @@ struct SettingsHiddenRecommendationsView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.bordered)
+            .appearanceSecondaryAction(display)
             .accessibilityIdentifier("settings.hiddenRecommendations.retry")
             .recommendationFootprint(.settingsRetry)
         }
@@ -83,14 +92,16 @@ struct SettingsHiddenRecommendationsView: View {
         let failed = list.isRetry(retry, for: entry)
         return VStack(alignment: .leading, spacing: display.metrics.cardInnerSpacing) {
             Text(verbatim: title)
+                .foregroundStyle(theme.text)
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
                 .recommendationFootprint(.settingsTitle)
             if display.showMovieYearInLists, let year = entry.year {
-                Text(verbatim: String(year)).foregroundStyle(.secondary)
+                Text(verbatim: String(year)).foregroundStyle(theme.metadata)
             }
             if failed {
                 Text("Das Einblenden konnte nicht bestätigt werden.")
+                    .foregroundStyle(theme.text)
                     .font(.subheadline)
             }
             Button {
@@ -101,7 +112,7 @@ struct SettingsHiddenRecommendationsView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.bordered)
+            .appearanceSecondaryAction(display)
             .disabled(!list.canRestore)
             .accessibilityLabel(Text(verbatim: failed
                 ? "\(title) wieder einblenden, erneut versuchen" : "\(title) wieder einblenden"))

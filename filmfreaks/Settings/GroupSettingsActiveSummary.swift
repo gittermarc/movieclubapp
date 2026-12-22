@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct GroupSettingsMemberSummary: View {
+    @MovieDetailTheme private var theme
     let snapshot: GroupSettingsActiveCardSnapshot
     let text: String
     @MovieDetailAccessibility private var accessibility
@@ -11,7 +12,7 @@ struct GroupSettingsMemberSummary: View {
                 .accessibilityIdentifier("groups.active.avatars")
             Text(text)
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(accessibility.increasedContrast ? Color.primary : Color.secondary)
+                .foregroundStyle(accessibility.increasedContrast ? theme.text : theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("groups.active.members")
         }
@@ -19,6 +20,7 @@ struct GroupSettingsMemberSummary: View {
 }
 
 struct GroupSettingsRecentActivity: View {
+    @MovieDetailTheme private var theme
     let text: String
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
@@ -27,11 +29,11 @@ struct GroupSettingsRecentActivity: View {
         GroupSettingsAdaptiveRow(minimumTextWidth: 180, textIndex: 1) {
             Image(systemName: "clock")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(displaySettings.tintColor)
+                .foregroundStyle(theme.palette?.accent ?? displaySettings.tintColor)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.footnote)
-                .foregroundStyle(accessibility.increasedContrast ? Color.primary : Color.secondary)
+                .foregroundStyle(accessibility.increasedContrast ? theme.text : theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("groups.active.activity")
         }

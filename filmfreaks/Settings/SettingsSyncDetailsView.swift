@@ -8,6 +8,7 @@ struct SettingsSyncDetailsView: View {
             SettingsRecoverySectionView()
         }
         .listStyle(.insetGrouped)
+        .settingsSurface()
         .navigationTitle("iCloud & Gruppen")
         .navigationBarTitleDisplayMode(.inline)
         .appShellUITestRefreshControls()

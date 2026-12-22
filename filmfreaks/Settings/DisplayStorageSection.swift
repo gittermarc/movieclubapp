@@ -1,21 +1,27 @@
 internal import SwiftUI
 
 struct DisplayStorageSection: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
-        Section("Lokaler Speicher") {
+        SettingsSection("Lokaler Speicher") {
             if displaySettings.hasStorageError {
                 Label("Die Darstellungsdatei ist nicht verfügbar. Änderungen sind möglicherweise nur bis zum Beenden der App sichtbar.",
                       systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("appearance.storageError")
                 Button("Erneut versuchen") {
                     displaySettings.retrySavingIfNeeded()
                 }
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("appearance.storageRetry")
             }
 
             if let status = displaySettings.launchProbe {
                 Text(message(for: status))
+                    .foregroundStyle(theme.metadata)
                     .font(.footnote)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("appearance.launchProbe.\(status.rawValue)")

@@ -88,67 +88,26 @@ extension Toast {
 
 struct ToastHost: View {
     @ObservedObject private var center = ToastCenter.shared
+    @MovieDetailAccessibility private var accessibility
 
     var body: some View {
         Group {
             if let toast = center.current {
-                ToastView(toast: toast) {
+                AppToastBanner(toast: toast) {
                     center.dismiss()
                 }
                 .padding(.top, 10)
                 .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, alignment: .top)
-                .transition(.move(edge: .top).combined(with: .opacity))
                 .accessibilityElement(children: .contain)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .transition(accessibility.reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
             }
         }
-    }
-}
-
-private struct ToastView: View {
-    let toast: Toast
-    let onDismiss: () -> Void
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            if toast.style == .progress {
-                ProgressView()
-                    .progressViewStyle(.circular)
-            } else {
-                Image(systemName: toast.style.iconSystemName)
-                    .font(.headline)
+        .transaction { transaction in
+            if accessibility.reduceMotion {
+                transaction.disablesAnimations = true
+                transaction.animation = nil
             }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(toast.title)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(2)
-
-                if let message = toast.message, !message.isEmpty {
-                    Text(message)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(3)
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            Button {
-                onDismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.caption.weight(.semibold))
-                    .padding(6)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Toast schließen")
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(.ultraThinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .shadow(radius: 10)
     }
 }

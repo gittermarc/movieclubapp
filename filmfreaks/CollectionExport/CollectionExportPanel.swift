@@ -8,11 +8,45 @@ extension View {
     }
 }
 
-/// One reading column, also in narrow windows. Opaque system colors work with
-/// reduced transparency. Geometry comes from the user's existing display style.
+/// Apply only to the reading column and the two preflight states. The native
+/// file exporter stays attached outside this modifier for the whole opening.
+struct CollectionExportSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .modifier(ExportReadingColumn())
+            .modifier(MovieDetailAppearance())
+    }
+
+    private struct ExportReadingColumn: ViewModifier {
+        @MovieDetailTheme private var theme
+
+        func body(content: Content) -> some View {
+            content
+                .foregroundStyle(theme.text, theme.metadata)
+                .lineLimit(nil)
+                .background((theme.palette?.canvas ?? Color(uiColor: .systemGroupedBackground)).ignoresSafeArea())
+                .modifier(MovieDetailBar())
+        }
+    }
+}
+
+struct CollectionExportDivider: View {
+    @MovieDetailTheme private var theme
+
+    var body: some View {
+        Divider().overlay {
+            if let palette = theme.palette {
+                palette.separator.accessibilityHidden(true).allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+/// Keep system panels opaque, including the increased-contrast outline.
 struct CollectionExportPanel<Content: View>: View {
     @EnvironmentObject private var display: DisplaySettings
     @MovieDetailAccessibility private var accessibility
+    @MovieDetailTheme private var theme
     let title: String
     @ViewBuilder let content: () -> Content
 
@@ -26,9 +60,10 @@ struct CollectionExportPanel<Content: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(display.metrics.cardPadding + 4)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: shape)
+        .modifier(MovieDetailSurface(standard: Color(uiColor: .secondarySystemGroupedBackground),
+                                     radius: display.cardCornerRadius))
         .overlay {
-            if accessibility.increasedContrast {
+            if theme.palette == nil && accessibility.increasedContrast {
                 shape.strokeBorder(Color.primary, lineWidth: 2)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -61,7 +96,14 @@ struct CollectionExportAction: View {
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .foregroundStyle(pair?.foreground ?? standardInk)
                 .background(pair?.fill ?? standardFill, in: shape)
-                .overlay { shape.strokeBorder(palette?.controlOutline ?? .primary, lineWidth: 1.5) }
+                .overlay {
+                    shape.strokeBorder(palette?.controlOutline ?? .primary, style: StrokeStyle(
+                        lineWidth: palette?.accessibility.increasedContrast == true ? 2 : 1.5,
+                        dash: enabled || palette?.shellSurface == nil ? [] : [4, 3]
+                    ))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

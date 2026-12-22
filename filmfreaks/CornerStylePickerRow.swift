@@ -8,6 +8,7 @@
 internal import SwiftUI
 
 struct CornerStylePickerRow: View {
+    @MovieDetailTheme private var theme
 
     @EnvironmentObject private var displaySettings: DisplaySettings
 
@@ -19,6 +20,7 @@ struct CornerStylePickerRow: View {
                 }
             }
             .appearanceChoiceStyle()
+            .foregroundStyle(theme.text)
             showingHintText
         }
         .padding(.vertical, 2)
@@ -27,7 +29,7 @@ struct CornerStylePickerRow: View {
     private var showingHintText: some View {
         Text("\(displaySettings.cornerStyle.shortHint) Betrifft Poster, Karten und Chips – rein optisch.")
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(theme.metadata)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

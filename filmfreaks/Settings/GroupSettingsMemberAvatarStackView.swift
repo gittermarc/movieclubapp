@@ -45,6 +45,7 @@ struct GroupSettingsMemberAvatarStackView: View {
 }
 
 private struct GroupSettingsMemberAvatarView: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     let member: User
@@ -55,17 +56,19 @@ private struct GroupSettingsMemberAvatarView: View {
             member: member,
             groupId: groupId,
             size: 28,
-            tintColor: displaySettings.tintColor
+            tintColor: displaySettings.tintColor,
+            surfacePalette: theme.palette
         )
             .overlay(
                 Circle()
-                    .stroke(Color(.secondarySystemBackground), lineWidth: 2)
+                    .stroke(GroupCardColors(theme: theme, highlighted: true).surface, lineWidth: 2)
             )
             .accessibilityHidden(true)
     }
 }
 
 private struct GroupSettingsHiddenMembersBadge: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
 
@@ -74,17 +77,17 @@ private struct GroupSettingsHiddenMembersBadge: View {
     var body: some View {
         Text("+\(count)")
             .font(.caption2.weight(.semibold))
-            .foregroundStyle(accessibility.increasedContrast ? Color.primary : displaySettings.tintColor)
+            .foregroundStyle(accessibility.increasedContrast ? theme.text : (theme.palette?.accent ?? displaySettings.tintColor))
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
             .frame(minHeight: 28)
             .background(
                 RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius)
-                    .fill(Color(.tertiarySystemBackground))
+                    .fill(theme.palette?.softAccent ?? Color(.tertiarySystemBackground))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius)
-                    .stroke(Color(.secondarySystemBackground), lineWidth: 2)
+                    .stroke(GroupCardColors(theme: theme, highlighted: true).surface, lineWidth: 2)
             )
             .accessibilityHidden(true)
     }

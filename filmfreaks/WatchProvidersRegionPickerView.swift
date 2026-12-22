@@ -63,9 +63,12 @@ struct WatchProvidersRegionPickerView: View {
                                 .foregroundStyle(.tint)
                         }
                     }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(theme.text)
+                .accessibilityAddTraits(isAutomatic ? .isSelected : [])
                 .accessibilityIdentifier("providers.region.automatic")
             } header: {
                 Text("Empfohlen").foregroundStyle(theme.metadata)
@@ -73,10 +76,14 @@ struct WatchProvidersRegionPickerView: View {
                 Text("Wenn du ein Land auswählst, zeigt die App die Streaming-Verfügbarkeit für dieses Land – unabhängig von deiner Gerätesprache.")
                     .foregroundStyle(theme.metadata)
             }
-            .listRowBackground(theme.listRow)
+            .settingsRow()
 
             Section {
-                ForEach(regions) { item in
+                let available = regions
+                if available.isEmpty {
+                    Text("Kein Land gefunden.").foregroundStyle(theme.metadata)
+                }
+                ForEach(available) { item in
                     Button {
                         storedRegionCode = item.code
                         dismiss()
@@ -93,17 +100,19 @@ struct WatchProvidersRegionPickerView: View {
                                     .foregroundStyle(.tint)
                             }
                         }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(theme.text)
+                    .accessibilityAddTraits(selectedCode == item.code && !isAutomatic ? .isSelected : [])
                 }
             } header: {
                 Text("Alle Länder").foregroundStyle(theme.metadata)
             }
-            .listRowBackground(theme.listRow)
-            .listRowSeparatorTint(theme.palette?.separator)
+            .settingsRow()
         }
-        .modifier(MovieDetailForm())
+        .settingsSurface()
         .navigationTitle("Streaming-Land")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Land oder Code suchen")

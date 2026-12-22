@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct CollectionExportSelectionView: View {
+    @MovieDetailTheme private var theme
     let form: CollectionExportForm
     let choose: (CollectionExportChoice) -> Void
     let prepare: () -> Void
@@ -23,7 +24,7 @@ struct CollectionExportSelectionView: View {
         }
         CollectionExportAction(title: "Datei vorbereiten", id: "export.prepare", emphasized: true, perform: prepare)
             .disabled(!form.canPrepare)
-            .opacity(form.canPrepare ? 1 : 0.65)
+            .opacity(form.canPrepare || theme.palette != nil ? 1 : 0.65)
             .accessibilityHint("Erstellt die Datei zur Prüfung auf diesem Gerät.")
     }
 
@@ -41,7 +42,7 @@ struct CollectionExportSelectionView: View {
                 Text("Ohne die verborgenen Bewertungen enthält der Backlog nur Filme.")
                     .font(.callout)
             }
-            Divider()
+            CollectionExportDivider()
             Text("Alle Clubbewertungen umfassen auch fremde, ältere und mehrfache Beiträge. Mit Namen und Kommentaren kannst du persönliche Informationen anderer weitergeben.")
                 .font(.callout)
             CollectionExportAction(title: "Alle Clubbewertungen mit Namen und Kommentaren", id: "export.full") {
@@ -90,17 +91,24 @@ struct CollectionExportSelectionView: View {
     private var formats: some View {
         CollectionExportPanel(title: "Dateiformat") {
             format(.json, id: "format.json")
-            Text("Für die Weiterverarbeitung mit Beiträgen je Film.").font(.callout)
+            explanation("Für die Weiterverarbeitung mit Beiträgen je Film.")
             format(.csv(.semicolon), id: "format.semicolon")
-            Text("Für Tabellen mit Semikolon als Trennzeichen.").font(.callout)
+            explanation("Für Tabellen mit Semikolon als Trennzeichen.")
             format(.csv(.comma), id: "format.comma")
-            Text("Für Tabellen mit Komma als Trennzeichen.").font(.callout)
+            explanation("Für Tabellen mit Komma als Trennzeichen.")
             if form.format.separator != nil {
-                Divider()
+                CollectionExportDivider()
                 Text("CSV wiederholt die Filmdaten für jeden Beitrag. Filme ohne Beiträge haben je eine Zeile. Bestimmte Textzellen erhalten das Präfix \(CollectionExportCSVText.marker), etwa zum Schutz vor Tabellenformeln.")
                     .font(.callout)
             }
         }
+    }
+
+    private func explanation(_ label: LocalizedStringKey) -> some View {
+        Text(label)
+            .font(.callout)
+            .foregroundStyle(theme.palette?.metadata ?? .primary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func format(_ value: CollectionExportFormat, id: String) -> some View {

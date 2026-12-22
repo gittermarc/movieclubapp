@@ -3,12 +3,14 @@ internal import SwiftUI
 /// Keep the final decision legible next to the button, including at the
 /// largest text size where the earlier preview may be several screens away.
 struct CollectionExportDisclosure: View {
+    @MovieDetailTheme private var theme
     let preview: CollectionExportPreview
 
     var body: some View {
         CollectionExportPanel(title: "Vor der Übergabe") {
             Text("Vorgeschlagener Dateiname")
                 .font(.subheadline)
+                .foregroundStyle(theme.palette?.metadata ?? .primary)
             Text(verbatim: preview.transferFilename)
                 .font(.body.weight(.medium))
                 .collectionExportRole("export.share.filename")

@@ -9,6 +9,7 @@ internal import SwiftUI
 import CloudKit
 
 struct GroupSettingsView: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var movieNightStore: MovieNightStore
@@ -236,7 +237,8 @@ struct GroupSettingsView: View {
         }
         #endif
         .accessibilityIdentifier("groups.scroll")
-        .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .background((theme.palette?.canvas ?? Color(.systemGroupedBackground)).ignoresSafeArea())
+        .modifier(MovieDetailBar())
         .navigationTitle("Gruppen")
         .navigationBarTitleDisplayMode(.inline)
         .task {

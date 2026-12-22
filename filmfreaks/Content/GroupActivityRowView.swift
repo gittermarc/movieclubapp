@@ -155,12 +155,11 @@ struct GroupActivityRowView: View {
     }
 
     private var missingMovieDestination: some View {
-        ContentUnavailableView(
-            "Film nicht gefunden",
+        AppUnavailableNotice(
+            title: "Film nicht gefunden",
             systemImage: "film",
-            description: Text("Der Film ist nicht mehr in deiner aktuellen Gruppe vorhanden.")
+            message: "Der Film ist nicht mehr in deiner aktuellen Gruppe vorhanden."
         )
-        .padding()
     }
 
     private var poster: some View {

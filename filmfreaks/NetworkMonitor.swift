@@ -20,6 +20,14 @@ final class NetworkMonitor: ObservableObject {
     private let monitor: NWPathMonitor
     private let queue = DispatchQueue(label: "de.marcfechner.filmfreaks.networkmonitor")
 
+    #if DEBUG && targetEnvironment(simulator)
+    /// Hosting tests use a fixed value and never subscribe to the device's network path.
+    init(isolatedConnection connected: Bool) {
+        monitor = NWPathMonitor()
+        isConnected = connected
+    }
+    #endif
+
     private init() {
         monitor = NWPathMonitor()
 

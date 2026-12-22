@@ -10,6 +10,8 @@ import PhotosUI
 internal import UIKit
 
 struct MemberAvatarEditorSheet: View {
+    @MovieDetailTheme private var theme
+    @MovieDetailAccessibility private var accessibility
 
     @EnvironmentObject private var userStore: UserStore
     @Environment(\.dismiss) private var dismiss
@@ -42,7 +44,8 @@ struct MemberAvatarEditorSheet: View {
                                 sourceImage == nil ? "Foto auswählen" : "Anderes Foto wählen",
                                 systemImage: "photo.on.rectangle.angled"
                             )
-                            .frame(maxWidth: .infinity)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .appearancePrimaryAction()
                         .disabled(isLoadingPhoto)
@@ -51,7 +54,7 @@ struct MemberAvatarEditorSheet: View {
                             Button("Ausschnitt zurücksetzen") {
                                 crop = MemberAvatarCrop()
                             }
-                            .buttonStyle(.bordered)
+                            .appearanceSecondaryAction()
                         }
                     }
 
@@ -78,13 +81,15 @@ struct MemberAvatarEditorSheet: View {
                             systemImage: "arrow.triangle.2.circlepath"
                         )
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 .padding()
             }
-            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .background((theme.palette?.canvas ?? Color(.systemGroupedBackground)).ignoresSafeArea())
+            .modifier(MovieDetailBar())
             .navigationTitle("Profilbild")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -143,7 +148,8 @@ struct MemberAvatarEditorSheet: View {
                 member: currentMember,
                 fallbackName: fallbackName,
                 groupId: userStore.currentGroupId,
-                size: 184
+                size: 184,
+                surfacePalette: theme.palette
             )
             .padding(.vertical, 26)
         }
@@ -154,22 +160,24 @@ struct MemberAvatarEditorSheet: View {
             HStack {
                 Label("Ausschnitt", systemImage: "viewfinder")
                     .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(theme.text)
 
                 Spacer(minLength: 12)
 
                 Text(String(format: "%.1f×", Double(crop.zoom)))
                     .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
 
             Slider(value: $crop.zoom, in: MemberAvatarCrop.minimumZoom...MemberAvatarCrop.maximumZoom, step: 0.1)
 
             Text("Ziehe das Bild, um den Ausschnitt zu wählen, und nutze den Regler für den Zoom.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
         .padding(16)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(MovieRatingCardStyle.surface(.thinMaterial, accessibility: accessibility, palette: theme.palette),
+                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .onChange(of: crop.zoom) { _, _ in
             crop = crop.clamped()
         }
@@ -178,15 +186,17 @@ struct MemberAvatarEditorSheet: View {
     private var privacyNote: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: CloudKitRouting.normalizedGroupId(userStore.currentGroupId) == nil ? "iphone" : "person.2.fill")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
 
             Text(privacyText)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(14)
-        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(theme.palette?.inset ?? Color.secondary.opacity(0.08),
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var currentMember: User? {

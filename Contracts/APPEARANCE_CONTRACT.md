@@ -1,6 +1,6 @@
 # The Movie Club · Darstellung
 
-Stand 22.12.2026 · TMC-THEMES · PR 10/12
+Stand 22.12.2026 · TMC-THEMES · PR 11/12
 
 [Entwürfe](../PR_NOTES/TMC_THEMES_DESIGN/TMC-Themes.pdf) · [PR 01](../PR_NOTES/TMC_THEMES_PR01.md) · [PR 02](../PR_NOTES/TMC_THEMES_PR02.md) · [PR 03](../PR_NOTES/TMC_THEMES_PR03.md) · [Qualitätsregeln](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md) · [Refresh](APP_REFRESH_CONTRACT.md) · [Filmjahr](YEAR_IN_REVIEW_CONTRACT.md)
 
@@ -21,8 +21,8 @@ PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende Swift
 | 07 | [Entdecken, Suche und Empfehlungen](../PR_NOTES/TMC_THEMES_PR07.md) | 168/168 Unit und Hosting bestanden, UI vertagt |
 | 08 | [Film-, Metadaten- und Personendetails](../PR_NOTES/TMC_THEMES_PR08.md) | 126/126 Unit und Hosting nach [FIX01](../PR_NOTES/TMC_THEMES_PR08_FIX01.md) bestanden, UI vertagt |
 | 09 | [Bewertungen, Entwürfe und Rezensionen](../PR_NOTES/TMC_THEMES_PR09.md) | 214/214 Unit und Hosting bestanden, UI vertagt |
-| 10 | [Statistik, Timeline, Ziele und Filmjahr-Bedienung](../PR_NOTES/TMC_THEMES_PR10.md) | Umgesetzt, native Prüfung und Sichtkontrolle offen |
-| 11 | Einstellungen, Gruppen, Export und restliche App-Flächen | Geplant |
+| 10 | [Statistik, Timeline, Ziele und Filmjahr-Bedienung](../PR_NOTES/TMC_THEMES_PR10.md) | 223/223 Unit und Hosting bestanden, UI vertagt |
+| 11 | [Einstellungen, Gruppen, Export und Nebenflächen](../PR_NOTES/TMC_THEMES_PR11.md) | Umgesetzt, native Prüfung und Sichtkontrolle offen |
 | 12 | Zusammenspiel und native Abnahme aller sechs Presets | Geplant |
 
 ## Farbrollen und wirksames Schema
@@ -132,6 +132,14 @@ Beide setzen Jahr, Datum, Bewertung, TMDb-Ersatzwert und Kompaktposter auf sicht
 - Die Timeline behält die weiße Schrift auf der dunklen Posterbasis. Die separate Fläche folgt der eng begrenzten Ausnahme im [Qualitätsvertrag](QUALITY_CONTRACT.md). Messung und sichtbarer Text verwenden denselben Schriftentwurf, dieselben Abstände und den eigenen Timeline-Stern.
 - Bericht, Formatwahl, Editor und Bedienelemente der Vorschau verwenden die App-Palette. [Story, Ticketgrafik und beide PNG-Formate](YEAR_IN_REVIEW_CONTRACT.md) bleiben eigenständig. Ein Wechsel ändert weder Bildrechte noch Freigaben, Bildquellen, Renderauftrag oder Exportdaten.
 - In „Filme“ verwenden „Details“ und „Liste kompakt“ in allen sechs Presets das Symbol `star.bubble` mit einem Ziel von 44 × 44 pt. VoiceOver benennt Aktion und Film. Filmlink, direkter Bewertungseinstieg und Wischaktion bleiben getrennt.
+
+## Einstellungen, Gruppen und Export
+
+Einstellungstab und Kompatibilitäts-Sheet erben die aktive Instanz. Ein allein gehostetes Einstellungsfenster darf die Darstellung lokal aus dem übergebenen Objekt auflösen. Listen und Formulare trennen Scrollgrund, Zeilenfläche und Trennlinie. Die sechs Presetkarten und die Live-Vorschau behalten ihre eigene Darstellung. Ein Farbwechsel lässt Cachemessung, Suchtext und Navigationspfad bestehen.
+
+Die aktive Gruppe behält ihre lesbare Karte. Status, Verfügbarkeit und Auswahl sind zusätzlich durch Texte oder Symbole erkennbar. Rechte folgen der [Gruppenprüfung](GROUP_DISCOVERY_CONTRACT.md). Fotos bleiben original. Der [Export](COLLECTION_EXPORT_CONTRACT.md) behält seinen eigenen Einstieg ohne Gruppenheader, Aktionen ab 48 pt, Bestätigung und Dokumentlebensdauer. Die Palette endet vor Systemdialog, Übergabe und Dateidaten.
+
+[Abdeckung und begründete Ausnahmen](../PR_NOTES/TMC_THEMES_ABDECKUNG.md) bilden die Grundlage für die spätere Sichtprüfung.
 
 ## Grenzen der drei Referenzseiten
 

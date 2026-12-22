@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct AccentColorGridPicker: View {
+    @MovieDetailTheme private var theme
     typealias Accent = DisplaySettings.AccentColorPreference
     @Binding var selection: Accent
     @Environment(\.self) private var environment
@@ -25,8 +26,8 @@ struct AccentColorGridPicker: View {
     }
 
     @ViewBuilder private var heading: some View {
-        Text("Akzentfarbe")
-        Text(selection.label).foregroundStyle(.secondary)
+        Text("Akzentfarbe").foregroundStyle(theme.text)
+        Text(selection.label).foregroundStyle(theme.metadata)
     }
 
     private func swatch(_ option: Accent) -> some View {
@@ -38,7 +39,7 @@ struct AccentColorGridPicker: View {
             ZStack {
                 Circle().fill(pair.fill).frame(width: 34, height: 34)
                 if selected || access.increasedContrast {
-                    Circle().strokeBorder(Color.primary, lineWidth: selected ? 3 : 1)
+                    Circle().strokeBorder(theme.text, lineWidth: selected ? 3 : 1)
                 }
                 if selected {
                     Image(systemName: "checkmark")

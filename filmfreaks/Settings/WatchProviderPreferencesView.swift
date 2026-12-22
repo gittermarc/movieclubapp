@@ -6,6 +6,7 @@
 internal import SwiftUI
 
 struct WatchProviderPreferencesView: View {
+    @MovieDetailTheme private var theme
 
     @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
     private var storedRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
@@ -52,24 +53,13 @@ struct WatchProviderPreferencesView: View {
     var body: some View {
         List {
             Section {
-                HStack {
-                    Label("Streaming-Land", systemImage: "globe")
-                    Spacer()
-                    Text(regionLabel)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing)
-                }
-
-                HStack {
-                    Text("Ausgewählt")
-                    Spacer()
-                    Text(summaryText)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing)
-                }
+                SettingsValueRow(title: "Streaming-Land", value: regionLabel, symbol: "globe")
+                SettingsValueRow(title: "Ausgewählt", value: summaryText)
             } footer: {
                 Text("Die Auswahl gilt nur lokal auf diesem Gerät und wird pro Streaming-Land gespeichert.")
+                    .foregroundStyle(theme.metadata)
             }
+            .settingsRow()
 
             Section {
                 if isLoading && providers.isEmpty {
@@ -78,9 +68,10 @@ struct WatchProviderPreferencesView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Katalog konnte nicht geladen werden", systemImage: "exclamationmark.triangle")
                             .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(theme.text)
                         Text(errorMessage)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                         Button("Erneut versuchen") {
                             Task { await loadCatalog(forceRefresh: true) }
                         }
@@ -89,7 +80,7 @@ struct WatchProviderPreferencesView: View {
                 } else if filteredProviders.isEmpty {
                     Text("Keine Anbieter gefunden.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .padding(.vertical, 8)
                 } else {
                     ForEach(filteredProviders) { provider in
@@ -98,17 +89,23 @@ struct WatchProviderPreferencesView: View {
                         } label: {
                             WatchProviderPreferenceRowView(
                                 provider: provider,
-                                isSelected: selectedProviderIDs.contains(provider.provider_id)
+                                isSelected: selectedProviderIDs.contains(provider.provider_id),
+                                palette: theme.palette
                             )
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
                 }
             } header: {
                 Text("Anbieter")
+                    .foregroundStyle(theme.metadata)
             } footer: {
                 Text("Bevorzugte Anbieter werden in Detailseiten hervorgehoben und für Discovery-Vorschläge genutzt.")
+                    .foregroundStyle(theme.metadata)
             }
+            .settingsRow()
 
             if !selectedProviderIDs.isEmpty {
                 Section {
@@ -119,8 +116,10 @@ struct WatchProviderPreferencesView: View {
                         Label("Alle entfernen", systemImage: "xmark.circle")
                     }
                 }
+                .settingsRow()
             }
         }
+        .settingsSurface()
         .navigationTitle("Bevorzugte Anbieter")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Anbieter suchen")

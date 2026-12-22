@@ -5,6 +5,11 @@ import XCTest
 
 final class CollectionExportPadUITests: CollectionExportUITestCase {
     @MainActor
+    func testPreviewAndLocalCancellationAcrossThemes() throws {
+        try runPad { previewAndLocalCancellationAcrossThemes(directSave: false) }
+    }
+
+    @MainActor
     func testSearchAndSafeJSON() throws { try runPad(searchAndSafeJSON) }
 
     @MainActor

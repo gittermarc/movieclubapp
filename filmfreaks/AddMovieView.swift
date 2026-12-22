@@ -10,6 +10,7 @@ internal import SwiftUI
 struct AddMovieView: View {
     
     @Environment(\.dismiss) private var dismiss
+    @MovieDetailTheme private var theme
     
     @State private var title: String = ""
     @State private var year: String = ""
@@ -20,16 +21,19 @@ struct AddMovieView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Film") {
-                    TextField("Titel", text: $title)
-                    
-                    TextField("Jahr", text: $year)
+                Section {
+                    field("Titel", text: $title)
+                    field("Jahr", text: $year)
                         .keyboardType(.numberPad)
-                    
-                    TextField("TMDb-Bewertung (optional, 0–10)", text: $tmdbRatingText)
+                    field("TMDb-Bewertung (optional, 0–10)", text: $tmdbRatingText)
                         .keyboardType(.decimalPad)
+                } header: {
+                    Text("Film").foregroundStyle(theme.metadata)
                 }
+                .listRowBackground(theme.listRow)
+                .listRowSeparatorTint(theme.palette?.separator)
             }
+            .modifier(MovieDetailForm())
             .navigationTitle("Film hinzufügen")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -47,6 +51,13 @@ struct AddMovieView: View {
         }
     }
     
+    private func field(_ name: String, text: Binding<String>) -> some View {
+        let prompt: Text? = theme.palette.map { Text(name).foregroundStyle($0.metadata) }
+        return TextField(name, text: text, prompt: prompt)
+            .foregroundStyle(theme.text)
+            .frame(minHeight: 44)
+    }
+
     private func saveMovie() {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else { return }

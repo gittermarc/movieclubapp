@@ -27,6 +27,7 @@ enum SettingsHost {
 }
 
 struct SettingsDestinationView: View {
+    @MovieDetailTheme private var theme
     let destination: SettingsDestination
     let host: SettingsHost
 
@@ -42,6 +43,8 @@ struct SettingsDestinationView: View {
                 CollectionExportDestination(navigation: navigation, dependencies: dependencies)
             } else {
                 ContentUnavailableView("Export nicht verfügbar", systemImage: "doc")
+                    .foregroundStyle(theme.text)
+                    .background((theme.palette?.canvas ?? .clear).ignoresSafeArea())
             }
         case .syncDetails: SettingsSyncDetailsView()
         case .collectionRecovery: MovieCacheRecoveryView()
