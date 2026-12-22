@@ -34,6 +34,8 @@ Gruppenprüfung und Domain-Syncstatus bleiben getrennt. Ein früher erfolgreiche
 
 ## Nachweis und Grenze
 
+Der [Antworttest](../PR_NOTES/TMC_ABSTIMMUNGEN_PR04.md) verwendet dieselbe isolierte Phase `poll-invitation`. Der ausschließlich im Debug-Simulator gebaute Nachweis liest die echte Publikation, die Folge eigener Antwortbelege einschließlich leerer Rücknahme und die wiederhergestellte lokale Warteschlange. Die Prüfung umfasst zwei Neustarts ohne Netz und ohne Live-Dienste. Sie schreibt keine Testantwort am Editor vorbei. Hosting verwendet flüchtige DisplaySettings in der geprüften Testlaufzeit. Das Fokusfenster wartet auf den vollständigen UIKit-Erscheinungsübergang.
+
 Für die [Einladungsprüfung](../PR_NOTES/TMC_ABSTIMMUNGEN_PR03.md) ist die Phase `poll-invitation` auf die bestehende isolierte Debug-Simulatorumgebung ohne Live-Dienste begrenzt. Erst nach der normalen Vorbereitung wird der bestehende Filmabend-Synchronisierer mit Sitzungsjournal angebunden. Netzwerk, Routing und automatische Übertragung sind gesperrt. Die Oberfläche der Testumgebung liest IDs, Anzahl und Warteschlangenstatus aus dem tatsächlichen Store. Ein Neustart verwendet dieselben Sitzungsdateien. In der produktiven Erstellung gibt es keine Sonderaktion für Tests.
 
 Für die [Kalenderauswahl](../PR_NOTES/TMC_ABSTIMMUNGEN_PR02.md) verwenden Unit- und Hostingtests die injizierte Uhr, transiente Darstellungseinstellungen und die bestehende isolierte Testumgebung. Die UI-Tests für die Monatsliste verwenden die vorhandene Größensteuerung des Planungshosts. Die Kalenderwoche und der Tag in der Planungszone sind unabhängig von der Gerätezone.

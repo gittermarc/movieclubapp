@@ -1,5 +1,9 @@
 # Bewertungsentwürfe und sicherer endlicher Bewertungsdurchlauf
 
+## Terminantworten und Fensterwechsel
+
+Der [Antwortentwurf](MOVIE_NIGHT_POLL_CONTRACT.md#terminantworten-ab-abstimmungen-pr-04) verwendet die vorhandene Registrierung derselben Fenstersitzung. Auch eine Teilantwort, eine Sammelwahl und das Leeren eines gespeicherten Antwortsatzes schützen vor Wegwischen, Tabwechsel und Verlassen in Richtung Information oder Festlegung. Vollständiges Zurücknehmen auf den gespeicherten Stand beendet den Änderungsschutz. Während des Speicherns bleibt Schließen gesperrt. Eine unklare Annahme bleibt geschützt. „Weiter bearbeiten“ hebt den anstehenden Wechsel auf. Verwerfen wartet auf das tatsächliche Entfernen und macht keine bereits angenommene Speicherung rückgängig. Das Umschalten zwischen Karten und Tabelle erzeugt keine neue Registrierung.
+
 ## Einladungen und Fensterwechsel
 
 Der [Abstimmungsentwurf](MOVIE_NIGHT_POLL_CONTRACT.md#einladung-und-vorschau-ab-abstimmungen-pr-03) verwendet die vorhandene Registrierung seines Fensters. Kalender und Vorschau teilen sich eine Sitzung. Ein offener Einladungseditor blockiert wie die Zeitwahl eine Übergabe, bis die Person übernimmt oder abbricht. Die Textkopie gehört weder zur Bewertung noch zum Bewertungsarchiv. Eine blockierte Übergabe meldet keinen fehlgeschlagenen Bewertungscheckpoint.

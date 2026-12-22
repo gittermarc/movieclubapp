@@ -79,15 +79,23 @@ extension MovieNightPollTimeUITests {
         capture.lifetime = .keepAlways
         add(capture)
     }
+}
 
-    /// Both stages have a separate pinned action. Drag only on the visible
+@MainActor
+extension AcceptanceJourneyUITestCase {
+    /// Creation, review and answers have a pinned action. Drag on the visible
     /// scroll view, away from the month controls and the bottom action.
     func exposeInput(_ input: XCUIElement, in app: XCUIApplication, forward: Bool = true) {
         let window = app.windows.firstMatch
         let preview = app.scrollViews["movieNight.poll.review.form"]
         let reviewing = preview.exists
-        let scroll = reviewing ? preview : app.scrollViews["movieNight.poll.create.form"]
-        let save = app.buttons[reviewing ? "movieNight.poll.create.save" : "movieNight.poll.create.review"]
+        let answers = app.buttons["movieNight.poll.saveAnswers"]
+        let voting = answers.exists
+        let scroll = voting ? app.scrollViews["movieNight.poll.detail"]
+            : (reviewing ? preview : app.scrollViews["movieNight.poll.create.form"])
+        let save = voting ? answers
+            : app.buttons[reviewing ? "movieNight.poll.create.save" : "movieNight.poll.create.review"]
+        let progress = app.staticTexts["movieNight.poll.progress"]
         let bar = app.navigationBars.firstMatch
         let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch
         let sections = app.descendants(matching: .any).matching(identifier: "movieNight.planning.section").firstMatch
@@ -100,9 +108,10 @@ extension MovieNightPollTimeUITests {
             for pinned in [header, bar, sections] where pinned.exists {
                 top = max(top, pinned.frame.maxY)
             }
-            guard scroll.exists, save.exists,
-                  let area = MovieNightViewport.area(window: bounds, scroll: scroll.frame, top: top,
-                      tabs: tabs.exists ? tabs.frame : nil, save: save.frame) else { break }
+            guard scroll.exists, save.exists else { break }
+            let footer = voting && progress.exists ? progress.frame.union(save.frame) : save.frame
+            guard let area = MovieNightViewport.area(window: bounds, scroll: scroll.frame, top: top,
+                      tabs: tabs.exists ? tabs.frame : nil, save: footer) else { break }
             let target = input.exists ? input.frame : .zero
             if !target.isEmpty, area.contains(CGPoint(x: target.midX, y: target.midY)), input.isHittable {
                 return

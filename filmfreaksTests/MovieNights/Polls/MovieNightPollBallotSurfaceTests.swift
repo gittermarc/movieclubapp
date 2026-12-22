@@ -11,12 +11,20 @@ struct MovieNightPollBallotSurfaceTests {
             let options = try poll.dateContent().options
             #expect(!model.canSave && !model.hasChanges)
             #expect(await model.save() == nil)
-            model.set(.maybe, for: options[0].id)
-            #expect(model.canSave && model.hasChanges)
+            let initial = try #require(model.savedComparison?.counts[options[0].id])
+            #expect(initial.open == 2 && initial.maybe == 0)
+            let changed = model.set(.maybe, for: options[0].id)
+            #expect(changed && model.canSave && model.hasChanges)
+            #expect(model.futureProgress.answered == 1 && model.futureProgress.total == 2)
+            #expect(model.savedComparison?.counts[options[0].id] == initial)
             let accepted = await model.save()
             let first = try #require(model.ballotBaseline)
             #expect(accepted == .confirmed(first.revision))
             #expect(!model.hasChanges && !model.canSave)
+            let storedCount = try #require(model.savedComparison?.counts[options[0].id])
+            #expect(storedCount.maybe == 1 && storedCount.open == 1 && storedCount.ownDecision == .maybe)
+            let same = model.set(.maybe, for: options[0].id)
+            #expect(!same && model.outcome == accepted)
             let firstPayload = try first.dateContent(for: poll)
             #expect(firstPayload.answers == [.init(optionID: options[0].id, decision: .maybe)])
             let reopened = session(poll, f)
@@ -27,8 +35,10 @@ struct MovieNightPollBallotSurfaceTests {
             let unchanged = try await f.local.loadConfirmed()
             #expect(unchanged == before)
             reopened.set(nil, for: options[0].id)
-            #expect(reopened.canSave)
+            #expect(reopened.canSave && reopened.futureProgress.answered == 0)
+            #expect(reopened.savedComparison?.counts[options[0].id] == storedCount)
             _ = await reopened.save()
+            #expect(reopened.savedComparison?.counts[options[0].id] == initial)
             let withdrawn = try #require(reopened.ballotBaseline)
             let withdrawnPayload = try withdrawn.dateContent(for: poll)
             #expect(withdrawnPayload.answers.isEmpty)
@@ -104,6 +114,7 @@ struct MovieNightPollBallotSurfaceTests {
             gate.release()
             _ = await write.value
             #expect(!model.isCurrent && !model.canSave)
+            #expect(model.submission == nil && !model.canAcceptOpenDates && !model.canUndoOpenDates)
             #expect(model.answers[options[0].id] == .yes)
             let snapshot = try await f.local.loadConfirmed()
             #expect(snapshot.pollBallotsByGroup[f.group]?.isEmpty ?? true)
@@ -127,6 +138,8 @@ struct MovieNightPollBallotSurfaceTests {
             let readOnly = session(unknown, f)
             #expect(!readOnly.canSave && !readOnly.canEdit)
             #expect(readOnly.currentIssue != nil)
+            let rejected = readOnly.acceptOpenDates()
+            #expect(!rejected && !readOnly.canUndoOpenDates && readOnly.savedComparison == nil)
             #expect(readOnly.currentPoll?.statusPayload == unknown.statusPayload)
         }
     }
@@ -167,6 +180,9 @@ struct MovieNightPollBallotSurfaceTests {
             let result = await model.save()
             let ballot = try #require(model.ballotBaseline)
             #expect(result == .acceptedPendingSync(ballot.revision))
+            let pending = MovieNightPollAnswerStatus(model: model)
+            #expect(pending.progress == "1 von 2 beantwortet · Lokal gespeichert")
+            #expect(model.savedComparison?.counts[options[0].id]?.yes == 1)
             #expect(!model.hasChanges && !model.needsStorageRetry && !model.isProtected)
             store.lastCloudSyncErrorByGroup[f.group] = "Isolierter Serverfehler"
             #expect(store.pollSyncMessage(groupID: f.group, pollID: poll.id,
@@ -178,20 +194,26 @@ struct MovieNightPollBallotSurfaceTests {
             #expect(stored.pollRecords.first(where: { $0.id == ballot.revision })?.cloudPending == true)
             #expect(transport.attempts == 0)
             store.cloudSyncCoordinator?.cancelScheduledFlush()
+            store.acknowledgePolls(groupID: f.group, operationIDs: [ballot.revision])
             await store.flushPendingPersistence()
+            let confirmed = MovieNightPollAnswerStatus(model: model)
+            #expect(confirmed.progress == "1 von 2 beantwortet · Gespeichert")
+            #expect(confirmed.feedback == "Gespeichert.")
+            #expect(confirmed.sync == "Gespeichert · Synchronisierung bestätigt.")
+            #expect(model.ballotBaseline == ballot && !model.canSave)
         }
     }
 
-    private func seed(_ f: CompletionWorkflowFixture) async throws -> MovieNightPoll {
+    func seed(_ f: CompletionWorkflowFixture, minutes: [Int64] = [30_000_060, 30_000_120]) async throws -> MovieNightPoll {
         let command = try MovieNightPollCommand.createDatePoll(groupID: f.group, creatorID: f.member.id,
-            title: "Gemeinsame Termine", options: [.init(utcMinute: 30_000_060), .init(utcMinute: 30_000_120)],
+            title: "Gemeinsame Termine", options: minutes.map { MovieNightPollDateOption(utcMinute: $0) },
             planningTimeZoneID: "Europe/Berlin", now: PollTestSupport.now)
         let result = await f.nights.performPoll(command, authority: f.planningAuthority(), now: PollTestSupport.now)
         #expect(result == .confirmed(command.id))
         return try #require(f.nights.pollsByGroup[f.group]?.first)
     }
 
-    private func session(_ poll: MovieNightPoll, _ f: CompletionWorkflowFixture) -> MovieNightPollBallotModel {
+    func session(_ poll: MovieNightPoll, _ f: CompletionWorkflowFixture) -> MovieNightPollBallotModel {
         MovieNightPollBallotModel(poll: poll, authority: f.planningAuthority(), makeAuthority: { f.planningAuthority() },
             nights: f.nights, users: f.users, now: { PollTestSupport.now })
     }

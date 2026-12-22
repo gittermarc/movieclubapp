@@ -31,7 +31,8 @@ private struct OfflineInvitationWriter: MovieNightCloudWriting {
 }
 
 /// Read-only evidence. Ignore only the pre-existing question and its ballots.
-/// A pending receipt must agree with the exact queue entry and projection.
+/// The publication and the optional chain of own answers must each agree
+/// with the exact queue entry and the currently displayed projection.
 @MainActor
 struct AppShellUITestInvitationEvidence {
     let pollCount: Int
@@ -48,17 +49,32 @@ struct AppShellUITestInvitationEvidence {
         let polls = (store.pollsByGroup[group] ?? []).filter { $0.id != seed }
         let records = store.pollRecords.filter { $0.groupID == group && $0.pollID != seed }
         pollCount = polls.count
-        ballotCount = (store.pollBallotsByGroup[group] ?? []).filter { $0.pollID != seed }.count
+        let ballots = (store.pollBallotsByGroup[group] ?? []).filter { $0.pollID != seed }
+        ballotCount = ballots.count
         recordCount = records.count
         guard polls.count == 1, let poll = polls.first,
-              records.count == 1, let record = records.first,
+              let record = records.first,
               case .create(let submitted) = record.command.mutation,
               submitted == poll, record.poll == poll, record.id == poll.revision else { return }
         pollID = poll.id.uuidString
         resultID = poll.resultEventID.uuidString
         operationID = record.id.uuidString
-        let entries = store.cloudSyncCoordinator?.pendingPollSaves.values.filter { $0.groupID == group }
-        queued = record.cloudPending && entries?.count == 1 && entries?.first?.records == [record]
+        let answers = Array(records.dropFirst())
+        var previous: MovieNightPollBallot?
+        for answer in answers {
+            guard case .ballot(let question, let baseline, let replacement) = answer.command.mutation,
+                  question == poll, baseline == previous, replacement == answer.ballot,
+                  answer.actorID == record.actorID, replacement.memberID == record.actorID,
+                  replacement.revision == answer.id else { return }
+            previous = replacement
+        }
+        let projected = previous.map { [$0] } ?? []
+        guard ballots == projected,
+              let entries = store.cloudSyncCoordinator?.pendingPollSaves.values.filter({ $0.groupID == group }),
+              entries.count == (answers.isEmpty ? 1 : 2),
+              entries.contains(where: { $0.records == [record] }) else { return }
+        queued = records.allSatisfy(\.cloudPending)
+            && (answers.isEmpty || entries.contains { $0.records == answers })
     }
 }
 #endif

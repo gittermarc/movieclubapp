@@ -57,22 +57,27 @@ struct MovieNightPollInvitationHostingTests {
     @Test func themeChangeKeepsFocusedNativeEditorAndUnappliedText() async throws {
         let display = try isolatedDisplay()
         display.applyPreset(.redCarpet)
-        let probe = AppearanceHostProbe()
         let editor = MovieNightPollInvitationEditor(input: .init(title: "Kinotest"),
             suggestion: "Filmabend im Januar", showNote: false, canEdit: true,
             onCancel: { Issue.record("Kein automatischer Abbruch.") },
             onApply: { _ in Issue.record("Kein automatisches Übernehmen."); return false })
-        let window = try probe.mount(editor.environmentObject(display))
-        let previous = window.windowScene?.windows.first(where: { $0.isKeyWindow && $0 !== window })
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let preferred = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        let scene = try #require(preferred)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        let host = InvitationFocusHost(rootView: AnyView(editor.environmentObject(display)))
+        window.rootViewController = host
         defer {
             window.endEditing(true)
-            probe.close(window)
+            window.isHidden = true
+            window.rootViewController = nil
             previous?.makeKey()
         }
         window.makeKeyAndVisible()
         try await dataSafetyEventually("Das native Titelfeld muss bereit sein.") {
             window.layoutIfNeeded()
-            return self.titleField(in: window) != nil
+            return host.hasAppeared && host.viewIfLoaded?.window === window && self.titleField(in: window) != nil
         }
         let field = try #require(titleField(in: window))
         let keyboard = try #require(field as? UIKeyInput)
@@ -110,6 +115,17 @@ struct MovieNightPollInvitationHostingTests {
         if let field = view as? UITextField { return field.text ?? "" }
         if let field = view as? UITextView { return field.text ?? "" }
         return ""
+    }
+}
+
+/// The field can be available while UIKit is still presenting the test window.
+@MainActor
+private final class InvitationFocusHost: UIHostingController<AnyView> {
+    private(set) var hasAppeared = false
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        hasAppeared = true
     }
 }
 #endif

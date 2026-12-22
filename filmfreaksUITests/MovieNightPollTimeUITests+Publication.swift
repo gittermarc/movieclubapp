@@ -32,6 +32,8 @@ extension MovieNightPollTimeUITests {
     func assertDirectDetail(title: String, count: Int, in app: XCUIApplication) {
         XCTAssertTrue(app.navigationBars["Terminabstimmung"].waitForExistence(timeout: 8))
         waitLabel("movieNight.poll.detail.title", equals: title, in: app)
+        waitLabel("movieNight.poll.question", equals: "Wann kannst du?", in: app)
+        waitLabel("movieNight.poll.progress", equals: "0 von \(count) beantwortet", in: app)
         XCTAssertFalse(app.scrollViews["movieNight.polls.list"].exists)
         XCTAssertFalse(app.scrollViews["movieNight.poll.review.form"].exists)
         XCTAssertFalse(app.buttons["movieNight.poll.create.save"].exists)
@@ -63,19 +65,9 @@ extension MovieNightPollTimeUITests {
 
     private func answer(_ offset: String, choice: String, value: String, in app: XCUIApplication) -> XCUIElement {
         let label = "Sonntag, 27.10.2030, 02:30 Uhr (\(offset))"
-        let selector = NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-                                   "movieNight.poll.answer.", label)
-        let menu = app.descendants(matching: .any).matching(selector).firstMatch
-        reveal(menu, in: app)
-        XCTAssertTrue(menu.isEnabled)
-        XCTAssertGreaterThanOrEqual(menu.frame.height, 44)
-        XCTAssertEqual(menu.value as? String, "Offen")
-        menu.tap()
-        let item = pollElement("choice.\(choice)", in: app)
-        XCTAssertTrue(item.waitForExistence(timeout: 5))
-        item.tap()
-        XCTAssertTrue(item.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(menu.value as? String, value)
-        return menu
+        let id = answerID(containing: label, in: app)
+        assertAnswer(id, equals: "Offen", in: app)
+        tapDecision(choice, option: id, expecting: value, in: app)
+        return pollElement("answer.\(id)", in: app)
     }
 }

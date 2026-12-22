@@ -4,6 +4,30 @@ import Testing
 
 @MainActor
 struct MovieNightPollBallotRuleTests {
+    @Test func elapsedDatesRemainWritableAndAResetKeepsTheOtherDecision() throws {
+        let poll = try PollTestSupport.poll()
+        let options = try poll.dateContent().options
+        let member = PollTestSupport.member
+        let first = try MovieNightPollCommand.answer(poll: poll, baseline: nil, memberID: member,
+            answers: [.init(optionID: options[0].id, decision: .maybe),
+                      .init(optionID: options[1].id, decision: .no)], now: options[0].startDate)
+        let applied = try first.apply(currentPoll: poll, currentBallot: nil,
+            actorID: member, now: options[0].startDate)
+        let baseline = try #require(applied.ballot)
+        let later = options[1].startDate.addingTimeInterval(60)
+        let reset = try MovieNightPollCommand.answer(poll: poll, baseline: baseline, memberID: member,
+            answers: [.init(optionID: options[0].id, decision: .maybe)], now: later)
+        let change = try reset.apply(currentPoll: poll, currentBallot: baseline, actorID: member, now: later)
+        let replacement = try #require(change.ballot)
+        #expect(change.poll == nil && replacement.revision == reset.id && replacement.revision != baseline.revision)
+        let saved = try replacement.dateContent(for: poll)
+        #expect(saved.answers == [.init(optionID: options[0].id, decision: .maybe)])
+        let projected = try MovieNightDatePollEvaluation.project(poll: poll, ballots: [replacement],
+            currentMemberIDs: [member], ownMemberID: member)
+        #expect(projected.options[0].ownDecision == .maybe && projected.options[0].maybe == 1)
+        #expect(projected.options[1].ownDecision == nil && projected.options[1].open == 1)
+    }
+
     @Test func twoMembersReplaceOnlyTheirOwnIndependentSets() throws {
         let poll = try PollTestSupport.poll()
         let first = try PollTestSupport.ballot(poll: poll, memberID: PollTestSupport.creator)

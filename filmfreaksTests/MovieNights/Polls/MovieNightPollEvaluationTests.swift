@@ -56,3 +56,48 @@ struct MovieNightPollEvaluationTests {
         #expect(duplicateDelivery.usedBallotRevisions.count == 1)
     }
 }
+
+extension MovieNightPollEvaluationTests {
+    @Test func aSingleProjectionExplainsAllCountsWithoutExtendingTheFrozenResult() throws {
+        let poll = try PollTestSupport.poll()
+        let option = try poll.dateContent().options[0]
+        let own = try PollTestSupport.ballot(poll: poll, memberID: poll.creatorID, decision: .maybe)
+        var opaque = try PollTestSupport.ballot(poll: poll, memberID: PollTestSupport.member)
+        opaque.schemaVersion = 99
+        let departed = try PollTestSupport.ballot(poll: poll, memberID: UUID())
+        let elsewhere = try PollTestSupport.poll(groupID: "Anderer Club", id: poll.id)
+        let foreign = try PollTestSupport.ballot(poll: elsewhere, memberID: own.memberID, decision: .no)
+        let current: Set<UUID> = [own.memberID, opaque.memberID, UUID()]
+        let ballots = [own, own, opaque, departed, foreign]
+        let projection = try MovieNightDatePollEvaluation.projectWithDecisions(poll: poll, ballots: ballots,
+            currentMemberIDs: current, ownMemberID: own.memberID)
+        let saved = projection.evaluation
+        let frozen = try MovieNightDatePollEvaluation.project(poll: poll, ballots: ballots,
+            currentMemberIDs: current, ownMemberID: own.memberID)
+        let roundTrip = try MovieNightPollCanonical.value(frozen)
+        #expect(saved == frozen && saved == roundTrip)
+        #expect(saved.ignoredMembers == [opaque.memberID])
+        #expect(saved.usedBallotRevisions == [.init(memberID: own.memberID, revision: own.revision)])
+        #expect(projection.decisions == [own.memberID: [option.id: .maybe]])
+        for count in saved.options {
+            let votes = projection.decisions.values.compactMap { $0[count.option.id] }
+            #expect(count.open == current.count - votes.count)
+            #expect(count.yes == 0 && count.no == 0 && count.maybe == votes.count)
+            #expect(count.ownDecision == projection.decisions[own.memberID]?[count.option.id])
+        }
+    }
+
+    @Test func aWithdrawnBallotHasARevisionAndNoDecisionInAnyCard() throws {
+        let poll = try PollTestSupport.poll()
+        let own = try PollTestSupport.ballot(poll: poll, memberID: poll.creatorID)
+        let command = try MovieNightPollCommand.answer(poll: poll, baseline: own,
+            memberID: own.memberID, answers: [], now: PollTestSupport.now)
+        guard case .ballot(_, _, let reset) = command.mutation else { throw MovieNightPollError.unreadable }
+        let projection = try MovieNightDatePollEvaluation.projectWithDecisions(poll: poll, ballots: [reset],
+            currentMemberIDs: [own.memberID], ownMemberID: own.memberID)
+        #expect(projection.decisions[own.memberID]?.isEmpty == true)
+        #expect(projection.evaluation.options.allSatisfy { $0.open == 1 && $0.ownDecision == nil })
+        #expect(projection.evaluation.ignoredMembers.isEmpty)
+        #expect(projection.evaluation.usedBallotRevisions == [.init(memberID: own.memberID, revision: reset.revision)])
+    }
+}

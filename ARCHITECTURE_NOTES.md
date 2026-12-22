@@ -1,5 +1,12 @@
 # ARCHITECTURE_NOTES.md
 
+## Abstimmungen · PR 04/13 · 22.12.2026
+
+- `MovieNightPollBallotModel` bleibt pro geöffnetem Detail an den ursprünglichen Poll, das Profil und die Aktivierung gebunden. `set` vergleicht den neuen Antwortsatz vor jeder Veröffentlichung an die View. Die Sammelwahl merkt sich nur selbst ergänzte Options-IDs. Rückgängig wirkt im selben gültigen Entwurf. Die injizierte Uhr entscheidet bei der Bedienung erneut, welche Termine noch bevorstehen.
+- `MovieNightPollBallotSnapshot` enthält den aktuellen Poll, dessen gespeicherte Stimmzettel und die aktuelle Mitgliederliste. Der Zwischenspeicher im Modell ist flüchtig. `MovieNightDatePollEvaluation.projectWithDecisions` liefert Zähler, Ränge und die zulässigen Mitgliederentscheidungen in einem Durchgang. Im serialisierten Ergebnis bleibt allein die bisherige Auswertung. Karten greifen per Options-ID zu. Neue Stimmen ändern die Rangfolge unabhängig von der UTC-Reihenfolge der Karten.
+- `MovieNightPollAnswerStatus` liest die beobachteten Annahmebelege. Der Publikationsbeleg bleibt separat. Eine ausstehende Bestätigung kann sich ohne neuen Speichervorgang ändern. Beim Wiederholen bleibt der vollständige Auftrag einschließlich Operations-ID bestehen. Nach Rückkehr aus `performPoll` müssen Kontext, Berechtigung und Beleg zur Eingabe passen. Abweichende eigene Stände erfordern `reviewLatest`.
+- Die Sitzung bleibt beim Wechsel von Karten zu Tabelle, Theme und Fensterbreite erhalten. `MovieNightPollAnswerScroll` gleicht Höhenänderungen am zuletzt bearbeiteten sichtbaren Termin oder an der sichtbaren Zeile nahe der Mitte aus. Die Messung erfolgt in Inhaltskoordinaten. Der Seitenanfang und der Tabellenwechsel lösen keinen Sprung aus. [Antwortregeln](Contracts/MOVIE_NIGHT_POLL_CONTRACT.md#terminantworten-ab-abstimmungen-pr-04) und [Fensterschutz](Contracts/RATING_CONTINUATION_CONTRACT.md#terminantworten-und-fensterwechsel) gelten auch für den Weg zu Information und Festlegung.
+
 ## Abstimmungen · PR 03/13 · 22.12.2026
 
 - `MovieNightPollInvitationInput` trennt `nil` als automatische Titelwahl vom absichtlich bearbeiteten Titel. `effective` löst die Eingabe für Anzeige, Domainprüfung und Auftrag auf. Die ursprüngliche optionale Notiz einer vorhandenen Frage bleibt bei unveränderter Eingabe einschließlich einer expliziten leeren Zeichenkette erhalten.

@@ -11,7 +11,9 @@ final class AcceptancePlanningUITests: AcceptanceJourneyUITestCase {
         reveal(row, in: app)
         row.tap()
         let open = app.buttons["movieNight.poll.finalize.open"]
-        reveal(open, in: app)
+        XCTAssertTrue(app.buttons["movieNight.poll.saveAnswers"].waitForExistence(timeout: 5))
+        exposeInput(open, in: app)
+        XCTAssertTrue(open.isEnabled)
         open.tap()
         let option = app.buttons["movieNight.poll.finalize.option.\(acceptanceDateOptionID)"]
         reveal(option, in: app)

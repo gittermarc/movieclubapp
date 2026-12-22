@@ -29,6 +29,13 @@ class AppShellUITestCase: XCTestCase {
 
     @MainActor
     func selectTab(_ title: String, rawValue: String, in app: XCUIApplication) {
+        requestNativeTab(title, in: app)
+        waitLabel("shell.fixture.selectedTab", equals: rawValue, in: app)
+    }
+
+    /// An editor can defer the transition until the user confirms discarding.
+    @MainActor
+    func requestNativeTab(_ title: String, in app: XCUIApplication) {
         let tab = app.tabBars.buttons[title]
         if tab.exists, tab.isHittable {
             tab.tap()
@@ -49,7 +56,6 @@ class AppShellUITestCase: XCTestCase {
             XCTAssertTrue(button.isHittable)
             button.tap()
         }
-        waitLabel("shell.fixture.selectedTab", equals: rawValue, in: app)
     }
 
     @MainActor

@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 
 extension MovieNightThemeUITests {
@@ -17,6 +18,9 @@ extension MovieNightThemeUITests {
             reveal(result, in: app)
             XCTAssertTrue(result.isEnabled)
             XCTAssertFalse(app.buttons["movieNight.poll.finalize.open"].exists)
+            XCTAssertFalse(app.buttons["movieNight.poll.saveAnswers"].exists)
+            XCTAssertEqual(app.buttons.matching(NSPredicate(
+                format: "identifier BEGINSWITH %@", "movieNight.poll.choice.")).count, 0)
             waitLabel("shell.fixture.acceptance.eventCount", equals: "1", in: app)
             captureNight(style, "Termin-Ergebnis", in: app)
             if style == "redCarpet" { switchNightTheme(from: style, in: app) }

@@ -1,3 +1,4 @@
+internal import CoreGraphics
 import Foundation
 import Testing
 @testable import filmfreaks
@@ -183,5 +184,75 @@ extension MovieNightPollComparisonSurfaceTests {
     private func timeComparison(zoneID: String, starts: [Int64]) throws -> MovieNightPollComparison {
         let poll = try timePoll(zoneID: zoneID, starts: starts)
         return try MovieNightPollComparison(poll: poll, ballots: [], members: [], ownID: nil)
+    }
+}
+
+extension MovieNightPollComparisonSurfaceTests {
+    @Test func cardsKeepChronologicalIDsAndTheTwoOffsetsWhenRankChanges() throws {
+        let poll = try timePoll(zoneID: "Europe/Berlin", starts: [30_415_770, 30_415_710])
+        let member = User(id: PollTestSupport.member, name: "Alex")
+        let initial = try MovieNightPollComparison(poll: poll, ballots: [], members: [member], ownID: nil)
+        let dates = initial.chronologicalOptions
+        #expect(dates.map(\.utcMinute) == [30_415_710, 30_415_770])
+        let newVote = try ballot(poll, member: member.id, option: dates[1], decision: .yes)
+        let changed = try MovieNightPollComparison(poll: poll, ballots: [newVote], members: [member], ownID: nil)
+        #expect(changed.chronologicalOptions == dates)
+        #expect(initial.counts[dates[0].id]?.isTied == true)
+        #expect(changed.counts[dates[0].id]?.rank == 2)
+        #expect(changed.evaluation?.options.first?.option.id == dates[1].id)
+        let zone = try #require(TimeZone(identifier: "America/New_York"))
+        let times = changed.times(in: zone)
+        let first = try #require(times.label(for: dates[0]).calendarDay)
+        let second = try #require(times.label(for: dates[1]).calendarDay)
+        #expect(first.weekday == "Sonntag" && first.day == "31" && first.month == "Okt" && first.year == "2027")
+        #expect(first.time == "02:30 Uhr (UTC+02:00)")
+        #expect(second.time == "02:30 Uhr (UTC+01:00)")
+        #expect(times.label(for: dates[1]).accessibilityLabel.contains("Samstag, 30.10.2027, 21:30 Uhr"))
+    }
+
+    @Test func namesakesKeepTheirOwnSavedDecisionAndIgnoredCopiesStayVisibleAsOpen() throws {
+        let poll = try PollTestSupport.poll()
+        let option = try poll.dateContent().options[0]
+        let one = User(id: PollTestSupport.creator, name: "Alex")
+        let two = User(id: PollTestSupport.member, name: "Alex")
+        let three = User(id: UUID(), name: "Alex (1)")
+        let yes = try ballot(poll, member: one.id, option: option, decision: .yes)
+        let no = try ballot(poll, member: two.id, option: option, decision: .no)
+        let other = try ballot(poll, member: two.id, option: option, decision: .maybe)
+        let first = try MovieNightPollComparison(poll: poll, ballots: [yes, no],
+            members: [two, one, one, three], ownID: one.id)
+        let next = try MovieNightPollComparison(poll: poll, ballots: [other, yes, no],
+            members: [one, two, three], ownID: one.id)
+        #expect(first.members.count == 3 && first.displayName(three) == "Alex (1)")
+        #expect(first.displayName(one) == "Alex (2)" && first.displayName(two) == "Alex (3)")
+        #expect(next.displayName(one) == first.displayName(one) && next.displayName(two) == first.displayName(two))
+        #expect(first.savedLabel(memberID: two.id, optionID: option.id) == "Passt nicht")
+        #expect(next.savedLabel(memberID: one.id, optionID: option.id) == "Passt")
+        #expect(next.savedLabel(memberID: two.id, optionID: option.id).contains("Nicht gewertet"))
+        #expect(next.savedLabel(memberID: three.id, optionID: option.id) == "Offen")
+        let totals = try #require(next.counts[option.id])
+        #expect(MovieNightPollComparison.savedTotals(totals) == "1 Ja · 0 Vielleicht · 0 Nein · 2 offen")
+    }
+}
+
+extension MovieNightPollComparisonSurfaceTests {
+    @Test func aReflowKeepsTheVisibleChoiceInPlaceWithoutJumpingFromTheTopOrTable() {
+        let first = UUID()
+        let edited = UUID()
+        let previous: [UUID: CGFloat] = [first: 380, edited: 540]
+        let current: [UUID: CGFloat] = [first: 370, edited: 518]
+        let visible = CGRect(x: 0, y: 180, width: 320, height: 400)
+        let keepEdited = MovieNightPollAnswerScroll.target(previous: previous, current: current,
+            visible: visible, preferred: edited)
+        let keepCenter = MovieNightPollAnswerScroll.target(previous: previous, current: current,
+            visible: visible, preferred: nil)
+        #expect(keepEdited == 158 && keepCenter == 170)
+        let top = CGRect(x: 0, y: 0, width: 320, height: 720)
+        #expect(MovieNightPollAnswerScroll.target(previous: previous, current: current,
+            visible: top, preferred: edited) == nil)
+        #expect(MovieNightPollAnswerScroll.target(previous: previous, current: [:],
+            visible: visible, preferred: edited) == nil)
+        #expect(MovieNightPollAnswerScroll.target(previous: current, current: current,
+            visible: visible, preferred: edited) == nil)
     }
 }

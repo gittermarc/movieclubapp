@@ -1,5 +1,14 @@
 # Gemeinsame Termin- und Filmabstimmungen – TMC-PLANUNG-PR 04–12/12
 
+## Terminantworten ab Abstimmungen PR 04
+
+1. Im offenen Detail folgen auf den Titel „Wann kannst du?“ und der Hinweis zur späteren separaten Zusage. Eine Karte pro `option.id` zeigt den Kalendertag mit Jahr, Wochentag und Uhrzeit nach [PR 01](#terminzeiten-ab-abstimmungen-pr-01). Karten bleiben nach UTC-Minute sortiert. Beide Vorkommen einer wiederholten Ortszeit behalten getrennte IDs und sichtbare Zeitversätze.
+2. „Passt“, „Vielleicht“ und „Passt nicht“ sind direkte Tasten. Die gewählte Antwort trägt einen Haken und die Auswahlsemantik. „Zurücksetzen“ öffnet genau diese Option. Nur tatsächlich geänderte Nutzereingaben lösen Auswahlfeedback aus. Eine Teilantwort bleibt gültig. Auch ein leerer Antwortsatz ersetzt nach ausdrücklichem Speichern eine zuvor gespeicherte Auswahl.
+3. Der Fortschritt zählt ausschließlich Termine nach dem Zeitpunkt der injizierten Uhr. Vergangene Optionen bleiben markiert und bei offener Frage nach den bisherigen Schreibregeln einzeln änderbar. Ab zwei offenen künftigen Terminen ergänzt „Alle offenen Termine passen“ nur diese Optionen im Entwurf. „Rückgängig“ öffnet nur die gerade ergänzten IDs. Eine neue Einzeländerung, ein eigener Konflikt, Speichern, Verwerfen oder eine ungültige Sitzung entzieht dieser Aktion ihre Wirkung.
+4. Die Klappzeile zeigt gespeichertes Ja, Vielleicht, Nein und Offen. Namen, eigene gespeicherte Wahl, Gleichstände und Zählungen stammen aus derselben Auswertung. Gleichnamige erhalten eine unterscheidbare Bezeichnung in UUID-Reihenfolge. Nicht auswertbare oder widersprüchliche Stimmen zählen offen und sind so gekennzeichnet. Die Zahl früherer Mitglieder mit Stimmen steht getrennt. Geänderte Stimmen anderer Personen aktualisieren die Anzeige bei gleichbleibender Kartenidentität. Eigene Entwurfsänderungen sind bis zur bestätigten lokalen Annahme aus allen Zählern ausgeschlossen.
+5. Breite reguläre Fenster können statt der Karten eine horizontal lesbare Tabelle des gespeicherten Stands zeigen. Schmale Fenster und Accessibility-Größen verwenden die Karten. Ein Darstellungswechsel erhält Sitzung, aufgedeckte Namen und Entwurf. Die bisherige Festlegung verwendet weiter ihre Rangordnung und die festgehaltene Ergebnisauswertung bleibt unverändert.
+6. „Antworten speichern“ übernimmt die gesamte eigene Auswahl ausdrücklich. Entwurf, laufender Vorgang, lokaler Erfolg mit offenem Sync, Bestätigung, Lesemodus, unklare Speicherung und nötiger Abgleich sind unterscheidbar. Bei geänderten eigenen Stimmen stehen der gespeicherte Stand und die Eingabe nebeneinander oder untereinander. `reviewLatest` übernimmt die aktuelle lesbare Ausgangslage unter Erhalt der Eingabe. Ein erneutes Speichern ist eine eigene Entscheidung. Bei unklarer Speicherung prüft „Speicherung prüfen“ denselben Auftrag. Es entstehen weder eine Zusage noch eine Benachrichtigung.
+
 ## Einladung und Vorschau ab Abstimmungen PR 03
 
 1. Neue Terminfragen verwenden den Monat der ausgewählten Ortsdaten in der Planungszone. Bei gleichem Monat und Jahr lautet der Vorschlag beispielsweise „Filmabend im Januar“. Ohne Termin oder über Monats- bzw. Jahresgrenzen hinweg lautet er „Nächster Filmabend“. Eine neue Filmfrage heißt ohne Ziel „Filmwahl“ und mit Ziel beispielsweise „Filmwahl am 9. Januar“. Der Tag stammt aus dem angezeigten Zielabend.
@@ -498,8 +507,9 @@ zentralen Refresh an. Keine Repositoryaufrufe aus Zellen oder onAppear.
 
 Die [Kalenderauswahl](#kalenderauswahl-ab-abstimmungen-pr-02) beginnt ohne Vorschlag und ohne Abfrage der Zeitzone. Neue Termine gelten in deutscher Ortszeit (`Europe/Berlin`). Der Entwurf erlaubt null bis zwölf Vorschläge. Zum Veröffentlichen sind zwei bis zwölf verschiedene künftige UTC-Minuten erforderlich. Der aufgelöste Titel mit 1–80 und die optionale Notiz mit bis zu 1.000 Zeichen werden nach der [Vorschau](#einladung-und-vorschau-ab-abstimmungen-pr-03) vollständig übernommen. Für Zeitprüfung, Anzeige, Zeitumstellung und erneute Prüfung bei der Annahme gelten die [Terminzeiten ab Abstimmungen PR 01](#terminzeiten-ab-abstimmungen-pr-01).
 
-Eigene Ballots behalten originale Poll-/Ballotbaseline und Aktivierung. Jede
-Option bietet Passt, Vielleicht, Passt nicht und Offen mit mindestens 44 Punkten.
+Eigene Ballots behalten originale Poll-/Ballotbaseline und Aktivierung. Die
+[Antwortkarten](#terminantworten-ab-abstimmungen-pr-04) bieten pro Option drei
+direkte Antworttasten und bei einer Wahl „Zurücksetzen“ mit mindestens 44 Punkten.
 Die gesamte eigene Menge wird ausdrücklich gespeichert, keine fremde Person
 beschrieben. Ein neuer Command erhält eigene Authority, ersetzt aber niemals
 die originale Sitzungszulassung. Ein exakter Read-back-Retry bleibt derselbe
@@ -509,10 +519,10 @@ keine Abstimmung und speichert keine unveränderte Antwort automatisch.
 
 Vergleich verwendet aktuelle UserStore-Mitglieder und Namen sowie die bestehende
 reine Auswertung. Entfernte Personen bleiben Historie, erzeugen keine weiteren
-Teilnehmer; neue Mitglieder sind offen. Die Übersicht nennt alle vier Zählungen,
-wer wie geantwortet hat und sichtbare Gleichstände statt eines eindeutigen Siegers.
-Eine breite reguläre Ansicht kann eine beschriftete Matrix verwenden; iPhone,
-schmale Spalten und Accessibilitygrößen zeigen dieselben Informationen vertikal.
+Teilnehmer. Neue Mitglieder sind offen. Jede Karte nennt alle vier Zählungen
+und zeigt auf Wunsch Namen, gespeicherte Antworten und Gleichstände. Eine
+breite reguläre Ansicht kann zur Matrix wechseln. Auf dem iPhone, in schmalen
+Spalten und bei Accessibilitygrößen bleibt der Vergleich in den Karten.
 Eine Terminpräferenz ist ausdrücklich noch keine Zusage zum Filmabend.
 
 Erstellerinformationen bleiben von unveränderlichen Optionen getrennt. Titel/

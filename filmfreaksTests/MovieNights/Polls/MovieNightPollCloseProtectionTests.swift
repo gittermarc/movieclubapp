@@ -1,9 +1,59 @@
 import Foundation
 import Testing
+import UIKit
 @testable import filmfreaks
 
 @MainActor
 struct MovieNightPollCloseProtectionTests {
+    @Test func bulkDraftSurvivesSwipeAndCancelledTabChangeUntilUndo() async throws {
+        try await withPlanningFixture { f in
+            let command = try MovieNightPollCommand.createDatePoll(groupID: f.group, creatorID: f.member.id,
+                title: "Unsere Runde", options: [.init(utcMinute: 30_000_060), .init(utcMinute: 30_000_120)],
+                planningTimeZoneID: "Europe/Berlin", now: PollTestSupport.now)
+            _ = await f.nights.performPoll(command, authority: f.planningAuthority(), now: PollTestSupport.now)
+            let poll = try #require(f.nights.pollsByGroup[f.group]?.first)
+            let model = MovieNightPollBallotModel(poll: poll, authority: f.planningAuthority(),
+                makeAuthority: { f.planningAuthority() }, nights: f.nights, users: f.users, now: { PollTestSupport.now })
+            model.acceptOpenDates()
+            let draft = model.answers
+            #expect(draft.count == 2 && model.isProtected)
+            let presentation = UIPresentationController(presentedViewController: UIViewController(),
+                                                        presenting: UIViewController())
+            let controller = MovieNightDismissalGuard.Controller()
+            var attempted = false
+            controller.blocked = model.isProtected
+            controller.onAttempt = { attempted = true }
+            controller.install(on: presentation)
+            defer { controller.restore() }
+            #expect(!controller.presentationControllerShouldDismiss(presentation))
+            controller.presentationControllerDidAttemptToDismiss(presentation)
+            #expect(attempted && model.answers == draft)
+
+            let handoff = AppRatingHandoffCoordinator()
+            let registration = MovieNightPollHandoffRegistration()
+            let decision = MovieNightPollCloseDecision()
+            decision.update(hasChanges: model.hasChanges, isSaving: model.isSaving)
+            var dismissed = false
+            var navigated = false
+            registration.activate(id: model.id, coordinator: handoff, close: {
+                await decision.prepareForHandoff(handoff, sessionID: model.id)
+            }, dismiss: { dismissed = true })
+            defer { registration.deactivate() }
+            handoff.request { navigated = true }
+            try await dataSafetyEventually("Tabwechsel fragt vor Entwurfsverlust.") { decision.isAsking }
+            handoff.cancelPending()
+            decision.resolve(discard: false)
+            try await dataSafetyEventually("Weiter bearbeiten beendet den Tabwechsel.") { !handoff.isTransitioning }
+            #expect(!dismissed && !navigated && !handoff.checkpointFailed && !handoff.hasPendingRequest)
+            #expect(handoff.activeSessionID == model.id && model.answers == draft)
+            model.undoOpenDates()
+            controller.blocked = model.isProtected
+            #expect(model.answers.isEmpty && controller.presentationControllerShouldDismiss(presentation))
+            let disk = try await f.local.loadConfirmed()
+            #expect(disk.pollBallotsByGroup[f.group]?.isEmpty ?? true)
+        }
+    }
+
     @Test func invitationProtectsItsWindowUntilCancelledThenReviewStillOwnsTheDraft() async throws {
         try await withPlanningFixture { f in
             let model = MovieNightPollCreateModel(authority: f.planningAuthority(), nights: f.nights,

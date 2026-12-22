@@ -1,10 +1,18 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Abstimmungen · PR 04/13 · 22.12.2026
+
+Der eingereichte PR03-Unit-Lauf ist bestanden. Alle 323 Methoden in 83 Suiten mit 372 Ausführungen liefen auf dem iPhone 17 Pro unter iOS 26.5. Die Swift-Quellen stimmen mit der Eingabe zu PR 04 überein. Alle 60 Swift-Warnstellen waren bereits bekannt. Eine einzelne UIKit-Meldung zum Erscheinungsübergang des HostingControllers bleibt zu beobachten. Die zeitliche Nähe zu Testmarkern belegt keine Ursache.
+
+Für PR 04 zuerst `PRUEFEN.command` mit Wahl 1 verwenden. Erwartet werden 338 Methoden in 84 Suiten mit 387 Ausführungen einschließlich Varianten. Die zurückgestellten UI-Läufe prüfen später je 18 Fälle über Wahl 2 auf dem iPhone und Wahl 3 auf dem iPad. Im Ergebnis Methoden, Varianten, Warnstellen, UIKit-Kontext und Simulatorzustand getrennt prüfen. Der native Nachweis für PR 04 steht aus.
+
+[Prüfbericht und Auswahl](PR_NOTES/TMC_ABSTIMMUNGEN_PR04.md) · [Entwurf, Seiten 2 und 7](PR_NOTES/TMC_ABSTIMMUNGEN_DESIGN/TMC-Abstimmungen.pdf)
+
 ## Abstimmungen · PR 03/13 · 22.12.2026
 
 Der eingereichte Lauf nach PR 02 FIX01 hat 229 Methoden mit allen 253 Ausführungen auf dem iPhone 17 Pro unter iOS 26.5 bestanden. 60 Swift-Warnstellen waren bereits in PR 02 vorhanden. Die Swift-Quellen des Ausgangsprojekts passen zu diesem Ergebnis. Die UI-Läufe blieben zurückgestellt.
 
-Für PR 03 beginnt die native Prüfung mit `PRUEFEN.command`, Wahl 1. Vorgesehen sind 323 Methoden in 83 Suiten mit 372 Ausführungen. Wahl 2 und 3 prüfen später je 15 UI-Methoden auf iPhone und iPad. Getrennt bewerten, ob alle Fälle liefen, welche Warnungen hinzugekommen sind und ob die manuellen Geräteprüfungen abgeschlossen sind. Für PR 03 liegt noch kein Xcode-Ergebnis vor.
+Für PR 03 beginnt die native Prüfung mit `PRUEFEN.command`, Wahl 1. Vorgesehen sind 323 Methoden in 83 Suiten mit 372 Ausführungen. Wahl 2 und 3 prüfen später je 15 UI-Methoden auf iPhone und iPad. Getrennt bewerten, ob alle Fälle liefen, welche Warnungen hinzugekommen sind und ob die manuellen Geräteprüfungen abgeschlossen sind. Die Unit- und Hosting-Auswahl wurde vollständig bestanden. Die beiden UI-Läufe wurden zurückgestellt.
 
 [Prüfbericht und konkrete Auswahl](PR_NOTES/TMC_ABSTIMMUNGEN_PR03.md) · [Gestaltung, Seiten 6, 1, 3 und 7](PR_NOTES/TMC_ABSTIMMUNGEN_DESIGN/TMC-Abstimmungen.pdf)
 

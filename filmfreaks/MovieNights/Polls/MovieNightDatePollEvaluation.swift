@@ -28,6 +28,15 @@ nonisolated struct MovieNightDatePollEvaluation: Codable, Equatable, Sendable {
 
     static func project(poll: MovieNightPoll, ballots: [MovieNightPollBallot],
                         currentMemberIDs: Set<UUID>, ownMemberID: UUID?) throws -> Self {
+        try projectWithDecisions(poll: poll, ballots: ballots, currentMemberIDs: currentMemberIDs,
+            ownMemberID: ownMemberID).evaluation
+    }
+
+    /// The UI also needs the decisions behind each count. Return them from
+    /// the very same validation pass, outside the codable frozen result.
+    static func projectWithDecisions(poll: MovieNightPoll, ballots: [MovieNightPollBallot],
+                           currentMemberIDs: Set<UUID>, ownMemberID: UUID?) throws
+        -> (evaluation: Self, decisions: [UUID: [UUID: MovieNightPollDecision]]) {
         try poll.validate()
         let content = try poll.dateContent()
         var byMember: [UUID: [MovieNightPollBallot]] = [:]
@@ -80,7 +89,8 @@ nonisolated struct MovieNightDatePollEvaluation: Codable, Equatable, Sendable {
                 open: currentMemberIDs.count - total.yes - total.maybe - total.no,
                 ownDecision: decision, rank: rank, isTied: tied))
         }
-        return .init(pollID: poll.id, groupID: poll.groupId, contentRevision: content.contentRevision,
-                     options: result, usedBallotRevisions: used, ignoredMembers: ignored)
+        let evaluation = Self(pollID: poll.id, groupID: poll.groupId, contentRevision: content.contentRevision,
+            options: result, usedBallotRevisions: used, ignoredMembers: ignored)
+        return (evaluation, answers)
     }
 }

@@ -110,10 +110,10 @@ extension MovieNightPollTimeUITests {
         XCTAssertLessThan(edited.frame.minY, last.frame.minY)
     }
 
-    private func pendingInvitationIDs(in app: XCUIApplication) -> [String] {
+    func pendingInvitationIDs(in app: XCUIApplication, answerWrites: Int = 0) -> [String] {
         acceptanceStatus("invitationPolls", equals: "1", in: app)
-        acceptanceStatus("invitationReceipts", equals: "1", in: app)
-        acceptanceStatus("invitationBallots", equals: "0", in: app)
+        acceptanceStatus("invitationReceipts", equals: String(1 + answerWrites), in: app)
+        acceptanceStatus("invitationBallots", equals: answerWrites > 0 ? "1" : "0", in: app)
         acceptanceStatus("eventCount", equals: "0", in: app)
         acceptanceStatus("invitationQueued", equals: "yes", in: app)
         let ids = ["PollID", "ResultID", "OperationID"].map { suffix in

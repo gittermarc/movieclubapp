@@ -20,14 +20,7 @@ struct MovieNightPollComparisonView: View {
                     cards
                 }
             } else { cards }
-            if let evaluation = comparison.evaluation, !evaluation.ignoredMembers.isEmpty {
-                Text("\(evaluation.ignoredMembers.count) Antworten sind nicht eindeutig lesbar und werden als offen gezählt. Die ursprünglichen Daten bleiben erhalten.")
-                    .font(.callout).foregroundStyle(theme.metadata)
-            }
-            if comparison.historicalMemberCount > 0 {
-                Text("Antworten von \(comparison.historicalMemberCount) früheren Mitgliedern bleiben gespeichert und zählen nicht zur aktuellen Gruppe.")
-                    .font(.callout).foregroundStyle(theme.metadata)
-            }
+            MovieNightPollComparisonNotes(comparison: comparison)
         }
         .accessibilityIdentifier("movieNight.poll.comparison")
     }
@@ -37,28 +30,8 @@ struct MovieNightPollComparisonView: View {
     }
 
     private var matrix: some View {
-        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
-            GridRow {
-                Text("Mitglied / Termin").font(.subheadline.bold()).frame(width: 140, alignment: .leading)
-                ForEach(orderedOptions) { option in
-                    VStack(alignment: .leading, spacing: 4) {
-                        dateLabel(option)
-                        totals(option)
-                    }.frame(width: 160, alignment: .leading)
-                }
-            }
-            ForEach(comparison.members) { member in
-                GridRow {
-                    Text(member.name).font(.subheadline.bold()).frame(width: 140, alignment: .leading)
-                    ForEach(orderedOptions) { option in
-                        Text(MovieNightPollComparison.label(comparison.decision(memberID: member.id, optionID: option.id)))
-                            .frame(width: 160, alignment: .leading).frame(minHeight: 44, alignment: .leading)
-                            .accessibilityLabel(memberLabel(member, option: option))
-                    }
-                }
-            }
-        }
-        .accessibilityIdentifier("movieNight.poll.matrix")
+        MovieNightPollMatrix(comparison: comparison, times: times, options: orderedOptions, now: now)
+            .accessibilityIdentifier("movieNight.poll.matrix")
     }
 
     private var cards: some View {
@@ -69,8 +42,8 @@ struct MovieNightPollComparisonView: View {
                     totals(option)
                     ForEach(comparison.members) { member in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(member.name).fontWeight(.medium)
-                            Text(MovieNightPollComparison.label(comparison.decision(memberID: member.id, optionID: option.id)))
+                            Text(comparison.displayName(member)).fontWeight(.medium)
+                            Text(comparison.savedLabel(memberID: member.id, optionID: option.id))
                                 .foregroundStyle(theme.metadata)
                         }
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -95,7 +68,7 @@ struct MovieNightPollComparisonView: View {
     }
 
     @ViewBuilder private func totals(_ option: MovieNightPollDateOption) -> some View {
-        if let count = comparison.evaluation?.options.first(where: { $0.option.id == option.id }) {
+        if let count = comparison.counts[option.id] {
             Text(MovieNightPollComparison.summary(count)).font(.callout)
             Text(count.isTied ? "Rang \(count.rank) · Gleichstand" : "Rang \(count.rank)")
                 .font(.caption).foregroundStyle(theme.metadata)
@@ -105,7 +78,7 @@ struct MovieNightPollComparisonView: View {
     }
 
     private func memberLabel(_ member: User, option: MovieNightPollDateOption) -> String {
-        let decision = comparison.decision(memberID: member.id, optionID: option.id)
-        return "\(member.name), \(times.label(for: option).accessibilityLabel): \(MovieNightPollComparison.label(decision))"
+        let decision = comparison.savedLabel(memberID: member.id, optionID: option.id)
+        return "\(comparison.displayName(member)), \(times.label(for: option).accessibilityLabel): \(decision)"
     }
 }
