@@ -1,6 +1,6 @@
 # The Movie Club · Darstellung
 
-Stand 22.12.2026 · TMC-THEMES · PR 11/12
+Stand 22.12.2026 · TMC-THEMES · PR 12/12
 
 [Entwürfe](../PR_NOTES/TMC_THEMES_DESIGN/TMC-Themes.pdf) · [PR 01](../PR_NOTES/TMC_THEMES_PR01.md) · [PR 02](../PR_NOTES/TMC_THEMES_PR02.md) · [PR 03](../PR_NOTES/TMC_THEMES_PR03.md) · [Qualitätsregeln](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md) · [Refresh](APP_REFRESH_CONTRACT.md) · [Filmjahr](YEAR_IN_REVIEW_CONTRACT.md)
 
@@ -22,8 +22,8 @@ PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende Swift
 | 08 | [Film-, Metadaten- und Personendetails](../PR_NOTES/TMC_THEMES_PR08.md) | 126/126 Unit und Hosting nach [FIX01](../PR_NOTES/TMC_THEMES_PR08_FIX01.md) bestanden, UI vertagt |
 | 09 | [Bewertungen, Entwürfe und Rezensionen](../PR_NOTES/TMC_THEMES_PR09.md) | 214/214 Unit und Hosting bestanden, UI vertagt |
 | 10 | [Statistik, Timeline, Ziele und Filmjahr-Bedienung](../PR_NOTES/TMC_THEMES_PR10.md) | 223/223 Unit und Hosting bestanden, UI vertagt |
-| 11 | [Einstellungen, Gruppen, Export und Nebenflächen](../PR_NOTES/TMC_THEMES_PR11.md) | Umgesetzt, native Prüfung und Sichtkontrolle offen |
-| 12 | Zusammenspiel und native Abnahme aller sechs Presets | Geplant |
+| 11 | [Einstellungen, Gruppen, Export und Nebenflächen](../PR_NOTES/TMC_THEMES_PR11.md) | Unit 331/331, UI und Sichtkontrolle offen |
+| 12 | [Zusammenspiel aller sechs Presets](../PR_NOTES/TMC_THEMES_PR12.md) | Prüfstrecken umgesetzt, native Abnahme offen |
 
 ## Farbrollen und wirksames Schema
 
@@ -140,6 +140,14 @@ Einstellungstab und Kompatibilitäts-Sheet erben die aktive Instanz. Ein allein 
 Die aktive Gruppe behält ihre lesbare Karte. Status, Verfügbarkeit und Auswahl sind zusätzlich durch Texte oder Symbole erkennbar. Rechte folgen der [Gruppenprüfung](GROUP_DISCOVERY_CONTRACT.md). Fotos bleiben original. Der [Export](COLLECTION_EXPORT_CONTRACT.md) behält seinen eigenen Einstieg ohne Gruppenheader, Aktionen ab 48 pt, Bestätigung und Dokumentlebensdauer. Die Palette endet vor Systemdialog, Übergabe und Dateidaten.
 
 [Abdeckung und begründete Ausnahmen](../PR_NOTES/TMC_THEMES_ABDECKUNG.md) bilden die Grundlage für die spätere Sichtprüfung.
+
+## Zusammenspiel und Abnahme
+
+Die Ansage von `shell.club.next-night` folgt der sichtbaren Reihenfolge einschließlich eines offenen Filmvorschlags und einer möglichen Festlegung vor den Zusagen. Das kombinierte Ziel bleibt genau einmal erreichbar. Rein dekorative Motive erhalten keinen Fokus.
+
+Ein Stilwechsel lässt gültige Auswahl, Entwurf, Suche, Positionen, Profil, Gruppe, Exportvorschau und offene Ziele bestehen. Dieselben Einstellungen dürfen mehrere Fenster versorgen. Navigations- und Exportbesitz bleiben je Fenster getrennt. Ein fachlich erforderlicher Widerruf bleibt wirksam.
+
+Die [Matrix](../PR_NOTES/TMC_THEMES_PR12_MATRIX.md) trennt Sollauswahl und reale Ergebnisse. Die [Sicht- und Bedienprüfung](../PR_NOTES/TMC_THEMES_PR12_PRAXISCHECK.md) ergänzt die Kontrastmessung an aufgelösten Farben. Für die Abnahme sind offene, fehlende, übersprungene und wiederholte Prüfungen sowie neue Warnungen einzeln zu klären.
 
 ## Grenzen der drei Referenzseiten
 

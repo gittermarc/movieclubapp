@@ -1,5 +1,9 @@
 # PROJECT_CONTEXT.md
 
+## Darstellung · PR 12/12 · 22.12.2026
+
+Die [Abschlussprüfung für sechs Presets](PR_NOTES/TMC_THEMES_PR12.md) verbindet die fünf Tabs, Prozessneustarts und zwei getrennte Fenster mit gemeinsamen Einstellungen. Der nächste Filmabend folgt auch beim Vorlesen der sichtbaren Reihenfolge. Die [Gerätematrix](PR_NOTES/TMC_THEMES_PR12_MATRIX.md) und der [Praxischeck](PR_NOTES/TMC_THEMES_PR12_PRAXISCHECK.md) trennen implementierte Prüfungen von noch offenen nativen Ergebnissen.
+
 ## Darstellung · PR 11/12 · 22.12.2026
 
 Red Carpet und Drive-In erreichen Einstellungen, Gruppen, Mitglieder, Exportvorschau und Nebenflächen. Die Darstellung bleibt unabhängig von Gruppenrechten und Dateiinhalten. [Umsetzung und Prüfung](PR_NOTES/TMC_THEMES_PR11.md) · [Bereiche und Ausnahmen](PR_NOTES/TMC_THEMES_ABDECKUNG.md) · [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md)

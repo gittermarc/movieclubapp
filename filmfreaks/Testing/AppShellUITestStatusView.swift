@@ -15,6 +15,19 @@ struct AppShellUITestStatusView: View {
     }
 
     var body: some View {
+        #if targetEnvironment(simulator)
+        if AppShellUITestConfiguration.testsDisplayPersistence && AppShellUITestConfiguration.usesClubHomeData {
+            // The regular submittedRatingCount belongs to the unrated fixture movie.
+            // Compare the actual reviewed film, including edits that preserve the count.
+            let film = movieStore.movies.first { $0.id == AppShellUITestFixture.ratedMovieID }
+            let own = film?.ratings.first { $0.reviewerId == userStore.selectedUser?.id }
+            if let own, let updated = own.updatedAt {
+                Text(verbatim: "\(own.id.uuidString)-\(updated.timeIntervalSince1970)")
+                    .font(.system(size: 5))
+                    .accessibilityIdentifier("shell.fixture.club.ratingRevision")
+            }
+        }
+        #endif
         if AppShellUITestConfiguration.usesAcceptanceData {
             Text(verbatim: openedAcceptanceEvent)
                 .font(.system(size: 5))

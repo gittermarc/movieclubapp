@@ -107,7 +107,8 @@ private struct AppShellUITestMountedShell: View {
             .environmentObject(fixture.movieFeedback.store)
             .overlay(alignment: .topLeading) {
                 if AppShellUITestConfiguration.clubCinemaPreset != nil || AppShellUITestLibraryData.requested != nil
-                    || AppShellUITestConfiguration.nightCinemaPreset != nil || fixture.searchThemeTrace != nil {
+                    || AppShellUITestConfiguration.nightCinemaPreset != nil || fixture.searchThemeTrace != nil
+                    || AppShellUITestConfiguration.testsDisplayPersistence {
                     AppShellUITestClubPaletteProbe()
                 }
             }

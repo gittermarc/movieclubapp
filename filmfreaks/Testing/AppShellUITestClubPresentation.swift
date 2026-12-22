@@ -16,7 +16,7 @@ struct AppShellUITestClubPresentation: ViewModifier {
         if let library = AppShellUITestLibraryData.requested {
             return library == .accessible ? .accessibility3 : .large
         }
-        if AppShellUITestConfiguration.testsAccessibleDisplay { return .accessibility3 }
+        if AppShellUITestConfiguration.testsAccessibleDisplay { return .accessibility5 }
         #if targetEnvironment(simulator)
         if AppShellUITestYearClubData.accessible { return .accessibility5 }
         #endif

@@ -1,5 +1,9 @@
 # ARCHITECTURE_NOTES.md
 
+## Darstellung · PR 12/12 · 22.12.2026
+
+Die Ansage für das kombinierte Club-Ziel entsteht in `ClubHomeNightText.actionLabel` aus demselben Snapshot wie der sichtbare Inhalt. [PR 12](PR_NOTES/TMC_THEMES_PR12.md) prüft den gemeinsamen `DisplaySettings`-Besitz über zwei Hosts. Pfade, Bewertungsauftrag und Export bleiben fenstergebunden. Beobachter für aufgelöste Palette und Bewertungsrevision sind auf die isolierte UI-Testszene begrenzt.
+
 ## Darstellung · PR 11/12 · 22.12.2026
 
 `SettingsAppearanceBoundary` nutzt die vorhandene Darstellung. Listen lesen Grundfläche und Zeilen getrennt. Der Cachezustand bleibt an die geöffnete Seite gebunden. Gruppenprüfung, Profilwechsel und Exportgeneration haben weiterhin ihre bisherigen Besitzer. `CollectionExportSurface` wirkt innerhalb der app-eigenen Lesespalte. Der native Speicherdialog bleibt außen angebunden. [Gestaltungsgrenzen](PR_NOTES/TMC_THEMES_ABDECKUNG.md) · [PR 11](PR_NOTES/TMC_THEMES_PR11.md)

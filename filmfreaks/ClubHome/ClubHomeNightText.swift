@@ -31,12 +31,20 @@ struct ClubHomeNightText {
     }
 
     var actionLabel: String {
-        let parts = [heading, night.clubStatusText, night.event.suggestedMovie?.title ?? "Der Film ist noch offen.",
-         night.event.suggestedMovie?.year ?? "",
-         night.clubDateText(calendar: calendar, locale: locale, timeZone: timeZone),
-         night.timing.notice ?? "", acceptance,
-         night.event.planningEvent.explicitScheduling.map { "Festgelegt von \($0.memberName)" } ?? "",
-         night.clubOwnResponseText]
+        // The entire information block is hidden from VoiceOver. Keep this
+        // single action in the reading order of ClubHomeNextMovieNightView.
+        var parts = [heading, night.clubStatusText]
+        if let movie = night.event.suggestedMovie {
+            parts += [movie.title, "Euer Filmvorschlag", movie.year]
+        } else {
+            parts.append("Der Film ist noch offen.")
+        }
+        parts.append(night.clubDateText(calendar: calendar, locale: locale, timeZone: timeZone))
+        if let notice = night.timing.notice { parts.append(notice) }
+        if let scheduling = night.event.planningEvent.explicitScheduling {
+            parts.append("Festgelegt von \(scheduling.memberName)")
+        }
+        parts += [acceptance, night.clubOwnResponseText]
         let sentences = parts.filter { !$0.isEmpty }.map { part in
             part.hasSuffix(".") || part.hasSuffix("!") || part.hasSuffix("?") ? part : part + "."
         }

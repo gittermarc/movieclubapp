@@ -82,6 +82,32 @@ struct ClubHomeThemeTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func establishedNightActionFollowsVisibleReadingOrder(hasFilm: Bool) throws {
+        let data = ClubHomeTestFixture()
+        var event = data.event(7, start: data.now.addingTimeInterval(-60)).planningEvent
+        event.createdAt = data.now.addingTimeInterval(-600)
+        event.updatedAt = event.createdAt
+        if hasFilm {
+            event.suggestedMovie = MovieNightMovieRef(movieId: data.uuid(8), title: "Lichtspiel",
+                                                     year: "1998", posterPath: nil, tmdbId: nil)
+        }
+        let established = try SchedulingTestSupport.establish(event, operationID: data.uuid(9))
+        let answer = try PlanningTestSupport.bound(.accepted, event: established)
+        let input = data.input(events: [ClubHomeMovieNightInput(event: established)],
+                               responses: [ClubHomeMovieNightResponseInput(response: answer)])
+        let snapshot = ClubHomeSnapshotBuilder.build(input: input)
+        let night = try #require(snapshot.nextMovieNight)
+        let text = ClubHomeNightText(night: night, context: snapshot.context, calendar: data.calendar,
+                                     locale: Locale(identifier: "de_DE"), timeZone: data.calendar.timeZone)
+        let when = night.clubDateText(calendar: data.calendar, locale: text.locale, timeZone: text.timeZone)
+        let notice = try #require(night.timing.notice)
+        let film = hasFilm ? "Lichtspiel. Euer Filmvorschlag. 1998." : "Der Film ist noch offen."
+        let expected = "Heute. Festgelegt. \(film) \(when). \(notice) Festgelegt von Marc. "
+            + "\(night.clubAcceptanceText). Du hast zugesagt. Filmabend öffnen"
+        #expect(text.actionLabel == expected)
+    }
+
     @Test func combinedActionUsesTheActualStartAnswerAndMissingSuggestion() throws {
         let data = ClubHomeTestFixture()
         let event = data.event(7, start: data.now.addingTimeInterval(-60), status: .scheduled)

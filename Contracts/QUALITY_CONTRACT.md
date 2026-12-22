@@ -1,5 +1,7 @@
 # TMC-QUALITAET – verbindliche Darstellungsregeln
 
+Für die sechs Presets führt die [Gerätematrix](../PR_NOTES/TMC_THEMES_PR12_MATRIX.md) den automatisierten Nachweis. Kontrastmessung, Sichtkontrolle mit echten Materialien, VoiceOver und Bedienung in zwei Fenstern haben getrennte Ergebnisse im [Praxischeck](../PR_NOTES/TMC_THEMES_PR12_PRAXISCHECK.md).
+
 Der [Gestaltungsvertrag](APPEARANCE_CONTRACT.md) ergänzt die Regeln für Kontrastpaare, Flächenstile und rein dekorative Rollen. Bestehende Regeln für Bedienbarkeit, Zustandserkennung und reduzierte Bewegung gelten weiterhin.
 
 ## Gültigkeit ab PR 1/7

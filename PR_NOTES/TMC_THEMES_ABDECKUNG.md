@@ -1,6 +1,8 @@
 # TMC-Themes · Abdeckung der App-Flächen
 
-Stand 22.12.2026 · [PR 11](TMC_THEMES_PR11.md) · [Gestaltungsvertrag](../Contracts/APPEARANCE_CONTRACT.md)
+Stand 22.12.2026 · [Flächeninventar PR 11](TMC_THEMES_PR11.md) · [Gestaltungsvertrag](../Contracts/APPEARANCE_CONTRACT.md) · [Abnahme PR 12](TMC_THEMES_PR12_MATRIX.md)
+
+PR 12 berichtigt die Lesereihenfolge am kombinierten Club-Ziel. Die Flächenzuordnung bleibt gleich. Der [Praxischeck](TMC_THEMES_PR12_PRAXISCHECK.md) enthält den Vergleich mit allen drei Entwurfsseiten.
 
 Diese Übersicht ordnet die Farbentscheidungen ihren sichtbaren Aufrufern zu. Sie beschreibt die Quellprüfung. Die Sichtprüfung mit Fotos, Material, Verläufen, großer Schrift und nativen Dialogen folgt separat.
 
