@@ -3,6 +3,7 @@ internal import SwiftUI
 /// The destination shares the sheet's stack; editor save/status UI stays at root.
 struct MovieRatingReviewDestinationView: View {
     @MovieDetailAccessibility private var accessibility
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @EnvironmentObject private var userStore: UserStore
     let movie: Movie
@@ -14,10 +15,15 @@ struct MovieRatingReviewDestinationView: View {
            let comment = MovieRatingReviewPresentation.comment(for: rating) {
             review(rating: rating, comment: comment)
         } else {
-            ContentUnavailableView(
-                "Rezension nicht verfügbar", systemImage: "quote.bubble",
-                description: Text("Die Bewertung wurde zwischenzeitlich geändert oder entfernt.")
-            )
+            ContentUnavailableView {
+                Label("Rezension nicht verfügbar", systemImage: "quote.bubble")
+                    .foregroundStyle(theme.text)
+            } description: {
+                Text("Die Bewertung wurde zwischenzeitlich geändert oder entfernt.")
+                    .foregroundStyle(theme.metadata)
+            }
+            .background { theme.palette?.canvas.ignoresSafeArea() }
+            .modifier(MovieDetailBar())
         }
     }
 
@@ -41,7 +47,7 @@ struct MovieRatingReviewDestinationView: View {
                 selectedUserName: userStore.selectedUser?.name,
                 ratings: movie.ratings, members: userStore.users
             ),
-            tintColor: displaySettings.tintColor
+            tintColor: theme.palette?.accent ?? displaySettings.tintColor
         )
     }
 }

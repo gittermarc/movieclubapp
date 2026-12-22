@@ -109,6 +109,7 @@ struct MovieRatingFlowHost: View {
                     isNavigationHeld: isNavigationHeld,
                     onClose: { await closeFromEditor() }
                 )
+                .modifier(MovieDetailAppearance())
             }
     }
 

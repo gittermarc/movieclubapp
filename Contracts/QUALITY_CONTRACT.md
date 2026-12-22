@@ -32,11 +32,15 @@ Hosts. Weitere Qualitäts-PRs werden hierdurch nicht vorweggenommen.
 
 ## Gemeinsame Darstellung und Accessibility
 
-Abstände, Rundungen und Schriftentwurf kommen aus DisplaySettings; Tints aus
-dem bereits übergebenen Darstellungskontext beziehungsweise der Fazitskala.
-MovieRatingCardStyle teilt die vorhandene Reader-Regel: Material wird bei
-reduzierter Transparenz durch secondarySystemBackground ersetzt. Erhöhter
-Kontrast verstärkt Umrisse und inaktive Kriterienmarkierungen. Maßgeblich ist
+Abstände, Rundungen und Schriftentwurf kommen aus DisplaySettings. Tints folgen
+dem übergebenen Darstellungskontext beziehungsweise der Fazitskala.
+MovieRatingCardStyle behält für Standard und Aufrufer ohne Themenpalette das
+angeforderte Material und ersetzt es bei reduzierter Transparenz durch
+secondarySystemBackground. Bei explizit übergebenem Red Carpet oder Drive-In
+nutzen Bewertungskarten und eingelassene Flächen stattdessen immer die deckenden
+Rollen card und inset der [Palette](APPEARANCE_CONTRACT.md). Das gilt auch bei
+reduzierter Transparenz. Erhöhter Kontrast verstärkt Umrisse und inaktive
+Kriterienmarkierungen. Maßgeblich ist
 MovieDetailAccessibility, einschließlich seines lokalen Test-Overrides.
 Es gibt keine zweite unabhängige Reader-Oberflächenlogik.
 

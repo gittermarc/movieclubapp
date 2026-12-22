@@ -6,6 +6,9 @@ nonisolated final class RatingDraftUITestCacheFileAccess: PersistenceFileAccess,
     private let lock = NSLock()
     private var failsWrites = false
     private let base = AtomicPersistenceFileAccess()
+    private var writes = 0
+
+    var writeAttempts: Int { lock.withLock { writes } }
 
     func setFailWrites(_ value: Bool) {
         lock.lock()
@@ -17,6 +20,7 @@ nonisolated final class RatingDraftUITestCacheFileAccess: PersistenceFileAccess,
 
     func writeDataAtomically(_ data: Data, to url: URL) throws {
         lock.lock()
+        writes += 1
         let shouldFail = failsWrites
         lock.unlock()
         if shouldFail { throw CocoaError(.fileWriteNoPermission) }

@@ -73,20 +73,24 @@ struct RatingDraftUITestMovieList: View {
                 request: request, draftStore: fixture.draftStore,
                 uiDefaults: RatingDraftUITestConfiguration.defaults
             )
+                .frame(maxWidth: RatingDraftUITestConfiguration.editorCinemaPreset != nil
+                    && RatingDraftUITestConfiguration.usesNarrowScreen ? 320 : nil)
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    HStack {
-                        Text("Teststeuerung")
-                        if RatingDraftUITestConfiguration.usesPersonalList {
-                            Text("Sichtbare Filme: \(visibleItems.count)")
-                                .font(.caption)
-                                .accessibilityIdentifier("rating.fixture.sheetVisibleCount")
+                    if RatingDraftUITestConfiguration.editorCinemaPreset == nil {
+                        HStack {
+                            Text("Teststeuerung")
+                            if RatingDraftUITestConfiguration.usesPersonalList {
+                                Text("Sichtbare Filme: \(visibleItems.count)")
+                                    .font(.caption)
+                                    .accessibilityIdentifier("rating.fixture.sheetVisibleCount")
+                            }
+                            Spacer()
+                            RatingDraftUITestControls(fixture: fixture)
                         }
-                        Spacer()
-                        RatingDraftUITestControls(fixture: fixture)
+                        .padding(.horizontal)
+                        .padding(.vertical, 6)
+                        .background(.regularMaterial)
                     }
-                    .padding(.horizontal)
-                    .padding(.vertical, 6)
-                    .background(.regularMaterial)
                 }
         }
         .sheet(isPresented: $fixture.showsMemberPicker) {

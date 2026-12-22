@@ -28,11 +28,19 @@ enum RatingDraftUITestConfiguration {
     static var usesLongContextNames: Bool { contains("-rating-ui-long-context") }
     static var usesDetailHierarchy: Bool { contains("-rating-ui-detail-hierarchy") }
     static var detailCinemaPreset: DisplaySettings.AppearancePreset? {
+        usesDetailHierarchy ? cinemaPreset(for: "-rating-ui-detail-theme") : nil
+    }
+
+    static var editorCinemaPreset: DisplaySettings.AppearancePreset? {
+        usesDetailHierarchy ? nil : cinemaPreset(for: "-rating-ui-editor-theme")
+    }
+
+    private static func cinemaPreset(for option: String) -> DisplaySettings.AppearancePreset? {
         #if targetEnvironment(simulator)
         let arguments = ProcessInfo.processInfo.arguments
-        guard isEnabled, usesDetailHierarchy, DataSafetyRuntime.requiresIsolation,
+        guard isEnabled, DataSafetyRuntime.requiresIsolation,
               !DataSafetyRuntime.allowsLiveServices,
-              let index = arguments.firstIndex(of: "-rating-ui-detail-theme"),
+              let index = arguments.firstIndex(of: option),
               arguments.indices.contains(index + 1),
               let preset = DisplaySettings.AppearancePreset(rawValue: arguments[index + 1]),
               preset == .redCarpet || preset == .driveIn else { return nil }
@@ -44,6 +52,7 @@ enum RatingDraftUITestConfiguration {
 
     static var detailArtwork: Bool { detailCinemaPreset != nil && contains("-rating-ui-detail-artwork") }
     static var detailHighContrast: Bool { detailCinemaPreset != nil && contains("-rating-ui-detail-contrast") }
+    static var editorHighContrast: Bool { editorCinemaPreset != nil && contains("-rating-ui-editor-contrast") }
     static var usesLongMovieTitle: Bool { contains("-rating-ui-long-title") }
     static var usesMissingMetadata: Bool { contains("-rating-ui-missing-metadata") }
     static var usesMetadataFailure: Bool { contains("-rating-ui-metadata-failure") }

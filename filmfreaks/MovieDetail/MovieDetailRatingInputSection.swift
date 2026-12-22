@@ -4,6 +4,7 @@ internal import SwiftUI
 /// submission action lives in the sheet's keyboard-aware safe-area inset.
 struct MovieDetailRatingInputSection: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @MovieDetailTheme private var theme
     let hasSelectedUser: Bool
     @Binding var localScores: [RatingCriterion: Int]
     @Binding var localComment: String
@@ -12,7 +13,7 @@ struct MovieDetailRatingInputSection: View {
 
     var body: some View {
         if hasSelectedUser {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: theme.palette == nil ? 20 : displaySettings.metrics.cardVerticalSpacing + 12) {
                 fazitSlider
                 commentEditor
                 MovieRatingCriteriaSectionView(scores: $localScores, defaults: uiDefaults)
@@ -20,7 +21,8 @@ struct MovieDetailRatingInputSection: View {
         } else {
             Text("Wähle hier ein Mitglied aus, um deine Bewertung zu schreiben.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -28,18 +30,19 @@ struct MovieDetailRatingInputSection: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Kommentar (optional)")
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(theme.text)
+                .fixedSize(horizontal: false, vertical: true)
             TextEditor(text: $localComment)
                 .accessibilityLabel("Kommentar (optional)")
                 .accessibilityIdentifier("rating.editor.comment")
                 .font(.body)
+                .foregroundStyle(theme.text)
+                .tint(theme.palette?.accent ?? displaySettings.tintColor)
                 .frame(minHeight: 112)
                 .padding(8)
                 .scrollContentBackground(.hidden)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(displaySettings.tintStroke.opacity(0.65), lineWidth: 1)
-                }
+                .modifier(MovieRatingFieldSurface(field: .comment,
+                    standardStroke: displaySettings.tintStroke.opacity(0.65)))
         }
     }
 

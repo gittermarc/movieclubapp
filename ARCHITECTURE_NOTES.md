@@ -1,5 +1,9 @@
 # ARCHITECTURE_NOTES.md
 
+## Darstellung · PR 09/12 · 22.12.2026
+
+Die Bewertungspräsentation löst die vorhandene Darstellung am Sheet über `MovieDetailAppearance` auf. `MovieRatingCardStyle` erhält die Palette explizit. `MovieRatingScoreStyle` trennt die Füllung der Fazitskala vom Kontrast von Ziffer und Regler. Änderungen an der Darstellung gehören in keinen Sitzungs-, Speicher- oder Navigationsschlüssel. Der Testschalter im isolierten Simulator beobachtet dieselbe Sitzung und zählt Schreibversuche an den lokalen Dateigrenzen. [PR 09](PR_NOTES/TMC_THEMES_PR09.md)
+
 ## Darstellung · PR 08/12 · 22.12.2026
 
 `MovieDetailAppearance` bindet die vorhandenen DisplaySettings an die effektive Umgebung. Die beiden Filmziele behalten ihre Lade-, Kontext- und Präsentationsgrenzen. `MovieMembershipBadgeView` verwendet opake Farbpaare. `PersonDetailContent` stellt Daten aus den beiden Filmsheets und dem Statistikmodell dar, ohne einen gemeinsamen Lader anzulegen. [Vertrag](Contracts/APPEARANCE_CONTRACT.md) · [PR 08](PR_NOTES/TMC_THEMES_PR08.md)

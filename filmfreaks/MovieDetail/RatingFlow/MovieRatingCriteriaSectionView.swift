@@ -4,6 +4,7 @@ internal import SwiftUI
 struct MovieRatingCriteriaSectionView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
+    @MovieDetailTheme private var theme
     @Binding var scores: [RatingCriterion: Int]
     @AppStorage private var isExpanded: Bool
 
@@ -17,7 +18,8 @@ struct MovieRatingCriteriaSectionView: View {
             VStack(spacing: 12) {
                 Text("Nicht vergebene Kriterien bleiben neutral. Jedes Kriterium ist optional.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(RatingCriterion.allCases) { criterion in
                     criterionSlider(for: criterion)
@@ -28,14 +30,18 @@ struct MovieRatingCriteriaSectionView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Kriterien")
                     .font(.headline)
+                    .foregroundStyle(theme.text)
                 Text("\(ratedCount) von \(RatingCriterion.allCases.count) bewertet")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .accessibilityIdentifier("rating.criteria.summary")
             }
         }
-        .tint(displaySettings.tintColor)
-        .disclosureGroupStyle(CriteriaDisclosureStyle(reduceMotion: accessibility.reduceMotion))
+        .tint(theme.palette?.accent ?? displaySettings.tintColor)
+        .disclosureGroupStyle(CriteriaDisclosureStyle(
+            reduceMotion: accessibility.reduceMotion,
+            inset: theme.palette == nil ? 0 : displaySettings.metrics.rowHStackSpacing
+        ))
     }
 
     private var ratedCount: Int {
@@ -53,7 +59,7 @@ struct MovieRatingCriteriaSectionView: View {
             unselectedValue: 0,
             unselectedText: "Nicht bewertet",
             valueText: { "\($0) / 3" },
-            accentColor: { _ in displaySettings.tintColor },
+            accentColor: { _ in theme.palette?.accent ?? displaySettings.tintColor },
             accessibilityIdentifier: "rating.criteria.\(criterion.id)"
         ) {}
     }
@@ -63,6 +69,7 @@ struct MovieRatingCriteriaSectionView: View {
 /// of the button and must keep their own identifiers when the section expands.
 private struct CriteriaDisclosureStyle: DisclosureGroupStyle {
     let reduceMotion: Bool
+    let inset: CGFloat
 
     func makeBody(configuration: DisclosureGroupStyleConfiguration) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -80,6 +87,9 @@ private struct CriteriaDisclosureStyle: DisclosureGroupStyle {
                         .accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.horizontal, inset)
+                .padding(.vertical, inset == 0 ? 0 : 6)
+                .modifier(MovieRatingFieldSurface(field: .criteria))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

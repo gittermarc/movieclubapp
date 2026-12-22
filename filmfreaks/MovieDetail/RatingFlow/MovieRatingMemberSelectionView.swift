@@ -3,6 +3,8 @@ internal import SwiftUI
 /// The session owns validation and the required flush; the menu never changes
 /// UserStore directly and never advertises members from another group.
 struct MovieRatingMemberSelectionView: View {
+    @MovieDetailTheme private var theme
+    @Environment(\.movieClubAppearance) private var appearance
     let members: [User]
     let selectedMember: User?
     let groupId: String?
@@ -29,28 +31,36 @@ struct MovieRatingMemberSelectionView: View {
             } label: {
                 HStack(spacing: 10) {
                     if let selectedMember {
-                        MemberAvatarView(member: selectedMember, groupId: groupId, size: 34, tintColor: tintColor)
+                        MemberAvatarView(member: selectedMember, groupId: groupId, size: 34,
+                                         tintColor: theme.palette?.accent ?? tintColor)
+                            .accessibilityHidden(true)
                         Text(selectedMember.name)
+                            .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("rating.member.current")
                     } else {
                         Image(systemName: "person.crop.circle.badge.questionmark")
                         Text("Mitglied auswählen")
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
                     if isSelecting {
                         ProgressView()
+                            .tint(theme.palette?.accent ?? tintColor)
                             .accessibilityLabel("Entwurf wird vor dem Profilwechsel gesichert")
                             .accessibilityIdentifier("rating.member.progress")
                     } else {
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.caption.weight(.semibold))
+                            .accessibilityHidden(true)
                     }
                 }
                 .font(.subheadline.weight(.semibold))
                 .frame(minHeight: 44)
+                .padding(.horizontal, theme.palette == nil ? 0 : appearance?.settings.metrics.rowHStackSpacing ?? 12)
+                .modifier(MovieRatingFieldSurface(field: .member))
                 .contentShape(Rectangle())
             }
-            .tint(tintColor)
+            .tint(theme.palette?.accent ?? tintColor)
             .disabled(members.isEmpty || onSelect == nil || isSelecting)
             .accessibilityLabel("Aktives Mitglied")
             .accessibilityValue(selectedMember?.name ?? "Kein Mitglied ausgewählt")
@@ -60,14 +70,21 @@ struct MovieRatingMemberSelectionView: View {
             if members.isEmpty {
                 Text("In dieser Gruppe ist noch kein Mitglied verfügbar.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let errorMessage {
-                Text(errorMessage)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("rating.member.error")
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    if theme.palette != nil {
+                        Image(systemName: "exclamationmark.triangle")
+                            .foregroundStyle(.red).accessibilityHidden(true)
+                    }
+                    Text(errorMessage)
+                        .foregroundStyle(theme.palette?.text ?? .red)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("rating.member.error")
+                }
+                .font(.caption)
             }
         }
     }

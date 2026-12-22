@@ -196,7 +196,7 @@ final class RatingCompactEditorUITests: RatingFlowUITestCase {
         XCTAssertTrue(app.navigationBars["Rezension"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["rating.editor.save"].exists)
         XCTAssertFalse(app.buttons["rating.area.own"].exists)
-        let fullReview = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Letzter Absatz der vollständigen Rezension.")).firstMatch
+        let fullReview = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Letzter Absatz der vollständigen Rezension.")).firstMatch
         XCTAssertTrue(fullReview.exists)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         showArea("own", in: app)

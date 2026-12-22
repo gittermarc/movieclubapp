@@ -10,6 +10,9 @@ final class RatingDraftUITestFixture: ObservableObject {
     let displaySettings: DisplaySettings
     let draftStore: RatingDraftStore
     private let draftFileAccess: RatingDraftUITestDraftFileAccess
+    private let cacheFileAccess: RatingDraftUITestCacheFileAccess
+    var draftMutations: Int { draftFileAccess.mutationAttempts }
+    var cacheWrites: Int { cacheFileAccess.writeAttempts }
     let failureMessage: String?
     let initialDetailOpenCount: Int
     @Published var hidesPrimaryMovie = false
@@ -30,6 +33,7 @@ final class RatingDraftUITestFixture: ObservableObject {
         let rootURL = RatingDraftUITestConfiguration.rootURL
         let defaults = RatingDraftUITestConfiguration.defaults
         let fileAccess = RatingDraftUITestCacheFileAccess()
+        cacheFileAccess = fileAccess
         let draftAccess = RatingDraftUITestDraftFileAccess()
         draftFileAccess = draftAccess
         let persistence = PersistenceManager(baseDir: rootURL, userDefaults: defaults, fileAccess: fileAccess)
@@ -72,7 +76,7 @@ final class RatingDraftUITestFixture: ObservableObject {
             movieStore.restoreAllPendingRatings()
         }
         fileAccess.setFailWrites(RatingDraftUITestConfiguration.simulatesLocalFailure)
-        if let preset = RatingDraftUITestConfiguration.detailCinemaPreset {
+        if let preset = RatingDraftUITestConfiguration.detailCinemaPreset ?? RatingDraftUITestConfiguration.editorCinemaPreset {
             displaySettings.applyPreset(preset)
         }
     }

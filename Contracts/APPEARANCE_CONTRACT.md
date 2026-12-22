@@ -1,6 +1,6 @@
 # The Movie Club · Darstellung
 
-Stand 22.12.2026 · TMC-THEMES · PR 08/12
+Stand 22.12.2026 · TMC-THEMES · PR 09/12
 
 [Entwürfe](../PR_NOTES/TMC_THEMES_DESIGN/TMC-Themes.pdf) · [PR 01](../PR_NOTES/TMC_THEMES_PR01.md) · [PR 02](../PR_NOTES/TMC_THEMES_PR02.md) · [PR 03](../PR_NOTES/TMC_THEMES_PR03.md) · [Qualitätsregeln](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md) · [Refresh](APP_REFRESH_CONTRACT.md) · [Filmjahr](YEAR_IN_REVIEW_CONTRACT.md)
 
@@ -19,8 +19,8 @@ PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende Swift
 | 05 | Filme, Backlog, Kompaktliste und Cover-Grid | 111/111 Unit und Hosting bestanden, UI vertagt |
 | 06 | Filmabend, Planung, Kalender, Roulette und Abstimmungen | 121/121 Unit und Hosting bestanden, UI vertagt |
 | 07 | [Entdecken, Suche und Empfehlungen](../PR_NOTES/TMC_THEMES_PR07.md) | 168/168 Unit und Hosting bestanden, UI vertagt |
-| 08 | [Film-, Metadaten- und Personendetails](../PR_NOTES/TMC_THEMES_PR08.md) | [FIX01](../PR_NOTES/TMC_THEMES_PR08_FIX01.md) umgesetzt, native Wiederholung und Sichtkontrolle offen |
-| 09 | Bewertungen, Entwürfe und Rezensionen | Geplant |
+| 08 | [Film-, Metadaten- und Personendetails](../PR_NOTES/TMC_THEMES_PR08.md) | 126/126 Unit und Hosting nach [FIX01](../PR_NOTES/TMC_THEMES_PR08_FIX01.md) bestanden, UI vertagt |
+| 09 | [Bewertungen, Entwürfe und Rezensionen](../PR_NOTES/TMC_THEMES_PR09.md) | Umgesetzt, native Prüfung und Sichtkontrolle offen |
 | 10 | Statistik, Timeline, Ziele und Filmjahr-Bedienung | Geplant |
 | 11 | Einstellungen, Gruppen, Export und restliche App-Flächen | Geplant |
 | 12 | Zusammenspiel und native Abnahme aller sechs Presets | Geplant |
@@ -119,6 +119,12 @@ Beide setzen Jahr, Datum, Bewertung, TMDb-Ersatzwert und Kompaktposter auf sicht
 - Die Bildansicht im Filmkopf bleibt in jeder Ladephase montiert. Das Vordergrundposter (w500), sein Ersatz im Hintergrund (w342) und das Hintergrundbild (w1280) sind unabhängige Bildschlüssel. Ein echter Wechsel vom Ersatzbild zum Hintergrundbild darf einen neuen Auftrag starten. Ein reiner Farbwechsel mit gleichem Schlüssel darf das auch nach einem Bildfehler nicht.
 - `MovieMembershipBadgeView` kennzeichnet den aktuellen, gesehenen, vorgemerkten oder fehlenden Film durch Text und Symbol. Der aktuelle Film verwendet das vollständige Primärpaar. Die Kennzeichnung kann unter dem Poster wachsen. Der Status in der Suche behält seine bestehenden Aktionsgrenzen.
 - Farbwechsel ändern weder Ladeaufträge und Bildschlüssel noch das [Sichtungsdatum](WATCHED_DATE_CONTRACT.md). Die Personenansichten teilen Darstellung und Platzhalter. Die Filmsheets behalten getrennte Aufgaben. Die Statistik behält ihr Modell und die Filmzuordnung der Gruppe. Safari, YouTube und die Bedienung der Bewertungsformulare bleiben eigenständig.
+
+## Bewertungen ab PR 09
+
+- Die gewählte Fläche folgt dem wirksamen Schema im Editor, bei Konflikten, im Gruppenbereich und in der Rezension. Die Ausnahme für opake Karten und eingelassene Flächen steht im [Qualitätsvertrag](QUALITY_CONTRACT.md). Gruppenverwaltung und Timeline übernehmen sie nur bei expliziter Übergabe.
+- Die zehn Fazitfarben und die sieben Kriterien mit je drei Stufen bleiben fachlich festgelegt. Zahlen auf Farbflächen erhalten kontrastierende Schrift. Abgewählte Kriterien sind hohl, gesetzte gefüllt. Fehlende Werte werden als solche angesagt. Textbeiträge ergeben keine Zahl. Die Badge-Auswahl der Filmliste steuert keine Skala.
+- Die Speicherleiste bleibt außerhalb der scrollenden Eingabe über der Tastatur. Fortsetzen und normales Speichern bleiben getrennte Aktionen. Profil, Eingabe, Save-Token, Entwurf und Ziel der Übergabe gehören zur bestehenden Sitzung. Ein Themewechsel löst keine Abgabe oder Sicherung aus.
 
 ## Grenzen der drei Referenzseiten
 

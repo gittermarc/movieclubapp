@@ -11,6 +11,7 @@ struct RatingDraftUITestFixtureRoot: View {
         fixtureContent
             .frame(maxWidth: RatingDraftUITestConfiguration.usesNarrowScreen ? 320 : .infinity)
             .frame(maxWidth: .infinity)
+            .environmentObject(fixture)
             .environmentObject(fixture.movieStore)
             .environmentObject(fixture.userStore)
             .environmentObject(fixture.movieFeedback)
@@ -21,8 +22,14 @@ struct RatingDraftUITestFixtureRoot: View {
                 reduceMotion: RatingDraftUITestConfiguration.reducesMotion,
                 reduceTransparency: RatingDraftUITestConfiguration.reducesTransparency,
                 increasedContrast: RatingDraftUITestConfiguration.detailHighContrast
+                    || RatingDraftUITestConfiguration.editorHighContrast
             ))
-            .dynamicTypeSize(RatingDraftUITestConfiguration.usesAccessibilityText ? .accessibility2 : .large)
+            .dynamicTypeSize(textSize)
+    }
+
+    private var textSize: DynamicTypeSize {
+        guard RatingDraftUITestConfiguration.usesAccessibilityText else { return .large }
+        return RatingDraftUITestConfiguration.editorCinemaPreset == nil ? .accessibility2 : .accessibility5
     }
 
     @ViewBuilder

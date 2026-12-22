@@ -6,6 +6,7 @@ struct MovieRatingsSheetView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @EnvironmentObject private var userStore: UserStore
     @Environment(\.dismiss) private var dismiss
+    private var reader = AppearancePaletteReader()
     @Binding var movie: Movie
     @ObservedObject var draftEditor: RatingDraftEditor
     var isEditorContextCurrent: Bool = true
@@ -62,6 +63,12 @@ struct MovieRatingsSheetView: View {
         _selectedArea = State(initialValue: entry)
     }
 
+    // The modifier below supplies the descendants. The sheet itself can
+    // also be hosted directly with only the existing settings object.
+    private var palette: AppearancePalette? {
+        reader.customPalette(for: displaySettings)?.shellSurface
+    }
+
     var body: some View {
         NavigationStack(path: $reviewPath) {
             VStack(spacing: 0) {
@@ -77,7 +84,7 @@ struct MovieRatingsSheetView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(palette?.canvas ?? Color(.systemGroupedBackground))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if selectedArea == .ownRating, reviewPath.isEmpty {
                     MovieRatingSaveBar(
@@ -90,6 +97,7 @@ struct MovieRatingsSheetView: View {
             }
             .navigationTitle("Bewertungen")
             .navigationBarTitleDisplayMode(.inline)
+            .modifier(MovieDetailBar())
             .navigationDestination(for: MovieRatingReviewRoute.self) { route in
                 MovieRatingReviewDestinationView(
                     movie: movie, route: route,
@@ -106,7 +114,7 @@ struct MovieRatingsSheetView: View {
                 }
             }
         }
-        .tint(displaySettings.tintColor)
+        .modifier(MovieDetailAppearance())
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(isClosing || isSelectingMember || isNavigationTransitioning || isNavigationHeld || continuation?.isBusy == true)
@@ -126,6 +134,14 @@ struct MovieRatingsSheetView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
+        .background(palette?.header ?? Color.clear)
+        .overlay(alignment: .bottom) {
+            if let palette {
+                Rectangle().fill(palette.separator).frame(height: 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 
     // Keep identifiers on the two picker segments and on the individual controls.
@@ -136,13 +152,14 @@ struct MovieRatingsSheetView: View {
             MovieRatingMemberSelectionView(
                 members: eligibleMembers,
                 selectedMember: eligibleMembers.first { $0.id == userStore.selectedUser?.id },
-                groupId: userStore.currentGroupId, tintColor: displaySettings.tintColor,
+                groupId: userStore.currentGroupId, tintColor: palette?.accent ?? displaySettings.tintColor,
                 isSelecting: isSelectingMember, errorMessage: memberSelectionError,
                 onSelect: onSelectMember
             )
             .disabled(isNavigationTransitioning)
             if !isEditorContextCurrent || draftEditor.isLoading {
                 ProgressView("Bewertung wird geladen")
+                    .foregroundStyle(palette?.text ?? .primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 let input = MovieRatingInputBindings(editor: draftEditor, onEdit: onEdit)
@@ -162,6 +179,7 @@ struct MovieRatingsSheetView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(movie.title)
                 .font(.title3.weight(.semibold))
+                .foregroundStyle(palette?.text ?? .primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("rating.flow.movieTitle")
             MovieDetailRatingsListSection(

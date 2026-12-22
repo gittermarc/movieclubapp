@@ -10,6 +10,7 @@ internal import SwiftUI
 struct MovieRatingReviewExcerptView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
+    @MovieDetailTheme private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let ratingID: UUID
@@ -30,29 +31,31 @@ struct MovieRatingReviewExcerptView: View {
         NavigationLink(value: MovieRatingReviewRoute(ratingID: ratingID)) {
             VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
                 HStack(alignment: .top, spacing: displaySettings.metrics.cardInnerSpacing) {
-                    Image(systemName: "quote.opening")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(tintColor)
-                        .frame(width: 28, height: 28)
-                        .background(tintColor.opacity(0.14), in: Circle())
-                        .accessibilityHidden(true)
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Image(systemName: "quote.opening")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(theme.palette?.accent ?? tintColor)
+                            .frame(width: 28, height: 28)
+                            .background(theme.palette?.softAccent ?? tintColor.opacity(0.14), in: Circle())
+                            .accessibilityHidden(true)
+                    }
 
                     Text("Rezension")
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Spacer(minLength: 8)
 
                     Image(systemName: "arrow.up.right")
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(tintColor)
+                        .foregroundStyle(theme.palette?.accent ?? tintColor)
                         .accessibilityHidden(true)
                 }
 
                 Text(comment)
                     .font(.subheadline)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(theme.text)
                     .lineSpacing(3)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 8 : 4)
                     .multilineTextAlignment(.leading)
@@ -67,16 +70,13 @@ struct MovieRatingReviewExcerptView: View {
                         .font(.caption2.weight(.bold))
                         .accessibilityHidden(true)
                 }
-                .foregroundStyle(tintColor)
+                .foregroundStyle(theme.palette?.accent ?? tintColor)
             }
             .padding(displaySettings.metrics.cardPadding + 4)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .fontDesign(displaySettings.preferredFontDesign)
             .contentShape(cardShape)
-            .background(MovieRatingCardStyle.surface(.thinMaterial, accessibility: accessibility), in: cardShape)
-            .overlay {
-                cardShape.stroke(MovieRatingCardStyle.border(tint: tintColor, accessibility: accessibility), lineWidth: 1)
-            }
+            .modifier(MovieRatingCardFrame(tint: tintColor, radius: displaySettings.cardCornerRadius, inset: true))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Ganze Rezension von \(reviewerName) lesen")

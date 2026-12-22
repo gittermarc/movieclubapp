@@ -10,6 +10,8 @@ internal import SwiftUI
 struct MovieRatingCriteriaProfileView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
+    @MovieDetailTheme private var theme
+    @MovieRatingScoreStyle private var scoreStyle
     let rating: Rating
     let tintColor: Color
 
@@ -17,7 +19,7 @@ struct MovieRatingCriteriaProfileView: View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
             Text("Kriterienprofil")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
 
             MovieRatingAdaptiveGrid {
                 ForEach(RatingCriterion.allCases) { criterion in
@@ -29,53 +31,59 @@ struct MovieRatingCriteriaProfileView: View {
     }
 
     private func criterionScoreTile(for criterion: RatingCriterion) -> some View {
-        let score = rating.scores[criterion] ?? 0
+        let score = rating.scores[criterion].flatMap { $0 > 0 ? $0 : nil }
 
         return VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
             Text(criterion.rawValue)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 4) {
                 HStack(spacing: 4) {
-                    ForEach(1...3, id: \.self) { index in
+                    ForEach([1, 2, 3], id: \.self) { index in
+                        let active = score.map { index <= $0 } ?? false
+                        let ink = scoreStyle.criterionMark(tint: tintColor, active: active)
                         Capsule()
-                            .fill(index <= score ? tintColor : Color.secondary.opacity(accessibility.increasedContrast ? 0.4 : 0.14))
-                            .frame(width: 16, height: 4)
+                            .fill(active ? ink : Color.clear)
+                            .overlay {
+                                Capsule().strokeBorder(ink, lineWidth: accessibility.increasedContrast ? 1.5 : 1)
+                            }
+                            .frame(width: 16, height: 6)
                     }
                 }
                 .accessibilityHidden(true)
 
                 Spacer(minLength: 2)
 
-                Text(score == 0 ? "–" : "\(score)/3")
+                Text(score.map { "\($0)/3" } ?? "–")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(score == 0 ? Color.secondary : Color.primary)
+                    .foregroundStyle(score == nil ? theme.metadata : theme.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Text(score == 0 ? "Nicht bewertet" : "Bewertet")
+            Text(score == nil ? "Nicht bewertet" : "Bewertet")
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(displaySettings.metrics.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            tintColor.opacity(score == 0 ? 0.045 : 0.09),
+            theme.palette?.inset ?? tintColor.opacity(score == nil ? 0.045 : 0.09),
             in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius, style: .continuous)
         )
         .overlay {
             if accessibility.increasedContrast {
                 RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius, style: .continuous)
-                    .stroke(MovieRatingCardStyle.border(tint: tintColor, accessibility: accessibility), lineWidth: 1)
+                    .stroke(MovieRatingCardStyle.border(tint: tintColor, accessibility: accessibility,
+                                                        palette: theme.palette), lineWidth: 1)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(MovieRatingAccessibility.criterionLabel(
             name: criterion.rawValue,
-            value: score == 0 ? "Nicht bewertet" : "\(score) von 3"
+            value: score.map { "\($0) von 3" } ?? "Nicht bewertet"
         ))
         .accessibilityIdentifier("rating-criterion-\(criterion.id)")
     }

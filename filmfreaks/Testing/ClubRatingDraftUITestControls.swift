@@ -65,8 +65,11 @@ private struct ClubRatingDraftUITestEditorModifier: ViewModifier {
     let session: MovieRatingFlowSession
 
     func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom) {
-            if ClubRatingDraftUITestData.probesSubmission {
+        let probesEditor = RatingDraftUITestConfiguration.editorCinemaPreset != nil
+        content.safeAreaInset(edge: probesEditor ? .top : .bottom) {
+            if probesEditor {
+                RatingEditorThemeUITestControls(session: session)
+            } else if ClubRatingDraftUITestData.probesSubmission {
                 if let original = session.request.resumeDraft {
                     ClubRatingDraftSaveStatus(session: session, original: original)
                 }

@@ -13,6 +13,9 @@ nonisolated final class RatingDraftUITestDraftFileAccess: RatingDraftFileAccess,
     private var onHeldWrite: (@Sendable () -> Void)?
     private var holdsRemovals = false
     private var onHeldRemoval: (@Sendable () -> Void)?
+    private var mutations = 0
+
+    var mutationAttempts: Int { lock.withLock { mutations } }
 
     func setFailWrites(_ value: Bool) {
         lock.lock()
@@ -51,6 +54,7 @@ nonisolated final class RatingDraftUITestDraftFileAccess: RatingDraftFileAccess,
 
     func writeDataAtomically(_ data: Data, to url: URL) throws {
         lock.lock()
+        mutations += 1
         let shouldWait = holdsWrites
         let shouldFail = failsWrites
         let notify = onHeldWrite
@@ -65,6 +69,7 @@ nonisolated final class RatingDraftUITestDraftFileAccess: RatingDraftFileAccess,
 
     func removeFileIfPresent(at url: URL) throws {
         lock.lock()
+        mutations += 1
         let shouldWait = holdsRemovals
         let notify = onHeldRemoval
         lock.unlock()

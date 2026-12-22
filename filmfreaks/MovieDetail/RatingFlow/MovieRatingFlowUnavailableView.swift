@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieRatingFlowUnavailableView: View {
+    @MovieDetailTheme private var theme
     @ObservedObject var session: MovieRatingFlowSession
     var isNavigationTransitioning: Bool = false
     var isNavigationHeld: Bool = false
@@ -18,14 +19,24 @@ struct MovieRatingFlowUnavailableView: View {
                         systemImage: "film",
                         description: Text(session.resumeUnavailableMessage ?? "Ein vorhandener Bewertungsentwurf bleibt lokal erhalten.")
                     )
+                    .foregroundStyle(theme.text, theme.metadata)
                     .accessibilityIdentifier("rating.editor.unavailable")
                     if session.resumeUnavailableMessage == nil {
                         MovieRatingDraftStatusView(editor: session.editor)
                     }
-                    if let text = session.feedbackText { Text(text).font(.caption) }
+                    if let text = session.feedbackText {
+                        Text(text).font(.caption).foregroundStyle(theme.metadata)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .padding()
             }
+            .background {
+                if let palette = theme.palette {
+                    palette.canvas.ignoresSafeArea().allowsHitTesting(false)
+                }
+            }
+            .modifier(MovieDetailBar())
             .navigationTitle("Bewertungen")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

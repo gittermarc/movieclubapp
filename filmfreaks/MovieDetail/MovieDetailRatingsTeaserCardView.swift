@@ -8,6 +8,9 @@
 internal import SwiftUI
 
 struct MovieDetailRatingsTeaserCardView: View {
+    @MovieDetailTheme private var theme
+    @MovieRatingScoreStyle private var scoreStyle
+    @Environment(\.dynamicTypeSize) private var textSize
     let averageRating: Double?
     let averageFazit: Double?
     let ratingsCount: Int
@@ -24,54 +27,60 @@ struct MovieDetailRatingsTeaserCardView: View {
     }
 
     var body: some View {
-        Button {
+        let row = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return Button {
             onTap()
         } label: {
             MovieDetailSectionCard(title: "Bewertungen") {
                 VStack(alignment: .leading, spacing: 10) {
 
-                    HStack(spacing: 8) {
+                    row {
                         if let avg = averageRating {
                             Text(String(format: "Ø %.1f / 10", avg))
                                 .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(tintSoftBackground)
-                                .clipShape(Capsule())
+                                .foregroundStyle(theme.palette?.accent ?? .primary)
+                                .background(theme.palette?.softAccent ?? tintSoftBackground)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         } else {
                             Text(MovieRatingPresentation.missingCriteriaText(ratingsCount: ratingsCount))
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.metadata)
                         }
 
-                        if let f = averageFazit {
-                            let fazitColor = MovieRatingFazitScale.color(for: Int(f.rounded()))
+                        if let f = averageFazit, f > 0 {
+                            let pair = scoreStyle.badge(
+                                color: MovieRatingFazitScale.color(for: Int(f.rounded())), selected: true
+                            )
 
                             Text(String(format: "Fazit Ø %.1f", f))
                                 .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .foregroundStyle(fazitColor)
-                                .background(fazitColor.opacity(0.14))
-                                .clipShape(Capsule())
+                                .foregroundStyle(pair.foreground)
+                                .background(pair.fill)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
 
-                        Spacer(minLength: 0)
+                        if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
 
                         Image(systemName: "chevron.right")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                     }
 
-                    HStack(spacing: 8) {
+                    row {
                         Image(systemName: "person.2.fill")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
 
                         Text(ratingsCountText)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
 
-                        Spacer(minLength: 0)
+                        if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
 
                         if let selectedUser {
                             MemberAvatarView(
@@ -82,25 +91,25 @@ struct MovieDetailRatingsTeaserCardView: View {
 
                             Text("Als: \(selectedUser.name)")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                .foregroundStyle(theme.metadata)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
 
                     if hasPendingChanges {
                         HStack(spacing: 8) {
                             Image(systemName: "square.and.pencil")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.metadata)
                             Text("Lokaler Bewertungsentwurf")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.metadata)
                         }
                     }
 
                     if !ratingsPreview.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(ratingsPreview) { rating in
-                                HStack(spacing: 10) {
+                                row {
                                     MemberAvatarView(
                                         member: MemberAvatarResolver.member(for: rating, in: members),
                                         fallbackName: rating.reviewerName,
@@ -110,28 +119,29 @@ struct MovieDetailRatingsTeaserCardView: View {
 
                                     Text(rating.reviewerName)
                                         .font(.subheadline.weight(.semibold))
-                                        .lineLimit(1)
+                                        .fixedSize(horizontal: false, vertical: true)
 
-                                    Spacer(minLength: 0)
+                                    if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
 
                                     Text(MovieRatingPresentation.scoreText(rating.averageScoreNormalizedTo10))
                                         .font(.caption.weight(.semibold))
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 4)
-                                        .background(Color.gray.opacity(0.10))
-                                        .clipShape(Capsule())
+                                        .background(theme.palette?.inset ?? Color.gray.opacity(0.10))
+                                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                                 }
                             }
                         }
                     } else {
                         Text("Tippe hier, um eine Bewertung abzugeben.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                     }
                 }
             }
         }
         .buttonStyle(.plain)
+        .foregroundStyle(theme.text)
     }
 }
 

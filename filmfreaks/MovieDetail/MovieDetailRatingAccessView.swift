@@ -30,6 +30,7 @@ struct MovieDetailRatingAccessView: View {
                 Label("Lokaler Bewertungsentwurf", systemImage: "square.and.pencil")
                     .font(.caption)
                     .foregroundStyle(theme.metadata)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("rating.detail.draft")
             }
 

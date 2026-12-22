@@ -20,7 +20,7 @@ enum MovieRatingFazitScale {
     }
 
     static func color(for score: Int?) -> Color {
-        guard let score else {
+        guard let score, score > 0 else {
             return .secondary
         }
 
@@ -32,7 +32,7 @@ enum MovieRatingFazitScale {
     }
 
     static func scoreText(_ score: Int?) -> String {
-        guard let score else {
+        guard let score, score > 0 else {
             return "Nicht vergeben"
         }
 
