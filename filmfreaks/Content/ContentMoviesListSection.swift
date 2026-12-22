@@ -16,6 +16,10 @@ struct ContentMoviesListSection: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @EnvironmentObject private var movieStore: MovieStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var direction
+    @ScaledMetric(relativeTo: .body) private var minimumTextWidth: CGFloat = 108
+    @ScaledMetric(relativeTo: .caption) private var actionWidth: CGFloat = 108
+    @ContentLibraryTheme private var theme
 
     let items: [ContentMovieItem]
     @Binding var movies: [Movie]
@@ -47,7 +51,8 @@ struct ContentMoviesListSection: View {
                                 ContentMovieRatingAction(
                                     movie: movie,
                                     compact: selectedViewStyle == .compactList,
-                                    onRateMovie: onRateMovie
+                                    onRateMovie: onRateMovie,
+                                    surfacePalette: theme.palette
                                 )
                                 .recommendationFootprint(.rate)
                             }
@@ -60,11 +65,20 @@ struct ContentMoviesListSection: View {
                         }
                         .id(item.movieId)
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                            ContentMovieRatingSwipeAction(movie: movie, onRateMovie: onRateMovie)
+                            ContentMovieRatingSwipeAction(movie: movie, onRateMovie: onRateMovie,
+                                                          surfacePalette: theme.palette)
                         }
                         .accessibilityElement(children: .contain)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(displaySettings.cardStyle == .cards ? .hidden : .automatic)
+                        .listRowBackground(theme.canvas)
+                        .listRowSeparator(theme.cards || theme.palette != nil ? .hidden : .automatic)
+                        .overlay(alignment: .bottom) {
+                            if let line = theme.divider, item.movieId != items.last?.movieId {
+                                Rectangle().fill(line)
+                                    .frame(height: theme.highContrast ? 2 : 1)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
+                        }
                     }
                 }
                 .onDelete { offsets in
@@ -76,6 +90,9 @@ struct ContentMoviesListSection: View {
 
     @ViewBuilder
     private func movieLink(movie: Movie, item: ContentMovieItem) -> some View {
+        let themed = theme.palette != nil
+        let label = themed ? ContentMovieMetadata.linkLabel(movie: movie, status: item.ownRatingStatus,
+            display: displaySettings, style: selectedViewStyle) : ""
         Group {
             if let onOpenMovie {
                 Button {
@@ -92,6 +109,10 @@ struct ContentMoviesListSection: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: label), isEnabled: themed)
+        .accessibilityHint("Ältere Beiträge können diesem Mitglied nicht eindeutig zugeordnet werden.",
+                            isEnabled: themed && item.ownRatingStatus == .ambiguous)
+        .accessibilityAddTraits(theme.isSelected(movie.id) ? .isSelected : [])
         .accessibilityIdentifier("content.movie.open.\(item.movieId.uuidString)")
         .recommendationFootprint(.movieLink)
     }
@@ -108,9 +129,21 @@ struct ContentMoviesListSection: View {
     }
 
     private var rowLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 8))
+        if dynamicTypeSize.isAccessibilitySize {
+            return AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+        }
+        guard theme.palette != nil else { return AnyLayout(HStackLayout(spacing: 8)) }
+        let compact = selectedViewStyle == .compactList
+        let showPoster = !compact || displaySettings.showPosterInCompactList
+        let posterWidth: CGFloat = compact ? 34 : 50
+        let inset = theme.cards ? 2 * theme.metrics.rowPadding : 0
+        let gap = compact ? theme.metrics.compactRowHStackSpacing : theme.metrics.rowHStackSpacing
+        return AnyLayout(ContentMovieActionLayout(
+            minimumFilmWidth: minimumTextWidth + inset + (showPoster ? posterWidth + gap : 0),
+            maximumActionWidth: compact ? 44 : actionWidth,
+            spacing: theme.metrics.cardInnerSpacing,
+            layoutDirection: direction
+        ))
     }
 
     private func sourceMovie(for item: ContentMovieItem) -> Movie? {

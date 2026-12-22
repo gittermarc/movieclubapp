@@ -1,5 +1,9 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Darstellung · PR 05/12 · 22.12.2026
+
+PR 04 hat 74/74 Unit- und Hostingmethoden bestanden. Keine neue Swift-Warnstelle, keine der 16 früheren UIKit-Übergangsmeldungen. Vier nicht zugeordnete Logmarker bleiben ohne Originalprotokoll offen. PR 05 bietet getrennt 111 Methoden in 21 Suites sowie 22 iPhone- und 29 iPad-Fälle. Native Läufe, Bildschirmvergleich und die vertagten früheren UI-Prüfungen sind offen. [Prüfstand und Bildnamen](PR_NOTES/TMC_THEMES_PR05.md)
+
 ## Darstellung · PR 04/12 · 22.12.2026
 
 PR 03 FIX01 hat 43/43 Unit- und Hostingmethoden bestanden. Die UI-Läufe bleiben vertagt. PR 04 enthält auch die Fensterkorrektur aus PR 03 FIX02. Nativ offen sind 74 Methoden in 25 Suites, danach separat 18 iPhone- und 28 iPad-Fälle. Für den Vergleich beider Club-Ansichten bleiben die Aufnahmen im lokalen Xcode-Ergebnis erhalten. [Prüfstand und Sichtkontrolle](PR_NOTES/TMC_THEMES_PR04.md)

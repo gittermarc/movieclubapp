@@ -7,6 +7,7 @@ struct ContentMovieRatingAction: View {
     let movie: Movie
     var compact: Bool = false
     let onRateMovie: (UUID) -> Void
+    var surfacePalette: AppearancePalette? = nil
 
     private var title: String {
         ContentMovieRatingActionTitle.make(for: movie, selectedUser: userStore.selectedUser, members: userStore.users)
@@ -22,11 +23,13 @@ struct ContentMovieRatingAction: View {
             } else {
                 Label(title, systemImage: "star.bubble")
                     .font(.caption.weight(.semibold))
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(minWidth: 44, minHeight: 44)
             }
         }
         .buttonStyle(.borderless)
+        .foregroundStyle(surfacePalette.map { AnyShapeStyle($0.accent) } ?? AnyShapeStyle(.foreground))
         .accessibilityLabel("\(title): \(movie.title)")
         .accessibilityHint("Öffnet deine Bewertung direkt.")
         .accessibilityIdentifier("rating.movie.open.\(movie.id.uuidString)")
@@ -40,6 +43,7 @@ struct ContentMovieRatingSwipeAction: View {
 
     let movie: Movie
     let onRateMovie: (UUID) -> Void
+    var surfacePalette: AppearancePalette? = nil
 
     var body: some View {
         Button {
@@ -50,7 +54,7 @@ struct ContentMovieRatingSwipeAction: View {
                 systemImage: "star.bubble"
             )
         }
-        .tint(appearance.current?.swipeTint(in: environment) ?? .accentColor)
+        .tint((surfacePalette ?? appearance.current)?.swipeTint(in: environment) ?? .accentColor)
         .accessibilityIdentifier("rating.movie.swipe.\(movie.id.uuidString)")
     }
 }

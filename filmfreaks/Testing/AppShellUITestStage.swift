@@ -105,7 +105,7 @@ private struct AppShellUITestMountedShell: View {
             .environmentObject(fixture.groupStore)
             .environmentObject(fixture.movieFeedback.store)
             .overlay(alignment: .topLeading) {
-                if AppShellUITestConfiguration.clubCinemaPreset != nil {
+                if AppShellUITestConfiguration.clubCinemaPreset != nil || AppShellUITestLibraryData.requested != nil {
                     AppShellUITestClubPaletteProbe()
                 }
             }

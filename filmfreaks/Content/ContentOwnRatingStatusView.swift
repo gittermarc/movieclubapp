@@ -4,12 +4,13 @@ internal import SwiftUI
 struct ContentOwnRatingStatusView: View {
     let status: ContentOwnRatingStatus
     var movieId: UUID?
+    var surfacePalette: AppearancePalette?
 
     var body: some View {
         if let title = Self.title(for: status) {
             Label(title, systemImage: icon)
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(surfacePalette?.metadata ?? .secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityHint(status == .ambiguous
                     ? "Ältere Beiträge können diesem Mitglied nicht eindeutig zugeordnet werden."

@@ -11,6 +11,11 @@ struct ContentBacklogReasonView: View {
     @State private var expanded = false
     @EnvironmentObject private var display: DisplaySettings
     @MovieDetailAccessibility private var accessibility
+    @ContentLibraryTheme private var theme
+
+    private var accent: Color {
+        theme.palette?.accent ?? (accessibility.increasedContrast ? Color.primary : display.tintColor)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: display.metrics.cardVerticalSpacing) {
@@ -18,13 +23,14 @@ struct ContentBacklogReasonView: View {
             if !compact || expanded {
                 Text(verbatim: reason)
                     .font(.footnote.weight(.medium))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, display.metrics.rowPadding)
                     .background(alignment: .leading) {
                         Capsule()
-                            .fill(accessibility.increasedContrast ? Color.primary : display.tintColor)
+                            .fill(accent)
                             .frame(width: 3)
+                            .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
                     .accessibilityLabel(Text(verbatim: "\(title). \(reason)"))
@@ -56,7 +62,7 @@ struct ContentBacklogReasonView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(accessibility.increasedContrast ? Color.primary : display.tintColor)
+        .foregroundStyle(accent)
         .accessibilityLabel("Warum steht „\(title)“ hier?")
         .accessibilityValue(expanded ? "Geöffnet" : "Geschlossen")
         .accessibilityIdentifier("content.backlog.why.\(movieID.uuidString)")

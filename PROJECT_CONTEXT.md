@@ -1,5 +1,9 @@
 # PROJECT_CONTEXT.md
 
+## Darstellung · PR 05/12 · 22.12.2026
+
+„Gesehen“ und „Backlog“ nutzen Red Carpet und Drive-In in Details, Kompaktliste und Cover-Grid. Die Wahl der Ansicht bleibt vom Profil unabhängig. Film und direkte Bewertung sind getrennt erreichbar. Zahlen zeigen ihre tatsächliche Quelle, der eigene Beitragsstatus bleibt auch bei ausgeblendeter Zahl sichtbar. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 05](PR_NOTES/TMC_THEMES_PR05.md)
+
 ## Darstellung · PR 04/12 · 22.12.2026
 
 Club und die gemeinsame Navigation der fünf Tabs verwenden die gewählten Flächen. Der nächste Abend zeigt die Daten des aktuellen Club-Snapshots. Die native Titelleiste, eine Kontextzeile und die bisherigen Aktionen bleiben erhalten. Die Filmabenddetails folgen in PR 06. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 04](PR_NOTES/TMC_THEMES_PR04.md)

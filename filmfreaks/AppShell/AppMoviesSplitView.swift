@@ -34,6 +34,7 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
             NavigationSplitView(columnVisibility: $columnVisibility,
                                 preferredCompactColumn: column) {
                 collection
+                    .environment(\.libraryDetailID, showsColumns ? destination.wrappedValue?.movieID : nil)
                     .appShellContextInset(isEnabled: !showsColumns && !hasDestination)
                     .toolbar {
                         if !showsColumns, !hasDestination {

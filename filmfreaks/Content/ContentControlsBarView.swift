@@ -14,6 +14,12 @@ struct ContentControlsBarView: View {
     var personalRatingFilter: Binding<ContentPersonalRatingFilter> = .constant(.all)
     var activeSearchText: Binding<String> = .constant("")
     var clubOrder: Binding<Bool>? = nil
+    var surfacePalette: AppearancePalette? = nil
+    var reader = AppearancePaletteReader()
+
+    private var surface: AppearancePalette? {
+        surfacePalette ?? reader.current?.shellSurface
+    }
 
     private var usesClubOrder: Bool {
         selectedMode == .backlog && clubOrder?.wrappedValue == true
@@ -25,7 +31,7 @@ struct ContentControlsBarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .center, spacing: 8) {
+            HStack(alignment: .center, spacing: surface == nil ? 8 : metrics.chipContentSpacing) {
                 filterAndSortMenu
                 Spacer(minLength: 0)
                 viewMenu
@@ -37,7 +43,8 @@ struct ContentControlsBarView: View {
                 searchText: activeSearchText.wrappedValue,
                 onClearPerson: { filterByUser = nil },
                 onClearPersonal: { personalRatingFilter.wrappedValue = .all },
-                onClearSearch: { activeSearchText.wrappedValue = "" }
+                onClearSearch: { activeSearchText.wrappedValue = "" },
+                surfacePalette: surface
             )
         }
     }
@@ -109,10 +116,12 @@ struct ContentControlsBarView: View {
         } label: {
             Label("Filter & Sortierung", systemImage: usesClubOrder ? "person.2.fill" : "line.3.horizontal.decrease")
                 .font(.subheadline)
+                .fontWeight(surface == nil ? nil : .semibold)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .modifier(ContentLibraryMenuStyle(palette: surface, padding: metrics.chipHorizontalPadding))
         .accessibilityIdentifier("content.controls.filterSort")
         .recommendationFootprint(.filterSort)
         // Native menu actions may omit their value. Announce the active sort
@@ -136,7 +145,7 @@ struct ContentControlsBarView: View {
                 .labelStyle(.iconOnly)
                 .frame(minWidth: 44, minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .modifier(ContentLibraryMenuStyle(palette: surface, padding: 0))
         .accessibilityLabel("Ansicht")
         .accessibilityValue(selectedViewStyle.rawValue)
         .accessibilityIdentifier("content.controls.view")

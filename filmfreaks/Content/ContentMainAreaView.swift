@@ -12,6 +12,7 @@ struct ContentMainAreaView: View {
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ContentLibraryTheme private var theme
 
     let hasAnyMoviesInCurrentGroup: Bool
 
@@ -66,109 +67,77 @@ struct ContentMainAreaView: View {
                 }
                 .onChange(of: isContentCurrent) { _, _ in scrollToLibraryStart(using: scrollProxy) }
         }
+        .background(theme.canvas)
         .modifier(ContentMovieDeleteAlert(pending: $pendingDelete))
     }
 
+    @ViewBuilder
     private var mainArea: some View {
-        Group {
-            // While typing, show the transient state inside the same host.
-            // Replacing a List would also unmount the focused search field.
-            if activeEmptyState == nil || (selectedMode == .backlog && keepsBacklogHost) {
-                switch selectedViewStyle {
-                case .posterGrid:
-                    ScrollView {
-                        switch selectedMode {
-                        case .watched:
-                            posterGrid(items: watchedGridItems, isBacklog: false)
-                        case .backlog:
-                            if activeEmptyState != nil {
-                                emptyStateView.padding()
-                            } else {
-                                if let backlogHasEvidence {
-                                    ContentBacklogHeading(hasEvidence: backlogHasEvidence)
-                                        .padding(.horizontal)
-                                }
-                                posterGrid(items: backlogGridItems, isBacklog: true)
-                            }
-                        }
-                    }
-                    .accessibilityIdentifier("content.movies.scroll")
-                    .scrollPosition(id: scrollPositionID, anchor: .top)
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        bottomSearchBar
-                    }
-                    .refreshable {
-                        await onRefresh()
-                    }
-
-                case .cards, .compactList:
-                    List {
-                        switch selectedMode {
-                        case .watched:
-                            ContentMoviesListSection(
-                                items: watchedListItems,
-                                movies: $movieStore.movies,
-                                isBacklog: false,
-                                selectedViewStyle: selectedViewStyle,
-                                query: watchedSearchText,
-                                draftStore: draftStore,
-                                onRateMovie: onRateMovie,
-                                onOpenMovie: onOpenMovie,
-                                pendingDelete: $pendingDelete
-                            )
-                        case .backlog:
-                            if activeEmptyState != nil {
-                                emptyStateView
-                                    .listRowBackground(Color.clear)
-                                    .listRowSeparator(.hidden)
-                            } else {
-                                if let backlogHasEvidence {
-                                    ContentBacklogHeading(hasEvidence: backlogHasEvidence)
-                                        .listRowBackground(Color.clear)
-                                        .listRowSeparator(.hidden)
-                                }
-                                ContentMoviesListSection(
-                                    items: backlogListItems,
-                                    movies: $movieStore.backlogMovies,
-                                    isBacklog: true,
-                                    selectedViewStyle: selectedViewStyle,
-                                    query: backlogSearchText,
-                                    draftStore: draftStore,
-                                    onRateMovie: onRateMovie,
-                                    onOpenMovie: onOpenMovie,
-                                    pendingDelete: $pendingDelete
-                                )
-                            }
-                        }
-                    }
-                    .accessibilityIdentifier("content.movies.scroll")
-                    .scrollPosition(id: scrollPositionID, anchor: .top)
-                    .scrollContentBackground(.hidden)
-                    .listStyle(.plain)
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        bottomSearchBar
-                    }
-                    .refreshable {
-                        await onRefresh()
-                    }
-                }
-            } else {
-                // Empty State: trotzdem pull-to-refresh ermöglichen
+        // Keep the search inset mounted when the last visible match disappears.
+        if shouldShowListSearchBar || activeEmptyState == nil || (selectedMode == .backlog && keepsBacklogHost) {
+            switch selectedViewStyle {
+            case .posterGrid:
                 ScrollView {
-                    emptyStateView
-                        .padding(.horizontal, 24)
-                        .padding(.top, 32)
-                    Spacer(minLength: 0)
+                    if activeEmptyState != nil {
+                        emptyStateView.padding()
+                    } else if selectedMode == .backlog {
+                        if let backlogHasEvidence {
+                            ContentBacklogHeading(hasEvidence: backlogHasEvidence)
+                                .padding(.horizontal)
+                        }
+                        posterGrid(items: backlogGridItems, isBacklog: true)
+                    } else {
+                        posterGrid(items: watchedGridItems, isBacklog: false)
+                    }
                 }
                 .accessibilityIdentifier("content.movies.scroll")
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    bottomSearchBar
+                .scrollPosition(id: scrollPositionID, anchor: .top)
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottomSearchBar }
+                .refreshable { await onRefresh() }
+
+            case .cards, .compactList:
+                List {
+                    if activeEmptyState != nil {
+                        emptyStateView
+                            .listRowBackground(theme.canvas)
+                            .listRowSeparator(.hidden)
+                    } else if selectedMode == .backlog {
+                        if let backlogHasEvidence {
+                            ContentBacklogHeading(hasEvidence: backlogHasEvidence)
+                                .listRowBackground(theme.canvas)
+                                .listRowSeparator(.hidden)
+                        }
+                        movieRows(items: backlogListItems, movies: $movieStore.backlogMovies,
+                                  backlog: true, query: backlogSearchText)
+                    } else {
+                        movieRows(items: watchedListItems, movies: $movieStore.movies,
+                                  backlog: false, query: watchedSearchText)
+                    }
                 }
-                .refreshable {
-                    await onRefresh()
-                }
+                .accessibilityIdentifier("content.movies.scroll")
+                .scrollPosition(id: scrollPositionID, anchor: .top)
+                .scrollContentBackground(.hidden)
+                .listStyle(.plain)
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottomSearchBar }
+                .refreshable { await onRefresh() }
             }
+        } else {
+            ScrollView {
+                emptyStateView
+                    .padding(.horizontal, 24)
+                    .padding(.top, 32)
+                Spacer(minLength: 0)
+            }
+            .accessibilityIdentifier("content.movies.scroll")
+            .refreshable { await onRefresh() }
         }
+    }
+
+    private func movieRows(items: [ContentMovieItem], movies: Binding<[Movie]>,
+                           backlog: Bool, query: String) -> some View {
+        ContentMoviesListSection(items: items, movies: movies, isBacklog: backlog,
+            selectedViewStyle: selectedViewStyle, query: query, draftStore: draftStore,
+            onRateMovie: onRateMovie, onOpenMovie: onOpenMovie, pendingDelete: $pendingDelete)
     }
 
     private func scrollToLibraryStart(using proxy: ScrollViewProxy) {
@@ -188,7 +157,8 @@ struct ContentMainAreaView: View {
                 placeholder: listSearchPlaceholder,
                 text: activeListSearchText,
                 isFocused: $listSearchIsFocused,
-                metrics: metrics
+                metrics: metrics,
+                surfacePalette: theme.palette
             )
         }
     }
@@ -229,7 +199,7 @@ struct ContentMainAreaView: View {
 
     private func posterGrid(items: [ContentMovieItem], isBacklog: Bool) -> some View {
         let context = movieStore.ratingWriteContext
-        let minimum = dynamicTypeSize.isAccessibilitySize ? max(200, g.minColumnWidth) : g.minColumnWidth
+        let minimum = ContentLibraryStyle.gridMinimum(g, size: dynamicTypeSize)
         let columns = [GridItem(.adaptive(minimum: minimum), spacing: g.spacing, alignment: .top)]
 
         return LazyVGrid(columns: columns, spacing: g.spacing) {

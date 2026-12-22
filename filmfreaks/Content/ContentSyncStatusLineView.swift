@@ -16,6 +16,7 @@ struct ContentSyncStatusLineView: View {
     let isSyncing: Bool
     let pendingChangesCount: Int
     let lastError: String?
+    var surfacePalette: AppearancePalette? = nil
 
     private var presentation: ContentSyncStatusPresentation {
         ContentSyncStatusPresentation.make(
@@ -44,13 +45,20 @@ struct ContentSyncStatusLineView: View {
                 }
 
                 if let errorMessage {
-                    Text(errorMessage)
-                        .foregroundStyle(.red)
-                        .accessibilityIdentifier("content.sync.error")
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        if surfacePalette != nil {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.red)
+                                .accessibilityHidden(true)
+                        }
+                        Text(errorMessage)
+                            .foregroundStyle(surfacePalette?.text ?? .red)
+                            .accessibilityIdentifier("content.sync.error")
+                    }
                 }
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(surfacePalette.map { AnyShapeStyle($0.metadata) } ?? AnyShapeStyle(.secondary))
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal)

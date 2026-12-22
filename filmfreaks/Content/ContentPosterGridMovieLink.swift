@@ -4,6 +4,7 @@ internal import SwiftUI
 struct ContentPosterGridMovieLink: View {
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ContentLibraryTheme private var theme
 
     let movie: Movie
     @Binding var source: Movie
@@ -20,18 +21,8 @@ struct ContentPosterGridMovieLink: View {
     }
 
     private var accessibilityTitle: String {
-        let value = ContentRatingValuePresentation.make(
-            movie: movie,
-            ratingDisplayMode: displaySettings.ratingDisplayMode,
-            showRatings: displaySettings.showRatings,
-            showTMDbRatingsInLists: displaySettings.showTMDbRatingsInLists
-        )
-        return [
-            movie.title,
-            movie.year.isEmpty ? nil : movie.year,
-            ContentOwnRatingStatusView.title(for: ownRatingStatus),
-            value?.accessibilityLabel
-        ].compactMap { $0 }.joined(separator: ", ")
+        ContentMovieMetadata.linkLabel(movie: movie, status: ownRatingStatus,
+                                       display: displaySettings, style: .posterGrid)
     }
 
     var body: some View {
@@ -62,6 +53,7 @@ struct ContentPosterGridMovieLink: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(theme.isSelected(movie.id) ? .isSelected : [])
         .accessibilityLabel(accessibilityTitle)
         .accessibilityHint(ownRatingStatus == .ambiguous
             ? "Film öffnen. Ältere Beiträge können diesem Mitglied nicht eindeutig zugeordnet werden."

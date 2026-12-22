@@ -2,6 +2,9 @@ internal import SwiftUI
 
 /// The same empty-state content is used by every movie presentation.
 struct ContentMovieItemsEmptyView: View {
+    @EnvironmentObject private var display: DisplaySettings
+    @ContentLibraryTheme private var theme
+    @MovieDetailAccessibility private var accessibility
     let state: ContentMovieItemsEmptyState
     var isBacklog: Bool = false
     var hasSearch: Bool = false
@@ -16,18 +19,37 @@ struct ContentMovieItemsEmptyView: View {
     var body: some View {
         VStack(spacing: 16) {
             if state == .loading {
-                ProgressView("Filme werden aktualisiert")
-                    .frame(maxWidth: .infinity)
+                Group {
+                    if accessibility.reduceMotion {
+                        Label("Filme werden aktualisiert", systemImage: "clock")
+                    } else {
+                        ProgressView("Filme werden aktualisiert")
+                    }
+                }
+                .foregroundStyle(theme.text)
+                .frame(maxWidth: .infinity)
             } else {
-                ContentUnavailableView(title, systemImage: symbol, description: Text(message))
+                if let palette = theme.palette {
+                    VStack(spacing: theme.metrics.cardInnerSpacing) {
+                        Image(systemName: symbol).font(.largeTitle).foregroundStyle(palette.accent)
+                            .accessibilityHidden(true)
+                        Text(title).font(.title2.bold()).foregroundStyle(palette.text)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(message).foregroundStyle(palette.metadata)
+                    }
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    ContentUnavailableView(title, systemImage: symbol, description: Text(message))
+                }
 
                 switch state {
                 case .emptySource:
                     Button("Film suchen", systemImage: "magnifyingglass", action: onFindMovie)
-                        .appearancePrimaryAction()
+                        .appearancePrimaryAction(display)
                 case .needsMember:
                     Button("Mitglied auswählen", systemImage: "person.crop.circle", action: onSelectMember)
-                        .appearancePrimaryAction()
+                        .appearancePrimaryAction(display)
                         .accessibilityIdentifier("content.empty.selectMember")
                 case .noMissingOwnRatings, .noMatches:
                     restrictionActions
@@ -46,18 +68,20 @@ struct ContentMovieItemsEmptyView: View {
         VStack(spacing: 12) {
             if hasSearch {
                 Button("Suche zurücksetzen", action: onClearSearch)
+                    .appearanceSecondaryAction(display)
                     .accessibilityIdentifier("content.empty.clearSearch")
             }
             if hasPersonFilter {
                 Button("Personenfilter zurücksetzen", action: onClearPersonFilter)
+                    .appearanceSecondaryAction(display)
                     .accessibilityIdentifier("content.empty.clearPersonFilter")
             }
             if hasPersonalFilter {
                 Button("Alle eigenen Beitragsstände anzeigen", action: onClearPersonalFilter)
+                    .appearanceSecondaryAction(display)
                     .accessibilityIdentifier("content.empty.clearPersonalFilter")
             }
         }
-        .buttonStyle(.bordered)
     }
 
     private var title: String {

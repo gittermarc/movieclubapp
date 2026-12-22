@@ -68,6 +68,8 @@ struct AppShellUITestContent: View {
                 AppShellUITestCalendarPanel(fixture: fixture, prepared: calendarPrepared)
             } else if usesSearchPanel {
                 AppShellUITestSearchPanel(fixture: fixture)
+            } else if AppShellUITestLibraryData.requested != nil {
+                AppShellUITestLibraryPanel(fixture: fixture, display: fixture.displaySettings)
             } else if AppShellUITestConfiguration.clubCinemaPreset != nil {
                 AppShellUITestClubThemePanel(fixture: fixture, display: fixture.displaySettings,
                     shell: fixture.shellState, artwork: artwork)

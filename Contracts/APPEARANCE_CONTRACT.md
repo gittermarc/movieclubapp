@@ -1,6 +1,6 @@
 # The Movie Club · Darstellung
 
-Stand 22.12.2026 · TMC-THEMES · PR 04/12
+Stand 22.12.2026 · TMC-THEMES · PR 05/12
 
 [Entwürfe](../PR_NOTES/TMC_THEMES_DESIGN/TMC-Themes.pdf) · [PR 01](../PR_NOTES/TMC_THEMES_PR01.md) · [PR 02](../PR_NOTES/TMC_THEMES_PR02.md) · [PR 03](../PR_NOTES/TMC_THEMES_PR03.md) · [Qualitätsregeln](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md) · [Refresh](APP_REFRESH_CONTRACT.md) · [Filmjahr](YEAR_IN_REVIEW_CONTRACT.md)
 
@@ -8,15 +8,15 @@ Stand 22.12.2026 · TMC-THEMES · PR 04/12
 
 PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende SwiftUI-Anbindung zur Verfügung. Seit PR 02 sind Speicherung, die drei Wurzeln und die gefüllten Primäraktionen angebunden. PR 03 macht alle sechs Presets mit lokaler Vorschau und die beiden zusätzlichen Akzente auswählbar.
 
-[PR 04](../PR_NOTES/TMC_THEMES_PR04.md) gestaltet den Club und die gemeinsamen Navigationsflächen. Filmabenddetails und die fachlichen Inhalte der übrigen Tabs folgen in den jeweiligen Schritten.
+[PR 04](../PR_NOTES/TMC_THEMES_PR04.md) gestaltet den Club und die gemeinsamen Navigationsflächen. [PR 05](../PR_NOTES/TMC_THEMES_PR05.md) bindet beide Sammlungen und alle drei Filmansichten an. Die Filmabenddetails folgen in PR 06.
 
 | PR | Aufgabe | Stand |
 |---|---|---|
 | 01 | Paletten, Kontrastpaare, alternative Schemata, Tests und Vertrag | 21/21 Unit und Hosting bestanden, UI vertagt |
 | 02 | Speicherung, App- und Testwurzeln, gemeinsame Aktionen | 32/32 Unit und Hosting bestanden, UI vertagt |
 | 03 | Presetauswahl, Akzentwahl und Live-Vorschau | 43/43 nach FIX01 bestanden, UI vertagt, FIX02 in PR 04 |
-| 04 | Club und gemeinsame Navigation | Implementiert, native Prüfung und Sichtkontrolle offen |
-| 05 | Filme, Backlog, Kompaktliste und Cover-Grid | Geplant |
+| 04 | Club und gemeinsame Navigation | 74/74 Unit und Hosting bestanden, UI vertagt |
+| 05 | Filme, Backlog, Kompaktliste und Cover-Grid | Implementiert, native Prüfung und Sichtkontrolle offen |
 | 06 | Filmabend, Planung, Kalender, Roulette und Abstimmungen | Geplant |
 | 07 | Entdecken, Suche und Empfehlungen | Geplant |
 | 08 | Film-, Metadaten- und Personendetails | Geplant |
@@ -91,6 +91,13 @@ Beide setzen Jahr, Datum, Bewertung, TMDb-Ersatzwert und Kompaktposter auf sicht
 - Red Carpet nutzt opake Bordeauxkarten und eine feine Zierlinie. Bei Drive-In bleibt die Grundfläche im Plain-Profil auch zwischen den Abschnitten sichtbar. Die Kontur um den nächsten Abend und die Datumsfläche heben ihn hervor. Eine manuelle Kartenwahl bleibt wirksam. Höherer Kontrast oder reduzierte Transparenz schalten die Aufhellungen aus.
 - Der echte Titel hat Vorrang vor Raute oder Stern. Die Motive haben keine Bedien- oder Statusfunktion. Das Ziel `shell.club.next-night` verbindet die Angaben zum Abend mit der vorhandenen Öffnen-Aktion. Der 2:3-Posterplatz und die vier Dashboard-Slots erhalten ihre Identität.
 - Ein reiner Stilwechsel belässt Gruppe, Mitglied, Tab, Pfad, Auswahl, laufende Aufgaben und Aktualisierungsgrenzen beim bisherigen Besitzer. Der Darstellungswechsel startet keine Fachaktion. Die Vergleiche verwenden ausschließlich lokale Testdaten.
+
+## Filmsammlung ab PR 05
+
+- Die Auswahl von „Gesehen“ oder „Backlog“, beide Suchtexte, Sortierungen, Filter und Scrollpositionen bleiben in der Sammlung. `ContentView_ViewStyle` wählt getrennt Details, Kompaktliste oder Cover-Grid. Der Kartenstil bestimmt die Fläche um den Filmlink. Die Rasterdichte bestimmt die adaptive Mindestbreite.
+- Red Carpet zeigt eine opake Karte mit einer einzigen feinen Zierkontur und einen Stern mit Zahl. Drive-In zeigt im Plain-Profil offene Zeilen auf Creme mit Trennlinien und Ø vor der Zahl. Höherer Kontrast verstärkt die Konturen. Die Split-Auswahl nutzt zusätzlich Haken und VoiceOver-Merkmal. Das native Wischziel berücksichtigt seine weiße Systemschrift.
+- Die persönliche Beitragsanzeige, die eigentliche Zahl mit Quelle und der Bewertungseinstieg bleiben getrennt. Kriterien, Fazit, Kriterien-Fallback, TMDb und fehlende Zahlen folgen `ContentRatingValuePresentation`. Ein unbekanntes Datum liefert kein Anzeige- oder Sortierdatum. Individuelle Schalter und Badge-Stile bleiben wirksam.
+- Die Filme behalten ihre IDs, die Poster ihre tatsächlichen Zielgrößen und die Backlog-Gründe ihre bestehende fachliche Gültigkeit. Ein reiner Farbwechsel ändert keine Eingabesignatur. Bewertungsmodus, TMDb-Sichtbarkeit und veränderte Filmdaten bleiben wirksame Eingaben.
 
 ## Grenzen der drei Referenzseiten
 

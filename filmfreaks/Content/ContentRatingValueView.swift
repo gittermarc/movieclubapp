@@ -1,23 +1,24 @@
 internal import SwiftUI
 
+extension ContentRatingValuePresentation {
+    /// Keep spoken grid labels and the visible badge on the same display switches.
+    @MainActor
+    static func forLibrary(_ movie: Movie, display: DisplaySettings) -> Self? {
+        make(movie: movie, ratingDisplayMode: display.ratingDisplayMode,
+             showRatings: display.showRatings, showTMDbRatingsInLists: display.showTMDbRatingsInLists)
+    }
+}
+
 /// Shared by card, compact row and grid; badge styling still follows DisplaySettings.
 struct ContentRatingValueView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ContentLibraryTheme private var theme
 
     let movie: Movie
     var compact: Bool = false
 
-    private var presentation: ContentRatingValuePresentation? {
-        ContentRatingValuePresentation.make(
-            movie: movie,
-            ratingDisplayMode: displaySettings.ratingDisplayMode,
-            showRatings: displaySettings.showRatings,
-            showTMDbRatingsInLists: displaySettings.showTMDbRatingsInLists
-        )
-    }
-
     var body: some View {
-        if let presentation {
+        if let presentation = ContentRatingValuePresentation.forLibrary(movie, display: displaySettings) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     number(presentation)
@@ -40,15 +41,17 @@ struct ContentRatingValueView: View {
         RatingBadgeView(
             value: presentation.value,
             font: compact ? .subheadline.weight(.semibold) : .headline,
-            isCompactContext: compact
+            isCompactContext: compact,
+            surfacePalette: theme.palette
         )
+        .foregroundStyle(theme.text)
         .fixedSize()
     }
 
     private func source(_ presentation: ContentRatingValuePresentation) -> some View {
         Text(presentation.source.title)
             .font(.caption2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(theme.metadata)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -1,7 +1,7 @@
 internal import SwiftUI
 
 extension MovieLibraryView {
-    var libraryContent: some View {
+    func libraryContent(surface: AppearancePalette?) -> some View {
         let context = movieStore.ratingWriteContext
         let inputs = movieItemsInputs
         let items = visibleMovieItems(for: inputs)
@@ -31,7 +31,9 @@ extension MovieLibraryView {
                 activeSearchText: activeListSearchText,
                 activeListResultCount: items.count,
                 isResultCountCurrent: current,
-                clubOrder: clubOrderBinding
+                clubOrder: clubOrderBinding,
+                surfacePalette: surface,
+                fontPreference: displaySettings.fontDesign
             )
 
             ContentMainAreaView(

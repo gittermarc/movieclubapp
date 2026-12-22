@@ -12,6 +12,8 @@ struct ContentView: View {
     @EnvironmentObject var userStore: UserStore
     @EnvironmentObject var groupStore: CloudKitGroupStore
     @EnvironmentObject var displaySettings: DisplaySettings
+    @Environment(\.colorScheme) private var scheme
+    private var appearanceReader = AppearancePaletteReader()
 
     @State var route: ContentRoute?
     @AppStorage("Onboarding_HasSeenQuickStart", store: DataSafetyRuntime.defaults) var hasSeenQuickStart = false
@@ -23,12 +25,14 @@ struct ContentView: View {
     }
 
     var body: some View {
+        let surface = appearanceReader.customPalette(for: displaySettings)?.shellSurface
         applyingLifecycleObservers(
             to: NavigationStack {
                 ZStack {
-                    Color(.systemGroupedBackground).ignoresSafeArea()
+                    (surface?.canvas ?? Color(.systemGroupedBackground)).ignoresSafeArea()
                     VStack(spacing: 0) {
                         ClubContextHeaderView(onAction: handleContextAction)
+                            .background(surface?.header ?? Color.clear)
                         onboardingChecklist
                         MovieLibraryView(
                             draftStore: draftStore,
@@ -38,6 +42,16 @@ struct ContentView: View {
                     }
                 }
                 .navigationTitle("The Movie Club")
+                .background {
+                    if let surface {
+                        Color.clear
+                            .toolbarBackground(surface.header, for: .navigationBar)
+                            .toolbarBackground(.visible, for: .navigationBar)
+                            .toolbarColorScheme(scheme, for: .navigationBar)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .toolbar {
                     ContentToolbar(route: $route, trackSearchOpened: trackSearchOpened)
                 }
@@ -49,6 +63,8 @@ struct ContentView: View {
                 )
             }
         )
+        .fontDesign(displaySettings.preferredFontDesign)
+        .tint(surface?.accent ?? displaySettings.tintColor)
         .environment(\.clubActivityModel, activityModel)
         .onAppear {
             activityModel.bind(movieStore: movieStore, movieNightStore: movieNightStore,

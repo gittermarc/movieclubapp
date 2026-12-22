@@ -179,7 +179,8 @@ final class AppShellUITestFixture: ObservableObject {
                 if backlogTaste { return AppShellUITestClubData.now }
                 return scenario == nil ? Date() : AppShellUITestRecommendationData.now
             },
-            optionalMetadataService: castService, automaticallyEnrichMovieMetadata: !backlogTaste && timing == nil
+            optionalMetadataService: castService,
+            automaticallyEnrichMovieMetadata: !backlogTaste && timing == nil && AppShellUITestLibraryData.requested == nil
         ), launchSelection: selection)
         performance?.readings.movieFinished()
         self.movieStore = movieStore
@@ -260,6 +261,11 @@ final class AppShellUITestFixture: ObservableObject {
             displaySettings.ratingDisplayMode = .fazitAverage
         }
         prepareSettingsErrorData()
+        if let library = AppShellUITestLibraryData.requested {
+            displaySettings.ratingDisplayMode = .ratingAverage
+            displaySettings.applyPreset(.redCarpet)
+            if library == .accessible { forcedWidth = 320 }
+        }
         if AppShellUITestConfiguration.narrowRecommendations { forcedWidth = 320 }
         if AppShellUITestConfiguration.usesLongLayoutContext {
             movieStore.currentGroupName = "Unsere Filmgruppe mit einem besonders langen Gruppennamen"
@@ -371,6 +377,7 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     private static func fixtureBacklog(groupID: String) -> [Movie] {
+        if let library = AppShellUITestLibraryData.requested { return library.backlog(groupID: groupID) }
         if AppShellUITestConfiguration.usesYearInReview { return [] }
         if AppShellUITestConfiguration.usesBacklogTaste || AppShellUITestConfiguration.usesNightRecommendations {
             return AppShellUITestBacklogTaste.backlog(groupID: groupID)
@@ -392,6 +399,7 @@ final class AppShellUITestFixture: ObservableObject {
     }
 
     private static func movies(groupID: String) -> [Movie] {
+        if let library = AppShellUITestLibraryData.requested { return library.watched(groupID: groupID) }
         if AppShellUITestConfiguration.usesYearInReview {
             let history = AppShellUITestYearInReview.movies(groupID: groupID,
                 holdPeople: AppShellUITestConfiguration.holdsYearInReviewPeople)

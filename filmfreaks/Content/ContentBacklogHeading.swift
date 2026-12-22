@@ -6,17 +6,18 @@ struct ContentBacklogHeading: View {
     let hasEvidence: Bool
     @EnvironmentObject private var display: DisplaySettings
     @MovieDetailAccessibility private var accessibility
+    @ContentLibraryTheme private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: display.metrics.cardVerticalSpacing) {
             Label("Aus eurem Backlog", systemImage: "person.2.fill")
                 .font(.headline)
-                .foregroundStyle(accessibility.increasedContrast ? Color.primary : display.tintColor)
+                .foregroundStyle(theme.palette?.accent ?? (accessibility.increasedContrast ? Color.primary : display.tintColor))
             Text(hasEvidence
                 ? "Nach Clubgeschmack sortiert. Grundlage sind eure bisherigen Bewertungen."
                 : "Für diese Filme fehlen eindeutige Hinweise aus euren Bewertungen. Die bisherige Reihenfolge bleibt.")
                 .font(.subheadline)
-                .foregroundStyle(.primary)
+                .foregroundStyle(theme.text)
         }
         .fontDesign(display.preferredFontDesign)
         .fixedSize(horizontal: false, vertical: true)

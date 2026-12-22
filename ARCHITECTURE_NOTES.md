@@ -1,5 +1,9 @@
 # ARCHITECTURE_NOTES.md
 
+## Darstellung · PR 05/12 · 22.12.2026
+
+`MovieLibraryView` bleibt der gemeinsame Sammlungshost in `AppMoviesSplitView` und `ContentView`. `ContentLibraryTheme` liest Palette, Metriken und die sichtbare, bereits auf ihre Aktivierung geprüfte Detail-ID. `ContentMovieSurface` zeichnet genau eine Filmfläche. `ContentMovieMetadata` und `ContentRatingValuePresentation.forLibrary` teilen die Anzeigeangaben mit VoiceOver. Die bestehenden Such-, Bild- und Projektionsschlüssel bleiben unverändert. [Vertrag](Contracts/APPEARANCE_CONTRACT.md) · [PR 05](PR_NOTES/TMC_THEMES_PR05.md)
+
 ## Darstellung · PR 04/12 · 22.12.2026
 
 `AppShellBarBackground` setzt lokale Leistenpräferenzen innerhalb der bestehenden Navigation. `ClubHomeTheme` liest die wirksame Palette und die lokalen Accessibility-Werte. `ClubHomeNightText` bildet sichtbare und gesprochene Angaben aus demselben Snapshot. Farben sind weder Task-Schlüssel noch Eingaben für die Club-Projektion. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [PR 04](PR_NOTES/TMC_THEMES_PR04.md)

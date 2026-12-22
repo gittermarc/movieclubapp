@@ -40,6 +40,14 @@ struct ContentHeaderView: View {
     var activeListResultCount: Int? = nil
     var isResultCountCurrent: Bool = true
     var clubOrder: Binding<Bool>? = nil
+    var surfacePalette: AppearancePalette? = nil
+    var fontPreference: DisplaySettings.FontDesignPreference? = nil
+    @Environment(\.movieClubAppearance) private var host
+    var reader = AppearancePaletteReader()
+
+    private var surface: AppearancePalette? {
+        surfacePalette ?? reader.current?.shellSurface
+    }
 
     private var countPresentation: ContentListCountPresentation {
         ContentListCountPresentation.make(
@@ -83,7 +91,8 @@ struct ContentHeaderView: View {
                 selectedMode: selectedMode,
                 personalRatingFilter: personalRatingFilter,
                 activeSearchText: activeSearchText,
-                clubOrder: clubOrder
+                clubOrder: clubOrder,
+                surfacePalette: surface
             )
             .padding(.horizontal)
             .padding(.top, 4)
@@ -93,27 +102,37 @@ struct ContentHeaderView: View {
                 isConnected: isConnected,
                 isSyncing: isSyncing,
                 pendingChangesCount: pendingChangesCount,
-                lastError: lastError
+                lastError: lastError,
+                surfacePalette: surface
             )
         }
+        .background(surface?.canvas ?? Color.clear)
     }
 
+    @ViewBuilder
     private var modePicker: some View {
-        Picker("Liste", selection: $selectedMode) {
-            ForEach(MovieListMode.allCases) { mode in
-                Text(mode.rawValue).tag(mode)
+        if let surface {
+            ContentLibraryModeControl(
+                selection: $selectedMode, palette: surface,
+                design: fontPreference ?? host?.settings.fontDesign ?? .system
+            )
+        } else {
+            Picker("Liste", selection: $selectedMode) {
+                ForEach(MovieListMode.allCases) { mode in
+                    Text(mode.rawValue).tag(mode)
+                }
             }
+            .pickerStyle(.segmented)
+            .frame(minWidth: 190, maxWidth: .infinity)
+            .accessibilityIdentifier("content.list.mode")
         }
-        .pickerStyle(.segmented)
-        .frame(minWidth: 190, maxWidth: .infinity)
-        .accessibilityIdentifier("content.list.mode")
     }
 
     private var countText: some View {
         Text(countPresentation.text)
             .monospacedDigit()
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(surface.map { AnyShapeStyle($0.metadata) } ?? AnyShapeStyle(.secondary))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(countPresentation.accessibilityLabel)
             .accessibilityIdentifier("content.list.resultCount")

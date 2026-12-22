@@ -13,6 +13,9 @@ struct AppShellUITestClubPresentation: ViewModifier {
     }
 
     private var textSize: DynamicTypeSize {
+        if let library = AppShellUITestLibraryData.requested {
+            return library == .accessible ? .accessibility3 : .large
+        }
         if AppShellUITestConfiguration.testsAccessibleDisplay { return .accessibility3 }
         #if targetEnvironment(simulator)
         if AppShellUITestYearClubData.accessible { return .accessibility5 }
@@ -36,7 +39,8 @@ struct AppShellUITestClubPresentation: ViewModifier {
                 increasedContrast: true)
         }
         #endif
-        if AppShellUITestConfiguration.testsAccessibleDisplay || AppShellUITestConfiguration.usesAccessibleGroups
+        if AppShellUITestLibraryData.requested == .accessible || AppShellUITestConfiguration.testsAccessibleDisplay
+            || AppShellUITestConfiguration.usesAccessibleGroups
             || AppShellUITestConfiguration.usesMonthActions
             || AppShellUITestConfiguration.narrowRecommendations {
             return MovieDetailAccessibilitySettings(reduceMotion: true, reduceTransparency: true,

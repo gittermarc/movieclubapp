@@ -26,6 +26,7 @@ struct MovieLibraryView: View {
     @EnvironmentObject var userStore: UserStore
     @EnvironmentObject var networkMonitor: NetworkMonitor
     @EnvironmentObject var displaySettings: DisplaySettings
+    private var appearanceReader = AppearancePaletteReader()
 
     @State var selectedMode: MovieListMode = .watched
     @State var filterByUser: User? = nil
@@ -54,6 +55,9 @@ struct MovieLibraryView: View {
     }
 
     var body: some View {
-        applyingLibraryObservers(to: libraryContent)
+        let surface = appearanceReader.customPalette(for: displaySettings)?.shellSurface
+        applyingLibraryObservers(to: libraryContent(surface: surface))
+            .background(surface?.canvas ?? Color.clear)
+            .fontDesign(displaySettings.preferredFontDesign)
     }
 }

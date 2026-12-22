@@ -8,6 +8,7 @@ struct ContentActiveFilterChips: View {
     let onClearPerson: () -> Void
     let onClearPersonal: () -> Void
     let onClearSearch: () -> Void
+    var surfacePalette: AppearancePalette? = nil
 
     private var hasRestrictions: Bool {
         personName != nil || showsPersonalFilter || !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -35,9 +36,20 @@ struct ContentActiveFilterChips: View {
         Button(action: action) {
             Label(title, systemImage: "xmark.circle.fill")
                 .font(.caption)
+                .foregroundStyle(surfacePalette.map { AnyShapeStyle($0.accent) } ?? AnyShapeStyle(.foreground))
                 .padding(.horizontal, 10)
-                .frame(minHeight: 44)
-                .background(Color.secondary.opacity(0.08), in: Capsule())
+                .frame(minWidth: 44, minHeight: 44)
+                .background(surfacePalette?.softAccent ?? Color.secondary.opacity(0.08), in: Capsule())
+                .overlay {
+                    if let palette = surfacePalette {
+                        Capsule()
+                            .strokeBorder(palette.controlOutline,
+                                          lineWidth: palette.accessibility.increasedContrast ? 2 : 1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title), zurücksetzen")
