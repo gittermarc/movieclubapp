@@ -22,7 +22,6 @@ struct MovieNightEditFormView: View {
             .padding(16)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color(.systemGroupedBackground))
         .accessibilityIdentifier("movieNight.edit.form")
         .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
         .navigationBarBackButtonHidden()
@@ -43,7 +42,7 @@ struct MovieNightEditFormView: View {
                 : "Die Änderungen in diesem Formular wurden noch nicht übernommen.")
         }
         .fontDesign(displaySettings.preferredFontDesign)
-        .tint(displaySettings.tintColor)
+        .movieNightPage(displaySettings)
     }
 
     private var saveBar: some View {

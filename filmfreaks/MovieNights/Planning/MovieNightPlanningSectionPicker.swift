@@ -2,6 +2,7 @@ internal import SwiftUI
 
 struct MovieNightPlanningSectionPicker: View {
     @Binding var selection: MovieNightPlanningSection
+    @MovieNightTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.layoutDirection) private var direction
@@ -12,7 +13,7 @@ struct MovieNightPlanningSectionPicker: View {
             if textSize.isAccessibilitySize {
                 MovieNightPlanningSectionMenu(selection: $selection, iconOnly: false)
                     .buttonStyle(.bordered)
-                    .tint(displaySettings.tintColor)
+                    .tint(theme.palette?.accent ?? displaySettings.tintColor)
             }
             else {
                 ViewThatFits(in: .horizontal) {
@@ -38,8 +39,7 @@ struct MovieNightPlanningSectionPicker: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(minHeight: 44)
                 }
-                .buttonStyle(.bordered)
-                .tint(displaySettings.tintColor)
+                .movieNightChoiceButton(selection == section, standardTint: displaySettings.tintColor)
                 .accessibilityAddTraits(selection == section ? .isSelected : [])
                 .accessibilityIdentifier("movieNight.planning.\(section.rawValue)")
             }

@@ -8,7 +8,7 @@
 internal import SwiftUI
 
 struct MovieRouletteView: View {
-
+    @MovieNightTheme private var theme
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var userStore: UserStore
@@ -58,7 +58,8 @@ struct MovieRouletteView: View {
                 if viewModel.excludedCandidateCount > 0 {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("\(viewModel.excludedCandidateCount) Filme für diese Runde entfernt. Die Filter erhalten diesen Ausschluss.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(theme.metadata)
+                            .fixedSize(horizontal: false, vertical: true)
                         Button("Entfernte Filme wieder einbeziehen") { viewModel.restoreExcludedCandidates() }
                             .frame(minHeight: 44)
                     }
@@ -109,7 +110,7 @@ struct MovieRouletteView: View {
             .padding(.top, 12)
             .padding(.bottom, 20)
         }
-        .background(Color(.systemGroupedBackground))
+        .movieNightPage(displaySettings)
         .fontDesign(displaySettings.preferredFontDesign)
         .accessibilityIdentifier("movieNight.roulette.scroll")
         .animation(accessibility.reduceMotion ? nil : .spring(response: 0.46, dampingFraction: 0.86),

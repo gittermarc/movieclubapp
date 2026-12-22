@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieNightCompletionFormView: View {
+    @MovieNightTheme private var theme
     @ObservedObject var model: MovieNightCompletionFormModel
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var userStore: UserStore
@@ -19,14 +20,13 @@ struct MovieNightCompletionFormView: View {
                 if let message = model.message { feedback(message) }
                 if model.requiresContinuation {
                     Text("Der angenommene Auftrag bleibt gespeichert. Schließen nimmt bereits gesicherte Schritte nicht zurück.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(theme.metadata)
                 }
             }
             .appSectionReadableWidth()
             .padding(16)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color(.systemGroupedBackground))
         .accessibilityIdentifier("movieNight.completion.form")
         .safeAreaInset(edge: .bottom, spacing: 0) { actions }
         .navigationBarBackButtonHidden()
@@ -49,7 +49,7 @@ struct MovieNightCompletionFormView: View {
                     : "Die bisherigen Eingaben wurden noch nicht übernommen.")
             }
         .fontDesign(displaySettings.preferredFontDesign)
-        .tint(displaySettings.tintColor)
+        .movieNightPage(displaySettings)
     }
 
     private var actions: some View {

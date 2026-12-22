@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct MovieNightFilmPollCreatePreviewView: View {
+    @MovieNightTheme private var theme
     @ObservedObject var model: MovieNightFilmPollCreateModel
 
     var body: some View {
@@ -10,7 +11,7 @@ struct MovieNightFilmPollCreatePreviewView: View {
             Text("Diese Auswahl wird für die Abstimmung festgehalten. Deine gespeicherte Auswahl bleibt bestehen.")
                 .font(.callout)
             Text("Nach der Veröffentlichung bleiben die Kandidaten unveränderlich. Die Abstimmung wählt noch keinen endgültigen Film.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(theme.metadata)
             ForEach(model.selectedRows) { row in
                 VStack(alignment: .leading, spacing: 3) {
                     Text("\(row.ref.title) (\(row.ref.year))").font(.body.weight(.semibold))

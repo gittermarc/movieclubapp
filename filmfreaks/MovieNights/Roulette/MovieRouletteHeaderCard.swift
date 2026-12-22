@@ -8,6 +8,7 @@
 internal import SwiftUI
 
 struct MovieRouletteHeaderCard: View {
+    @MovieNightTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.layoutDirection) private var direction
@@ -26,15 +27,16 @@ struct MovieRouletteHeaderCard: View {
                     Label {
                         Text("Filmroulette")
                             .font(.title3.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
                     } icon: {
                         Image(systemName: "sparkles.tv")
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(displaySettings.tintColor)
+                            .symbolRenderingMode(theme.palette == nil ? .hierarchical : .monochrome)
+                            .foregroundStyle(theme.palette?.accent ?? displaySettings.tintColor)
                     }
 
                     Text(viewModel.sourceDescription)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -88,7 +90,7 @@ struct MovieRouletteHeaderCard: View {
                     if viewModel.selectedPresetSummary.isEmpty == false {
                         Text(viewModel.selectedPresetSummary)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                     }
                 }
 
@@ -96,9 +98,10 @@ struct MovieRouletteHeaderCard: View {
                     onManagePresets()
                 } label: {
                     Text(viewModel.availablePresets.isEmpty ? "Anlegen" : "Verwalten")
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(minHeight: 44)
                 }
-                .buttonStyle(.bordered)
+                .appearanceSecondaryAction(displaySettings)
                 .disabled(!viewModel.canManagePresets)
             }
 
@@ -117,7 +120,7 @@ struct MovieRouletteHeaderCard: View {
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
-                .fill(displaySettings.tintColor.opacity(0.08))
+                .fill(theme.palette?.inset ?? displaySettings.tintColor.opacity(0.08))
         )
     }
 
@@ -125,15 +128,16 @@ struct MovieRouletteHeaderCard: View {
         VStack(alignment: .trailing, spacing: 2) {
             Text(viewModel.candidateCountText)
                 .font(.headline)
+                .foregroundStyle(theme.palette?.accent ?? .primary)
             Text(viewModel.selectedSource == .preset ? "in Auswahl" : "im Backlog")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius, style: .continuous)
-                .fill(displaySettings.tintColor.opacity(0.12))
+                .fill(theme.palette?.softAccent ?? displaySettings.tintColor.opacity(0.12))
         )
     }
 
@@ -141,7 +145,7 @@ struct MovieRouletteHeaderCard: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
             Text(value)
                 .font(.caption.weight(.semibold))
         }

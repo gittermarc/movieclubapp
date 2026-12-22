@@ -23,6 +23,8 @@ final class AppShellUITestFixture: ObservableObject {
     let yearInReview: AppShellUITestYearInReview?
     #if targetEnvironment(simulator)
     let yearPosters: AppShellUITestYearPosters?
+    let nightThemeCalendarTrace: NightThemeCalendarTrace? =
+        AppShellUITestConfiguration.nightCinemaPreset == nil ? nil : NightThemeCalendarTrace()
     let exportSession: AppShellUITestExport?
     #endif
     let statsViewModel: StatsViewModel?
@@ -261,6 +263,9 @@ final class AppShellUITestFixture: ObservableObject {
             displaySettings.ratingDisplayMode = .fazitAverage
         }
         prepareSettingsErrorData()
+        if let preset = AppShellUITestConfiguration.nightCinemaPreset {
+            displaySettings.applyPreset(preset)
+        }
         if let library = AppShellUITestLibraryData.requested {
             displaySettings.ratingDisplayMode = .ratingAverage
             displaySettings.applyPreset(.redCarpet)

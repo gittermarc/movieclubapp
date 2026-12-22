@@ -6,6 +6,7 @@ struct MonthGridView: View {
     @Binding var selectedDay: Date
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
+    @MovieNightTheme private var theme
 
     private var gap: CGFloat { displaySettings.metrics.cardInnerSpacing / 2 }
     private var weekdaySymbols: [String] {
@@ -20,7 +21,7 @@ struct MonthGridView: View {
         Grid(horizontalSpacing: gap, verticalSpacing: gap) {
             GridRow {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { index, symbol in
-                    Text(symbol).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(symbol).font(.caption.weight(.semibold)).foregroundStyle(theme.metadata)
                         .frame(minWidth: 44, maxWidth: .infinity)
                         .padding(.bottom, gap)
                         .accessibilityLabel(month.calendar.weekdaySymbols[(month.calendar.firstWeekday - 1 + index) % 7])
@@ -53,38 +54,46 @@ struct MonthGridView: View {
         let selected = calendar.isDate(date, inSameDayAs: selectedDay)
         let today = calendar.isDateInToday(date)
         let count = month.events(on: date).count
+        let colors = theme.palette?.calendarDayColors(selected: selected, today: today)
+        let usualBorder = accessibility.increasedContrast ? Color.primary
+            : (selected || today ? displaySettings.tintColor : Color(.separator))
+        let usualWidth: CGFloat = selected || accessibility.increasedContrast ? 2 : (today ? 1.5 : 0.5)
         return Button { selectedDay = calendar.startOfDay(for: date) } label: {
             VStack(spacing: 3) {
                 Text("\(calendar.component(.day, from: date))")
+                    .underline(today && colors != nil)
                     .font(.subheadline.weight(selected ? .bold : .semibold))
                 if count > 0 {
                     HStack(spacing: 3) {
                         ForEach(0..<min(count, 3), id: \.self) { _ in Circle().frame(width: 4, height: 4) }
                         if count > 3 { Text("+").font(.caption2.weight(.bold)) }
                     }
-                    .foregroundStyle(displaySettings.tintColor)
+                    .foregroundStyle(colors?.marker ?? displaySettings.tintColor)
                 } else { Color.clear.frame(height: 6) }
             }
             .frame(maxWidth: .infinity, minHeight: 44)
             .padding(.vertical, displaySettings.metrics.compactRowVerticalPadding / 2)
             .background {
-                ZStack {
-                    Color(.tertiarySystemGroupedBackground)
-                    if selected || today { displaySettings.tintSoftBackground }
+                if let colors {
+                    colors.fill
+                } else {
+                    ZStack {
+                        Color(.tertiarySystemGroupedBackground)
+                        if selected || today { displaySettings.tintSoftBackground }
+                    }
                 }
             }
             .overlay {
                 RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius)
-                    .strokeBorder(accessibility.increasedContrast ? Color.primary
-                        : (selected || today ? displaySettings.tintColor : Color(.separator)),
-                        lineWidth: selected || accessibility.increasedContrast ? 2 : (today ? 1.5 : 0.5))
+                    .strokeBorder(colors?.border ?? usualBorder,
+                        lineWidth: colors != nil && selected ? 3 : usualWidth)
                     .allowsHitTesting(false)
             }
             .clipShape(RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.primary)
+        .foregroundStyle(colors?.text ?? .primary)
         .accessibilityLabel(MovieNightCalendarDateLabel.day(date, eventCount: count, calendar: calendar))
         .accessibilityValue([selected ? "Ausgewählt" : nil, today ? "Heute" : nil].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(selected ? .isSelected : [])

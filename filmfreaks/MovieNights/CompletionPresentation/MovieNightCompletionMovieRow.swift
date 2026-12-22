@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieNightCompletionMovieRow: View {
+    @MovieNightTheme private var theme
     let movie: MovieNightMovieRef
 
     var body: some View {
@@ -9,7 +10,7 @@ struct MovieNightCompletionMovieRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(movie.title).font(.body.weight(.semibold))
-                Text(movie.year).font(.footnote).foregroundStyle(.secondary)
+                Text(movie.year).font(.footnote).foregroundStyle(theme.metadata)
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -30,23 +30,23 @@ extension MovieNightDetailSheet {
                     .font(.subheadline.weight(.semibold))
                     .accessibilityIdentifier("movieNight.personalReminder.card.profile")
                 Text("Profil \(key.memberID.uuidString) · Gruppe \(movieStore.currentGroupName ?? key.groupID) (\(key.groupID))")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(theme.metadata)
                 if let row {
                     Label(row.status.title, systemImage: row.status.systemImage).font(.subheadline)
                         .accessibilityIdentifier("movieNight.personalReminder.card.status")
-                    Text(row.status.detail).font(.callout).foregroundStyle(.secondary)
+                    Text(row.status.detail).font(.callout).foregroundStyle(theme.metadata)
                 } else if hasLoaded, issue == nil {
                     Text("Aus. Für diesen Abend ist kein persönlicher Erinnerungswunsch gespeichert.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(theme.metadata)
                         .accessibilityIdentifier("movieNight.personalReminder.card.status")
                 } else if reminderServices != nil, issue == nil {
                     Text("Der gespeicherte Erinnerungsstatus wird gelesen.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(theme.metadata)
                 }
                 if let issue {
                     Label("Erinnerungsstatus nicht vollständig lesbar", systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
-                    Text(issue).font(.callout).foregroundStyle(.secondary)
+                    Text(issue).font(.callout).foregroundStyle(theme.metadata)
                         .accessibilityIdentifier("movieNight.personalReminder.issue")
                 }
                 Button { openPersonalReminder(event: event) } label: {
@@ -54,18 +54,18 @@ extension MovieNightDetailSheet {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.bordered)
+                .appearanceSecondaryAction(displaySettings)
                 .disabled(hasPersonalPresentation || reminderServices == nil)
                 .accessibilityIdentifier("movieNight.personalReminder.open")
             } else {
                 Text("Wähle ein aktuelles Mitglied dieser Gruppe. Die Erinnerung gehört genau dessen Profil auf diesem Gerät.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(theme.metadata)
             }
             Text("Kalenderkopie und App-Mitteilung sind getrennt. Eine Änderung oder das Ausschalten hier entfernt keinen externen Kalendereintrag.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(theme.metadata)
             if reminderServices == nil {
                 Text("Persönliche Erinnerungen sind in dieser Umgebung nicht verfügbar.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(theme.metadata)
             }
             if personalReminder.feedbackKey == key, let feedback = personalReminder.feedback {
                 Text(feedback).font(.callout)

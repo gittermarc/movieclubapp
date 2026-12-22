@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieRouletteSpinStripView: View {
+    @MovieNightTheme private var theme
     let displayCandidates: [MovieRouletteCandidate]
     let activeDisplayIndex: Int
     let isSpinning: Bool
@@ -41,7 +42,8 @@ struct MovieRouletteSpinStripView: View {
     }
 
     private var animatedStrip: some View {
-        MovieRouletteTrackLayout(position: CGFloat(activeDisplayIndex)) {
+        let usualMarker = accessibility.increasedContrast ? Color.primary : displaySettings.tintColor
+        return MovieRouletteTrackLayout(position: CGFloat(activeDisplayIndex)) {
             ForEach(Array(displayCandidates.enumerated()), id: \.offset) { _, candidate in
                 MovieRouletteStripCandidateView(candidate: candidate, sourceTitle: sourceTitle,
                     isWinner: candidate.id == winningCandidateId)
@@ -70,7 +72,7 @@ struct MovieRouletteSpinStripView: View {
                 Image(systemName: "arrowtriangle.up.fill")
             }
             .font(.caption.weight(.bold))
-            .foregroundStyle(accessibility.increasedContrast ? Color.primary : displaySettings.tintColor)
+            .foregroundStyle(theme.palette?.controlOutline ?? usualMarker)
             .padding(.vertical, 8)
             .allowsHitTesting(false)
             .accessibilityHidden(true)

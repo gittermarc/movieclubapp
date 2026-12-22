@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct MovieNightRecommendationControls: View {
+    @MovieNightTheme private var theme
     @ObservedObject var session: MovieNightRecommendationSession
     let request: MovieNightRecommendationRequest
     let result: MovieNightRecommendationResult?
@@ -16,7 +17,7 @@ struct MovieNightRecommendationControls: View {
             if session.isEnabled {
                 Text(status)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("movieNight.recommendations.status")
                     .recommendationFootprint(.nightStatus)
@@ -40,6 +41,7 @@ struct MovieNightRecommendationControls: View {
 }
 
 struct MovieNightRecommendationNote: View {
+    @MovieNightTheme private var theme
     let id: UUID
     let result: MovieNightRecommendationResult?
     let unknown: Bool
@@ -53,7 +55,7 @@ struct MovieNightRecommendationNote: View {
             }
         }
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(theme.metadata)
         .fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct MovieNightPollFinalizationView: View {
+    @MovieNightTheme private var theme
     @StateObject private var model: MovieNightPollFinalizationModel
     @EnvironmentObject private var displaySettings: DisplaySettings
     @EnvironmentObject private var groups: CloudKitGroupStore
@@ -42,7 +43,7 @@ struct MovieNightPollFinalizationView: View {
                         .font(.subheadline.bold())
                     if model.nights.useCloud {
                         Text("Zum verbindlichen Festlegen wird die Abstimmung erneut aus iCloud gelesen. Ein ungeklärter Cloudstand kann nicht als fertige Festlegung bestätigt werden.")
-                            .font(.callout).foregroundStyle(.secondary)
+                            .font(.callout).foregroundStyle(theme.metadata)
                     }
                     MovieNightPollComparisonView(comparison: comparison, now: model.now())
                     options(comparison)
@@ -51,7 +52,7 @@ struct MovieNightPollFinalizationView: View {
                     Button("Stimmenstand neu laden", systemImage: "arrow.clockwise") {
                         Task { await model.refresh(refresh) }
                     }
-                    .frame(minHeight: 44).buttonStyle(.bordered)
+                    .frame(minHeight: 44).appearanceSecondaryAction(displaySettings)
                     .disabled(model.isSaving || model.isRefreshing || !contextIsCurrent)
                     .accessibilityIdentifier("movieNight.poll.finalize.refresh")
                 }
@@ -66,7 +67,7 @@ struct MovieNightPollFinalizationView: View {
                 }
                 if model.submission != nil, !model.isComplete {
                     Text("Fortsetzen prüft denselben Auftrag mit derselben Ergebnis-ID. Schließen nimmt bereits angenommene Arbeit nicht zurück.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(theme.metadata)
                 }
                 if model.canRetire {
                     Button("Auswahl verwerfen und neu prüfen", role: .destructive) { showsRetire = true }
@@ -77,7 +78,6 @@ struct MovieNightPollFinalizationView: View {
             .fixedSize(horizontal: false, vertical: true)
             .appSectionReadableWidth(maximum: 1200).padding(16)
         }
-        .background(Color(.systemGroupedBackground))
         .accessibilityIdentifier("movieNight.poll.finalize")
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
         .navigationBarBackButtonHidden()
@@ -114,7 +114,8 @@ struct MovieNightPollFinalizationView: View {
         .onAppear { onProtectionChange?(model.protectsDismissal) }
         .onChange(of: model.protectsDismissal) { _, value in onProtectionChange?(value) }
         .onDisappear { onProtectionChange?(false) }
-        .fontDesign(displaySettings.preferredFontDesign).tint(displaySettings.tintColor)
+        .fontDesign(displaySettings.preferredFontDesign)
+        .movieNightPage(displaySettings)
     }
 
     private var contextIsCurrent: Bool {
@@ -132,13 +133,13 @@ struct MovieNightPollFinalizationView: View {
                             systemImage: model.selectedOptionID == option.id ? "checkmark.circle.fill" : "circle")
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
-                    .buttonStyle(.bordered)
+                    .movieNightChoiceButton(model.selectedOptionID == option.id, standardTint: displaySettings.tintColor)
                     .disabled(!model.canSelect || option.startDate <= model.now())
                     .accessibilityValue(model.selectedOptionID == option.id ? "Ausgewählt" : "Nicht ausgewählt")
                     .accessibilityIdentifier("movieNight.poll.finalize.option.\(option.id.uuidString)")
                     if option.startDate <= model.now() {
                         Text("Dieser Termin ist inzwischen vergangen und kann nicht als neuer zukünftiger Abend übernommen werden.")
-                            .font(.callout).foregroundStyle(.secondary)
+                            .font(.callout).foregroundStyle(theme.metadata)
                     }
                 }
             }

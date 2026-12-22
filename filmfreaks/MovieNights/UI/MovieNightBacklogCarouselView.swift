@@ -37,7 +37,8 @@ struct MovieNightBacklogCarouselView: View {
 }
 
 private struct MovieNightBacklogPosterButton: View {
-
+    @MovieNightTheme private var theme
+    @MovieDetailAccessibility private var accessibility
     let movie: Movie
     let isSelected: Bool
     let onSelect: () -> Void
@@ -51,17 +52,27 @@ private struct MovieNightBacklogPosterButton: View {
 
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
-                        .symbolRenderingMode(.hierarchical)
+                        .symbolRenderingMode(theme.palette == nil ? .hierarchical : .monochrome)
                         .imageScale(.large)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(theme.palette?.selection.foreground ?? .primary)
                         .padding(6)
-                        .background(.ultraThinMaterial, in: Circle())
+                        .background {
+                            if let palette = theme.palette {
+                                Circle().fill(palette.selection.fill)
+                                    .overlay { Circle().strokeBorder(palette.selection.foreground, lineWidth: 1.5) }
+                            } else if accessibility.reduceTransparency || accessibility.increasedContrast {
+                                Circle().fill(Color(.systemBackground))
+                            } else {
+                                Circle().fill(.ultraThinMaterial)
+                            }
+                        }
                         .padding(6)
                 }
             }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(movie.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint(isSelected ? "Ausgewählt" : "Antippen zum Auswählen")
     }
 }

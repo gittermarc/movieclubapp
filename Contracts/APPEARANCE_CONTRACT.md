@@ -1,6 +1,6 @@
 # The Movie Club · Darstellung
 
-Stand 22.12.2026 · TMC-THEMES · PR 05/12
+Stand 22.12.2026 · TMC-THEMES · PR 06/12
 
 [Entwürfe](../PR_NOTES/TMC_THEMES_DESIGN/TMC-Themes.pdf) · [PR 01](../PR_NOTES/TMC_THEMES_PR01.md) · [PR 02](../PR_NOTES/TMC_THEMES_PR02.md) · [PR 03](../PR_NOTES/TMC_THEMES_PR03.md) · [Qualitätsregeln](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md) · [Refresh](APP_REFRESH_CONTRACT.md) · [Filmjahr](YEAR_IN_REVIEW_CONTRACT.md)
 
@@ -8,7 +8,7 @@ Stand 22.12.2026 · TMC-THEMES · PR 05/12
 
 PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende SwiftUI-Anbindung zur Verfügung. Seit PR 02 sind Speicherung, die drei Wurzeln und die gefüllten Primäraktionen angebunden. PR 03 macht alle sechs Presets mit lokaler Vorschau und die beiden zusätzlichen Akzente auswählbar.
 
-[PR 04](../PR_NOTES/TMC_THEMES_PR04.md) gestaltet den Club und die gemeinsamen Navigationsflächen. [PR 05](../PR_NOTES/TMC_THEMES_PR05.md) bindet beide Sammlungen und alle drei Filmansichten an. Die Filmabenddetails folgen in PR 06.
+[PR 04](../PR_NOTES/TMC_THEMES_PR04.md) gestaltet den Club und die gemeinsamen Navigationsflächen. [PR 05](../PR_NOTES/TMC_THEMES_PR05.md) bindet beide Sammlungen und alle drei Filmansichten an. [PR 06](../PR_NOTES/TMC_THEMES_PR06.md) führt die Darstellung durch Planung, Abstimmungen und Filmabenddetails bis zum Abschluss.
 
 | PR | Aufgabe | Stand |
 |---|---|---|
@@ -16,8 +16,8 @@ PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende Swift
 | 02 | Speicherung, App- und Testwurzeln, gemeinsame Aktionen | 32/32 Unit und Hosting bestanden, UI vertagt |
 | 03 | Presetauswahl, Akzentwahl und Live-Vorschau | 43/43 nach FIX01 bestanden, UI vertagt, FIX02 in PR 04 |
 | 04 | Club und gemeinsame Navigation | 74/74 Unit und Hosting bestanden, UI vertagt |
-| 05 | Filme, Backlog, Kompaktliste und Cover-Grid | Implementiert, native Prüfung und Sichtkontrolle offen |
-| 06 | Filmabend, Planung, Kalender, Roulette und Abstimmungen | Geplant |
+| 05 | Filme, Backlog, Kompaktliste und Cover-Grid | 111/111 Unit und Hosting bestanden, UI vertagt |
+| 06 | Filmabend, Planung, Kalender, Roulette und Abstimmungen | Implementiert, native Prüfung und Sichtkontrolle offen |
 | 07 | Entdecken, Suche und Empfehlungen | Geplant |
 | 08 | Film-, Metadaten- und Personendetails | Geplant |
 | 09 | Bewertungen, Entwürfe und Rezensionen | Geplant |
@@ -98,6 +98,13 @@ Beide setzen Jahr, Datum, Bewertung, TMDb-Ersatzwert und Kompaktposter auf sicht
 - Red Carpet zeigt eine opake Karte mit einer einzigen feinen Zierkontur und einen Stern mit Zahl. Drive-In zeigt im Plain-Profil offene Zeilen auf Creme mit Trennlinien und Ø vor der Zahl. Höherer Kontrast verstärkt die Konturen. Die Split-Auswahl nutzt zusätzlich Haken und VoiceOver-Merkmal. Das native Wischziel berücksichtigt seine weiße Systemschrift.
 - Die persönliche Beitragsanzeige, die eigentliche Zahl mit Quelle und der Bewertungseinstieg bleiben getrennt. Kriterien, Fazit, Kriterien-Fallback, TMDb und fehlende Zahlen folgen `ContentRatingValuePresentation`. Ein unbekanntes Datum liefert kein Anzeige- oder Sortierdatum. Individuelle Schalter und Badge-Stile bleiben wirksam.
 - Die Filme behalten ihre IDs, die Poster ihre tatsächlichen Zielgrößen und die Backlog-Gründe ihre bestehende fachliche Gültigkeit. Ein reiner Farbwechsel ändert keine Eingabesignatur. Bewertungsmodus, TMDb-Sichtbarkeit und veränderte Filmdaten bleiben wirksame Eingaben.
+
+## Filmabende ab PR 06
+
+- Beide Detailhosts und die Planungsseiten verwenden dieselben opaken Rollen für Karte, Einlass, Leiste und Auswahl. Auf Standardflächen bleiben Systemmaterialien und der deckende Zweig für Plain oder reduzierte Transparenz wirksam. Höherer Kontrast verstärkt die Konturen. Filme, Buttons und Eingabefelder behalten ihre Identität.
+- „Heute“ ist im gestalteten Raster unterstrichen und in der Agenda ausgeschrieben. Die Tagesauswahl hat eine eigene Kontur oder einen Haken. Ereignismarker behalten Kontrast zur jeweils sichtbaren Füllung. Teilnahme und erneuter Antwortbedarf verwenden eigene Wörter und Symbole. Abgelehnte, fehlende und gesperrte Werte bleiben unterscheidbar.
+- Die feste Gewinneranzeige und die bewegungsarme Bühne lesen dieselbe Auslosung. Roulette-Auswahlen bleiben [Filmfilter](MOVIE_NIGHT_SELECTION_FILTER_CONTRACT.md). Eine geänderte Darstellung löst weder [Terminänderungen](MOVIE_NIGHT_PLANNING_CONTRACT.md) noch [Stimmen oder eine Übernahme](MOVIE_NIGHT_POLL_CONTRACT.md) aus.
+- [Fokusfristen](MOVIE_NIGHT_LIFECYCLE_CONTRACT.md) und [persönliche Planung](MOVIE_NIGHT_PERSONAL_PLANNING_CONTRACT.md) bleiben unabhängig von Farben. Native Kalendereditoren und Berechtigungsdialoge bleiben beim System. Der [Abschluss](MOVIE_NIGHT_COMPLETION_CONTRACT.md) behält seine Vorgangs-ID. Nur die ausdrückliche Bewertungsaktion startet die bestehende [Übergabe](RATING_CONTINUATION_CONTRACT.md).
 
 ## Grenzen der drei Referenzseiten
 

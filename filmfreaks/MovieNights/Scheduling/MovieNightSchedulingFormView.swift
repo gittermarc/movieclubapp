@@ -26,7 +26,6 @@ struct MovieNightSchedulingFormView: View {
             .appSectionReadableWidth(maximum: 760)
             .padding(16)
         }
-        .background(Color(.systemGroupedBackground))
         .accessibilityIdentifier("movieNight.scheduling.form")
         .safeAreaInset(edge: .bottom, spacing: 0) { confirmationBar }
         .navigationBarBackButtonHidden()
@@ -46,7 +45,7 @@ struct MovieNightSchedulingFormView: View {
             Text("Die Speicherung ist noch nicht bestätigt. Bereits angenommene Arbeit wird durch Schließen nicht zurückgenommen.")
         }
         .fontDesign(displaySettings.preferredFontDesign)
-        .tint(displaySettings.tintColor)
+        .movieNightPage(displaySettings)
     }
 
     private var confirmationBar: some View {

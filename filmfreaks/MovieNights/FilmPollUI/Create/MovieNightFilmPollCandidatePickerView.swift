@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct MovieNightFilmPollCandidatePickerView: View {
+    @MovieNightTheme private var theme
     @ObservedObject var model: MovieNightFilmPollCreateModel
     let targets: [MovieNightEvent]
     @State private var search = ""
@@ -28,12 +29,12 @@ struct MovieNightFilmPollCandidatePickerView: View {
             .pickerStyle(.menu).frame(minHeight: 44)
             MovieSelectionFilterControls(session: filters, movies: snapshot.sourceMovies, searchText: search)
             TextField("Titel oder Jahr suchen", text: $search)
-                .textFieldStyle(.roundedBorder).frame(minHeight: 44)
+                .movieNightField().frame(minHeight: 44)
                 .accessibilityIdentifier("movieNight.filmPoll.create.search")
             MovieNightRecommendationControls(session: recommendations, request: snapshot.request, result: result)
             Text("\(model.draft.selectedMovieIDs.count) von 2 bis 20 Filmen ausgewählt")
                 .font(.subheadline.bold())
-            if visibleRows.isEmpty { Text("Keine passenden Filme in dieser Quelle.").foregroundStyle(.secondary) }
+            if visibleRows.isEmpty { Text("Keine passenden Filme in dieser Quelle.").foregroundStyle(theme.metadata) }
             LazyVStack(alignment: .leading, spacing: 12) {
                 ForEach(visibleRows) { row in
                     VStack(alignment: .leading, spacing: 4) {
@@ -70,26 +71,11 @@ struct MovieNightFilmPollCandidatePickerView: View {
             guard recommendations.revision == revision else { return }
             snapshot.toggle(row.id, search: search)
         } label: {
-            HStack(alignment: .top, spacing: 12) {
-                GoalPosterTileView(posterURL: row.ref.posterURL, size: .init(width: 40, height: 60), cornerRadius: 10)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(row.ref.title).font(.body.weight(.semibold)).foregroundStyle(.primary)
-                    Text(row.ref.year).font(.footnote).foregroundStyle(.secondary)
-                    if let reason = row.unavailableReason {
-                        Text(reason).font(.callout).foregroundStyle(.secondary)
-                    }
-                    if selected { Text("Ausgewählt").font(.caption.bold()) }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .contentShape(Rectangle())
+            MovieNightFilmPollCandidateLabel(row: row, selected: selected)
         }
         .buttonStyle(.plain)
         .disabled(!snapshot.canToggle(row.id))
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityLabel("\(row.ref.title), \(row.ref.year), \(selected ? "ausgewählt" : row.unavailableReason ?? "nicht ausgewählt")")
         .accessibilityHint(selected ? "Aus Auswahl entfernen" : "Zur Auswahl hinzufügen")
         .accessibilityIdentifier("movieNight.filmPoll.create.candidate.\(row.id.uuidString)")

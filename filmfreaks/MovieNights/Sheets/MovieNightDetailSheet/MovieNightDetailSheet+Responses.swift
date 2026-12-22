@@ -17,24 +17,24 @@ extension MovieNightDetailSheet {
 
             if event.status == .cancelled {
                 Text("Der Filmabend ist abgesagt. Nach dem Wiederöffnen kannst du erneut antworten.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(theme.metadata)
             } else if requiresGroupContext && !isGroupContextReady {
                 Text("Gruppe wird noch geladen – bitte kurz warten oder neu laden.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                 Button("Neu laden") {
                     reloadGroupContextAndNightData()
                 }
-                .buttonStyle(.bordered)
+                .appearanceSecondaryAction(displaySettings)
                 .controlSize(.small)
             } else if let me = userStore.selectedUser {
                 let myDecision = decision(for: me.id)
                 let displayedResponse = movieNightStore.response(for: groupId, eventId: event.id, userId: me.id)
                 if let issue = displayedResponse?.answerContextIssue(groupID: groupId) {
-                    Text(issue).font(.subheadline).foregroundStyle(.secondary)
+                    Text(issue).font(.subheadline).foregroundStyle(theme.metadata)
                 } else if MovieNightEffectiveResponses.project(event: event, response: displayedResponse).validity == .needsAnswer {
                     Text("Erneut antworten: Deine bisherige Antwort gilt für den früheren Termin.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(theme.metadata)
                 }
 
                 ViewThatFits(in: .horizontal) {
@@ -62,17 +62,17 @@ extension MovieNightDetailSheet {
 
             if userStore.currentGroupId != groupId {
                 Text("Die aktuellen Teilnehmer dieser Gruppe sind gerade nicht verfügbar.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(theme.metadata)
             } else if userStore.users.isEmpty {
                 Text("Noch keine Nutzer in der Gruppe.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             } else {
                 let counts = MovieNightEffectiveResponses.counts(event: event,
                     responses: movieNightStore.responses(for: groupId, eventId: event.id),
                     members: Set(userStore.users.map(\.id)))
                 Text("\(counts.accepted) dabei · \(counts.declined) abgesagt · \(counts.open) offen")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("movieNight.participants.counts")
                 VStack(spacing: 6) {
@@ -147,6 +147,10 @@ extension MovieNightDetailSheet {
     func decisionButton(title: String, systemImage: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
+                if isSelected {
+                    Image(systemName: "record.circle.fill")
+                        .accessibilityHidden(true)
+                }
                 Image(systemName: systemImage)
                     .font(.subheadline.weight(.semibold))
                 Text(title)
@@ -156,7 +160,7 @@ extension MovieNightDetailSheet {
             .padding(.vertical, 10)
             .frame(minHeight: 44)
         }
-        .buttonStyle(.bordered)
-        .tint(isSelected ? displaySettings.tintColor : .secondary)
+        .movieNightChoiceButton(isSelected, standardTint: isSelected ? displaySettings.tintColor : .secondary)
+        .accessibilityLabel(Text(title))
     }
 }

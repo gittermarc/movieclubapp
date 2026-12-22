@@ -54,7 +54,6 @@ struct MovieNightPollCreateView: View {
             .appSectionReadableWidth(maximum: 760).padding(16)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color(.systemGroupedBackground))
         .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
         .navigationBarBackButtonHidden()
         .toolbar {
@@ -76,7 +75,8 @@ struct MovieNightPollCreateView: View {
         .onDisappear { onProtectionChange?(false) }
         .movieNightPollEditorProtection(id: model.id, hasChanges: model.hasChanges || model.needsStorageRetry,
             isSaving: model.isSaving, onClose: onClose)
-        .fontDesign(displaySettings.preferredFontDesign).tint(displaySettings.tintColor)
+        .fontDesign(displaySettings.preferredFontDesign)
+        .movieNightPage(displaySettings)
         .accessibilityIdentifier("movieNight.poll.create.form")
     }
 
@@ -91,11 +91,11 @@ struct MovieNightPollCreateView: View {
     private var textFields: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("Titel", text: Binding(get: { model.draft.title }, set: { value in model.edit { $0.title = value } }), axis: .vertical)
-                .textFieldStyle(.roundedBorder).frame(minHeight: 44)
+                .movieNightField().frame(minHeight: 44)
                 .accessibilityIdentifier("movieNight.poll.create.title")
             Text("\(model.draft.title.count)/80 Zeichen").font(.caption)
             TextField("Optionale Notiz", text: Binding(get: { model.draft.note }, set: { value in model.edit { $0.note = value } }), axis: .vertical)
-                .textFieldStyle(.roundedBorder).lineLimit(3...8).frame(minHeight: 44)
+                .movieNightField().lineLimit(3...8).frame(minHeight: 44)
                 .accessibilityIdentifier("movieNight.poll.create.note")
             Text("\(model.draft.note.count)/1000 Zeichen").font(.caption)
         }
@@ -105,7 +105,7 @@ struct MovieNightPollCreateView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Planungszeitzone").font(.headline)
             TextField("IANA-Zeitzone, z. B. Europe/Berlin", text: Binding(get: { model.draft.planningTimeZoneID }, set: { value in model.edit { $0.planningTimeZoneID = value } }))
-                .textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
+                .textInputAutocapitalization(.never).autocorrectionDisabled().movieNightField()
                 .frame(minHeight: 44).accessibilityIdentifier("movieNight.poll.create.time-zone")
             Text("Alle Eingaben und Vorschauen gelten in dieser Zeitzone. Die gespeicherten Zeitpunkte bleiben auch auf Reisen eindeutig.").font(.callout)
             if model.draft.planningTimeZoneID != TimeZone.current.identifier {

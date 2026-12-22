@@ -13,6 +13,7 @@ final class AppShellUITestMovieNightClock {
 
     /// Read by the isolated theme comparison only. Replacing the pending sleep changes its ID.
     var pendingBoundaryID: UUID? { waiters.count == 1 ? waiters.keys.first : nil }
+    private(set) var waitCount = 0
 
     static func makeIfRequested() -> AppShellUITestMovieNightClock? {
         guard AppShellUITestConfiguration.usesAcceptanceData || (AppShellUITestConfiguration.usesClubHomeData
@@ -53,6 +54,7 @@ final class AppShellUITestMovieNightClock {
     /// Controlled replacement for the one-shot sleep. Each explicit clock change
     /// uses the existing model refresh entry point and cancels its previous wait.
     private func waitForCancellation() async throws {
+        waitCount += 1
         let id = UUID()
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in

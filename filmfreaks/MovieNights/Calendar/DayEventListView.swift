@@ -10,7 +10,7 @@ internal import SwiftUI
 
 /// Read-only list of all movie nights for a specific day.
 struct DayEventListView: View {
-
+    @MovieNightTheme private var theme
     let day: Date
     let groupId: String
     let events: [MovieNightEvent]
@@ -50,12 +50,12 @@ struct DayEventListView: View {
                 if events.count > 0 {
                     Text(events.count == 1 ? "1 Eintrag" : "\(events.count) Einträge")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .background(
                             Capsule(style: .circular)
-                                .fill(Color.primary.opacity(0.06))
+                                .fill(theme.palette?.softAccent ?? Color.primary.opacity(0.06))
                         )
                 }
             }
@@ -69,7 +69,9 @@ struct DayEventListView: View {
                             .padding(.vertical, 10)
 
                         if event.id != events.last?.id {
-                            Divider().opacity(0.6)
+                            Divider()
+                                .overlay(theme.palette?.separator ?? Color.clear)
+                                .opacity(theme.palette == nil ? 0.6 : 1)
                         }
                     }
                 }
@@ -103,20 +105,24 @@ struct DayEventListView: View {
     }
 
     private var emptyState: some View {
-        HStack(spacing: 10) {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
             Image(systemName: "popcorn")
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.secondary)
+                .symbolRenderingMode(theme.palette == nil ? .hierarchical : .monochrome)
+                .foregroundStyle(theme.metadata)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Keine Filmabende")
                     .font(.subheadline.weight(.semibold))
                 Text("Für diesen Tag ist noch nichts geplant.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
+            .fixedSize(horizontal: false, vertical: true)
 
-            Spacer(minLength: 0)
+            if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
         }
         .padding(.top, 4)
     }

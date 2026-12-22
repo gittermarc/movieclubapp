@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieNightPollComparisonView: View {
+    @MovieNightTheme private var theme
     let comparison: MovieNightPollComparison
     let now: Date
     @Environment(\.dynamicTypeSize) private var textSize
@@ -11,7 +12,7 @@ struct MovieNightPollComparisonView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Termine vergleichen").font(.title3.bold()).accessibilityAddTraits(.isHeader)
             Text("Eine Terminpräferenz ist noch keine Zusage für einen festgelegten Filmabend.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(theme.metadata)
             if sizeClass == .regular && verticalClass != .compact && !textSize.isAccessibilitySize {
                 ViewThatFits(in: .horizontal) {
                     matrix.fixedSize(horizontal: true, vertical: false)
@@ -20,11 +21,11 @@ struct MovieNightPollComparisonView: View {
             } else { cards }
             if let evaluation = comparison.evaluation, !evaluation.ignoredMembers.isEmpty {
                 Text("\(evaluation.ignoredMembers.count) Antworten sind nicht eindeutig lesbar und werden als offen gezählt. Die ursprünglichen Daten bleiben erhalten.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(theme.metadata)
             }
             if comparison.historicalMemberCount > 0 {
                 Text("Antworten von \(comparison.historicalMemberCount) früheren Mitgliedern bleiben gespeichert und zählen nicht zur aktuellen Gruppe.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(theme.metadata)
             }
         }
         .accessibilityIdentifier("movieNight.poll.comparison")
@@ -69,7 +70,7 @@ struct MovieNightPollComparisonView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(member.name).fontWeight(.medium)
                             Text(MovieNightPollComparison.label(comparison.decision(memberID: member.id, optionID: option.id)))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.metadata)
                         }
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .accessibilityElement(children: .combine)
@@ -86,7 +87,8 @@ struct MovieNightPollComparisonView: View {
     private func dateLabel(_ option: MovieNightPollDateOption) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(dateText(option)).font(.headline).fixedSize(horizontal: false, vertical: true)
-            if option.startDate < now { Text("Inzwischen vergangen").font(.caption).foregroundStyle(.secondary) }
+                .foregroundStyle(theme.palette?.accent ?? .primary)
+            if option.startDate < now { Text("Inzwischen vergangen").font(.caption).foregroundStyle(theme.metadata) }
         }
     }
 
@@ -94,9 +96,9 @@ struct MovieNightPollComparisonView: View {
         if let count = comparison.evaluation?.options.first(where: { $0.option.id == option.id }) {
             Text(MovieNightPollComparison.summary(count)).font(.callout)
             Text(count.isTied ? "Rang \(count.rank) · Gleichstand" : "Rang \(count.rank)")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(theme.metadata)
         } else {
-            Text("Auswertung für diese Daten nicht verfügbar").font(.callout).foregroundStyle(.secondary)
+            Text("Auswertung für diese Daten nicht verfügbar").font(.callout).foregroundStyle(theme.metadata)
         }
     }
 

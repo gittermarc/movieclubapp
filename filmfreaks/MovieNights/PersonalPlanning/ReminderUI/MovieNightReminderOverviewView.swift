@@ -4,6 +4,7 @@ internal import SwiftUI
 /// A read-only projection in the existing planning stack. Edits use the same
 /// reminder form and confirmed preference boundary as both detail hosts.
 struct MovieNightReminderOverviewView: View {
+    @MovieNightTheme private var theme
     let request: MovieNightReminderOverviewRequest
     @ObservedObject private var identity: MovieNightPresentationIdentity
     @EnvironmentObject private var movies: MovieStore
@@ -40,9 +41,8 @@ struct MovieNightReminderOverviewView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, displaySettings.metrics.rowPadding)
         }
-        .background(Color(.systemGroupedBackground))
         .fontDesign(displaySettings.preferredFontDesign)
-        .tint(displaySettings.tintColor)
+        .movieNightPage(displaySettings)
         .navigationTitle("Erinnerungswünsche")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("movieNight.reminderOverview")
@@ -71,10 +71,10 @@ struct MovieNightReminderOverviewView: View {
                 .accessibilityAddTraits(.isHeader)
             Text(request.scope.groupName).font(.subheadline)
             Text("Gruppe: \(request.scope.groupID)\nProfil: \(request.scope.memberID.uuidString)")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(theme.metadata)
                 .accessibilityIdentifier("movieNight.reminderOverview.scope")
             Text("Die Wünsche gehören genau zu dieser Gruppe und Profilkennung. Ein Gruppen- oder Profilwechsel überträgt sie nicht.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(theme.metadata)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(displaySettings.metrics.cardPadding)
@@ -96,7 +96,7 @@ struct MovieNightReminderOverviewView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Button("Wünsche erneut lesen") { projection.refresh() }
                 .frame(minHeight: 44)
-                .buttonStyle(.bordered)
+                .appearanceSecondaryAction(displaySettings)
         }
         if let openingIssue {
             Label(openingIssue, systemImage: "exclamationmark.triangle")
@@ -121,10 +121,10 @@ struct MovieNightReminderOverviewView: View {
                 .disabled(presenter.isBusy)
         }
         Text("Bereits beim System hinterlegte Hinweise können ohne geöffnete App erscheinen. Änderungen anderer Geräte werden erst berücksichtigt, wenn diese App den aktuellen Stand erhalten hat. Eine Zustellung ist nicht garantiert.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.caption).foregroundStyle(theme.metadata)
             .fixedSize(horizontal: false, vertical: true)
         Text("Eine App-Erinnerung zu ändern oder auszuschalten entfernt keine externe Kalenderkopie. Spätere Filmabendänderungen aktualisieren Kalenderkopien nicht automatisch.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.caption).foregroundStyle(theme.metadata)
             .fixedSize(horizontal: false, vertical: true)
     }
 

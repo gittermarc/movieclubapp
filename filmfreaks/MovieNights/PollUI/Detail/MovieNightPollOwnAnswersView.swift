@@ -1,15 +1,15 @@
 internal import SwiftUI
 
 struct MovieNightPollOwnAnswersView: View {
+    @MovieNightTheme private var theme
     @ObservedObject var model: MovieNightPollBallotModel
     let content: MovieNightDatePollContent
-    @Environment(\.layoutDirection) private var direction
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Meine Antworten").font(.title3.bold()).accessibilityAddTraits(.isHeader)
             Text("Du kannst einzelne Termine beantworten und die übrigen offen lassen. Mit Offen nimmst du die Antwort für diesen Termin zurück. Erst Antworten speichern übernimmt deine Auswahl.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(theme.metadata)
             ForEach(content.options) { option in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(MovieNightPollComparison.dateLabel(option))
@@ -21,6 +21,7 @@ struct MovieNightPollOwnAnswersView: View {
                         choice(.no, optionID: option.id)
                     } label: {
                         Label(MovieNightPollComparison.label(model.answers[option.id]), systemImage: "chevron.up.chevron.down")
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }

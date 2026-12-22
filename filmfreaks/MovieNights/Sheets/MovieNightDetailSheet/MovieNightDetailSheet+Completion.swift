@@ -25,7 +25,7 @@ extension MovieNightDetailSheet {
                             .accessibilityIdentifier("movieNight.completion.actual-movie")
                         if currentWatchedMovie(movie.movieId) == nil {
                             Text("Der tatsächliche Film ist inzwischen nicht mehr in Gesehen dieser Gruppe verfügbar.")
-                                .font(.callout).foregroundStyle(.secondary)
+                                .font(.callout).foregroundStyle(theme.metadata)
                         }
                     } else {
                         Text("Ohne Film abgeschlossen").accessibilityIdentifier("movieNight.completion.no-movie")

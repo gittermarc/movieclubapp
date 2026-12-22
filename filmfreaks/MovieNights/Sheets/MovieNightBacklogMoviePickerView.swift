@@ -9,7 +9,7 @@ internal import SwiftUI
 
 /// Full-screen backlog picker (search + quick select).
 struct MovieNightBacklogMoviePickerView: View {
-
+    @MovieNightTheme private var theme
     let title: String
     let movies: [Movie]
     @Binding var selection: MovieNightMovieRef?
@@ -42,11 +42,13 @@ struct MovieNightBacklogMoviePickerView: View {
         let decision = filters.revision
         List {
             Section { MovieSelectionFilterControls(session: filters, movies: movies, searchText: searchText) }
+                .movieNightRow()
             if let selection, !filteredMovies.contains(where: { $0.id == selection.movieId }) {
                 Section("Aktuelle Auswahl") {
                     Text("\(selection.title) bleibt ausgewählt und wird durch Filter oder Suche ausgeblendet.")
                         .font(.callout)
                 }
+                .movieNightRow()
             }
             if selection != nil {
                 Section {
@@ -58,6 +60,7 @@ struct MovieNightBacklogMoviePickerView: View {
                         Label("Kein Film auswählen", systemImage: "xmark.circle")
                     }
                 }
+                .movieNightRow()
             }
 
             Section {
@@ -73,7 +76,9 @@ struct MovieNightBacklogMoviePickerView: View {
                     }
                 }
             }
+            .movieNightRow()
         }
+        .movieNightList(displaySettings)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Backlog durchsuchen")
@@ -82,44 +87,59 @@ struct MovieNightBacklogMoviePickerView: View {
                 Button("Fertig") { dismiss() }
             }
         }
-        .tint(displaySettings.tintColor)
+        .tint(theme.palette?.accent ?? displaySettings.tintColor)
         .movieSelectionFilterSession(filters, movies: movies)
         .onChange(of: filters.activationRevision) { _, _ in searchText = "" }
     }
 }
 
 struct MovieNightBacklogMovieRow: View {
-
+    @MovieNightTheme private var theme
+    @Environment(\.dynamicTypeSize) private var textSize
     let movie: Movie
     let isSelected: Bool
+    var multipleChoiceTint: Color? = nil
     let onTap: () -> Void
+
+    private var layout: AnyLayout {
+        textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+    }
 
     var body: some View {
         Button {
             onTap()
         } label: {
-            HStack(spacing: 12) {
+            layout {
                 GoalPosterTileView(movie: movie, size: .init(width: 40, height: 60), cornerRadius: 10)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(movie.title)
                         .font(.body.weight(.semibold))
+                        .foregroundStyle(theme.text)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(movie.year)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 }
 
-                Spacer(minLength: 10)
+                if !textSize.isAccessibilitySize { Spacer(minLength: 10) }
 
-                if isSelected {
+                if let multipleChoiceTint {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(isSelected ? (theme.palette?.accent ?? multipleChoiceTint) : theme.metadata)
+                        .accessibilityHidden(true)
+                } else if isSelected {
                     Image(systemName: "checkmark")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.palette?.accent ?? .secondary)
+                        .accessibilityHidden(true)
                 }
             }
-            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

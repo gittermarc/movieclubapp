@@ -8,7 +8,7 @@
 internal import SwiftUI
 
 struct MovieRoulettePresetManagementView: View {
-
+    @MovieNightTheme private var theme
     let presets: [MovieRoulettePreset]
     let backlogMovies: [Movie]
     let onCreatePreset: (_ name: String, _ movieRefs: [MovieNightMovieRef]) -> Void
@@ -46,10 +46,11 @@ struct MovieRoulettePresetManagementView: View {
                                 .font(.headline)
                             Text("Lege eine erste vordefinierte Auswahl für diese Gruppe an. Sie kann später direkt im Roulette gewählt werden.")
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.metadata)
                         }
                         .padding(.vertical, 8)
                     }
+                    .movieNightRow()
                 } else {
                     Section("Auswahlen") {
                         ForEach(presets) { preset in
@@ -61,17 +62,21 @@ struct MovieRoulettePresetManagementView: View {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(preset.displayName)
                                             .font(.body.weight(.semibold))
+                                            .foregroundStyle(theme.text)
+                                            .fixedSize(horizontal: false, vertical: true)
                                         Text(preset.movieCount == 1 ? "1 Film" : "\(preset.movieCount) Filme")
                                             .font(.footnote)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(theme.metadata)
                                     }
 
                                     Spacer(minLength: 10)
 
                                     Image(systemName: "chevron.right")
                                         .font(.footnote.weight(.semibold))
-                                        .foregroundStyle(.tertiary)
+                                        .foregroundStyle(theme.palette?.metadata ?? Color(.tertiaryLabel))
                                 }
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             Button { openFilmPoll(presetID: preset.id) } label: {
@@ -79,7 +84,7 @@ struct MovieRoulettePresetManagementView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                                     .frame(minHeight: 44)
                             }
-                            .buttonStyle(.bordered)
+                            .appearanceSecondaryAction(displaySettings)
                             .accessibilityIdentifier("movieNight.preset.poll.\(preset.id.uuidString)")
                           }
                         }
@@ -90,11 +95,13 @@ struct MovieRoulettePresetManagementView: View {
                             }
                         }
                         if let filmPollMessage {
-                            Text(filmPollMessage).font(.callout).foregroundStyle(.secondary)
+                            Text(filmPollMessage).font(.callout).foregroundStyle(theme.metadata)
                         }
                     }
+                    .movieNightRow()
                 }
               }
+              .movieNightList(displaySettings)
             }
           }
             .navigationTitle(filmPollPresentation == nil ? "Auswahlen" : "Filmabstimmung")
@@ -104,14 +111,17 @@ struct MovieRoulettePresetManagementView: View {
                     if filmPollPresentation == nil { Button("Fertig") { dismiss() } }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    if filmPollPresentation == nil { Button {
-                        isCreatingPreset = true
-                    } label: {
-                        Image(systemName: "plus")
-                    } }
+                    if filmPollPresentation == nil {
+                        Button {
+                            isCreatingPreset = true
+                        } label: {
+                            Image(systemName: "plus")
+                        }
+                        .accessibilityLabel("Neue Auswahl")
+                    }
                 }
             }
-            .tint(displaySettings.tintColor)
+            .tint(theme.palette?.accent ?? displaySettings.tintColor)
             .sheet(isPresented: $isCreatingPreset) {
                 MovieRoulettePresetEditorView(
                     title: "Neue Auswahl",

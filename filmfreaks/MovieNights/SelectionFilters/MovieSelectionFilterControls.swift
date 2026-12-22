@@ -3,6 +3,7 @@ internal import SwiftUI
 
 /// Shared presentation for every planning source. It only changes local state.
 struct MovieSelectionFilterControls: View {
+    @MovieNightTheme private var theme
     @ObservedObject var session: MovieSelectionFilterSession
     let movies: [Movie]
     let candidateRefs: [MovieNightMovieRef]?
@@ -31,13 +32,13 @@ struct MovieSelectionFilterControls: View {
                 Text(session.state.summary).font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("\(session.poolIDs.count) im Trefferpool · \(session.unknownIDs.count) ungeprüft")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(theme.metadata)
                 if let message = session.state.validationMessage {
                     Label(message, systemImage: "exclamationmark.triangle")
                         .font(.callout).fixedSize(horizontal: false, vertical: true)
                 }
                 if let notice = session.decisionNotice {
-                    Text(notice).font(.footnote).foregroundStyle(.secondary)
+                    Text(notice).font(.footnote).foregroundStyle(theme.metadata)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !session.unknownIDs.isEmpty {
@@ -54,14 +55,14 @@ struct MovieSelectionFilterControls: View {
                     Text(session.unknownIDs.isEmpty
                          ? "Ändere die Filter oder setze sie zurück."
                          : "Ungeprüfte Filme sind separat aufgeführt. Du kannst sie im Filter ausdrücklich einbeziehen.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(theme.metadata)
                 }
                 Button("Filter zurücksetzen") { session.state = MovieSelectionFilterState() }
                     .frame(minHeight: 44, alignment: .leading)
             }
             if session.isLoading {
                 Label("Lokale Cachewerte werden gelesen", systemImage: "clock")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(theme.metadata)
             }
         }
         .onAppear { session.setSearchText(searchText) }

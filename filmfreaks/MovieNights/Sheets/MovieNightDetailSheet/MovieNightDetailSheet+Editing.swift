@@ -11,7 +11,7 @@ extension MovieNightDetailSheet {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.bordered)
+            .appearanceSecondaryAction(displaySettings)
             .disabled(actionsDisabled || movieNightStore.editingIssue(for: event, actorID: userStore.selectedUser?.id, checkWorkflow: false) != nil)
             .accessibilityIdentifier("movieNight.edit.open")
         }

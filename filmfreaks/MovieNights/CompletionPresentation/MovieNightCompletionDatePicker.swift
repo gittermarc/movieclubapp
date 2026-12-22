@@ -4,6 +4,7 @@ internal import SwiftUI
 /// The native compact picker has a UIKit minimum width. As in the planning
 /// calendar, a wrapping menu layout supplies an accessible narrow alternative.
 struct MovieNightCompletionDatePicker: View {
+    @MovieNightTheme private var theme
     @Binding var date: Date
     var title: String = "Sichtungsdatum"
     var accessibilityPrefix: String = "movieNight.completion.date"
@@ -15,6 +16,7 @@ struct MovieNightCompletionDatePicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(dateLabel())
+                .foregroundStyle(theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier(accessibilityPrefix + "-value")
             if textSize.isAccessibilitySize { components }
@@ -77,6 +79,7 @@ struct MovieNightCompletionDatePicker: View {
         } label: {
             Text("\(title): \(value)").fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .foregroundStyle(theme.palette.map { AnyShapeStyle($0.accent) } ?? AnyShapeStyle(.foreground))
         }
         .buttonStyle(.bordered)
         .accessibilityLabel(title)

@@ -1,5 +1,9 @@
 # PROJECT_CONTEXT.md
 
+## Darstellung · PR 06/12 · 22.12.2026
+
+Red Carpet und Drive-In begleiten den Filmabend vom Kalender oder Club über Roulette, Vorschlag und Abstimmungen bis zur Teilnahme und zum Abschluss. Persönliche Erinnerungen und Kalenderkopien bleiben getrennte Entscheidungen. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 06](PR_NOTES/TMC_THEMES_PR06.md)
+
 ## Darstellung · PR 05/12 · 22.12.2026
 
 „Gesehen“ und „Backlog“ nutzen Red Carpet und Drive-In in Details, Kompaktliste und Cover-Grid. Die Wahl der Ansicht bleibt vom Profil unabhängig. Film und direkte Bewertung sind getrennt erreichbar. Zahlen zeigen ihre tatsächliche Quelle, der eigene Beitragsstatus bleibt auch bei ausgeblendeter Zahl sichtbar. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 05](PR_NOTES/TMC_THEMES_PR05.md)

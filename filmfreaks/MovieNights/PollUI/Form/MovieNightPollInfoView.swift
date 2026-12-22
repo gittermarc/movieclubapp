@@ -45,7 +45,6 @@ struct MovieNightPollInfoView: View {
             .appSectionReadableWidth(maximum: 760).padding(16)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color(.systemGroupedBackground))
         .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
         .navigationBarBackButtonHidden()
         .toolbar {
@@ -74,7 +73,8 @@ struct MovieNightPollInfoView: View {
         .onDisappear { onProtectionChange?(false) }
         .movieNightPollEditorProtection(id: model.id, hasChanges: model.hasChanges || model.needsStorageRetry,
             isSaving: model.isSaving, onClose: onClose)
-        .fontDesign(displaySettings.preferredFontDesign).tint(displaySettings.tintColor)
+        .fontDesign(displaySettings.preferredFontDesign)
+        .movieNightPage(displaySettings)
         .accessibilityIdentifier("movieNight.poll.info.form")
     }
 
@@ -91,11 +91,11 @@ struct MovieNightPollInfoView: View {
     private var fields: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("Titel", text: Binding(get: { model.title }, set: model.setTitle), axis: .vertical)
-                .textFieldStyle(.roundedBorder).frame(minHeight: 44)
+                .movieNightField().frame(minHeight: 44)
                 .accessibilityIdentifier("movieNight.poll.info.title")
             Text("\(model.title.count)/80 Zeichen").font(.caption)
             TextField("Optionale Notiz", text: Binding(get: { model.note }, set: model.setNote), axis: .vertical)
-                .textFieldStyle(.roundedBorder).lineLimit(3...8).frame(minHeight: 44)
+                .movieNightField().lineLimit(3...8).frame(minHeight: 44)
                 .accessibilityIdentifier("movieNight.poll.info.note")
             Text("\(model.note.count)/1000 Zeichen").font(.caption)
         }

@@ -8,7 +8,7 @@
 internal import SwiftUI
 
 struct MovieRoulettePresetEditorView: View {
-
+    @MovieNightTheme private var theme
     let title: String
     let backlogMovies: [Movie]
     let onSave: (_ name: String, _ movieRefs: [MovieNightMovieRef]) -> Void
@@ -58,6 +58,7 @@ struct MovieRoulettePresetEditorView: View {
                         .textInputAutocapitalization(.sentences)
                         .autocorrectionDisabled()
                 }
+                .movieNightRow()
 
                 Section {
                     Button {
@@ -68,14 +69,16 @@ struct MovieRoulettePresetEditorView: View {
 
                     Text(selectedCountText)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 } header: {
                     Text("Inhalt")
                 } footer: {
                     if selectedMovieRefs.isEmpty {
                         Text("Wähle Filme aus dem Backlog der aktiven Gruppe für diese Auswahl aus.")
+                            .foregroundStyle(theme.metadata)
                     }
                 }
+                .movieNightRow()
 
                 if selectedMovieRefs.isEmpty == false {
                     Section("Ausgewählte Filme") {
@@ -88,8 +91,10 @@ struct MovieRoulettePresetEditorView: View {
                             )
                         }
                     }
+                    .movieNightRow()
                 }
             }
+            .movieNightList(displaySettings)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -104,7 +109,7 @@ struct MovieRoulettePresetEditorView: View {
                     .disabled(!canSave)
                 }
             }
-            .tint(displaySettings.tintColor)
+            .tint(theme.palette?.accent ?? displaySettings.tintColor)
             .sheet(isPresented: $isMoviePickerPresented) {
                 NavigationStack {
                     MovieRoulettePresetMoviePickerView(

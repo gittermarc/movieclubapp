@@ -101,6 +101,24 @@ enum AppShellUITestConfiguration {
     static var probesClubLayout: Bool { usesClubHomeData && contains("-club-home-layout-probes") }
     static var clubStartsWithLargeText: Bool { contains("-club-home-large-text") }
     static var clubDisplayStyle: String? { argument(after: "-club-home-display") }
+    static var nightCinemaPreset: DisplaySettings.AppearancePreset? {
+        #if targetEnvironment(simulator)
+        guard isEnabled, DataSafetyRuntime.requiresIsolation, !DataSafetyRuntime.allowsLiveServices,
+              !contains("-tmc-performance"), !testsDisplayPersistence, !probesClubLayout,
+              let name = argument(after: "-shell-ui-night-theme"),
+              AppShellUITestPlanningData.usesCalendarViewport || acceptancePhase == "film-selection"
+                || (usesClubHomeData && (AppShellUITestCompletionControl.isEnabled || AppShellUITestReminders.isEnabled))
+        else { return nil }
+        switch name {
+        case "redCarpet": return .redCarpet
+        case "driveIn": return .driveIn
+        default: return nil
+        }
+        #else
+        return nil
+        #endif
+    }
+
     static var clubCinemaPreset: DisplaySettings.AppearancePreset? {
         #if targetEnvironment(simulator)
         guard isEnabled, probesClubLayout, DataSafetyRuntime.requiresIsolation,

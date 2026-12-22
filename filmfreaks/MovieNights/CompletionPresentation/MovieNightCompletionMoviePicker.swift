@@ -2,6 +2,7 @@ internal import SwiftUI
 
 /// Local, live group sources only. Reuses the poster pipeline; no search service.
 struct MovieNightCompletionMoviePicker: View {
+    @MovieNightTheme private var theme
     @ObservedObject var model: MovieNightCompletionFormModel
     @EnvironmentObject private var movieStore: MovieStore
     @State private var query = ""
@@ -10,7 +11,7 @@ struct MovieNightCompletionMoviePicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             TextField("Gesehen und Backlog durchsuchen", text: $query)
-                .textFieldStyle(.roundedBorder)
+                .movieNightField()
                 .accessibilityIdentifier("movieNight.completion.search")
             movieSection("Gesehen", isBacklog: false)
             movieSection("Backlog", isBacklog: true)
@@ -24,7 +25,7 @@ struct MovieNightCompletionMoviePicker: View {
         }
         return VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.headline).accessibilityAddTraits(.isHeader)
-            if movies.isEmpty { Text("Keine passenden Filme").foregroundStyle(.secondary) }
+            if movies.isEmpty { Text("Keine passenden Filme").foregroundStyle(theme.metadata) }
             ForEach(movies) { movie in
                 Button {
                     model.select(.movie(movie.id))

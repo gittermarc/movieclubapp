@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct MovieSelectionFilterResultsView: View {
+    @MovieNightTheme private var theme
     @ObservedObject var session: MovieSelectionFilterSession
     let refs: [MovieNightMovieRef]
     let onlyUnknown: Bool
@@ -20,10 +21,10 @@ struct MovieSelectionFilterResultsView: View {
             List {
                 Section {
                     Text("Werte aus Filmsammlung und Metadatencache. Fehlende Daten werden ausschließlich durch eine ausdrücklich gestartete Prüfung nachgeladen; der angezeigte Zeitpunkt beschreibt den gespeicherten Stand.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(theme.metadata)
                     if session.state.streaming.enabled {
                         Text("Streaming-Verfügbarkeit: TMDb / JustWatch. Angebote gelten nur für das ausdrücklich gewählte Land und sind keine Aussage über Abos der Gruppe.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(theme.metadata)
                         NavigationLink("TMDb & Datenschutz") { TMDbAttributionPrivacyView() }
                     }
                     if onlyUnknown {
@@ -31,17 +32,18 @@ struct MovieSelectionFilterResultsView: View {
                             .font(.footnote)
                     }
                 }
+                .movieNightRow()
                 ForEach(rows, id: \.movieId) { movie in
                     let evaluation = session.evaluation(for: movie.movieId)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(movie.title).font(.headline)
-                        Text(movie.year).font(.footnote).foregroundStyle(.secondary)
+                        Text(movie.year).font(.footnote).foregroundStyle(theme.metadata)
                         Text(statusTitle(evaluation.status)).font(.subheadline.bold())
                         ForEach(Array(evaluation.reasons.enumerated()), id: \.offset) { _, reason in
                             Text(reason).font(.callout)
                         }
                         if let freshness = evaluation.freshnessDescription {
-                            Text(freshness).font(.footnote).foregroundStyle(.secondary)
+                            Text(freshness).font(.footnote).foregroundStyle(theme.metadata)
                         }
                         if session.state.streaming.enabled,
                            let url = session.providerFacts(for: movie.movieId)?.sourceURL {
@@ -51,9 +53,15 @@ struct MovieSelectionFilterResultsView: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .combine)
+                    .movieNightRow()
                 }
-                if rows.isEmpty { Text("Keine ungeprüften Filme in dieser Auswahl.") }
+                if rows.isEmpty {
+                    Text("Keine ungeprüften Filme in dieser Auswahl.")
+                        .foregroundStyle(theme.metadata)
+                        .movieNightRow()
+                }
             }
+            .movieNightList()
             .navigationTitle(onlyUnknown ? "Ungeprüfte Filme" : "Prüfergebnisse")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }

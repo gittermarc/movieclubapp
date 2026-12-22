@@ -25,6 +25,11 @@ struct MovieNightDetailSheet: View {
     @EnvironmentObject var userStore: UserStore
     @EnvironmentObject var groupStore: CloudKitGroupStore
     @EnvironmentObject var displaySettings: DisplaySettings
+    var paletteReader = AppearancePaletteReader()
+    var theme: MovieNightColors {
+        let surface = paletteReader.customPalette(for: displaySettings)?.shellSurface
+        return MovieNightColors(palette: surface, highContrast: surface?.accessibility.increasedContrast == true)
+    }
     @Environment(\.dismiss) var dismiss
     @Environment(\.movieNightCompletion) var completionCoordinator
     @Environment(\.movieNightPlanningAccess) var planningAccess
@@ -125,7 +130,7 @@ struct MovieNightDetailSheet: View {
                 NavigationStack { detailContent }
             }
         }
-        .tint(displaySettings.tintColor)
+        .tint(theme.palette?.accent ?? displaySettings.tintColor)
         .fontDesign(displaySettings.preferredFontDesign)
         .onAppear {
             if openingContext == nil { openingContext = movieStore.ratingWriteContext }
@@ -254,7 +259,6 @@ struct MovieNightDetailSheet: View {
                         .padding(.vertical, 14)
                     }
                     .accessibilityIdentifier("movieNight.detail.scroll")
-                    .background(Color(.systemGroupedBackground))
                 } else {
                     ContentUnavailableView(
                         "Filmabend nicht gefunden",
@@ -264,6 +268,7 @@ struct MovieNightDetailSheet: View {
                     .padding()
                 }
             }
+            .movieNightPage(displaySettings)
             .navigationTitle(filmPollPresentation != nil ? "Filmabstimmung" : schedulingForm?.title ?? (editForm == nil ? "Filmabend" : "Filmabend bearbeiten"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -1,11 +1,11 @@
 internal import SwiftUI
 
 struct MovieRouletteStripCandidateView: View {
+    @MovieNightTheme private var theme
     let candidate: MovieRouletteCandidate
     let sourceTitle: String
     let isWinner: Bool
     @EnvironmentObject private var displaySettings: DisplaySettings
-    @MovieDetailAccessibility private var accessibility
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
@@ -25,7 +25,8 @@ struct MovieRouletteStripCandidateView: View {
                 .font(.subheadline.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
             Text(isWinner ? "Gewinner" : sourceTitle)
-                .font(.caption).foregroundStyle(.secondary)
+                .font(isWinner && theme.palette != nil ? .caption.bold() : .caption)
+                .foregroundStyle(isWinner ? (theme.palette?.accent ?? .secondary) : theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
         }
         // Keep the existing metrics' 24-point total card inset for centering.
@@ -33,11 +34,7 @@ struct MovieRouletteStripCandidateView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .movieNightCardSurface()
         .overlay {
-            if isWinner {
-                RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                    .strokeBorder(accessibility.increasedContrast ? Color.primary : displaySettings.tintColor, lineWidth: 2)
-                    .allowsHitTesting(false)
-            }
+            if isWinner { MovieRouletteWinnerOutline(showOnStandard: true) }
         }
     }
 }

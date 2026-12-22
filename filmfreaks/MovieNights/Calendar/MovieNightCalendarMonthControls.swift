@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieNightCalendarMonthControls: View {
+    @MovieNightTheme private var theme
     let title: String
     let onPrevious: () -> Void
     let onNext: () -> Void
@@ -28,6 +29,8 @@ struct MovieNightCalendarMonthControls: View {
                 .accessibilityLabel("Nächster Monat")
                 .accessibilityIdentifier("movieNight.calendar.next")
             }
+            .tint(theme.palette?.accent ?? displaySettings.tintColor)
+            .foregroundStyle(theme.palette.map { AnyShapeStyle($0.accent) } ?? AnyShapeStyle(.foreground))
         }
         .buttonStyle(.borderless)
     }

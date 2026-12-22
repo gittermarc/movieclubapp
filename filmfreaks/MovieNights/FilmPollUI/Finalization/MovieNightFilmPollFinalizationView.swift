@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct MovieNightFilmPollFinalizationView: View {
+    @MovieNightTheme private var theme
     @StateObject var model: MovieNightFilmPollFinalizationModel
     @EnvironmentObject var displaySettings: DisplaySettings
     @EnvironmentObject private var groups: CloudKitGroupStore
@@ -39,7 +40,7 @@ struct MovieNightFilmPollFinalizationView: View {
                         Button("Aktuellen Zielabend prüfen und erneut zulassen") {
                             if model.prepareReapplication() { showsReapplication = true }
                         }
-                        .frame(minHeight: 44).buttonStyle(.bordered)
+                        .frame(minHeight: 44).appearanceSecondaryAction(displaySettings)
                         .disabled(model.isSaving || model.issue != nil)
                         .accessibilityIdentifier("movieNight.filmPoll.finalize.reapply")
                     }
@@ -52,7 +53,7 @@ struct MovieNightFilmPollFinalizationView: View {
                     selection
                     Button("Aktuellen Stand prüfen", systemImage: "arrow.clockwise") {
                         model.reviewLatest()
-                    }.buttonStyle(.bordered).frame(minHeight: 44)
+                    }.appearanceSecondaryAction(displaySettings).frame(minHeight: 44)
                         .disabled(model.isSaving || model.isRefreshing || model.isSpinning || !contextIsCurrent)
                     Button("Stimmenstand synchronisieren", systemImage: "arrow.clockwise") {
                         Task { await model.refresh(refresh) }
@@ -64,11 +65,10 @@ struct MovieNightFilmPollFinalizationView: View {
                     Text(message).font(.callout).accessibilityIdentifier("movieNight.filmPoll.finalize.feedback")
                 }
                 Text("Der Termin, Teilnahmeantworten und eine gültige ausdrückliche Festlegung bleiben erhalten.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(theme.metadata)
             }.fixedSize(horizontal: false, vertical: true)
                 .appSectionReadableWidth(maximum: 900).padding(16)
         }
-        .background(Color(.systemGroupedBackground))
         .accessibilityIdentifier("movieNight.filmPoll.finalize")
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
         .navigationTitle("Film übernehmen").navigationBarTitleDisplayMode(.inline)
@@ -105,7 +105,8 @@ struct MovieNightFilmPollFinalizationView: View {
         .onAppear { onProtectionChange?(model.protectsDismissal) }
         .onChange(of: model.protectsDismissal) { _, value in onProtectionChange?(value) }
         .onDisappear { model.stopAnimation(); onProtectionChange?(false) }
-        .fontDesign(displaySettings.preferredFontDesign).tint(displaySettings.tintColor)
+        .fontDesign(displaySettings.preferredFontDesign)
+        .movieNightPage(displaySettings)
     }
 
     private var contextIsCurrent: Bool { _ = groups.discovery; return model.isCurrent }

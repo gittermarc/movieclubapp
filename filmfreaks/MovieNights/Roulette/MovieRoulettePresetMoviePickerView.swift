@@ -8,7 +8,7 @@
 internal import SwiftUI
 
 struct MovieRoulettePresetMoviePickerView: View {
-
+    @MovieNightTheme private var theme
     let movies: [Movie]
     @Binding var selectedMovieRefs: [MovieNightMovieRef]
 
@@ -40,6 +40,7 @@ struct MovieRoulettePresetMoviePickerView: View {
         let decision = filters.revision
         List {
             Section { MovieSelectionFilterControls(session: filters, movies: movies, searchText: searchText) }
+                .movieNightRow()
             let visibleIDs = Set(filteredMovies.map(\.id))
             let hiddenSelected = selectedMovieRefs.filter { !visibleIDs.contains($0.movieId) }
             if !hiddenSelected.isEmpty {
@@ -53,41 +54,22 @@ struct MovieRoulettePresetMoviePickerView: View {
                         }
                     }
                 } header: { Text("Weitere ausgewählte Filme") }
+                .movieNightRow()
             }
             Section {
                 ForEach(filteredMovies, id: \.id) { movie in
                     let movieRef = MovieNightMovieRef(movie: movie)
                     let isSelected = selectedMovieRefs.contains(where: { $0.movieId == movie.id })
 
-                    Button {
+                    MovieNightBacklogMovieRow(movie: movie, isSelected: isSelected,
+                        multipleChoiceTint: displaySettings.tintColor) {
                         toggle(movieRef: movieRef, activation: activation, decision: decision)
-                    } label: {
-                        HStack(spacing: 12) {
-                            GoalPosterTileView(movie: movie, size: .init(width: 40, height: 60), cornerRadius: 10)
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(movie.title)
-                                    .font(.body.weight(.semibold))
-                                    .fixedSize(horizontal: false, vertical: true)
-
-                                Text(movie.year)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            Spacer(minLength: 10)
-
-                            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(isSelected ? displaySettings.tintColor : .secondary)
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
                 }
             }
+            .movieNightRow()
         }
+        .movieNightList(displaySettings)
         .navigationTitle("Filme auswählen")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Backlog durchsuchen")
@@ -96,7 +78,7 @@ struct MovieRoulettePresetMoviePickerView: View {
                 Button("Fertig") { dismiss() }
             }
         }
-        .tint(displaySettings.tintColor)
+        .tint(theme.palette?.accent ?? displaySettings.tintColor)
         .movieSelectionFilterSession(filters, movies: movies)
         .onChange(of: filters.activationRevision) { _, _ in searchText = "" }
     }

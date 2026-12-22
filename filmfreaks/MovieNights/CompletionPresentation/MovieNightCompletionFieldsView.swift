@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieNightCompletionFieldsView: View {
+    @MovieNightTheme private var theme
     static let withoutMovieSymbol = "xmark.circle"
 
     @ObservedObject var model: MovieNightCompletionFormModel
@@ -16,7 +17,7 @@ struct MovieNightCompletionFieldsView: View {
                     .accessibilityIdentifier("movieNight.completion.selected-movie")
                 if !source.isBacklog {
                     Text("Dieser Film ist bereits in Gesehen. Sein bisheriges Sichtungsdatum und sein Ort bleiben erhalten. Die Angaben unten gelten für diesen Abend.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(theme.metadata)
                         .accessibilityIdentifier("movieNight.completion.keeps-watched-data")
                 }
             } else if model.draft.choice == .withoutMovie {
@@ -28,7 +29,7 @@ struct MovieNightCompletionFieldsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
-                .buttonStyle(.bordered)
+                .appearanceSecondaryAction(displaySettings)
                 .accessibilityValue(choosingMovie ? "Ausgeklappt" : "Eingeklappt")
                 .accessibilityIdentifier("movieNight.completion.pick-movie")
                 if choosingMovie {
@@ -43,20 +44,21 @@ struct MovieNightCompletionFieldsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
+                .accessibilityAddTraits(model.draft.choice == .withoutMovie ? .isSelected : [])
                 .accessibilityIdentifier("movieNight.completion.without")
             }
-            Divider()
+            Divider().overlay(theme.palette?.separator ?? Color.clear)
             Text("Sichtungsdatum").font(.headline).accessibilityAddTraits(.isHeader)
             MovieNightCompletionDatePicker(date: Binding(
                 get: { model.draft.watchedDate }, set: { value in model.edit { $0.watchedDate = value } }
             ))
             Text("Vorbelegt ist der geplante Termin. Erst deine Bestätigung schließt den Abend ab.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(theme.metadata)
             Text("Ort (optional)").font(.headline).accessibilityAddTraits(.isHeader)
             TextField("Optionaler Ort", text: Binding(
                 get: { model.draft.location }, set: { value in model.edit { $0.location = value } }
             ), axis: .vertical)
-                .textFieldStyle(.roundedBorder)
+                .movieNightField()
                 .frame(minHeight: 44)
                 .accessibilityLabel("Ort, optional")
                 .accessibilityIdentifier("movieNight.completion.location")

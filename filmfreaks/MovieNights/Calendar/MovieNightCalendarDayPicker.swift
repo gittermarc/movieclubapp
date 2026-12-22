@@ -3,6 +3,7 @@ internal import SwiftUI
 /// Keeps the native compact picker when it fits. Large text uses the same
 /// month's dates in a menu whose label can wrap without a UIKit minimum width.
 struct MovieNightCalendarDayPicker: View {
+    @MovieNightTheme private var theme
     let month: MovieNightCalendarMonthPresentation
     @Binding var selectedDay: Date
     @EnvironmentObject private var displaySettings: DisplaySettings
@@ -61,7 +62,7 @@ struct MovieNightCalendarDayPicker: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
         .buttonStyle(.bordered)
-        .tint(displaySettings.tintColor)
+        .tint(theme.palette?.accent ?? displaySettings.tintColor)
         .accessibilityLabel("Tag auswählen")
         .accessibilityValue(MovieNightCalendarDateLabel.full(value.wrappedValue, calendar: month.calendar))
         .accessibilityIdentifier("movieNight.calendar.dayPicker")

@@ -8,6 +8,7 @@
 internal import SwiftUI
 
 struct MovieRouletteStageCard: View {
+    @MovieNightTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @ObservedObject var viewModel: MovieRouletteViewModel
     let onSpin: (() -> Void)?
@@ -27,13 +28,13 @@ struct MovieRouletteStageCard: View {
             Text(viewModel.isSpinning ? "Die Auslosung läuft. Der Gewinner wird anschließend angezeigt."
                 : (viewModel.winningCandidate == nil ? "Starte eine Auslosung aus der gewählten Quelle." : viewModel.stageDescription))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
 
             if let message = viewModel.decisionReviewMessage {
                 Label(message, systemImage: "arrow.clockwise.circle")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("movieNight.roulette.review")
             }
@@ -53,10 +54,11 @@ struct MovieRouletteStageCard: View {
             } label: {
                 Label(viewModel.spinButtonTitle, systemImage: viewModel.isSpinning ? "sparkles.rectangle.stack" : "play.circle.fill")
                     .font(.body.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .appearancePrimaryAction(displaySettings)
-            .tint(displaySettings.tintColor)
+            .tint(theme.palette?.accent ?? displaySettings.tintColor)
             .disabled(viewModel.candidates.isEmpty || viewModel.isSpinning || viewModel.selectionFilter.enrichment.isRunning)
             .accessibilityIdentifier("movieNight.roulette.spin")
         }

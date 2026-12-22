@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct MovieNightEditSummaryView: View {
+    @MovieNightTheme private var theme
     @ObservedObject var model: MovieNightEditFormModel
 
     var body: some View {
@@ -16,7 +17,7 @@ struct MovieNightEditSummaryView: View {
                 } else if model.hasChanges {
                     Text("Die bisherigen Teilnahmeantworten bleiben bestehen")
                         .accessibilityIdentifier("movieNight.edit.keeps-answers")
-                } else { Text("Noch keine Änderung").foregroundStyle(.secondary) }
+                } else { Text("Noch keine Änderung").foregroundStyle(theme.metadata) }
                 if change.suggestedMovie != .unchanged {
                     Text(model.selectedMovie == nil ? "Film wird entfernt" : "Filmauswahl wird geändert")
                 }

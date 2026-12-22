@@ -4,6 +4,9 @@ internal import SwiftUI
 /// The bound result is historical evidence. The live event remains a separate
 /// value, including after a later manual change or deletion.
 struct MovieNightFilmPollResultSnapshotView: View {
+    @MovieNightTheme private var theme
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.layoutDirection) private var direction
     let plan: MovieNightPollFinalizationPlan
     let event: MovieNightEvent?
     let phase: MovieNightPollFinalizationRecord.Phase?
@@ -15,21 +18,26 @@ struct MovieNightFilmPollResultSnapshotView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Festgehaltenes Abstimmungsergebnis", systemImage: "checkmark.seal")
                     .font(.headline).accessibilityAddTraits(.isHeader)
-                Text(MovieNightFilmPollComparison.movieLabel(decision.selectedMovie)).font(.title3.bold())
+                Text(MovieNightFilmPollComparison.movieLabel(decision.selectedMovie))
+                    .font(.title3.bold())
+                    .foregroundStyle(theme.palette?.accent ?? .primary)
                 Text(decision.method.title).font(.subheadline.bold())
                 Text(assignmentMessage).font(.callout)
                 Text("Ergebnis vom \(plan.requestedAt.formatted(date: .abbreviated, time: .shortened))")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(theme.metadata)
                 Text("Festgehaltener Stimmenstand").font(.subheadline.bold())
                 ForEach(decision.evaluation.options, id: \.option.id) { count in
-                    HStack(alignment: .firstTextBaseline) {
+                    MovieNightAdaptiveRow(primaryMinimum: 160, spacing: 8,
+                        forceVertical: textSize.isAccessibilitySize, direction: direction) {
                         Text(MovieNightFilmPollComparison.movieLabel(count.option.movieRef))
-                        Spacer(minLength: 8)
                         Text("\(count.votes) Stimmen").monospacedDigit()
-                    }.font(.callout).accessibilityElement(children: .combine)
+                    }
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
                 }
                 Text("\(decision.evaluation.respondedMemberIDs.count) geantwortet · \(decision.evaluation.openMemberIDs.count) offen zum Entscheidungszeitpunkt. Spätere Stimmen ändern dieses Ergebnis nicht.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(theme.metadata)
                 if let event, event.suggestedMovie != decision.selectedMovie {
                     Text("Aktueller Filmabend: \(event.suggestedMovie.map(MovieNightFilmPollComparison.movieLabel) ?? "kein Film vorgeschlagen"). Das historische Abstimmungsergebnis bleibt bestehen.")
                         .font(.callout)

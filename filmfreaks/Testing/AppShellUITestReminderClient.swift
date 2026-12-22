@@ -9,6 +9,7 @@ import UserNotifications
 final class AppShellUITestReminderClient: MovieNightNotificationClient {
     var authorization: MovieNightNotificationAuthorization = .authorized
     private(set) var permissionRequests = 0
+    private(set) var writeAttempts = 0
     private let failSettings: Bool
     private let storage: MovieNightReminderFilePersistence
     private let clock: @MainActor () -> Date
@@ -97,6 +98,7 @@ final class AppShellUITestReminderClient: MovieNightNotificationClient {
     }
 
     private func save(_ state: State) throws {
+        writeAttempts += 1
         let data = try JSONEncoder().encode(state)
         try storage.save(data)
         guard try storage.load() == data else { throw MovieNightReminderPersistenceError.verificationFailed }

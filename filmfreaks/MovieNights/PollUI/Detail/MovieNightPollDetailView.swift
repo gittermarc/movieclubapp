@@ -3,6 +3,7 @@ internal import SwiftUI
 /// The planning hub supplies this inline destination; no nested navigation or
 /// sheet owner is introduced for a poll or an answer session.
 struct MovieNightPollDetailView: View {
+    @MovieNightTheme private var theme
     @StateObject private var model: MovieNightPollBallotModel
     @EnvironmentObject private var displaySettings: DisplaySettings
     @EnvironmentObject private var movies: MovieStore
@@ -97,7 +98,6 @@ struct MovieNightPollDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .appSectionReadableWidth(maximum: 1200).padding(16)
         }
-        .background(Color(.systemGroupedBackground))
         .navigationTitle("Terminabstimmung")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -127,7 +127,8 @@ struct MovieNightPollDetailView: View {
                 ? "Die Speicherung ist noch nicht bestätigt. Möglicherweise gesicherte Arbeit bleibt erhalten. Schließen nimmt sie nicht zurück."
                 : "Deine geänderten Antworten wurden noch nicht gespeichert.")
         }
-        .fontDesign(displaySettings.preferredFontDesign).tint(displaySettings.tintColor)
+        .fontDesign(displaySettings.preferredFontDesign)
+        .movieNightPage(displaySettings)
         .accessibilityIdentifier("movieNight.poll.detail")
     }
 
@@ -138,18 +139,18 @@ struct MovieNightPollDetailView: View {
             Text(statusText).font(.subheadline.bold())
             if let content = try? displayedPoll.dateContent(), content.planningTimeZoneID != TimeZone.current.identifier {
                 Text("Geplant in \(content.planningTimeZoneID). Die angezeigten Zeiten gelten für \(TimeZone.current.identifier).")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(theme.metadata)
             }
             if model.requiresReview, (try? displayedPoll.status()) == .open {
                 Text("Die Abstimmung oder deine gespeicherte Antwort hat sich geändert. Deine Eingaben bleiben erhalten.").font(.callout)
                 if let comparison, let ownID = model.authority?.actorID {
                     ForEach(comparison.content.options) { option in
                         Text("\(option.startDate.formatted(date: .abbreviated, time: .shortened)): aktuell gespeichert \(MovieNightPollComparison.label(comparison.decision(memberID: ownID, optionID: option.id)))")
-                            .font(.callout).foregroundStyle(.secondary)
+                            .font(.callout).foregroundStyle(theme.metadata)
                     }
                 }
                 Button("Aktuellen Stand als Ausgangslage prüfen") { model.reviewLatest() }
-                    .buttonStyle(.bordered).frame(minHeight: 44)
+                    .appearanceSecondaryAction(displaySettings).frame(minHeight: 44)
                     .disabled(model.currentIssue != nil || model.isSaving || model.needsStorageRetry)
                     .accessibilityIdentifier("movieNight.poll.review")
             }
@@ -158,7 +159,7 @@ struct MovieNightPollDetailView: View {
             }
             if model.authority == nil {
                 Text("Zum Antworten ist ein aktuelles ausgewähltes Gruppenmitglied mit bestätigtem Schreibzugang erforderlich.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(theme.metadata)
             }
             if let message = model.message {
                 Text(message).font(.callout).accessibilityIdentifier("movieNight.poll.feedback")

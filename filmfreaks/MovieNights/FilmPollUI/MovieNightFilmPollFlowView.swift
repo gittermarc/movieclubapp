@@ -78,5 +78,6 @@ struct MovieNightFilmPollFlowView: View {
         } description: { Text(message) } actions: {
             Button("Zurück", action: onClose).frame(minHeight: 44)
         }
+        .movieNightPage()
     }
 }

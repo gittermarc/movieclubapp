@@ -8,7 +8,7 @@
 internal import SwiftUI
 
 struct MovieRouletteResultCard: View {
-
+    @MovieNightTheme private var theme
     let candidate: MovieRouletteCandidate
     let sourceTitle: String
     let message: String
@@ -27,21 +27,27 @@ struct MovieRouletteResultCard: View {
                 Label {
                     Text("Gewinnerfilm")
                         .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: "sparkles")
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(displaySettings.tintColor)
+                        .symbolRenderingMode(theme.palette == nil ? .hierarchical : .monochrome)
+                        .foregroundStyle(theme.palette?.accent ?? displaySettings.tintColor)
                 }
 
                 Text(sourceTitle)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(displaySettings.tintColor)
+                    .foregroundStyle(theme.palette?.accent ?? displaySettings.tintColor)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
-                    .background(
-                        Capsule(style: .circular)
-                            .fill(displaySettings.tintColor.opacity(0.12))
-                    )
+                    .background {
+                        if let palette = theme.palette {
+                            RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius, style: .continuous)
+                                .fill(palette.softAccent)
+                        } else {
+                            Capsule(style: .circular).fill(displaySettings.tintColor.opacity(0.12))
+                        }
+                    }
             }
 
             MovieNightAdaptiveRow(primaryMinimum: 82, spacing: displaySettings.metrics.rowHStackSpacing,
@@ -69,12 +75,12 @@ struct MovieRouletteResultCard: View {
                         .accessibilityIdentifier("movieNight.roulette.result.title")
 
                     if textSize.isAccessibilitySize {
-                        Text(candidate.year).font(.subheadline).foregroundStyle(.secondary)
+                        Text(candidate.year).font(.subheadline).foregroundStyle(theme.metadata)
                     }
 
                     Text(message)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -85,10 +91,11 @@ struct MovieRouletteResultCard: View {
             } label: {
                 Label("Als Filmabend vorschlagen", systemImage: "calendar.badge.plus")
                     .font(.body.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .appearancePrimaryAction(displaySettings)
-            .tint(displaySettings.tintColor)
+            .tint(theme.palette?.accent ?? displaySettings.tintColor)
             .accessibilityIdentifier("movieNight.roulette.propose")
 
             MovieNightAdaptiveRow(primaryMinimum: 140, spacing: displaySettings.metrics.rowHStackSpacing,
@@ -97,6 +104,7 @@ struct MovieRouletteResultCard: View {
                     onSpinAgain()
                 } label: {
                     Label("Nochmal drehen", systemImage: "arrow.clockwise.circle")
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .appearanceSecondaryAction(displaySettings)
@@ -107,6 +115,7 @@ struct MovieRouletteResultCard: View {
                         onRemoveWinnerAndSpinAgain()
                     } label: {
                         Label("Gewinner raus", systemImage: "minus.circle")
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.bordered)
@@ -116,6 +125,7 @@ struct MovieRouletteResultCard: View {
         }
         .padding(displaySettings.metrics.cardPadding + 2)
         .movieNightCardSurface()
+        .overlay { MovieRouletteWinnerOutline() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movieNight.roulette.result")
         .accessibilityValue(candidate.id.uuidString)

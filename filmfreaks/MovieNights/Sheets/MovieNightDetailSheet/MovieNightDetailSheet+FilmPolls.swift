@@ -20,7 +20,7 @@ extension MovieNightDetailSheet {
                         }
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
-                    .buttonStyle(.bordered).disabled(!isOpeningContextCurrent || planningIdentity?.isCurrent != true || hasPersonalPresentation)
+                    .appearanceSecondaryAction(displaySettings).disabled(!isOpeningContextCurrent || planningIdentity?.isCurrent != true || hasPersonalPresentation)
                 }
                 if polls.allSatisfy({ (try? $0.status()) != .open }),
                    event.permitsProposalActions, event.status != .cancelled,

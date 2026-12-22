@@ -10,7 +10,7 @@ internal import SwiftUI
 
 /// Single event row shown inside day list.
 struct MovieNightEventRow: View {
-
+    @MovieNightTheme private var theme
     let event: MovieNightEvent
     let responses: [MovieNightResponse]
     var memberIDs: Set<UUID>? = nil
@@ -69,18 +69,19 @@ struct MovieNightEventRow: View {
             Text(timeLabel)
                 .font(.headline)
                 .monospacedDigit()
+                .foregroundStyle(theme.palette?.accent ?? .primary)
 
             HStack(spacing: 6) {
                 Image(systemName: statusMeta.symbol)
-                    .symbolRenderingMode(.hierarchical)
+                    .symbolRenderingMode(theme.palette == nil ? .hierarchical : .monochrome)
 
                 Text(statusMeta.title)
                     .font(.caption.weight(.semibold))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
+            .foregroundStyle(theme.metadata)
             .movieNightInsetSurface()
-            .foregroundStyle(.secondary)
         }
     }
 
@@ -89,33 +90,33 @@ struct MovieNightEventRow: View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
             Label(event.proposerName, systemImage: "person.fill")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
             if event.completionPayload == nil, event.status != .cancelled,
                let scheduling = event.explicitScheduling {
                 Text("Festgelegt von \(scheduling.memberName)")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(theme.metadata)
             }
 
             if let m = event.suggestedMovie {
                 Label(m.title, systemImage: "film")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
 
             if hasNote, let note = event.note?.trimmingCharacters(in: .whitespacesAndNewlines) {
                 Text(note)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
 
             if let issue = event.completionIssue {
-                Text(issue).font(.caption).foregroundStyle(.secondary)
+                Text(issue).font(.caption).foregroundStyle(theme.metadata)
             }
-            if let issue = event.planningIssue { Text(issue).font(.caption).foregroundStyle(.secondary) }
-            if let issue = event.schedulingIssue { Text(issue).font(.caption).foregroundStyle(.secondary) }
+            if let issue = event.planningIssue { Text(issue).font(.caption).foregroundStyle(theme.metadata) }
+            if let issue = event.schedulingIssue { Text(issue).font(.caption).foregroundStyle(theme.metadata) }
             if counts.needsAnswer > 0, event.planningIssue == nil {
                 Text("Erneut antworten: \(counts.needsAnswer) bisherige Antworten gelten nicht für diesen Termin.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(theme.metadata)
             }
 
         }
@@ -126,7 +127,7 @@ struct MovieNightEventRow: View {
         if currentMembers.isEmpty {
             Text("Noch keine Antworten")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .padding(.top, 2)
         } else {
             MovieNightWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: direction) {
@@ -136,14 +137,14 @@ struct MovieNightEventRow: View {
 
             }
             .padding(.top, 2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(theme.metadata)
         }
     }
 
     private func responseChip(value: Int, symbol: String, label: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: symbol)
-                .symbolRenderingMode(.hierarchical)
+                .symbolRenderingMode(theme.palette == nil ? .hierarchical : .monochrome)
             Text("\(value)")
                 .font(.caption.weight(.semibold))
         }

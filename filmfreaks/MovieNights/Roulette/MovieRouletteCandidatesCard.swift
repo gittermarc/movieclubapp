@@ -9,6 +9,7 @@ import Foundation
 internal import SwiftUI
 
 struct MovieRouletteCandidatesCard: View {
+    @MovieNightTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.layoutDirection) private var direction
@@ -33,7 +34,7 @@ struct MovieRouletteCandidatesCard: View {
 
             Text(viewModel.emptyStateMessage)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
 
             if viewModel.selectedSource == .preset, viewModel.canManagePresets {
@@ -41,8 +42,9 @@ struct MovieRouletteCandidatesCard: View {
                     onManagePresets()
                 } label: {
                     Text("Auswahlen verwalten").frame(minHeight: 44)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(.bordered)
+                .appearanceSecondaryAction(displaySettings)
             }
         }
         .padding(m.cardPadding + 2)
@@ -58,7 +60,7 @@ struct MovieRouletteCandidatesCard: View {
 
                 Text(viewModel.candidateCountText)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
 
             if textSize.isAccessibilitySize {
@@ -81,7 +83,7 @@ struct MovieRouletteCandidatesCard: View {
             if previewTitles.isEmpty == false {
                 Text(previewTitles)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

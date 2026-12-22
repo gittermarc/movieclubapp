@@ -22,6 +22,7 @@ struct MovieNightReminderEditorView: View {
                     Text(model.groupLabel).font(.caption).fixedSize(horizontal: false, vertical: true)
                     Text("Ein Gruppen- oder Profilwechsel überträgt diesen Wunsch nicht.").font(.footnote)
                 }
+                .movieNightRow()
                 Section {
                     ForEach(MovieNightReminderLeadTime.allCases, id: \.self) { lead in
                         Button { model.setSelection(lead) } label: {
@@ -32,15 +33,19 @@ struct MovieNightReminderEditorView: View {
                                     .accessibilityHidden(true)
                             }
                             .frame(minHeight: 44)
+                            .padding(.horizontal, display.metrics.chipHorizontalPadding)
+                            .movieNightSelection(model.selection == lead)
                             .contentShape(Rectangle())
                         }
                         .accessibilityValue(model.selection == lead ? "Ausgewählt" : "Nicht ausgewählt")
+                        .accessibilityAddTraits(model.selection == lead ? .isSelected : [])
                         .accessibilityIdentifier("movieNight.personalReminder.choice.\(lead.rawValue)")
                         .disabled(model.isSaving || !model.isValid || (lead != .off && model.activationIssue != nil))
                     }
                 } header: { Text("Erinnerung auf diesem Gerät") } footer: {
                     Text("Genau eine Vorlaufzeit für diesen persönlichen Abend. Kalenderübernahme, Zusage, Festlegen und Abstimmen schalten keine Erinnerung ein.")
                 }
+                .movieNightRow()
                 Section("Gespeicherter Wunsch und Systemstatus") {
                     Text(model.savedChoice.map { "Gespeicherter Wunsch: \($0.leadTime.title)" } ?? "Noch kein persönlicher Wunsch gespeichert.")
                         .accessibilityIdentifier("movieNight.personalReminder.savedChoice")
@@ -67,16 +72,18 @@ struct MovieNightReminderEditorView: View {
                         .disabled(model.isCheckingPermission || !model.isValid)
                         .accessibilityIdentifier("movieNight.personalReminder.retry")
                 }
-                permissionSection
+                .movieNightRow()
+                permissionSection.movieNightRow()
                 Section("So folgt dein Wunsch dem Abend") {
                     Text("Bei Terminänderungen folgt er dem neuen Zeitpunkt, sobald der Abend wieder geplant oder festgelegt ist. Eine offene eigene Teilnahme bleibt offen.")
                     Text("Deine aktuelle Absage pausiert. Absage oder Abschluss des Abends, Entfernen und bestätigter Mitglieds- oder Zugriffsverlust beenden die passende Wahl. Wiederöffnen schaltet sie nicht ungefragt ein.")
                     Text("Kalenderkopie und App-Mitteilung haben eigene Zustände. Eine Erinnerung zu ändern oder auszuschalten löscht keinen externen Kalendereintrag. Spätere Filmabendänderungen aktualisieren deine Kalenderkopie nicht automatisch.")
-                }.font(.footnote)
+                }.font(.footnote).movieNightRow()
                 Section("Wenn die App geschlossen ist") {
                     Text("Bereits beim System hinterlegte Hinweise können ohne geöffnete App erscheinen. Änderungen anderer Geräte werden erst berücksichtigt, wenn diese App den aktuellen Stand erhalten hat. Eine Zustellung ist nicht garantiert.")
-                }.font(.footnote)
+                }.font(.footnote).movieNightRow()
             }
+            .movieNightList(display)
             .fontDesign(display.preferredFontDesign)
             .navigationTitle("Persönliche Erinnerung")
             .navigationBarTitleDisplayMode(.inline)

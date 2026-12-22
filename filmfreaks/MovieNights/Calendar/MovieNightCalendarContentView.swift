@@ -14,7 +14,7 @@ internal import SwiftUI
 /// host the existing calendar behavior without taking over calendar-specific
 /// state, sheets or actions.
 struct MovieNightCalendarContentView: View {
-
+    @MovieNightTheme private var theme
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var userStore: UserStore
@@ -29,6 +29,9 @@ struct MovieNightCalendarContentView: View {
     @State private var selectedDay: Date
     @State private var snapshot = MovieNightCalendarSnapshot()
     @State private var snapshotInput: MovieNightCalendarSnapshotInput?
+    #if DEBUG && targetEnvironment(simulator)
+    @Environment(\.nightThemeCalendarTrace) private var nightThemeCalendarTrace
+    #endif
 
     @State private var proposal: ProposalPresentation?
     @State private var selectedEvent: SelectedEvent? = nil
@@ -81,6 +84,9 @@ struct MovieNightCalendarContentView: View {
     }
 
     private func updateSnapshot() {
+        #if DEBUG && targetEnvironment(simulator)
+        nightThemeCalendarTrace?.recordUpdate()
+        #endif
         snapshotInput = calendarInput
         snapshot = MovieNightCalendarSnapshotBuilder.build(
             events: movieNightStore.events(for: groupId),
@@ -118,7 +124,7 @@ struct MovieNightCalendarContentView: View {
             .padding(.top, 12)
             .padding(.bottom, 20)
         }
-        .background(Color(.systemGroupedBackground))
+        .movieNightPage(displaySettings)
         .fontDesign(displaySettings.preferredFontDesign)
         .accessibilityIdentifier("movieNight.calendar.scroll")
         .task(id: context) {
@@ -238,7 +244,7 @@ struct MovieNightCalendarContentView: View {
 
             Text(groupName)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
 
             if !movieNightStore.isLoaded {
@@ -246,21 +252,21 @@ struct MovieNightCalendarContentView: View {
                     ProgressView()
                     Text("Kalenderdaten werden geladen …")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 }
                 .padding(.top, 4)
             } else if requiresGroupContext && !isGroupContextReady {
                 VStack(alignment: .leading, spacing: m.cardInnerSpacing) {
                     Image(systemName: "icloud.and.arrow.down")
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.secondary)
+                        .symbolRenderingMode(theme.palette == nil ? .hierarchical : .monochrome)
+                        .foregroundStyle(theme.metadata)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Gruppe wird noch geladen …")
                             .font(.subheadline.weight(.semibold))
                         Text("Kurz warten – oder neu laden.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                     }
 
                     Button("Neu laden") {
@@ -276,19 +282,19 @@ struct MovieNightCalendarContentView: View {
                             movieNightStore.flushPendingCloudChanges()
                         }
                     }
-                    .buttonStyle(.bordered)
+                    .appearanceSecondaryAction(displaySettings)
                     .controlSize(.small)
                 }
                 .padding(.top, 6)
             } else if currentSnapshot.eventsInMonth.isEmpty {
                 Text("In diesem Monat sind noch keine Filmabende geplant.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .padding(.top, 2)
             } else {
                 Text("Tippe auf einen Eintrag, um zuzusagen oder abzusagen.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .padding(.top, 2)
             }
         }
@@ -316,14 +322,14 @@ struct MovieNightCalendarContentView: View {
         let upcoming = movieNightStore.upcomingEvents(for: groupId).count
         return HStack(spacing: 6) {
             Image(systemName: "calendar")
-                .symbolRenderingMode(.hierarchical)
+                .symbolRenderingMode(theme.palette == nil ? .hierarchical : .monochrome)
             Text(upcoming == 1 ? "1 geplant" : "\(upcoming) geplant")
                 .font(.caption.weight(.semibold))
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
+        .foregroundStyle(theme.metadata)
         .movieNightInsetSurface()
-        .foregroundStyle(.secondary)
     }
 
     private static let monthTitleFormatter: DateFormatter = {

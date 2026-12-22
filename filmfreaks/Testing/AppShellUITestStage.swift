@@ -43,6 +43,7 @@ struct AppShellUITestStage: View {
             .environmentObject(NetworkMonitor.shared)
             .environment(\.cachedImageClient, fixture.performance?.caches.imageClient ?? artwork.client)
             #if targetEnvironment(simulator)
+            .environment(\.nightThemeCalendarTrace, fixture.nightThemeCalendarTrace)
             .environment(\.yearInReviewImageClient, fixture.yearPosters?.client ?? .empty)
             .environment(\.yearInReviewCoverPolicy, fixture.yearPosters?.cover?.policy ?? .denied)
             #else
@@ -105,7 +106,8 @@ private struct AppShellUITestMountedShell: View {
             .environmentObject(fixture.groupStore)
             .environmentObject(fixture.movieFeedback.store)
             .overlay(alignment: .topLeading) {
-                if AppShellUITestConfiguration.clubCinemaPreset != nil || AppShellUITestLibraryData.requested != nil {
+                if AppShellUITestConfiguration.clubCinemaPreset != nil || AppShellUITestLibraryData.requested != nil
+                    || AppShellUITestConfiguration.nightCinemaPreset != nil {
                     AppShellUITestClubPaletteProbe()
                 }
             }

@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieNightFilmPollDetailView: View {
+    @MovieNightTheme private var theme
     @StateObject private var model: MovieNightFilmPollBallotModel
     @EnvironmentObject private var displaySettings: DisplaySettings
     @EnvironmentObject private var movies: MovieStore
@@ -84,7 +85,6 @@ struct MovieNightFilmPollDetailView: View {
             }
             .appSectionReadableWidth(maximum: 900).padding(16)
         }
-        .background(Color(.systemGroupedBackground))
         .navigationTitle("Filmabstimmung")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -118,7 +118,8 @@ struct MovieNightFilmPollDetailView: View {
         } message: {
             Text("Dein Beitrag zählt danach wieder als offen. Ungespeicherte Favoritenänderungen werden dabei verworfen. Die Antworten anderer Mitglieder bleiben bestehen.")
         }
-        .fontDesign(displaySettings.preferredFontDesign).tint(displaySettings.tintColor)
+        .fontDesign(displaySettings.preferredFontDesign)
+        .movieNightPage(displaySettings)
         .accessibilityIdentifier("movieNight.filmPoll.detail")
     }
 
@@ -129,7 +130,7 @@ struct MovieNightFilmPollDetailView: View {
             Text(statusText).font(.subheadline.bold())
             if let source = try? displayedPoll.filmContent().source {
                 Text("Veröffentlichte Auswahl: \(source.name). Die gespeicherte Auswahl bleibt unabhängig davon bestehen.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(theme.metadata)
             }
             if let issue = model.currentIssue { Text(issue).font(.callout) }
             if let message = model.message {
@@ -145,7 +146,7 @@ struct MovieNightFilmPollDetailView: View {
                     Text("Aktuell gespeichert: \(comparison.answerSummary(memberID: memberID))").font(.callout)
                 }
                 Button("Aktuellen Stand als Ausgangslage prüfen") { model.reviewLatest() }
-                    .buttonStyle(.bordered).frame(minHeight: 44)
+                    .appearanceSecondaryAction(displaySettings).frame(minHeight: 44)
                     .disabled(model.currentIssue != nil || model.isSaving || model.needsStorageRetry)
                     .accessibilityIdentifier("movieNight.filmPoll.review")
             }
@@ -167,7 +168,7 @@ struct MovieNightFilmPollDetailView: View {
                     if let route = link(.suggestedMovie) {
                         Button("Vorgeschlagenen Film öffnen", systemImage: "film") { openLink(route) }.frame(minHeight: 44)
                     }
-                } else { Text("Für diesen Abend ist noch kein Film vorgeschlagen.").foregroundStyle(.secondary) }
+                } else { Text("Für diesen Abend ist noch kein Film vorgeschlagen.").foregroundStyle(theme.metadata) }
             } else { Text("Dieser Filmabend ist nicht mehr verfügbar. Die Abstimmung bleibt als Historie lesbar.") }
         }
         .fixedSize(horizontal: false, vertical: true).padding(displaySettings.metrics.cardPadding).movieNightCardSurface()
@@ -179,7 +180,9 @@ struct MovieNightFilmPollDetailView: View {
             Text("Wähle beliebig viele Filme und speichere deine ganze Auswahl ausdrücklich. Favoriten sind unabhängig von Sternen und Clubbewertungen.")
             Text(ownStateText).font(.subheadline.bold()).accessibilityIdentifier("movieNight.filmPoll.ownState")
             Button("Keine Favoriten") { model.chooseNoFavorites() }
-                .buttonStyle(.bordered).frame(minHeight: 44).disabled(!model.canEdit || !contextIsCurrent)
+                .movieNightChoiceButton(model.intendedState == .submitted && model.favoriteOptionIDs.isEmpty,
+                    standardTint: displaySettings.tintColor)
+                .frame(minHeight: 44).disabled(!model.canEdit || !contextIsCurrent)
                 .accessibilityHint("Markiert eine bewusste leere Antwort. Anschließend Favoriten speichern.")
                 .accessibilityIdentifier("movieNight.filmPoll.noFavorites")
             if let issue = model.selectedCandidatesIssue { Text(issue).font(.callout) }
@@ -202,10 +205,10 @@ struct MovieNightFilmPollDetailView: View {
             }
             if (try? displayedPoll.status()) == .open && targetIsOpen {
                 Text("Die Abstimmung ist offen. Dieser Zwischenstand legt keinen endgültigen Gewinner fest.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(theme.metadata)
             } else {
                 Text("Dieser laufende Stimmenbestand bleibt als Historie lesbar. Neue Stimmen sind gesperrt. Ein festgehaltenes Ergebnis wird gesondert angezeigt.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(theme.metadata)
             }
         }
         .fixedSize(horizontal: false, vertical: true).padding(displaySettings.metrics.cardPadding).movieNightInsetSurface()
@@ -217,11 +220,11 @@ struct MovieNightFilmPollDetailView: View {
             ForEach(comparison.members) { member in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(member.name).font(.subheadline.bold())
-                    Text(comparison.answerSummary(memberID: member.id)).foregroundStyle(.secondary)
+                    Text(comparison.answerSummary(memberID: member.id)).foregroundStyle(theme.metadata)
                 }.accessibilityElement(children: .combine)
             }
             Text("Es zählen die aktuellen Gruppenmitglieder. Frühere Beiträge bleiben gespeichert.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(theme.metadata)
         }
         .fixedSize(horizontal: false, vertical: true).padding(displaySettings.metrics.cardPadding).movieNightCardSurface()
     }

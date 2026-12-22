@@ -8,6 +8,8 @@ internal import SwiftUI
 struct WatchProviderPreferenceRowView: View {
     let provider: TMDbWatchProvider
     let isSelected: Bool
+    // Supplied only by the film-night picker. Settings keeps its own system colors.
+    var palette: AppearancePalette? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -16,18 +18,18 @@ struct WatchProviderPreferenceRowView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .stroke(Color.primary.opacity(0.10), lineWidth: 1)
+                        .stroke(palette?.separator ?? Color.primary.opacity(0.10), lineWidth: 1)
                 )
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(provider.provider_name)
                     .font(.body)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(palette?.text ?? .primary)
 
                 if let priority = provider.display_priority {
                     Text("Priorität \(priority)")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(palette?.metadata ?? .secondary)
                 }
             }
 
@@ -35,7 +37,7 @@ struct WatchProviderPreferenceRowView: View {
 
             Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
-                .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                .foregroundStyle(isSelected ? (palette?.accent ?? .accentColor) : (palette?.metadata ?? .secondary))
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -74,7 +76,7 @@ struct WatchProviderPreferenceRowView: View {
     private var placeholder: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .foregroundStyle(.gray.opacity(0.18))
+                .foregroundStyle(palette?.inset ?? Color.gray.opacity(0.18))
             ProgressView()
                 .scaleEffect(0.75)
         }
@@ -88,10 +90,10 @@ struct WatchProviderPreferenceRowView: View {
 
         return ZStack {
             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .foregroundStyle(.gray.opacity(0.18))
+                .foregroundStyle(palette?.inset ?? Color.gray.opacity(0.18))
             Text(initial.isEmpty ? "▶︎" : initial)
                 .font(.caption.weight(.bold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(palette?.metadata ?? .secondary)
         }
     }
 }

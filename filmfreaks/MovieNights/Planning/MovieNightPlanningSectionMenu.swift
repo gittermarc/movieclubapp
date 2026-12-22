@@ -24,6 +24,7 @@ struct MovieNightPlanningContextMenu: View {
 }
 
 struct MovieNightPlanningSectionMenu: View {
+    @MovieNightTheme private var theme
     @Binding var selection: MovieNightPlanningSection
     let iconOnly: Bool
 
@@ -48,7 +49,8 @@ struct MovieNightPlanningSectionMenu: View {
                     .frame(width: 26, height: 26)
                     .foregroundStyle(.tint)
                     .frame(width: 52, height: 52)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(theme.palette.map { AnyShapeStyle($0.softAccent) } ?? AnyShapeStyle(.quaternary),
+                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .contentShape(Rectangle())
             } else {
                 HStack(spacing: 8) {

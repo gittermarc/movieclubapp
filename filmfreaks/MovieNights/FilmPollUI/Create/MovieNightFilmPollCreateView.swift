@@ -3,6 +3,7 @@ internal import SwiftUI
 
 /// Inline destination over the existing stores and existing close handoff.
 struct MovieNightFilmPollCreateView: View {
+    @MovieNightTheme private var theme
     @StateObject private var model: MovieNightFilmPollCreateModel
     @EnvironmentObject private var displaySettings: DisplaySettings
     @EnvironmentObject private var movies: MovieStore
@@ -56,7 +57,6 @@ struct MovieNightFilmPollCreateView: View {
             .fixedSize(horizontal: false, vertical: true)
             .appSectionReadableWidth(maximum: 760).padding(16)
         }
-        .background(Color(.systemGroupedBackground))
         .scrollDismissesKeyboard(.interactively)
         // Keep the scroll identifier off the separate, pinned action.
         .accessibilityIdentifier("movieNight.filmPoll.create")
@@ -82,7 +82,8 @@ struct MovieNightFilmPollCreateView: View {
         .onAppear { onProtectionChange?(model.protectsDismissal) }
         .onChange(of: model.protectsDismissal) { _, value in onProtectionChange?(value) }
         .onDisappear { onProtectionChange?(false) }
-        .fontDesign(displaySettings.preferredFontDesign).tint(displaySettings.tintColor)
+        .fontDesign(displaySettings.preferredFontDesign)
+        .movieNightPage(displaySettings)
     }
 
     private var contextIsCurrent: Bool {
@@ -97,7 +98,7 @@ struct MovieNightFilmPollCreateView: View {
                 Text("Du hast derzeit keinen zulässigen eigenen Filmabend. Schlage zuerst einen Abend vor; beim Veröffentlichen einer Filmabstimmung entsteht kein neuer Termin.")
                 if let onPropose {
                     Button("Filmabend vorschlagen", systemImage: "calendar.badge.plus", action: onPropose)
-                        .buttonStyle(.bordered).frame(minHeight: 44).disabled(!contextIsCurrent || !model.canEdit)
+                        .appearanceSecondaryAction(displaySettings).frame(minHeight: 44).disabled(!contextIsCurrent || !model.canEdit)
                 }
             } else {
                 Picker("Eigenen Filmabend wählen", selection: Binding(get: { model.draft.eventID }, set: { if let id = $0 { model.selectEvent(id) } })) {
@@ -117,11 +118,12 @@ struct MovieNightFilmPollCreateView: View {
                 Text(event.phaseTitle).font(.subheadline.bold())
                 if let movie = event.suggestedMovie { Text("Derzeit vorgeschlagen: \(movie.title) (\(movie.year))") }
                 Button(model.targetIsConfirmed ? "Aktueller Zielabend geprüft" : "Diesen aktuellen Zielabend bestätigen") { model.confirmTarget() }
-                    .buttonStyle(.bordered).frame(minHeight: 44)
+                    .movieNightChoiceButton(model.targetIsConfirmed, standardTint: displaySettings.tintColor)
+                    .frame(minHeight: 44)
                     .disabled(!model.canEdit || !contextIsCurrent || model.targetWasInvalidated)
                     .accessibilityIdentifier("movieNight.filmPoll.create.confirmTarget")
                 Text("Ändern sich Datum, Status oder Film während der Eingabe, prüfe den aktuellen Abend vor der Veröffentlichung erneut.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(theme.metadata)
             }
         }
         .padding(14).movieNightCardSurface()
@@ -134,7 +136,7 @@ struct MovieNightFilmPollCreateView: View {
                 Text("Du kannst eine vorhandene Abstimmung öffnen oder bewusst eine weitere Auswahl vorbereiten.").font(.callout)
                 ForEach(model.openPolls) { poll in
                     Button(poll.title, systemImage: "checklist") { requestClose(pollID: poll.id) }
-                        .frame(minHeight: 44).buttonStyle(.bordered).disabled(model.isSaving || !contextIsCurrent)
+                        .frame(minHeight: 44).appearanceSecondaryAction(displaySettings).disabled(model.isSaving || !contextIsCurrent)
                 }
             }
             .padding(14).movieNightInsetSurface()
@@ -144,10 +146,10 @@ struct MovieNightFilmPollCreateView: View {
     private var fields: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("Optionaler Titel", text: Binding(get: { model.draft.title }, set: { value in model.edit { $0.title = value } }), axis: .vertical)
-                .textFieldStyle(.roundedBorder).frame(minHeight: 44)
+                .movieNightField().frame(minHeight: 44)
             Text(model.draft.title.isEmpty ? "Ohne Eingabe: Filmwahl für den Filmabend" : "\(model.draft.title.count)/80 Zeichen").font(.caption)
             TextField("Optionale Notiz", text: Binding(get: { model.draft.note }, set: { value in model.edit { $0.note = value } }), axis: .vertical)
-                .textFieldStyle(.roundedBorder).frame(minHeight: 44)
+                .movieNightField().frame(minHeight: 44)
             Text("\(model.draft.note.count)/1000 Zeichen").font(.caption)
         }
     }

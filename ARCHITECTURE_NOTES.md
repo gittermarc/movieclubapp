@@ -1,5 +1,9 @@
 # ARCHITECTURE_NOTES.md
 
+## Darstellung · PR 06/12 · 22.12.2026
+
+`MovieNightPage` gibt die effektive Palette an Seiten, Listen und Formulare weiter. `MovieNightTheme` liest sie für Zeilen und Auswahlzustände. `MovieNightSurface` behält die drei Rollen für Karte, Einlass und Leiste. Es gibt keinen neuen Store und keinen Stil in den Schlüsseln für Kalender, Auslosung oder Übergabe. [Vertrag](Contracts/APPEARANCE_CONTRACT.md) · [PR 06](PR_NOTES/TMC_THEMES_PR06.md)
+
 ## Darstellung · PR 05/12 · 22.12.2026
 
 `MovieLibraryView` bleibt der gemeinsame Sammlungshost in `AppMoviesSplitView` und `ContentView`. `ContentLibraryTheme` liest Palette, Metriken und die sichtbare, bereits auf ihre Aktivierung geprüfte Detail-ID. `ContentMovieSurface` zeichnet genau eine Filmfläche. `ContentMovieMetadata` und `ContentRatingValuePresentation.forLibrary` teilen die Anzeigeangaben mit VoiceOver. Die bestehenden Such-, Bild- und Projektionsschlüssel bleiben unverändert. [Vertrag](Contracts/APPEARANCE_CONTRACT.md) · [PR 05](PR_NOTES/TMC_THEMES_PR05.md)

@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct MovieSelectionEnrichmentControls: View {
+    @MovieNightTheme private var theme
     @ObservedObject var session: MovieSelectionFilterSession
     @ObservedObject private var model: MovieSelectionEnrichmentModel
 
@@ -37,7 +38,7 @@ struct MovieSelectionEnrichmentControls: View {
                     .disabled(!session.canCheckMetadata)
                     .accessibilityIdentifier("movieNight.selection.checkMetadata")
                     Text("Höchstens 20 verschiedene Filme aus dieser Quelle und Suche, nach Titel geordnet. Danach stoppt die Prüfung.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(theme.metadata)
                 }
                 if model.failureCount > 0 {
                     Text("\(model.failureCount) Filme konnten nicht vollständig geprüft werden.")
@@ -47,7 +48,7 @@ struct MovieSelectionEnrichmentControls: View {
                     }
                     if let retryAfter = model.retryAfter {
                         Text("Erneut frühestens \(retryAfter.formatted(date: .omitted, time: .standard)).")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(theme.metadata)
                     }
                     if model.hasRetryCandidates {
                         Button("Fehlgeschlagene einmal erneut prüfen") { session.checkMissingMetadata(retry: true) }

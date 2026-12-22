@@ -10,7 +10,7 @@ internal import SwiftUI
 
 /// Create a new proposal through the existing group-scoped store.
 struct ProposeMovieNightSheet: View {
-
+    @MovieNightTheme private var theme
     let groupId: String
     let initialDate: Date
     private let sourceAdmission: (@MainActor () -> Bool)?
@@ -21,6 +21,8 @@ struct ProposeMovieNightSheet: View {
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.layoutDirection) private var direction
 
     @State private var proposedStart: Date
     @State private var note: String
@@ -72,26 +74,20 @@ struct ProposeMovieNightSheet: View {
                             self.suggestedMovie = nil
                         }
                     } else {
-                        HStack {
-                            Image(systemName: "film")
-                                .symbolRenderingMode(.hierarchical)
-                                .foregroundStyle(.secondary)
-
-                            Text("Kein Film ausgewählt")
-                                .foregroundStyle(.secondary)
-
-                            Spacer(minLength: 10)
-
+                        MovieNightAdaptiveRow(primaryMinimum: 150, spacing: displaySettings.metrics.rowHStackSpacing,
+                            forceVertical: textSize.isAccessibilitySize, direction: direction) {
+                            Label("Kein Film ausgewählt", systemImage: "film")
+                                .fixedSize(horizontal: false, vertical: true)
                             Text("Optional")
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
                         }
+                        .foregroundStyle(theme.metadata)
                     }
 
                     if backlogMovies.isEmpty {
                         Text("Backlog ist leer – füg erst einen Film hinzu, dann kannst du ihn hier auswählen.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                     } else {
                         MovieNightBacklogCarouselView(movies: previewBacklogMovies, selection: $suggestedMovie)
                             .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
@@ -105,19 +101,23 @@ struct ProposeMovieNightSheet: View {
                         )
                     } label: {
                         Label("Filme filtern / alle Backlog-Filme", systemImage: "line.3.horizontal.decrease.circle")
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .disabled(backlogMovies.isEmpty)
                 } header: {
                     Text("Film")
                 } footer: {
                     Text("Tipp: Du kannst auch ohne Film vorschlagen – der Filmabend ist dann einfach nur ein Termin.")
+                        .foregroundStyle(theme.metadata)
                 }
+                .movieNightRow()
 
                 Section {
                     MovieNightStartFieldsView(start: $proposedStart)
                 } header: {
                     Text("Wann?")
                 }
+                .movieNightRow()
 
                 Section {
                     TextField("Optional: Notiz", text: $note, axis: .vertical)
@@ -126,24 +126,24 @@ struct ProposeMovieNightSheet: View {
                     Text("Notiz")
                 } footer: {
                     Text("Du kannst z.B. Uhrzeit, Ort oder Themenwünsche rein schreiben.")
+                        .foregroundStyle(theme.metadata)
                 }
+                .movieNightRow()
 
                 Section {
-                    HStack {
-                        Image(systemName: "person.fill")
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(.secondary)
-
-                        Text("Vorschlag von")
-                            .foregroundStyle(.secondary)
-
-                        Spacer(minLength: 10)
-
+                    MovieNightAdaptiveRow(primaryMinimum: 135, spacing: displaySettings.metrics.rowHStackSpacing,
+                        forceVertical: textSize.isAccessibilitySize, direction: direction) {
+                        Label("Vorschlag von", systemImage: "person.fill")
+                            .foregroundStyle(theme.metadata)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(userStore.selectedUser?.name ?? "—")
                             .font(.subheadline.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .movieNightRow()
             }
+            .movieNightList(displaySettings)
             .navigationTitle("Filmabend vorschlagen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -168,7 +168,7 @@ struct ProposeMovieNightSheet: View {
                 }
             )
         }
-        .tint(displaySettings.tintColor)
+        .tint(theme.palette?.accent ?? displaySettings.tintColor)
         .onAppear {
             if openingContext == nil { openingContext = movieStore.ratingWriteContext }
         }

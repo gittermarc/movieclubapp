@@ -88,6 +88,11 @@ struct AppShellUITestContent: View {
                 AppShellUITestPanel(fixture: fixture, artwork: artwork,
                                     avatars: avatars, startup: startup)
             }
+            #if targetEnvironment(simulator)
+            if AppShellUITestConfiguration.nightCinemaPreset != nil {
+                AppShellUITestNightThemeControls(fixture: fixture)
+            }
+            #endif
             shell
         }
         .task {

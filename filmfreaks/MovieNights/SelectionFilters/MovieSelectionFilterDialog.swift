@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct MovieSelectionFilterDialog: View {
+    @MovieNightTheme private var theme
     @ObservedObject var session: MovieSelectionFilterSession
     @Environment(\.dismiss) private var dismiss
     @State private var usesExactDuration = false
@@ -28,7 +29,7 @@ struct MovieSelectionFilterDialog: View {
                             } else { session.state.genreIDs.insert(genre.id) }
                         } label: {
                             HStack {
-                                Text(genre.name).foregroundStyle(.primary)
+                                Text(genre.name).foregroundStyle(theme.text)
                                 Spacer(minLength: 8)
                                 Image(systemName: session.state.genreIDs.contains(genre.id)
                                       ? "checkmark.circle.fill" : "circle")
@@ -42,7 +43,9 @@ struct MovieSelectionFilterDialog: View {
                     Text("Genres")
                 } footer: {
                     Text("Mehrere Genres: Eines davon genügt. Keine Auswahl schränkt das Genre nicht ein.")
+                        .foregroundStyle(theme.metadata)
                 }
+                .movieNightRow()
                 Section {
                     Picker("Maximale Laufzeit", selection: durationChoice) {
                         Text("Unbegrenzt").tag(0)
@@ -63,18 +66,24 @@ struct MovieSelectionFilterDialog: View {
                     Text("Laufzeit")
                 } footer: {
                     Text("Die Obergrenze zählt mit. Genre und Laufzeit müssen beide passen.")
+                        .foregroundStyle(theme.metadata)
                 }
+                .movieNightRow()
                 MovieSelectionStreamingSection(session: session)
                 Section {
                     Toggle("Ungeprüfte einbeziehen", isOn: $session.state.includeUnknown)
                 } footer: {
                     Text("Standardmäßig sind nur bestätigte Treffer im Pool. Fehlende oder unbrauchbare Daten bleiben ungeprüft. Die Filterwahl liest zuerst lokale Daten. Nur die ausdrückliche Aktion Fehlende Daten prüfen lädt höchstens 20 Filme nach.")
+                        .foregroundStyle(theme.metadata)
                 }
+                .movieNightRow()
                 Section {
                     Button("Filter zurücksetzen") { session.state = MovieSelectionFilterState() }
                         .frame(minHeight: 44)
                 }
+                .movieNightRow()
             }
+            .movieNightList()
             .navigationTitle("Filme filtern")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }

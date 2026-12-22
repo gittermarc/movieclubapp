@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct MovieSelectionStreamingSection: View {
+    @MovieNightTheme private var theme
     @ObservedObject var session: MovieSelectionFilterSession
     @StateObject private var catalog = MovieSelectionCatalogModel()
 
@@ -40,7 +41,9 @@ struct MovieSelectionStreamingSection: View {
             Text("Streaming")
         } footer: {
             Text("Anbieter und Angebotsarten gelten jeweils als Oder. Genre, Laufzeit und Streaming müssen zusammen passen. Persönliche Anbieter sind nur eine lokale Vorauswahl für dieses Gerät, keine Abos der Gruppe. Diese Filterwahl ändert keine Einstellungen. Verfügbarkeitsdaten: TMDb / JustWatch.")
+                .foregroundStyle(theme.metadata)
         }
+        .movieNightRow()
         .onChange(of: session.revision) { _, _ in catalog.cancel() }
         .onChange(of: session.activationRevision) { _, _ in catalog.cancel() }
     }

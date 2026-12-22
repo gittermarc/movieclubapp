@@ -10,6 +10,7 @@ internal import SwiftUI
 /// Embeddable planning hub. Its host supplies the navigation stack and any
 /// presentation-specific dismissal action.
 struct MovieNightPlanningView: View {
+    @EnvironmentObject private var displaySettings: DisplaySettings
 
     @EnvironmentObject private var movies: MovieStore
     @EnvironmentObject private var users: UserStore
@@ -63,6 +64,7 @@ struct MovieNightPlanningView: View {
                     MovieNightReminderOverviewView(request: request)
                 }
             }
+            .movieNightPage(displaySettings)
     }
 
     @ViewBuilder

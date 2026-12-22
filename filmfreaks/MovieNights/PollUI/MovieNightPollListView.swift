@@ -3,6 +3,7 @@ internal import SwiftUI
 
 /// Inline feature content inside the existing planning hub and navigation stack.
 struct MovieNightPollListView: View {
+    @MovieNightTheme private var theme
     @EnvironmentObject private var movies: MovieStore
     @EnvironmentObject private var nights: MovieNightStore
     @EnvironmentObject private var users: UserStore
@@ -45,7 +46,6 @@ struct MovieNightPollListView: View {
             }
         }
         .fontDesign(displaySettings.preferredFontDesign)
-        .tint(displaySettings.tintColor)
     }
 
     private var listContent: some View {
@@ -67,7 +67,7 @@ struct MovieNightPollListView: View {
                         Label("Filmabstimmung erstellen", systemImage: "film")
                             .frame(minHeight: 44)
                     }
-                    .buttonStyle(.bordered).disabled(!canCreate)
+                    .appearanceSecondaryAction(displaySettings).disabled(!canCreate)
                     .accessibilityIdentifier("movieNight.polls.createFilm")
                     Picker("Abstimmungsart", selection: $kindFilter) {
                         ForEach(MovieNightPollKindFilter.allCases) { filter in
@@ -91,7 +91,7 @@ struct MovieNightPollListView: View {
             .appSectionReadableWidth()
             .padding(16)
         }
-        .background(Color(.systemGroupedBackground))
+        .movieNightPage(displaySettings)
         .accessibilityIdentifier("movieNight.polls.list")
     }
 
@@ -120,7 +120,7 @@ struct MovieNightPollListView: View {
                 }
             }
             .frame(minHeight: 44)
-            .buttonStyle(.bordered)
+            .appearanceSecondaryAction(displaySettings)
             .accessibilityIdentifier("movieNight.polls.refresh")
         }
     }
@@ -151,21 +151,21 @@ struct MovieNightPollListView: View {
     private func pollSection(_ title: String, items: [MovieNightPollListItem], empty: String) -> some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
             Text(title).font(.headline).accessibilityAddTraits(.isHeader)
-            if items.isEmpty { Text(empty).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+            if items.isEmpty { Text(empty).foregroundStyle(theme.metadata).fixedSize(horizontal: false, vertical: true) }
             ForEach(items) { item in
                 Button { openDetail(item.poll) } label: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(item.poll.title).font(.headline).foregroundStyle(.primary)
+                        Text(item.poll.title).font(.headline).foregroundStyle(theme.text)
                         Label(item.kind == .film ? "Filme" : item.kind == .date ? "Termine" : "Nur lesbar",
                             systemImage: item.kind == .film ? "film" : "calendar")
-                            .font(.caption).foregroundStyle(.secondary)
-                        Text(item.statusText).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(theme.metadata)
+                        Text(item.statusText).foregroundStyle(theme.metadata)
                         if let text = item.ownAnswerText { Text(text) }
                         if item.openAnswerCount > 0 {
                             Text("Deine Antwort ist bei \(item.openAnswerCount) Optionen offen.")
                         }
                         if let message = nights.pollSyncMessage(groupID: groupID, pollID: item.id) {
-                            Text(message).font(.caption).foregroundStyle(.secondary)
+                            Text(message).font(.caption).foregroundStyle(theme.metadata)
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)
@@ -183,7 +183,7 @@ struct MovieNightPollListView: View {
     private func notice(_ title: String, detail: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.headline)
-            Text(detail).foregroundStyle(.secondary)
+            Text(detail).foregroundStyle(theme.metadata)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(displaySettings.metrics.cardPadding)
@@ -212,7 +212,11 @@ struct MovieNightPollListView: View {
                 Label("Abstimmung nicht mehr verfügbar", systemImage: "checklist")
             } description: {
                 Text("Der gespeicherte Stand wurde entfernt. Öffne eine aktuelle Abstimmung aus der Übersicht.")
-            } actions: { Button("Zur Übersicht") { presentation = nil } }
+            } actions: {
+                Button("Zur Übersicht") { presentation = nil }
+                    .frame(minHeight: 44)
+            }
+            .movieNightPage(displaySettings)
         }
     }
 

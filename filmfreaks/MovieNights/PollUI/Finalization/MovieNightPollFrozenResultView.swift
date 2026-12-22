@@ -32,7 +32,7 @@ struct MovieNightPollFrozenResultView: View {
             }
             if let onResume, !isResolved {
                 Button("Übernahme prüfen und fortsetzen", systemImage: "arrow.clockwise", action: onResume)
-                    .buttonStyle(.bordered).frame(minHeight: 44)
+                    .appearanceSecondaryAction().frame(minHeight: 44)
                     .accessibilityIdentifier("movieNight.poll.result.resume")
             }
         }

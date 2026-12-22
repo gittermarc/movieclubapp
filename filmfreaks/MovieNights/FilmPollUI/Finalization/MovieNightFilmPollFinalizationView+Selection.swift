@@ -15,9 +15,11 @@ extension MovieNightFilmPollFinalizationView {
                     } icon: {
                         Image(systemName: model.selectedOptionID == count.option.id ? "checkmark.circle.fill" : "circle")
                     }
-                }.buttonStyle(.bordered).disabled(!model.canSelect || !model.hasVotes)
-                    .accessibilityValue(model.selectedOptionID == count.option.id ? "Ausgewählt" : "Nicht ausgewählt")
-                    .accessibilityIdentifier("movieNight.filmPoll.finalize.option.\(count.option.id.uuidString)")
+                }
+                .movieNightChoiceButton(model.selectedOptionID == count.option.id, standardTint: displaySettings.tintColor)
+                .disabled(!model.canSelect || !model.hasVotes)
+                .accessibilityValue(model.selectedOptionID == count.option.id ? "Ausgewählt" : "Nicht ausgewählt")
+                .accessibilityIdentifier("movieNight.filmPoll.finalize.option.\(count.option.id.uuidString)")
             }
             if !model.hasVotes || model.eligiblePool.count > 1 {
                 Text(model.poolTitle).font(.headline)

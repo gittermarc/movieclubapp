@@ -2,6 +2,7 @@ internal import SwiftUI
 
 /// A compact adaptive row; image loading uses the existing poster cache.
 struct MovieNightFilmPollOptionView: View {
+    @MovieNightTheme private var theme
     let count: MovieNightFilmPollCount
     let isFavorite: Bool
     let canEdit: Bool
@@ -16,7 +17,7 @@ struct MovieNightFilmPollOptionView: View {
                 VStack(alignment: .leading, spacing: 10) { poster; textContent }
             }
             if let reason = MovieNightFilmPollComparison.availabilityReason(count.availability) {
-                Label(reason, systemImage: "info.circle").font(.callout).foregroundStyle(.secondary)
+                Label(reason, systemImage: "info.circle").font(.callout).foregroundStyle(theme.metadata)
             }
             if canEdit && (count.isSelectable || isFavorite) {
                 Button(action: onToggle) {
@@ -24,12 +25,13 @@ struct MovieNightFilmPollOptionView: View {
                         systemImage: isFavorite ? "checkmark.circle.fill" : "circle")
                         .frame(minHeight: 44)
                 }
-                .buttonStyle(.bordered)
+                .movieNightChoiceButton(isFavorite, standardTint: displaySettings.tintColor)
                 .accessibilityLabel("\(MovieNightFilmPollComparison.movieLabel(count.option.movieRef)): \(isFavorite ? "Favorit entfernen" : "als Favorit wählen")")
                 .accessibilityValue(isFavorite ? "Ausgewählt" : "Nicht ausgewählt")
                 .accessibilityIdentifier("movieNight.filmPoll.favorite.\(count.option.id.uuidString)")
             } else if isFavorite {
                 Label("Dein Favorit", systemImage: "checkmark.circle").font(.callout)
+                    .foregroundStyle(theme.palette?.accent ?? .primary)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -48,7 +50,7 @@ struct MovieNightFilmPollOptionView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(count.option.movieRef.title).font(.headline).fixedSize(horizontal: false, vertical: true)
             if !count.option.movieRef.year.isEmpty {
-                Text(count.option.movieRef.year).font(.subheadline).foregroundStyle(.secondary)
+                Text(count.option.movieRef.year).font(.subheadline).foregroundStyle(theme.metadata)
             }
             Text("\(count.votes) \(count.votes == 1 ? "Stimme" : "Stimmen")")
                 .font(.subheadline.bold())

@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct MovieNightEditFieldsView: View {
+    @MovieNightTheme private var theme
     @ObservedObject var model: MovieNightEditFormModel
     @EnvironmentObject private var displaySettings: DisplaySettings
 
@@ -16,7 +17,7 @@ struct MovieNightEditFieldsView: View {
                     .disabled(!model.canEdit)
                 if model.draft.start <= model.now() {
                     Label("Der vorgesehene Beginn liegt in der Vergangenheit. Eine Korrektur bestätigt keine Durchführung.", systemImage: "clock")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(theme.metadata)
                 }
             }
             fieldCard("Film") {
@@ -31,8 +32,8 @@ struct MovieNightEditFieldsView: View {
                             .accessibilityIdentifier("movieNight.edit.draftMovieID")
                     }
 #endif
-                } else { Text("Kein Film ausgewählt").foregroundStyle(.secondary) }
-                if let notice = model.historicalMovieNotice { Text(notice).font(.callout).foregroundStyle(.secondary) }
+                } else { Text("Kein Film ausgewählt").foregroundStyle(theme.metadata) }
+                if let notice = model.historicalMovieNotice { Text(notice).font(.callout).foregroundStyle(theme.metadata) }
                 if let issue = model.selectionIssue { Text(issue).font(.callout) }
                 NavigationLink {
                     MovieNightEditMoviePicker(model: model)
@@ -43,10 +44,11 @@ struct MovieNightEditFieldsView: View {
                 }
                 .disabled(!model.canEdit || model.choices.isEmpty)
                 .accessibilityIdentifier("movieNight.edit.choose-movie")
-                if model.choices.isEmpty { Text("Aktuell ist kein zulässiger Backlog-Film verfügbar.").font(.callout).foregroundStyle(.secondary) }
+                if model.choices.isEmpty { Text("Aktuell ist kein zulässiger Backlog-Film verfügbar.").font(.callout).foregroundStyle(theme.metadata) }
             }
             fieldCard("Notiz") {
                 TextField("Optionale Notiz", text: Binding(get: { model.draft.note }, set: { value in model.edit { $0.note = value; $0.removesNote = false } }), axis: .vertical)
+                    .movieNightField()
                     .lineLimit(3...12).frame(minHeight: 44)
                     .disabled(!model.canEdit)
                     .accessibilityIdentifier("movieNight.edit.note")
