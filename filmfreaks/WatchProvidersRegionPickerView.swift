@@ -8,6 +8,7 @@
 internal import SwiftUI
 
 struct WatchProvidersRegionPickerView: View {
+    @MovieDetailTheme private var theme
 
     @Environment(\.dismiss) private var dismiss
 
@@ -52,7 +53,7 @@ struct WatchProvidersRegionPickerView: View {
                             Text("Automatisch")
                             Text("Gerät: \(WatchProvidersRegionSettings.flagEmoji(for: deviceCode)) \(WatchProvidersRegionSettings.germanDisplayName(for: deviceCode)) (\(deviceCode))")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.metadata)
                         }
 
                         Spacer()
@@ -64,14 +65,17 @@ struct WatchProvidersRegionPickerView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .foregroundStyle(theme.text)
                 .accessibilityIdentifier("providers.region.automatic")
             } header: {
-                Text("Empfohlen")
+                Text("Empfohlen").foregroundStyle(theme.metadata)
             } footer: {
                 Text("Wenn du ein Land auswählst, zeigt die App die Streaming-Verfügbarkeit für dieses Land – unabhängig von deiner Gerätesprache.")
+                    .foregroundStyle(theme.metadata)
             }
+            .listRowBackground(theme.listRow)
 
-            Section("Alle Länder") {
+            Section {
                 ForEach(regions) { item in
                     Button {
                         storedRegionCode = item.code
@@ -82,7 +86,7 @@ struct WatchProvidersRegionPickerView: View {
                             Spacer()
                             Text(item.code)
                                 .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.metadata)
 
                             if selectedCode == item.code && !isAutomatic {
                                 Image(systemName: "checkmark")
@@ -91,9 +95,15 @@ struct WatchProvidersRegionPickerView: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .foregroundStyle(theme.text)
                 }
+            } header: {
+                Text("Alle Länder").foregroundStyle(theme.metadata)
             }
+            .listRowBackground(theme.listRow)
+            .listRowSeparatorTint(theme.palette?.separator)
         }
+        .modifier(MovieDetailForm())
         .navigationTitle("Streaming-Land")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Land oder Code suchen")

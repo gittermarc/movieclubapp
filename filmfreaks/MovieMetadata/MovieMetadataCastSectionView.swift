@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieMetadataCastSectionView: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @MovieDetailAccessibility private var accessibility
@@ -33,6 +34,7 @@ struct MovieMetadataCastSectionView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.forward")
+                    .foregroundStyle(theme.action)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .accessibilityHidden(true)
             }
@@ -59,11 +61,11 @@ struct MovieMetadataCastSectionView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(person.name)
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(theme.text)
                             if let role = person.character?.trimmingCharacters(in: .whitespacesAndNewlines), !role.isEmpty {
                                 Text(role)
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(theme.metadata)
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -71,7 +73,8 @@ struct MovieMetadataCastSectionView: View {
                     }
                     .padding(10)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .background(displaySettings.tintSoftBackground, in: RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius))
+                    .modifier(MovieDetailSurface(inset: true, standard: displaySettings.tintSoftBackground,
+                                                 radius: displaySettings.cardCornerRadius))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -84,6 +87,7 @@ struct MovieMetadataCastSectionView: View {
 }
 
 private struct MovieMetadataCastAvatarView: View {
+    @MovieDetailTheme private var theme
     let profilePath: String?
 
     var body: some View {
@@ -91,7 +95,7 @@ private struct MovieMetadataCastAvatarView: View {
             if let url = MovieMetadataPresentation.imageURL(path: profilePath, width: .w92) {
                 CachedAsyncImage(url: url) { phase in
                     switch phase {
-                    case .success(let image): image.resizable().scaledToFill()
+                    case .success(let image): image.renderingMode(.original).resizable().scaledToFill()
                     case .empty: fallback.overlay { ProgressView().controlSize(.mini) }
                     case .failure: fallback
                     @unknown default: fallback
@@ -107,7 +111,7 @@ private struct MovieMetadataCastAvatarView: View {
     }
 
     private var fallback: some View {
-        Circle().fill(Color(.tertiarySystemFill))
-            .overlay { Image(systemName: "person.fill").foregroundStyle(.secondary) }
+        Circle().fill(theme.palette?.softAccent ?? Color(.tertiarySystemFill))
+            .overlay { Image(systemName: "person.fill").foregroundStyle(theme.metadata) }
     }
 }

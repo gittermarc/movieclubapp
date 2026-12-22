@@ -79,7 +79,7 @@ struct RecommendationLayout {
         let images = CachedImageClient(load: { _, _ in .data(ImageArtworkTestSupport.png) })
         let avatars = MemberAvatarImageClient(fileURL: { _, _ in ImageArtworkTestSupport.url },
             cache: MemberAvatarImageCache(read: { _ in ImageArtworkTestSupport.png }))
-        let host = UIHostingController(rootView: content()
+        let page = content()
             .frame(width: width, height: viewport.height, alignment: .topLeading)
             .recommendationFootprint(.host)
             .environment(\.movieRecommendationProbe, { part, frame in frames.latest[part] = frame })
@@ -96,22 +96,10 @@ struct RecommendationLayout {
             ))
             .environment(\.cachedImageClient, images)
             .environment(\.memberAvatarImageClient, avatars)
-            .ignoresSafeArea())
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
-        let window: UIWindow
-        if let scene {
-            window = UIWindow(windowScene: scene)
-        } else {
-            window = UIWindow(frame: CGRect(origin: .zero, size: viewport))
-        }
-        window.frame = CGRect(origin: .zero, size: viewport)
-        window.rootViewController = host
-        window.isHidden = false
-        defer {
-            window.isHidden = true
-            window.rootViewController = nil
-        }
+            .ignoresSafeArea()
+        let host = try SettledHostingWindow(rootView: page, viewport: viewport)
+        defer { host.close() }
+        try await host.show()
         do {
             try await dataSafetyEventually("\(label) · expected stable frames for \(parts)") {
                 host.view.setNeedsLayout()

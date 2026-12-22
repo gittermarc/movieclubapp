@@ -2,6 +2,7 @@ internal import SwiftUI
 
 /// Supplemental text below the hero. Title/year/ratings already belong to the hero.
 struct MovieDetailTitleSectionView: View {
+    @MovieDetailTheme private var theme
     let title: String
     let year: String
     let taglineText: String?
@@ -15,7 +16,7 @@ struct MovieDetailTitleSectionView: View {
             Text("„\(taglineText)“")
                 .font(.subheadline)
                 .italic()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)
                 .accessibilityIdentifier("movie.detail.tagline")

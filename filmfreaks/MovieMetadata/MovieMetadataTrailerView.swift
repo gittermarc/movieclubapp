@@ -2,6 +2,7 @@ internal import SwiftUI
 
 /// Trailer artwork never covers the playback controls, including at large text sizes.
 struct MovieMetadataTrailerView: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     let previewURL: URL?
     let trailerWatchURL: URL?
@@ -13,15 +14,15 @@ struct MovieMetadataTrailerView: View {
                 if let trailerWatchURL {
                     if let previewURL {
                         Rectangle()
-                            .fill(Color(.tertiarySystemFill))
+                            .fill(theme.palette?.inset ?? Color(.tertiarySystemFill))
                             .aspectRatio(16.0 / 9.0, contentMode: .fit)
                             .overlay {
                                 CachedAsyncImage(url: previewURL) { phase in
                                     switch phase {
-                                    case .success(let image): image.resizable().scaledToFill()
+                                    case .success(let image): image.renderingMode(.original).resizable().scaledToFill()
                                     case .empty: ProgressView()
-                                    case .failure: Image(systemName: "film").foregroundStyle(.secondary)
-                                    @unknown default: Image(systemName: "film").foregroundStyle(.secondary)
+                                    case .failure: Image(systemName: "film").foregroundStyle(theme.metadata)
+                                    @unknown default: Image(systemName: "film").foregroundStyle(theme.metadata)
                                     }
                                 }
                             }
@@ -36,7 +37,7 @@ struct MovieMetadataTrailerView: View {
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .buttonStyle(.bordered)
+                    .appearanceSecondaryAction()
                     .accessibilityHint("Öffnet den Trailer in der App über YouTube.")
                     .accessibilityIdentifier("movie.detail.trailer.open")
 
@@ -50,11 +51,11 @@ struct MovieMetadataTrailerView: View {
                 } else {
                     Label("Trailer nicht verfügbar.", systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 }
                 Text("Beim Abspielen wird ein YouTube-Video geöffnet. Dabei kann eine Verbindung zu YouTube/Google hergestellt und personenbezogene Daten (z. B. IP-Adresse) übertragen werden.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
                 Link("Google/YouTube Datenschutzerklärung", destination: URL(string: "https://policies.google.com/privacy")!)
                     .font(.caption)

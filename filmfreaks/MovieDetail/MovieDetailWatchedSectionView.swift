@@ -1,6 +1,7 @@
 internal import SwiftUI
 
 struct MovieDetailWatchedSectionView: View {
+    @MovieDetailTheme private var theme
     let isBacklog: Bool
     let watchedDate: Date?
     @Binding var localWatchedLocation: String
@@ -16,14 +17,14 @@ struct MovieDetailWatchedSectionView: View {
             if isBacklog {
                 Text("Dieser Film ist noch im Backlog.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                 Button(action: onMarkAsWatched) {
                     Label("Als gesehen markieren", systemImage: "checkmark.circle.fill")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(.bordered)
+                .appearanceSecondaryAction()
                 .accessibilityIdentifier("movie.detail.watched.markWatched")
             } else {
                 VStack(alignment: .leading, spacing: 8) {
@@ -36,7 +37,7 @@ struct MovieDetailWatchedSectionView: View {
                             .accessibilityIdentifier("movie.detail.watched.date")
                     } else {
                         Text("Datum unbekannt")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                             .accessibilityIdentifier("movie.detail.watched.unknownDate")
                     }
                     Button(action: onEditDate) {
@@ -44,7 +45,7 @@ struct MovieDetailWatchedSectionView: View {
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .buttonStyle(.bordered)
+                    .appearanceSecondaryAction()
                     .accessibilityIdentifier(watchedDate == nil ? "movie.detail.watched.addDate" : "movie.detail.watched.editDate")
                     if watchedDate != nil {
                         Button(role: .destructive, action: onRemoveDate) {

@@ -10,6 +10,7 @@ internal import SwiftUI
 /// Empty-State, wenn TMDb für das aktuell ausgewählte Land keine Watch-Provider meldet.
 /// Zeigt einen Hinweis + optionalen Button, um ein anderes Land auszuwählen.
 struct WatchProvidersNoDataHintView: View {
+    @MovieDetailTheme private var theme
 
     let regionCode: String
     let isAutomatic: Bool
@@ -34,12 +35,12 @@ struct WatchProvidersNoDataHintView: View {
 
             Text("\(name) (\(normalizedCode))\(isAutomatic ? " · Automatisch (Gerät)" : "")")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text("TMDb hat für dieses Land gerade keine Streaming-/Kauf-Infos hinterlegt. Du kannst optional ein anderes Land auswählen.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
 
             Button {
@@ -50,8 +51,7 @@ struct WatchProvidersNoDataHintView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
                     .frame(minHeight: 44)
-                    .background(Color.gray.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .modifier(MovieDetailActionLabel())
             }
             .buttonStyle(.plain)
             .padding(.top, 2)

@@ -10,6 +10,7 @@ internal import SwiftUI
 /// Anzeige der Streaming-Anbieter inklusive sinnvoller Gruppierung:
 /// Kostenlos (Streaming / Mit Werbung) und Kostenpflichtig (Abo / Leihen / Kaufen).
 struct WatchProvidersAvailabilityView: View {
+    @MovieDetailTheme private var theme
 
     let country: TMDbWatchProvidersCountry
     let link: URL?
@@ -42,11 +43,12 @@ struct WatchProvidersAvailabilityView: View {
             if let preferredSummary {
                 Label(preferredSummary, systemImage: "checkmark.circle.fill")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(theme.palette.map { AnyShapeStyle($0.accent) } ?? AnyShapeStyle(.tint))
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
-                    .background(Color.accentColor.opacity(0.10))
-                    .clipShape(Capsule())
+                    .background(theme.palette?.softAccent ?? Color.accentColor.opacity(0.10),
+                                in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityLabel(preferredSummary)
             }
 
@@ -89,14 +91,14 @@ struct WatchProvidersAvailabilityView: View {
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "list.bullet.rectangle")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                     Text("Details (Kostenlos / Kostenpflichtig)")
                         .font(.subheadline.weight(.semibold))
                 }
                 .frame(minHeight: 44, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            .tint(.primary)
+            .tint(theme.palette?.accent ?? .primary)
 
             if let link {
                 Link(destination: link) {
@@ -105,8 +107,7 @@ struct WatchProvidersAvailabilityView: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
                         .frame(minHeight: 44)
-                        .background(Color.gray.opacity(0.12))
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .modifier(MovieDetailActionLabel())
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 2)
@@ -129,7 +130,7 @@ struct WatchProvidersAvailabilityView: View {
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Color.gray.opacity(0.10))
+            .background(theme.palette?.inset ?? Color.gray.opacity(0.10))
             .clipShape(Capsule())
     }
 
@@ -138,7 +139,7 @@ struct WatchProvidersAvailabilityView: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(title, systemImage: systemImage)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
 
             WatchProvidersIconsRow(
                 providers: providers,

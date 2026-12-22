@@ -8,6 +8,7 @@
 internal import SwiftUI
 
 struct MovieDetailOverviewSectionView: View {
+    @MovieDetailTheme private var theme
     @MovieDetailAccessibility private var accessibility
     let overviewText: String?
     @Binding var isExpanded: Bool
@@ -18,7 +19,7 @@ struct MovieDetailOverviewSectionView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(overviewText)
                         .font(.subheadline)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(theme.text)
                         .lineLimit(isExpanded ? nil : 4)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -35,8 +36,7 @@ struct MovieDetailOverviewSectionView: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
                         .frame(minHeight: 44)
-                        .background(Color.gray.opacity(0.12))
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .modifier(MovieDetailActionLabel())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("movie.detail.overview.toggle")

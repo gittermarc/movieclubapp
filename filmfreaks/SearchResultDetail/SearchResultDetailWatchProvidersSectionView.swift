@@ -8,6 +8,7 @@
 internal import SwiftUI
 
 struct SearchResultDetailWatchProvidersSectionView: View {
+    @MovieDetailTheme private var theme
 
     let isLoading: Bool
     let didLoad: Bool
@@ -29,7 +30,7 @@ struct SearchResultDetailWatchProvidersSectionView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(minHeight: 44, alignment: .leading)
             }
-            .buttonStyle(.bordered)
+            .appearanceSecondaryAction()
             .accessibilityLabel("Streaming-Land: \(countryLabel). Land auswählen")
             .accessibilityIdentifier("search.detail.providers.country")
 
@@ -38,7 +39,7 @@ struct SearchResultDetailWatchProvidersSectionView: View {
                     ProgressView()
                     Text("Suche Streaming-Anbieter …")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 }
             } else if didLoad {
                 if let country = country,

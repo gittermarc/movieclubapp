@@ -2,6 +2,7 @@ internal import SwiftUI
 
 /// A presentation-only disclosure: expanding never changes a Movie or draft.
 struct MovieDetailDisclosureSection<Content: View>: View {
+    @MovieDetailTheme private var theme
     @MovieDetailAccessibility private var accessibility
     @State private var isExpanded = false
     let title: String
@@ -27,7 +28,7 @@ struct MovieDetailDisclosureSection<Content: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
-            .tint(.primary)
+            .tint(theme.palette?.accent ?? .primary)
             .accessibilityIdentifier(accessibilityIdentifier)
             .transaction { transaction in
                 if accessibility.reduceMotion { transaction.animation = nil }

@@ -19,7 +19,8 @@ struct RatingDraftUITestFixtureRoot: View {
             .defaultAppStorage(RatingDraftUITestConfiguration.defaults)
             .environment(\.movieDetailAccessibilityOverride, MovieDetailAccessibilitySettings(
                 reduceMotion: RatingDraftUITestConfiguration.reducesMotion,
-                reduceTransparency: RatingDraftUITestConfiguration.reducesTransparency
+                reduceTransparency: RatingDraftUITestConfiguration.reducesTransparency,
+                increasedContrast: RatingDraftUITestConfiguration.detailHighContrast
             ))
             .dynamicTypeSize(RatingDraftUITestConfiguration.usesAccessibilityText ? .accessibility2 : .large)
     }

@@ -10,6 +10,7 @@ internal import SwiftUI
 // MARK: - UI
 
 struct WatchProvidersIconsRow: View {
+    @MovieDetailTheme private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let providers: [TMDbWatchProvider]
     var preferredProviderIDs: Set<Int> = []
@@ -37,7 +38,8 @@ struct WatchProvidersIconsRow: View {
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.caption2.weight(.bold))
                                 .symbolRenderingMode(.palette)
-                                .foregroundStyle(.white, Color.accentColor)
+                                .foregroundStyle(theme.palette?.primaryAction?.foreground ?? .white,
+                                                 theme.palette?.primaryAction?.fill ?? Color.accentColor)
                                 .offset(x: 5, y: -5)
                                 .accessibilityHidden(true)
                         }
@@ -45,7 +47,7 @@ struct WatchProvidersIconsRow: View {
 
                     Text(provider.provider_name)
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
@@ -74,12 +76,13 @@ struct WatchProvidersIconsRow: View {
                 case .empty:
                     ZStack {
                         RoundedRectangle(cornerRadius: 8)
-                            .foregroundStyle(.gray.opacity(0.18))
+                            .foregroundStyle(theme.palette?.inset ?? Color.gray.opacity(0.18))
                         ProgressView().scaleEffect(0.75)
                     }
 
                 case .success(let image):
                     image
+                        .renderingMode(.original)
                         .resizable()
                         .scaledToFill()
 
@@ -93,14 +96,14 @@ struct WatchProvidersIconsRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color.primary.opacity(0.10), lineWidth: 1)
+                    .stroke(theme.palette?.separator ?? Color.primary.opacity(0.10), lineWidth: 1)
             )
         } else {
             fallbackLogo(for: provider)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color.primary.opacity(0.10), lineWidth: 1)
+                        .stroke(theme.palette?.separator ?? Color.primary.opacity(0.10), lineWidth: 1)
                 )
         }
     }
@@ -114,11 +117,11 @@ struct WatchProvidersIconsRow: View {
 
         ZStack {
             RoundedRectangle(cornerRadius: 8)
-                .foregroundStyle(.gray.opacity(0.18))
+                .foregroundStyle(theme.palette?.inset ?? Color.gray.opacity(0.18))
 
             Text(initial.isEmpty ? "▶︎" : initial)
                 .font(.caption.weight(.bold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
     }
 }

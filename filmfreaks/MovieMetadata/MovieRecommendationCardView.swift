@@ -6,6 +6,9 @@
 internal import SwiftUI
 
 struct MovieRecommendationCardView: View {
+    @MovieDetailTheme private var theme
+    @MovieDetailAccessibility private var accessibility
+    @Environment(\.dynamicTypeSize) private var textSize
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.displayScale) private var displayScale
     @Environment(\.posterImageScope) private var scope
@@ -36,16 +39,12 @@ struct MovieRecommendationCardView: View {
                 poster
                     .frame(width: cardWidth, height: posterHeight)
                     .clipShape(RoundedRectangle(cornerRadius: 14))
-                    .overlay(alignment: .topLeading) {
-                        if showsMembershipBadge {
-                            MovieMembershipBadgeView(state: membershipState)
-                                .padding(8)
-                        }
-                    }
                     .overlay {
                         if isCurrent {
                             RoundedRectangle(cornerRadius: 14)
-                                .stroke(Color.accentColor, lineWidth: 2)
+                                .strokeBorder(theme.palette?.controlOutline ?? Color.accentColor, lineWidth: 2)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
                         }
                     }
             }
@@ -53,13 +52,21 @@ struct MovieRecommendationCardView: View {
             .accessibilityLabel(Text(verbatim: title))
             .recommendationFootprint(.detailOpen)
 
+            if showsMembershipBadge {
+                MovieMembershipBadgeView(state: membershipState)
+            }
+
             Text(title)
+                .foregroundStyle(theme.text)
                 .font(.footnote.weight(.semibold))
-                .lineLimit(2)
+                .lineLimit(theme.palette == nil && !textSize.isAccessibilitySize ? 2 : nil)
                 .fixedSize(horizontal: false, vertical: true)
                 .recommendationFootprint(.detailTitle)
 
-            HStack(spacing: 8) {
+            let metrics = textSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(spacing: 8))
+            metrics {
                 if let yearText {
                     Text(yearText)
                 }
@@ -70,13 +77,14 @@ struct MovieRecommendationCardView: View {
                 }
             }
             .font(.caption2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(theme.metadata)
 
             if let hideAction {
                 Menu {
                     MovieFeedbackHideMenuItem(movieID: hideAction.movieID, perform: hideAction.perform)
                 } label: {
                     Label("Vorschlag", systemImage: "ellipsis.circle")
+                        .foregroundStyle(theme.palette.map { AnyShapeStyle($0.accent) } ?? AnyShapeStyle(.tint))
                         .font(.caption.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -105,11 +113,8 @@ struct MovieRecommendationCardView: View {
         }
         .padding(10)
         .frame(width: cardWidth + 20, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 18)
-                .fill(Color(.secondarySystemBackground))
-        )
-        .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
+        .modifier(MovieDetailSurface(inset: true, radius: 18))
+        .shadow(color: theme.palette == nil ? Color.black.opacity(0.05) : .clear, radius: 4, x: 0, y: 2)
     }
 
     @ViewBuilder
@@ -117,16 +122,17 @@ struct MovieRecommendationCardView: View {
         if let posterURL {
             PreparedPosterImage(
                 url: posterURL, pointSize: CGSize(width: cardWidth, height: posterHeight),
-                transaction: Transaction(animation: .easeOut(duration: 0.25))
+                transaction: Transaction(animation: accessibility.reduceMotion ? nil : .easeOut(duration: 0.25))
             ) { phase in
                 switch phase {
                 case .empty:
                     posterPlaceholder
                 case .success(let image):
                     image
+                        .renderingMode(.original)
                         .resizable()
                         .scaledToFill()
-                        .transition(.opacity)
+                        .transition(accessibility.reduceMotion ? .identity : .opacity)
                 case .failure:
                     backdropFallback
                 @unknown default:
@@ -152,9 +158,10 @@ struct MovieRecommendationCardView: View {
                     posterPlaceholder
                 case .success(let image):
                     image
+                        .renderingMode(.original)
                         .resizable()
                         .scaledToFill()
-                        .transition(.opacity)
+                        .transition(accessibility.reduceMotion ? .identity : .opacity)
                 case .failure:
                     posterPlaceholder
                 @unknown default:
@@ -168,11 +175,11 @@ struct MovieRecommendationCardView: View {
 
     private var posterPlaceholder: some View {
         RoundedRectangle(cornerRadius: 14)
-            .fill(Color.gray.opacity(0.16))
+            .fill(theme.palette?.softAccent ?? Color.gray.opacity(0.16))
             .overlay {
                 Image(systemName: "film")
                     .font(.title2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
     }
 }

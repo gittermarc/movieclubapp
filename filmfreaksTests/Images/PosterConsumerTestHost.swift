@@ -25,7 +25,7 @@ final class PosterConsumerTestHost {
     let movies: MovieStore
     let users: UserStore
     let probe = PosterConsumerTestProbe()
-    private var window: UIWindow?
+    private var host: SettledHostingWindow?
 
     init() {
         let resources = DataSafetyResources(component: "poster-consumer-host")
@@ -55,24 +55,21 @@ final class PosterConsumerTestHost {
                 Issue.record("This poster fixture must not read an avatar.")
                 return ImageArtworkTestSupport.png
             }))
-        let host = UIHostingController(rootView: content
+        let page = content
             .environmentObject(settings).environmentObject(movies).environmentObject(users)
             .environment(\.dynamicTypeSize, .large)
             .environment(\.displayScale, 3)
             .environment(\.posterImageScope, PosterImageScope(identity: "local-host-activation", isCurrent: { true }))
             .environment(\.cachedImageClient, client)
-            .environment(\.memberAvatarImageClient, avatars))
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 600, height: 1_200))
-        window.rootViewController = host
-        window.isHidden = false
-        host.view.layoutIfNeeded()
-        self.window = window
+            .environment(\.memberAvatarImageClient, avatars)
+        let host = try SettledHostingWindow(rootView: page, viewport: CGSize(width: 600, height: 1_200))
+        self.host = host
+        try await host.show()
     }
 
     func close() {
-        window?.isHidden = true
-        window?.rootViewController = nil
-        window = nil
+        host?.close()
+        host = nil
         resources.persistence.flushPendingWritesForTesting()
         resources.persistence.cancelPendingWritesForTesting()
         try? resources.dispose()

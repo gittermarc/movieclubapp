@@ -8,6 +8,7 @@
 internal import SwiftUI
 
 struct MovieDetailWatchProvidersSectionView: View {
+    @MovieDetailTheme private var theme
     let isLoading: Bool
     let didLoad: Bool
     let country: TMDbWatchProvidersCountry?
@@ -29,7 +30,7 @@ struct MovieDetailWatchProvidersSectionView: View {
                         ProgressView()
                         Text("Suche Streaming-Anbieter …")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                     }
                 }
             } else if didLoad {
@@ -60,7 +61,7 @@ struct MovieDetailWatchProvidersSectionView: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
-        .buttonStyle(.bordered)
+        .appearanceSecondaryAction()
         .accessibilityLabel("Streaming-Land: \(WatchProvidersRegionSettings.germanDisplayName(for: regionCode))")
         .accessibilityHint("Wählt ein anderes Land für die Verfügbarkeit.")
         .accessibilityIdentifier("movie.detail.providers.country")

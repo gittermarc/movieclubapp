@@ -3,6 +3,7 @@ internal import SwiftUI
 /// A natural-height hero shared by collection and search details. Its backdrop is
 /// decorative; text and poster sizing never depend on an image loading successfully.
 struct MovieMetadataHeroHeaderView: View {
+    @MovieDetailTheme private var theme
     @MovieDetailAccessibility private var accessibility
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -47,6 +48,15 @@ struct MovieMetadataHeroHeaderView: View {
             )
         }
         .clipShape(RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius))
+        .overlay {
+            if let palette = theme.palette {
+                RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
+                    .strokeBorder(accessibility.increasedContrast ? palette.controlOutline : palette.decorativeLine,
+                                  lineWidth: accessibility.increasedContrast ? 2 : 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
         .fontDesign(displaySettings.preferredFontDesign)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movie.metadata.hero")
@@ -56,7 +66,7 @@ struct MovieMetadataHeroHeaderView: View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
             Text(presentation.title)
                 .font(.title2.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(theme.heroTitle)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("movie.metadata.hero.title")
@@ -64,13 +74,13 @@ struct MovieMetadataHeroHeaderView: View {
             if let year = presentation.year {
                 Text(year)
                     .font(.subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(theme.heroNote)
             }
 
             ForEach(presentation.ratings) { rating in
                 Label(rating.text, systemImage: rating.systemImage)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(theme.heroRating)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(rating.accessibilityText)
                     .accessibilityIdentifier("movie.metadata.hero.rating.\(rating.source)")
@@ -84,6 +94,8 @@ struct MovieMetadataHeroHeaderView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(theme.palette == nil ? 0 : displaySettings.metrics.cardPadding)
+        .background(theme.heroPlate, in: RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius))
     }
 
     @ViewBuilder
@@ -91,11 +103,11 @@ struct MovieMetadataHeroHeaderView: View {
         ForEach(presentation.metadata, id: \.self) { text in
             Text(text)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(theme.heroTitle)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 5)
-                .background(Color.black.opacity(accessibility.reduceTransparency ? 1 : 0.36))
+                .background(theme.palette?.softAccent ?? Color.black.opacity(accessibility.reduceTransparency ? 1 : 0.36))
                 .clipShape(RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
         }
     }

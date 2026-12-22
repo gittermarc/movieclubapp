@@ -1,5 +1,9 @@
 # ARCHITECTURE_NOTES.md
 
+## Darstellung · PR 08/12 · 22.12.2026
+
+`MovieDetailAppearance` bindet die vorhandenen DisplaySettings an die effektive Umgebung. Die beiden Filmziele behalten ihre Lade-, Kontext- und Präsentationsgrenzen. `MovieMembershipBadgeView` verwendet opake Farbpaare. `PersonDetailContent` stellt Daten aus den beiden Filmsheets und dem Statistikmodell dar, ohne einen gemeinsamen Lader anzulegen. [Vertrag](Contracts/APPEARANCE_CONTRACT.md) · [PR 08](PR_NOTES/TMC_THEMES_PR08.md)
+
 ## Darstellung · PR 07/12 · 22.12.2026
 
 `MovieSearchAppearance` löst die vorhandene Darstellung in der gemeinsamen `MovieSearchView` für Tab und Sheet auf. `MovieSearchPreferenceObservation` vergleicht normalisierte Region und Anbietermenge pro Suchansicht. Die übrigen Auslöser des gebundenen Laders und `MovieSearchReadKey` bleiben unverändert. [Vertrag](Contracts/APPEARANCE_CONTRACT.md) · [PR 07](PR_NOTES/TMC_THEMES_PR07.md)

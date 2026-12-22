@@ -72,6 +72,9 @@ final class RatingDraftUITestFixture: ObservableObject {
             movieStore.restoreAllPendingRatings()
         }
         fileAccess.setFailWrites(RatingDraftUITestConfiguration.simulatesLocalFailure)
+        if let preset = RatingDraftUITestConfiguration.detailCinemaPreset {
+            displaySettings.applyPreset(preset)
+        }
     }
 
     var primaryMovie: Movie? { movieStore.movies.first { $0.id == Self.movieID } }
@@ -170,7 +173,7 @@ final class RatingDraftUITestFixture: ObservableObject {
         var first = Movie(id: backlogMovieID, title: "Backlog-Testfilm", year: "2024")
         first.groupId = groupId
         first.suggestedBy = members[1].name
-        if RatingDraftUITestConfiguration.usesDetailHierarchy {
+        if RatingDraftUITestConfiguration.usesDetailHierarchy && RatingDraftUITestConfiguration.detailCinemaPreset == nil {
             first.title = MovieDetailUITestMetadata.title
             first.tmdbId = MovieDetailUITestMetadata.movieID
             MovieMetadataLoadedMoviePatch(details: MovieDetailUITestMetadata.details(id: MovieDetailUITestMetadata.movieID))

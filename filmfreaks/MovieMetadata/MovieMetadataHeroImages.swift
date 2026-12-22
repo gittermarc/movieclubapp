@@ -1,24 +1,27 @@
 internal import SwiftUI
 
 struct MovieMetadataHeroPosterView: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     let url: URL?
 
     var body: some View {
         Rectangle()
-            .fill(Color(.secondarySystemBackground))
+            .fill(theme.palette?.inset ?? Color(.secondarySystemBackground))
             .overlay {
                 if let url {
                     CachedAsyncImage(url: url) { phase in
-                        switch phase {
-                        case .empty:
-                            ProgressView().tint(.secondary)
-                        case .success(let image):
-                            image.resizable().scaledToFill()
-                        case .failure:
-                            fallback
-                        @unknown default:
-                            fallback
+                        Color.clear.overlay {
+                            switch phase {
+                            case .empty:
+                                ProgressView().tint(theme.metadata)
+                            case .success(let image):
+                                image.renderingMode(.original).resizable().scaledToFill()
+                            case .failure:
+                                fallback
+                            @unknown default:
+                                fallback
+                            }
                         }
                     }
                 } else {
@@ -31,32 +34,36 @@ struct MovieMetadataHeroPosterView: View {
     private var fallback: some View {
         Image(systemName: "film")
             .font(.largeTitle)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(theme.metadata)
             .accessibilityLabel("Kein Poster verfügbar")
     }
 }
 
 struct MovieMetadataHeroBackgroundView: View {
+    @MovieDetailTheme private var theme
+    @MovieDetailAccessibility private var accessibility
     let backdropURL: URL?
     let fallbackURL: URL?
     let reduceTransparency: Bool
 
     var body: some View {
         Rectangle()
-            .fill(Color.black)
+            .fill(theme.palette?.inset ?? Color.black)
             .overlay {
                 if let url = backdropURL ?? fallbackURL {
                     CachedAsyncImage(url: url) { phase in
-                        if case .success(let image) = phase {
-                            image.resizable().scaledToFill()
-                                .blur(radius: backdropURL == nil ? 12 : 0)
+                        // CachedAsyncImage attaches its task and cancellation to this view.
+                        // Keep it mounted even before a backdrop exists or after a failure.
+                        Color.clear.overlay {
+                            if case .success(let image) = phase {
+                                image.renderingMode(.original).resizable().scaledToFill()
+                                    .blur(radius: backdropURL == nil ? 12 : 0)
+                            }
                         }
                     }
                 }
             }
-            // White text remains readable over even a completely white image.
-            // Reduced transparency uses an opaque surface, without extra glass.
-            .overlay(Color.black.opacity(reduceTransparency ? 1 : 0.76))
+            .overlay(theme.scrim(opaque: reduceTransparency, high: accessibility.increasedContrast))
             .clipped()
             .accessibilityHidden(true)
     }

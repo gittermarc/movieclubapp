@@ -1,6 +1,6 @@
 # The Movie Club · Darstellung
 
-Stand 22.12.2026 · TMC-THEMES · PR 07/12
+Stand 22.12.2026 · TMC-THEMES · PR 08/12
 
 [Entwürfe](../PR_NOTES/TMC_THEMES_DESIGN/TMC-Themes.pdf) · [PR 01](../PR_NOTES/TMC_THEMES_PR01.md) · [PR 02](../PR_NOTES/TMC_THEMES_PR02.md) · [PR 03](../PR_NOTES/TMC_THEMES_PR03.md) · [Qualitätsregeln](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md) · [Refresh](APP_REFRESH_CONTRACT.md) · [Filmjahr](YEAR_IN_REVIEW_CONTRACT.md)
 
@@ -18,8 +18,8 @@ PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende Swift
 | 04 | Club und gemeinsame Navigation | 74/74 Unit und Hosting bestanden, UI vertagt |
 | 05 | Filme, Backlog, Kompaktliste und Cover-Grid | 111/111 Unit und Hosting bestanden, UI vertagt |
 | 06 | Filmabend, Planung, Kalender, Roulette und Abstimmungen | 121/121 Unit und Hosting bestanden, UI vertagt |
-| 07 | [Entdecken, Suche und Empfehlungen](../PR_NOTES/TMC_THEMES_PR07.md) | Implementiert, native Prüfung und Sichtkontrolle offen |
-| 08 | Film-, Metadaten- und Personendetails | Geplant |
+| 07 | [Entdecken, Suche und Empfehlungen](../PR_NOTES/TMC_THEMES_PR07.md) | 168/168 Unit und Hosting bestanden, UI vertagt |
+| 08 | [Film-, Metadaten- und Personendetails](../PR_NOTES/TMC_THEMES_PR08.md) | [FIX01](../PR_NOTES/TMC_THEMES_PR08_FIX01.md) umgesetzt, native Wiederholung und Sichtkontrolle offen |
 | 09 | Bewertungen, Entwürfe und Rezensionen | Geplant |
 | 10 | Statistik, Timeline, Ziele und Filmjahr-Bedienung | Geplant |
 | 11 | Einstellungen, Gruppen, Export und restliche App-Flächen | Geplant |
@@ -111,6 +111,14 @@ Beide setzen Jahr, Datum, Bewertung, TMDb-Ersatzwert und Kompaktposter auf sicht
 - Tab und modale Filmsuche teilen die lokale Auflösung für Bühne, native Leiste, fixierten Suchkopf, Karten und Toast. Cards verwendet eine opake Karte mit Zierkante, Plain die durchgehende Bühne mit Trennlinie. Bei erhöhtem Kontrast oder reduzierter Transparenz bleiben die Flächen deckend und der Verlauf entfällt. Reduzierte Bewegung unterbindet das Pulsieren der Platzhalter.
 - Club und persönliche Perspektive kennzeichnen die Auswahl mit Symbol und VoiceOver-Merkmal. Ein fehlgeschlagener Erstabruf bietet die Wiederholung der passenden Suche, ein fehlgeschlagener Folgeabruf lässt die Treffer stehen. Kamerabild, Poster und Logos behalten ihre Farben. Detailziele und gemeinsame Zugehörigkeitsbadges folgen in PR 08.
 - Eine Darstellungsmeldung mit unveränderten `MovieSearchDiscoveryPreferences` löst keinen neuen Regalauftrag aus. Region und Anbietermenge werden beim Lesen normalisiert. Manuelles Aktualisieren, Wiederaufnahme, Profilwechsel und echte Filteränderungen behalten ihre bisherigen Wege. Für Schlüssel, Ranking, Gültigkeitsfristen und Ausblenden gelten die [Empfehlungsregeln](MOVIE_RECOMMENDATIONS_CONTRACT.md).
+
+## Film- und Personendetails ab PR 08
+
+- Sammlung und Suche verwenden dieselbe Bühne, Leistenfarbe, Typografie und Flächenregel. Cards setzt Abschnitte auf opake Karten. Plain trennt Abschnitte auf der Bühne durch Linien. Kontrast und reduzierte Transparenz ergeben eine einfarbige Bühne. Bei erhöhtem Kontrast erhalten Flächen kräftige Konturen.
+- In Red Carpet und Drive-In liegt der Filmtext auf einer deckenden Kopffläche. Standard schützt Weiß über Bildern mit einem neutralen schwarzen Schleier. Poster, Hintergrundbild, Porträt, Trailer und Anbieterlogo behalten ihre Farbinformation. Ein fehlendes oder defektes Bild darf den Titel nicht verdrängen.
+- Die Bildansicht im Filmkopf bleibt in jeder Ladephase montiert. Das Vordergrundposter (w500), sein Ersatz im Hintergrund (w342) und das Hintergrundbild (w1280) sind unabhängige Bildschlüssel. Ein echter Wechsel vom Ersatzbild zum Hintergrundbild darf einen neuen Auftrag starten. Ein reiner Farbwechsel mit gleichem Schlüssel darf das auch nach einem Bildfehler nicht.
+- `MovieMembershipBadgeView` kennzeichnet den aktuellen, gesehenen, vorgemerkten oder fehlenden Film durch Text und Symbol. Der aktuelle Film verwendet das vollständige Primärpaar. Die Kennzeichnung kann unter dem Poster wachsen. Der Status in der Suche behält seine bestehenden Aktionsgrenzen.
+- Farbwechsel ändern weder Ladeaufträge und Bildschlüssel noch das [Sichtungsdatum](WATCHED_DATE_CONTRACT.md). Die Personenansichten teilen Darstellung und Platzhalter. Die Filmsheets behalten getrennte Aufgaben. Die Statistik behält ihr Modell und die Filmzuordnung der Gruppe. Safari, YouTube und die Bedienung der Bewertungsformulare bleiben eigenständig.
 
 ## Grenzen der drei Referenzseiten
 

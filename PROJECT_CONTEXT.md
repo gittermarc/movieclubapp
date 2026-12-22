@@ -1,5 +1,9 @@
 # PROJECT_CONTEXT.md
 
+## Darstellung · PR 08/12 · 22.12.2026
+
+Red Carpet und Drive-In gestalten Filmdetails aus Sammlung und Suche, die drei Personenansichten sowie gemeinsame Filmstatus-Anzeigen. Der Filmkopf trennt seine Schrift von der Helligkeit des Bildes. Die Bewertungsformulare und der Leser folgen in PR 09. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 08](PR_NOTES/TMC_THEMES_PR08.md)
+
 ## Darstellung · PR 07/12 · 22.12.2026
 
 Red Carpet und Drive-In gestalten Entdecken und die modale Filmsuche einschließlich Empfehlungen, Verlauf, Treffer, Scanner-Vorschlägen und Rückmeldungen. Beim erneuten Versuch nach einem Seitenfehler bleibt die bisherige Liste erhalten. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 07](PR_NOTES/TMC_THEMES_PR07.md)

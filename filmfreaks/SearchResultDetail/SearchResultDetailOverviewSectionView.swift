@@ -8,6 +8,7 @@
 internal import SwiftUI
 
 struct SearchResultDetailOverviewSectionView: View {
+    @MovieDetailTheme private var theme
     @MovieDetailAccessibility private var accessibility
 
 
@@ -19,7 +20,7 @@ struct SearchResultDetailOverviewSectionView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(overviewText)
                     .font(.subheadline)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(theme.text)
                     .lineLimit(isExpanded ? nil : 4)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -36,8 +37,7 @@ struct SearchResultDetailOverviewSectionView: View {
                     .frame(minHeight: 44)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
-                    .background(Color.gray.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .modifier(MovieDetailActionLabel())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("search.detail.overview.toggle")

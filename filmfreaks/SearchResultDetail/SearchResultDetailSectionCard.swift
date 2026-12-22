@@ -10,6 +10,7 @@ internal import SwiftUI
 /// Card-Wrapper im Stil der Detail-Views.
 /// Eigene Version, damit SearchResultDetailView unabhängig von anderen Refactors bleibt.
 struct SearchResultDetailSectionCard<Content: View>: View {
+    @MovieDetailTheme private var theme
 
     @EnvironmentObject private var displaySettings: DisplaySettings
 
@@ -22,7 +23,7 @@ struct SearchResultDetailSectionCard<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: theme.palette == nil ? 8 : displaySettings.metrics.cardInnerSpacing) {
             if let title, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(title)
                     .font(.headline)
@@ -33,10 +34,7 @@ struct SearchResultDetailSectionCard<Content: View>: View {
         }
         .padding(displaySettings.metrics.cardPadding + 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .fill(Color(.secondarySystemBackground))
-        )
+        .modifier(MovieDetailSurface(radius: displaySettings.cardCornerRadius))
         .fontDesign(displaySettings.preferredFontDesign)
     }
 }

@@ -6,6 +6,7 @@
 internal import SwiftUI
 
 struct MovieCollectionSectionView: View {
+    @MovieDetailTheme private var theme
     let presentation: MovieCollectionPresentation
     let onOpenDetail: (TMDbMovieResult) -> Void
     let onAddToBacklog: (TMDbMovieResult) -> Void
@@ -22,7 +23,7 @@ struct MovieCollectionSectionView: View {
                 if let subtitle = presentation.subtitle {
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 }
             }
 
@@ -51,10 +52,7 @@ struct MovieCollectionSectionView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color(.secondarySystemBackground))
-        )
-        .shadow(color: Color.black.opacity(0.03), radius: 3, x: 0, y: 1)
+        .modifier(MovieDetailSurface())
+        .shadow(color: theme.palette == nil ? Color.black.opacity(0.03) : .clear, radius: 3, x: 0, y: 1)
     }
 }

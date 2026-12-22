@@ -27,6 +27,9 @@ struct MovieDetailUITestDestination: View {
 
     var body: some View {
         content
+            #if targetEnvironment(simulator)
+            .modifier(MovieDetailUITestCinema(coordinator: coordinator))
+            #endif
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -38,6 +41,13 @@ struct MovieDetailUITestDestination: View {
                             .accessibilityIdentifier("movie.detail.fixture.compare")
                         Button("Metadaten freigeben") { Task { await gate.release() } }
                             .accessibilityIdentifier("movie.detail.fixture.releaseMetadata")
+                        if RatingDraftUITestConfiguration.detailCinemaPreset != nil {
+                            Button("Design wechseln") {
+                                let display = fixture.displaySettings
+                                display.applyPreset(display.surfaceStyle == .redCarpet ? .driveIn : .redCarpet)
+                            }
+                            .accessibilityIdentifier("movie.detail.fixture.changeTheme")
+                        }
                     } label: {
                         Image(systemName: "checkmark.shield")
                             .frame(minWidth: 44, minHeight: 44)
@@ -53,9 +63,10 @@ struct MovieDetailUITestDestination: View {
         if route == .search {
             SearchResultDetailView(
                 result: TMDbMovieResult(
-                    id: MovieDetailUITestMetadata.searchID,
+                    id: MovieDetailUITestMetadata.presentedSearchID,
                     title: MovieDetailUITestMetadata.title,
-                    release_date: RatingDraftUITestConfiguration.usesMissingMetadata ? nil : "2027-10-17",
+                    release_date: RatingDraftUITestConfiguration.usesMissingMetadata ? nil
+                        : MovieDetailUITestMetadata.releaseDate(for: MovieDetailUITestMetadata.presentedSearchID),
                     vote_average: RatingDraftUITestConfiguration.usesMissingMetadata ? 0 : 7.8,
                     poster_path: nil
                 ),

@@ -24,6 +24,7 @@ struct MovieFactsGridView: View {
 }
 
 private struct MovieFactCellView: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
 
     let item: MovieFactItem
@@ -33,22 +34,22 @@ private struct MovieFactCellView: View {
             HStack(spacing: 6) {
                 Image(systemName: item.systemImage)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.palette?.accent ?? .secondary)
 
                 Text(item.title)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Text(item.value)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(theme.text)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(displaySettings.tintSoftBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .modifier(MovieDetailSurface(inset: true, standard: displaySettings.tintSoftBackground, radius: 12))
     }
 }

@@ -18,6 +18,7 @@ struct MovieDetailView: View {
     @StateObject var feedbackActions = MovieFeedbackActions()
     @State var feedbackActivation = UUID()
     @EnvironmentObject var displaySettings: DisplaySettings
+    @MovieDetailTheme var detailTheme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appRatingHandoff) private var ratingHandoff
     @Environment(\.movieDetailPresentationOverrides) private var presentationOverrides
@@ -98,15 +99,7 @@ struct MovieDetailView: View {
     var body: some View {
         let recommendations = recommendationFeed
         ZStack {
-            LinearGradient(
-                colors: [
-                    Color(.systemBackground),
-                    Color(.systemGroupedBackground)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            MovieDetailCanvas()
 
             ScrollView {
                 MovieDetailReadableContent {
@@ -118,6 +111,7 @@ struct MovieDetailView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { recommendations.status }
         .navigationTitle(movie.title)
         .navigationBarTitleDisplayMode(.inline)
+        .modifier(MovieDetailBar())
         .sheet(item: $selectedPerson) { person in
             if let presentationOverrides {
                 presentationOverrides.person(person.id, person.name, person.subtitle)
@@ -146,6 +140,8 @@ struct MovieDetailView: View {
                     Button("Schließen") { isTrailerSafariShown = false }
                 }
                 .padding()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background { MovieDetailCanvas() }
             }
         }
         .sheet(isPresented: $showWatchProvidersRegionPicker) {
@@ -199,6 +195,7 @@ struct MovieDetailView: View {
         .onChange(of: watchProvidersRegionCode) { _, _ in
             handleWatchProvidersRegionChange()
         }
+        .modifier(MovieDetailAppearance())
     }
 
     // MARK: - Backlog

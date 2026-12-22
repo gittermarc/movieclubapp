@@ -13,10 +13,7 @@ struct SearchResultDetailAddToListSectionView: View {
     var body: some View {
         SearchResultDetailSectionCard(title: "Deine Sammlung") {
             if let statusDescription {
-                Label(statusDescription, systemImage: "checkmark.circle")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                MovieMembershipBadgeView(state: isInWatched ? .watched : .backlog, title: statusDescription)
                     .accessibilityIdentifier("search.detail.membership")
             }
 
@@ -51,7 +48,7 @@ struct SearchResultDetailAddToListSectionView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 44, alignment: .leading)
         }
-        .buttonStyle(.bordered)
+        .appearanceSecondaryAction()
         .disabled(isInWatched || !isContextCurrent)
         .accessibilityIdentifier("search.detail.add.watched")
     }
@@ -65,7 +62,7 @@ struct SearchResultDetailAddToListSectionView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 44, alignment: .leading)
         }
-        .buttonStyle(.bordered)
+        .appearanceSecondaryAction()
         .disabled(isInWatched || isInBacklog || !isContextCurrent)
         .accessibilityIdentifier("search.detail.add.backlog")
     }

@@ -6,6 +6,7 @@
 internal import SwiftUI
 
 struct MovieRecommendationsSectionView: View {
+    @MovieDetailTheme private var theme
     let presentation: MovieRecommendationsPresentation
     let onOpenDetail: (TMDbMovieResult) -> Void
     let onAddToBacklog: (TMDbMovieResult) -> Void
@@ -25,7 +26,7 @@ struct MovieRecommendationsSectionView: View {
                 if let subtitle = presentation.subtitle {
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 }
             }
 
@@ -39,7 +40,7 @@ struct MovieRecommendationsSectionView: View {
                             posterURL: item.posterURL,
                             backdropURL: item.backdropURL,
                             membershipState: item.membershipState,
-                            showsMembershipBadge: false,
+                            showsMembershipBadge: item.membershipState.isKnownListMember,
                             isCurrent: false,
                             onOpenDetail: {
                                 onOpenDetail(item.result)
@@ -56,10 +57,7 @@ struct MovieRecommendationsSectionView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color(.secondarySystemBackground))
-        )
-        .shadow(color: Color.black.opacity(0.03), radius: 3, x: 0, y: 1)
+        .modifier(MovieDetailSurface())
+        .shadow(color: theme.palette == nil ? Color.black.opacity(0.03) : .clear, radius: 3, x: 0, y: 1)
     }
 }

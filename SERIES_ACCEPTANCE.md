@@ -1,5 +1,11 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Darstellung · PR 08/12 · 22.12.2026
+
+PR 07 hat 168/168 Unit- und Hostingmethoden bestanden. Vor FIX01 bestanden in PR 08 auf dem iPhone 17 Pro mit iOS 26.5 genau 121 von 123 Methoden. Die beiden Filmtests meldeten einen Timeout bei der ersten Bereitschaftsprüfung. Alle 71 Swift-Warnstellen waren bekannt. Vier Meldungen zu UIKit-Übergängen werden gesondert geprüft.
+
+[FIX01](PR_NOTES/TMC_THEMES_PR08_FIX01.md) umfasst 126 Methoden in 35 Suiten mit 152 geplanten Ausführungen. Native Wiederholung einschließlich Warnvergleich und Kontrolle der UIKit-Meldungen steht aus. Die [UI-Läufe und Bildvergleiche](PR_NOTES/TMC_THEMES_PR08.md) mit je 18 Methoden auf iPhone und iPad bleiben vertagt.
+
 ## Darstellung · PR 07/12 · 22.12.2026
 
 PR 06 hat 121/121 Unit- und Hostingmethoden bestanden. Der Lauf liefert 86 Swift-Warnstellen als Vergleich. Für PR 07 sind 168 Methoden in 33 Suiten und je 21 UI-Fälle auf iPhone und iPad vorbereitet. Native Prüfungen, Warnvergleich und Sichtkontrolle bleiben offen. Frühere UI-Läufe sind vertagt. [Prüfstand und Bildnamen](PR_NOTES/TMC_THEMES_PR07.md)

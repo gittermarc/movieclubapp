@@ -68,15 +68,7 @@ struct SearchResultDetailView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [
-                    Color(.systemBackground),
-                    Color(.systemGroupedBackground)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            MovieDetailCanvas()
 
             if isCurrentContext {
                 detailScroll
@@ -87,6 +79,7 @@ struct SearchResultDetailView: View {
         .navigationTitle(result.title)
         .environment(\.posterImageScope, collection.posterImageScope(for: actionContext))
         .navigationBarTitleDisplayMode(.inline)
+        .modifier(MovieDetailBar())
         .sheet(item: $selectedPerson) { person in
             if isCurrentContext, let presentationOverrides {
                 presentationOverrides.person(person.id, person.name, person.subtitle)
@@ -115,6 +108,8 @@ struct SearchResultDetailView: View {
                     Button("Schließen") { isTrailerSafariShown = false }
                 }
                 .padding()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background { MovieDetailCanvas() }
             }
         }
         .sheet(isPresented: $showWatchProvidersRegionPicker) {
@@ -168,6 +163,7 @@ struct SearchResultDetailView: View {
             showWatchProvidersRegionPicker = false
             if isCurrentDestination() { dismiss() }
         }
+        .modifier(MovieDetailAppearance())
     }
 }
 

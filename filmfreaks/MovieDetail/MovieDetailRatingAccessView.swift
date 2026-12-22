@@ -3,6 +3,7 @@ internal import SwiftUI
 /// Both entries lead to the same root-owned session. This view only presents
 /// the already projected draft status and never creates an editor.
 struct MovieDetailRatingAccessView: View {
+    @MovieDetailTheme private var theme
     let ownActionTitle: String
     let ratingsCount: Int
     let hasDraft: Bool
@@ -28,15 +29,13 @@ struct MovieDetailRatingAccessView: View {
             if hasDraft {
                 Label("Lokaler Bewertungsentwurf", systemImage: "square.and.pencil")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .accessibilityIdentifier("rating.detail.draft")
             }
 
             if let errorMessage {
-                Label(errorMessage, systemImage: "exclamationmark.triangle")
+                MovieDetailWarningLabel(message: errorMessage)
                     .font(.caption)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("rating.detail.draftError")
             }
         }
@@ -61,7 +60,7 @@ struct MovieDetailRatingAccessView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .appearanceSecondaryAction()
         .accessibilityLabel("Alle Bewertungen, \(ratingsCount) Beiträge")
         .accessibilityIdentifier("rating.group.open")
     }

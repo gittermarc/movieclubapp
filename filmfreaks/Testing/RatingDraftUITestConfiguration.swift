@@ -27,6 +27,23 @@ enum RatingDraftUITestConfiguration {
     static var usesNarrowScreen: Bool { contains("-rating-ui-narrow-screen") }
     static var usesLongContextNames: Bool { contains("-rating-ui-long-context") }
     static var usesDetailHierarchy: Bool { contains("-rating-ui-detail-hierarchy") }
+    static var detailCinemaPreset: DisplaySettings.AppearancePreset? {
+        #if targetEnvironment(simulator)
+        let arguments = ProcessInfo.processInfo.arguments
+        guard isEnabled, usesDetailHierarchy, DataSafetyRuntime.requiresIsolation,
+              !DataSafetyRuntime.allowsLiveServices,
+              let index = arguments.firstIndex(of: "-rating-ui-detail-theme"),
+              arguments.indices.contains(index + 1),
+              let preset = DisplaySettings.AppearancePreset(rawValue: arguments[index + 1]),
+              preset == .redCarpet || preset == .driveIn else { return nil }
+        return preset
+        #else
+        return nil
+        #endif
+    }
+
+    static var detailArtwork: Bool { detailCinemaPreset != nil && contains("-rating-ui-detail-artwork") }
+    static var detailHighContrast: Bool { detailCinemaPreset != nil && contains("-rating-ui-detail-contrast") }
     static var usesLongMovieTitle: Bool { contains("-rating-ui-long-title") }
     static var usesMissingMetadata: Bool { contains("-rating-ui-missing-metadata") }
     static var usesMetadataFailure: Bool { contains("-rating-ui-metadata-failure") }

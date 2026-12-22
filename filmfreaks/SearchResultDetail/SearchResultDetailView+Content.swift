@@ -103,7 +103,6 @@ extension SearchResultDetailView {
             SearchResultDetailSectionCard {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
                     .font(.subheadline)
-                    .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("search.detail.metadata.error")
             }

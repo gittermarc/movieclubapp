@@ -21,34 +21,20 @@ struct MovieSearchCardActionsView: View {
     var appearance = AppearancePaletteReader()
 
     var body: some View {
-        let palette = appearance.customPalette(for: displaySettings)
-        let colors = palette?.actionColors(.secondary, enabled: enabled && !membership.isKnown)
-        let border = accessibility.increasedContrast ? Color.primary : displaySettings.tintStroke
         let layout = onMoreLikeThis == nil && !dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(HStackLayout(alignment: .center, spacing: 4))
             : AnyLayout(MovieSearchAdaptiveRow(primaryMinimum: primaryWidth, spacing: 4,
                 forceVertical: dynamicTypeSize.isAccessibilitySize, direction: direction))
         layout {
             Button(action: onAddToBacklog) {
-                Label(backlogTitle, systemImage: membership.isKnown ? "checkmark.circle" : "text.badge.plus")
-                    .font(.footnote.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
-                    .padding(.vertical, 4)
-                    .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .background(colors?.fill ?? Color(.tertiarySystemBackground),
-                        in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius)
-                            .strokeBorder(palette?.controlOutline ?? border,
-                                lineWidth: accessibility.increasedContrast ? 2 : 1)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
+                if let state = membership.badgeState {
+                    MovieMembershipBadgeView(state: state, title: backlogTitle)
+                        .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                } else {
+                    addLabel
+                }
             }
             .buttonStyle(.plain)
-            .foregroundStyle(colors?.foreground ?? actionColor)
             .disabled(membership.isKnown)
             .accessibilityLabel("\(backlogTitle): \(result.title)")
             .accessibilityIdentifier("\(identifierPrefix).\(result.id).backlog")
@@ -57,14 +43,32 @@ struct MovieSearchCardActionsView: View {
         }
     }
 
-    private var actionColor: Color {
-        membership.isKnown || accessibility.increasedContrast ? .primary : displaySettings.tintColor
+    private var addLabel: some View {
+        let palette = appearance.customPalette(for: displaySettings)
+        let colors = palette?.actionColors(.secondary, enabled: enabled)
+        let border = accessibility.increasedContrast ? Color.primary : displaySettings.tintStroke
+        let ink = accessibility.increasedContrast ? Color.primary : displaySettings.tintColor
+        let shape = RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius)
+        return Label(backlogTitle, systemImage: "text.badge.plus")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(colors?.foreground ?? ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
+            .padding(.vertical, 4)
+            .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+            .background(colors?.fill ?? Color(.tertiarySystemBackground), in: shape)
+            .overlay {
+                shape.strokeBorder(palette?.controlOutline ?? border,
+                    lineWidth: accessibility.increasedContrast ? 2 : 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
     }
 
     private var backlogTitle: String {
         if membership.isInWatched { return "In „Gesehen“" }
-        if membership.isInBacklog { return "Im Backlog" }
-        return "Zum Backlog"
+        return membership.badgeState?.title ?? "Zum Backlog"
     }
 
     private var menu: some View {
@@ -98,5 +102,14 @@ struct MovieSearchCardActionsView: View {
         .accessibilityLabel("Weitere Aktionen für \(result.title)")
         .accessibilityIdentifier("\(identifierPrefix).\(result.id).menu")
         .recommendationFootprint(.searchMenu)
+    }
+}
+
+extension MovieSearchMembershipState {
+    /// Unknown results keep their active add button. The search owner resolves
+    /// membership, including the existing watched-first precedence.
+    var badgeState: MovieMetadataMembershipState? {
+        if isInWatched { return .watched }
+        return isInBacklog ? .backlog : nil
     }
 }

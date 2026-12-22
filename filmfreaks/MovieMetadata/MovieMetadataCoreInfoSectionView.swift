@@ -2,6 +2,7 @@ internal import SwiftUI
 
 /// Short facts stay visible; the longer metadata sections follow separately.
 struct MovieMetadataCoreInfoSectionView: View {
+    @MovieDetailTheme private var theme
     let runtimeText: String?
     let genreNames: [String]
     let director: String?
@@ -15,6 +16,7 @@ struct MovieMetadataCoreInfoSectionView: View {
                         if let onTapDirector {
                             Button(action: onTapDirector) {
                                 Label("Regie: \(director)", systemImage: "person.crop.rectangle")
+                                    .foregroundStyle(theme.action)
                                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             }
                             .buttonStyle(.plain)

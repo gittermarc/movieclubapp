@@ -81,7 +81,7 @@ extension MovieDetailView {
                 Label("Film nicht mehr verfügbar", systemImage: "film")
                 Text("Ein vorhandener Bewertungsentwurf bleibt lokal erhalten. Er kann den Film nicht wiederherstellen.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(detailTheme.metadata)
             }
         } else {
             MovieDetailRatingsLockedCardView(movieTitle: movie.title)
@@ -159,10 +159,8 @@ extension MovieDetailView {
         }
         if let error = loadCoordinator.detailsError {
             MovieDetailSectionCard {
-                Label(error, systemImage: "exclamationmark.triangle")
+                MovieDetailWarningLabel(message: error)
                     .font(.caption)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("movie.detail.metadata.error")
             }
         }

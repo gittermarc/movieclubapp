@@ -29,10 +29,7 @@ struct MovieDetailSectionCard<Content: View>: View {
         }
         .padding(displaySettings.metrics.cardPadding + 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                .fill(Color(.secondarySystemBackground))
-        )
+        .modifier(MovieDetailSurface(radius: displaySettings.cardCornerRadius))
         .fontDesign(displaySettings.preferredFontDesign)
     }
 }

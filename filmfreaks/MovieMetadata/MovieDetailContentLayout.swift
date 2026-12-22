@@ -3,6 +3,7 @@ internal import SwiftUI
 /// Shared readable content width for collection and search details, including
 /// resizable windows. It deliberately does not replace their navigation.
 struct MovieDetailReadableContent<Content: View>: View {
+    @MovieDetailTheme private var theme
     @EnvironmentObject private var displaySettings: DisplaySettings
     private let content: Content
 
@@ -15,6 +16,7 @@ struct MovieDetailReadableContent<Content: View>: View {
             content
         }
         .padding(displaySettings.metrics.rowHStackSpacing + 4)
+        .foregroundStyle(theme.palette.map { AnyShapeStyle($0.text) } ?? AnyShapeStyle(.foreground))
         .fontDesign(displaySettings.preferredFontDesign)
         .frame(maxWidth: 1_040, alignment: .leading)
         .frame(maxWidth: .infinity)

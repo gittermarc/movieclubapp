@@ -2,6 +2,7 @@ internal import SwiftUI
 
 /// The DatePicker's nonoptional fallback is confined to this uncommitted form.
 struct MovieWatchedDateEditorView: View {
+    @MovieDetailTheme private var theme
     let selection: MovieWatchedDateSelection
     @ObservedObject var editor: MovieDetailPersonalInfoEditor
     @EnvironmentObject private var movieStore: MovieStore
@@ -23,15 +24,20 @@ struct MovieWatchedDateEditorView: View {
                 if isCurrent {
                     DatePicker("Gesehen am", selection: $selectedDate, displayedComponents: .date)
                         .datePickerStyle(.graphical)
+                        .listRowBackground(theme.listRow)
                         .accessibilityIdentifier("movie.detail.watched.editor.selection")
                     if let error = editor.dateError {
-                        Text(error).foregroundStyle(.red)
+                        MovieDetailWarningLabel(message: error)
+                            .listRowBackground(theme.listRow)
                     }
                 } else {
                     Text("Der Film, die Gruppe oder das Datum wurde inzwischen geändert. Öffne die Datumsauswahl erneut.")
+                        .foregroundStyle(theme.text)
+                        .listRowBackground(theme.listRow)
                         .accessibilityIdentifier("movie.detail.watched.editor.unavailable")
                 }
             }
+            .modifier(MovieDetailForm())
             .navigationTitle(selection.originalDate == nil ? "Datum ergänzen" : "Datum ändern")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
