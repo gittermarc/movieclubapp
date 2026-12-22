@@ -2,6 +2,18 @@ import XCTest
 
 final class DisplaySettingsRelaunchUITests: AppShellSettingsUITestCase {
     @MainActor
+    func testRedCarpetSurvivesRelaunch() {
+        verifyPresetRelaunch("redCarpet", title: "Red Carpet", subtitle: "Samtrot und Gold zur Premiere",
+                             tags: ["Dunkel", "Cozy", "Cards"], accessible: false)
+    }
+
+    @MainActor
+    func testDriveInReopensSelectedAtLargeTypeAndHighContrast() {
+        verifyPresetRelaunch("driveIn", title: "Drive-In", subtitle: "Sommerabend im Autokino",
+                             tags: ["Hell", "Normal", "Plain"], accessible: true)
+    }
+
+    @MainActor
     func testHiddenMovieYearSurvivesRelaunchWithStalePreferences() {
         let app = launchShell(arguments: ["-shell-ui-display-persistence"])
         let year = openYearSwitch(in: app, phase: "Jahr-Start")
@@ -35,7 +47,7 @@ final class DisplaySettingsRelaunchUITests: AppShellSettingsUITestCase {
     }
 
     @MainActor
-    private func openDisplay(in app: XCUIApplication) {
+    func openDisplay(in app: XCUIApplication) {
         openDirectSettings(in: app)
         let display = app.buttons["settings.display"]
         reveal(display, in: app)

@@ -76,7 +76,9 @@ struct AppearancePaletteReader: DynamicProperty {
 
     /// A nil result preserves a control's original system styling and local tint.
     func customPalette(for settings: DisplaySettings) -> AppearancePalette? {
-        guard settings.surfaceStyle != .standard else { return nil }
+        guard settings.surfaceStyle != .standard || settings.accentColor.designStyle != nil else {
+            return nil
+        }
         if environment.movieClubAppearance?.settings === settings {
             return current
         }

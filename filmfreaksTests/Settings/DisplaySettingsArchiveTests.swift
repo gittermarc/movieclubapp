@@ -131,6 +131,44 @@ struct DisplaySettingsArchiveTests {
         #expect(reset.showGroupActivityCard)
     }
 
+    @Test func newProfilesAndManualAccentsSurviveRestartWithStaleDefaults() throws {
+        let files = DataSafetyResources(component: "display-new-profiles")
+        defer { try? files.dispose() }
+        let url = files.rootURL.appendingPathComponent(DisplaySettingsArchive.fileName)
+        files.defaults.set(MovieViewStyle.compactList.rawValue, forKey: "ContentView_ViewStyle")
+        for mode in RatingDisplayMode.allCases {
+            for preset in [DisplaySettings.AppearancePreset.redCarpet, .driveIn] {
+                let display = open(files)
+                display.ratingDisplayMode = mode
+                display.showGroupActivityCard = false
+                display.applyPreset(preset)
+                try #require(!display.hasStorageError)
+                let saved = try Data(contentsOf: url)
+                files.defaults.set("standard", forKey: Keys.surfaceStyle)
+                files.defaults.set("orange", forKey: Keys.accentColor)
+                let restarted = open(files)
+                #expect(restarted.currentPreset == preset)
+                #expect(restarted.ratingDisplayMode == mode)
+                #expect(!restarted.showGroupActivityCard)
+                #expect(files.defaults.string(forKey: Keys.accentColor) == "orange")
+                let afterReading = try Data(contentsOf: url)
+                #expect(afterReading == saved)
+                restarted.accentColor = preset == .redCarpet ? .cobalt : .champagne
+                let custom = open(files)
+                #expect(custom.currentPreset == nil)
+                #expect(custom.surfaceStyle == preset.configuration.surfaceStyle)
+                #expect(custom.accentColor == restarted.accentColor)
+                custom.accentColor = preset.configuration.accentColor
+                #expect(open(files).currentPreset == preset)
+                custom.resetToDefaults()
+                let reset = open(files)
+                #expect(reset.surfaceStyle == .standard)
+                #expect(reset.accentColor == .system)
+                #expect(files.defaults.string(forKey: "ContentView_ViewStyle") == MovieViewStyle.compactList.rawValue)
+            }
+        }
+    }
+
     @Test func failedBatchRetainsEditsForAnExplicitRetry() throws {
         let files = DataSafetyResources(component: "display-retry")
         defer { try? files.dispose() }

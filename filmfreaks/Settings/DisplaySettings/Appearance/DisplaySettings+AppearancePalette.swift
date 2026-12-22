@@ -11,7 +11,7 @@ extension DisplaySettings {
     ) -> AppearancePalette {
         let dark = environment.colorScheme == .dark
         guard let swatches = AppearanceSwatches.colors(for: style, dark: dark) else {
-            return standardPalette(accessibility)
+            return standardPalette(accessibility, in: environment)
         }
 
         let canvas = appearanceColor(swatches.canvas)
@@ -29,10 +29,14 @@ extension DisplaySettings {
         case .design:
             ink = appearanceColor(swatches.accent)
         case .currentSetting:
-            ink = AppearanceAccentContrast.adjusted(
-                tintColor, in: environment, dark: dark, increasedContrast: high,
-                against: [canvas, card, inset, header, date, soft, onAccent]
-            )
+            if accentColor.designStyle == style {
+                ink = appearanceColor(swatches.accent)
+            } else {
+                ink = AppearanceAccentContrast.adjusted(
+                    accentColor.swatch(in: environment).fill, in: environment, dark: dark,
+                    increasedContrast: high, against: [canvas, card, inset, header, date, soft, onAccent]
+                )
+            }
         }
         let action = AppearanceColorPair(fill: ink, foreground: onAccent)
         let selection = style == .redCarpet
@@ -48,21 +52,28 @@ extension DisplaySettings {
         )
     }
 
-    private func standardPalette(_ accessibility: MovieDetailAccessibilitySettings) -> AppearancePalette {
-        AppearancePalette(
+    private func standardPalette(_ accessibility: MovieDetailAccessibilitySettings,
+                                 in environment: EnvironmentValues) -> AppearancePalette {
+        let tones = accentColor.designSwatches(in: environment)
+        let action = tones.map {
+            AppearanceColorPair(fill: appearanceColor($0.accent), foreground: appearanceColor($0.onAccent))
+        }
+        let soft = tones.map { appearanceColor($0.softAccent) } ?? tintSoftBackground
+        let border = action?.fill ?? tintStroke
+        return AppearancePalette(
             style: .standard, accessibility: accessibility,
             canvas: Color(.systemGroupedBackground), card: Color(.secondarySystemGroupedBackground),
             inset: Color(.tertiarySystemGroupedBackground), header: Color(.systemBackground),
-            dateSurface: tintSoftBackground, text: .primary, metadata: .secondary,
-            accent: tintColor, softAccent: tintSoftBackground, primaryAction: nil,
-            selection: AppearanceColorPair(fill: tintSoftBackground, foreground: .primary),
-            controlOutline: accessibility.increasedContrast ? .primary : tintStroke,
+            dateSurface: soft, text: .primary, metadata: .secondary,
+            accent: action?.fill ?? tintColor, softAccent: soft, primaryAction: action,
+            selection: action ?? AppearanceColorPair(fill: soft, foreground: .primary),
+            controlOutline: accessibility.increasedContrast ? .primary : border,
             separator: Color(.separator), decorativeLine: tintStroke, ornament: .clear
         )
     }
 }
 
-private func appearanceColor(_ rgb: UInt32) -> Color {
+func appearanceColor(_ rgb: UInt32) -> Color {
     Color(.sRGB, red: Double((rgb >> 16) & 255) / 255,
           green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255)
 }

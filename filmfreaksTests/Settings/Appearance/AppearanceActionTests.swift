@@ -51,7 +51,7 @@ struct AppearanceActionTests {
         let display = DisplaySettings.transient()
         let context = AppearanceTestContext(.dark)
         let legacy = AppearanceColorPair(fill: .red, foreground: .black)
-        for preset in DisplaySettings.AppearancePreset.allCases {
+        for preset in [DisplaySettings.AppearancePreset.blockbuster, .filmNoir, .festivalCut, .neonNight] {
             display.applyPreset(preset)
             let palette = context.resolve(display.surfaceStyle, display)
             #expect(palette.actionColors(.primary, enabled: true) == nil)

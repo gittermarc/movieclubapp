@@ -23,10 +23,13 @@ nonisolated struct AppearanceSwatches: Equatable, Sendable {
     static func colors(for style: AppearanceSurfaceStyle, dark: Bool) -> Self? {
         switch style {
         case .standard: return nil
-        case .redCarpet: return dark ? .redCarpet : .lightBordeaux
-        case .driveIn: return dark ? .darkCobalt : .driveIn
+        case .redCarpet: return champagne(dark: dark)
+        case .driveIn: return cobalt(dark: dark)
         }
     }
+
+    static func champagne(dark: Bool) -> Self { dark ? .redCarpet : .lightBordeaux }
+    static func cobalt(dark: Bool) -> Self { dark ? .darkCobalt : .driveIn }
 
     private static let redCarpet = Self(
         canvas: 0x1B0B14, card: 0x4B1629, inset: 0x351321, header: 0x591125,

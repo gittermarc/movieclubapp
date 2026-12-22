@@ -17,6 +17,18 @@ struct RatingBadgeView: View {
     var font: Font = .headline
     var isCompactContext: Bool = false
     var placeholder: String = "-"
+    /// Only callers drawing a themed surface opt into its ink and soft fill.
+    var surfacePalette: AppearancePalette? = nil
+
+    private var detailInk: AnyShapeStyle {
+        guard let surfacePalette else { return AnyShapeStyle(.secondary) }
+        return AnyShapeStyle(surfacePalette.metadata)
+    }
+
+    private var numberInk: AnyShapeStyle {
+        guard let surfacePalette else { return AnyShapeStyle(.primary) }
+        return AnyShapeStyle(surfacePalette.text)
+    }
 
     var body: some View {
         if let value {
@@ -25,7 +37,7 @@ struct RatingBadgeView: View {
         } else {
             Text(placeholder)
                 .font(font)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(detailInk)
                 .accessibilityLabel(Text("Keine Bewertung"))
         }
     }
@@ -44,7 +56,7 @@ struct RatingBadgeView: View {
                 .font(font.monospacedDigit())
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(displaySettings.tintColor.opacity(isCompactContext ? 0.12 : 0.10))
+                .background(surfacePalette?.softAccent ?? displaySettings.tintColor.opacity(isCompactContext ? 0.12 : 0.10))
                 .clipShape(RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
 
         case .compact:
@@ -55,18 +67,18 @@ struct RatingBadgeView: View {
             HStack(spacing: 4) {
                 Image(systemName: "star.fill")
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(displaySettings.tintColor)
+                    .foregroundStyle(surfacePalette?.accent ?? displaySettings.tintColor)
                 Text(text)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(numberInk)
             }
             .font(font.monospacedDigit())
 
         case .averagePrefix:
             HStack(spacing: 4) {
                 Text("Ø")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(detailInk)
                 Text(text)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(numberInk)
             }
             .font(font.monospacedDigit())
         }

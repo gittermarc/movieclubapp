@@ -8,7 +8,7 @@ struct ContentActivitySourceBindingTests {
         try await withActivitySources { sources in
             let calls = ActivityBuildCounter()
             let model = ContentActivityPreviewModel(snapshotBuilder: { inputs in
-                calls.record(isMainThread: Thread.isMainThread)
+                calls.record()
                 return ContentActivityPreviewSnapshotBuilder.build(input: .init(
                     watchedMovies: inputs.watchedMovies, backlogMovies: inputs.backlogMovies,
                     movieNightEvents: inputs.movieNightEvents, ratingDisplayMode: inputs.ratingDisplayMode
@@ -42,7 +42,7 @@ struct ContentActivitySourceBindingTests {
         try await withActivitySources { sources in
             let calls = ActivityBuildCounter()
             let model = ContentActivityPreviewModel(snapshotBuilder: { inputs in
-                calls.record(isMainThread: Thread.isMainThread)
+                calls.record()
                 return ContentActivityPreviewSnapshotBuilder.build(input: .init(
                     watchedMovies: inputs.watchedMovies, backlogMovies: inputs.backlogMovies,
                     movieNightEvents: inputs.movieNightEvents, ratingDisplayMode: inputs.ratingDisplayMode
@@ -175,7 +175,9 @@ nonisolated private final class ActivityBuildCounter: @unchecked Sendable {
     private var mainThread = false
     var count: Int { lock.withLock { value } }
     var ranOnMainThread: Bool { lock.withLock { mainThread } }
-    func record(isMainThread: Bool) {
+    /// Sample the thread synchronously, at the same instant as the builder call.
+    func record() {
+        let isMainThread = Thread.isMainThread
         lock.withLock {
             value += 1
             mainThread = mainThread || isMainThread

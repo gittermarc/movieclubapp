@@ -35,9 +35,19 @@ struct AppearanceContrastTests {
                         let context = AppearanceTestContext(scheme, high: high)
                         let palette = context.resolve(style, settings, accent: .currentSetting)
                         let label = "\(choice) · \(style) · \(scheme) · high=\(high)"
-                        try check(palette, in: context, label: label, accentMinimum: high ? 6.99 : 4.64)
+                        let design = choice.designStyle == style
+                        let minimum = design ? 4.5 : (high ? 6.99 : 4.64)
+                        try check(palette, in: context, label: label, accentMinimum: minimum)
+                        if design {
+                            #expect(palette.accent == context.resolve(style, settings).accent)
+                        }
                         #expect(settings.accentColor == choice)
-                        #expect(context.resolve(.standard, settings).accent == settings.tintColor)
+                        let standard = context.resolve(.standard, settings)
+                        if choice.designStyle == nil {
+                            #expect(standard.accent == settings.tintColor)
+                        } else {
+                            #expect(standard.accent == choice.swatch(in: context.environment).fill)
+                        }
                     }
                 }
             }

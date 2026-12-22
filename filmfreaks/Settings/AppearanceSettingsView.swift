@@ -6,10 +6,12 @@
 //
 
 internal import SwiftUI
+internal import UIKit
 
 struct AppearanceSettingsView: View {
 
     @EnvironmentObject private var displaySettings: DisplaySettings
+    private var reader = AppearancePaletteReader()
 
     private var uiDensityHelpText: String {
         "\(displaySettings.uiDensity.shortHint) Ändert Abstände und Zeilenhöhe in Listen, Karten und Details."
@@ -24,6 +26,7 @@ struct AppearanceSettingsView: View {
     }
 
     var body: some View {
+        let palette = reader.palette(for: displaySettings)
         List {
 
             if displaySettings.hasStorageError || displaySettings.launchProbe != nil {
@@ -33,13 +36,12 @@ struct AppearanceSettingsView: View {
             // Presets
             Section {
                 AppearancePresetPickerRow()
-                    .environmentObject(displaySettings)
                     .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
                     .listRowBackground(Color.clear)
             } header: {
                 Text("Presets")
             } footer: {
-                Text("Presets ändern Farben, Schrift, Layout und sichtbare Listenangaben. Dein gewählter Durchschnitt bleibt erhalten und lässt sich unter „Listen & Inhalte“ separat ändern.")
+                Text("Du kannst jedes Preset anpassen. Seine Flächen bleiben dabei erhalten. Deinen Durchschnitt wählst du unabhängig davon unter „Listen & Inhalte“.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -47,7 +49,6 @@ struct AppearanceSettingsView: View {
             // Preview
             Section {
                 AppearancePreviewCard()
-                    .environmentObject(displaySettings)
                     .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
                     .listRowBackground(Color.clear)
             } header: {
@@ -61,7 +62,7 @@ struct AppearanceSettingsView: View {
                         Text(option.label).tag(option)
                     }
                 }
-                .pickerStyle(.segmented)
+                .appearanceChoiceStyle()
 
                 AccentColorGridPicker(selection: $displaySettings.accentColor)
             }
@@ -73,7 +74,7 @@ struct AppearanceSettingsView: View {
                         Text(option.label).tag(option)
                     }
                 }
-                .pickerStyle(.segmented)
+                .appearanceChoiceStyle()
 
                 FontDesignPreviewCard(design: displaySettings.preferredFontDesign)
             }
@@ -85,7 +86,7 @@ struct AppearanceSettingsView: View {
                         Text(density.label).tag(density)
                     }
                 }
-                .pickerStyle(.segmented)
+                .appearanceChoiceStyle()
 
                 Text(uiDensityHelpText)
                     .font(.footnote)
@@ -98,7 +99,7 @@ struct AppearanceSettingsView: View {
                         Text(style.label).tag(style)
                     }
                 }
-                .pickerStyle(.segmented)
+                .appearanceChoiceStyle()
 
                 Text(cardStyleHelpText)
                     .font(.footnote)
@@ -107,14 +108,13 @@ struct AppearanceSettingsView: View {
                     .padding(.top, 2)
 
                 CornerStylePickerRow()
-                    .environmentObject(displaySettings)
 
                 Picker("Grid-Dichte", selection: $displaySettings.posterGridDensity) {
                     ForEach(DisplaySettings.PosterGridDensity.allCases) { density in
                         Text(density.label).tag(density)
                     }
                 }
-                .pickerStyle(.segmented)
+                .appearanceChoiceStyle()
 
                 Text(posterGridDensityHelpText)
                     .font(.footnote)
@@ -133,7 +133,7 @@ struct AppearanceSettingsView: View {
                             Text(mode.label).tag(mode)
                         }
                     }
-                    .pickerStyle(.segmented)
+                    .appearanceChoiceStyle()
                     .accessibilityIdentifier("appearance.ratingDisplayMode")
 
                     Text(displaySettings.ratingDisplayMode.helpText)
@@ -184,64 +184,16 @@ struct AppearanceSettingsView: View {
                     Label("Auf Standard zurücksetzen", systemImage: "arrow.counterclockwise")
                 }
             } footer: {
-                Text("Tipp: Wenn du hier wild rumspielst – keine Sorge. Reset bringt dich in 1 Tap wieder zurück in die Realität.")
+                Text("Setzt die Darstellung einschließlich der individuellen Einstellungen auf die Standardwerte zurück.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         }
+        .scrollContentBackground(palette.style == .standard ? .automatic : .hidden)
+        .background(palette.canvasColor(standard: Color(.systemGroupedBackground)).ignoresSafeArea())
         .accessibilityIdentifier("appearance.list")
         .navigationTitle("Darstellung")
         .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-// MARK: - Accent Picker (Grid)
-
-private struct AccentColorGridPicker: View {
-
-    @Binding var selection: DisplaySettings.AccentColorPreference
-
-    private let columns = [
-        GridItem(.adaptive(minimum: 44), spacing: 10, alignment: .leading)
-    ]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Akzentfarbe")
-                Spacer()
-                Text(selection.label)
-                    .foregroundStyle(.secondary)
-            }
-
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
-                ForEach(DisplaySettings.AccentColorPreference.allCases) { option in
-                    Button {
-                        selection = option
-                    } label: {
-                        ZStack {
-                            Circle()
-                                .fill(option.color)
-                                .frame(width: 34, height: 34)
-
-                            if selection == option {
-                                Circle()
-                                    .strokeBorder(Color.primary.opacity(0.85), lineWidth: 2)
-
-                                Image(systemName: "checkmark")
-                                    .font(.footnote.weight(.bold))
-                                    .foregroundStyle(Color.white)
-                                    .shadow(radius: 2)
-                            }
-                        }
-                        .accessibilityLabel(option.label)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.top, 2)
-        }
-        .padding(.vertical, 4)
     }
 }
 
@@ -258,14 +210,14 @@ private struct FontDesignPreviewCard: View {
                 .foregroundStyle(.secondary)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("FilmFreaks – Watchlist")
+                Text("Auf meiner Filmliste")
                     .font(.headline)
 
                 Text("Dune • 2021 · 155 min")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 
-                Text("„Sieht sofort anders aus – ohne dass Accessibility leidet.“")
+                Text("„Den möchte ich noch einmal im Kino sehen.“")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

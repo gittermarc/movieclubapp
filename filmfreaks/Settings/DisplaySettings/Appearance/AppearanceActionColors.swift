@@ -12,7 +12,7 @@ extension AppearancePalette {
                       role: ButtonRole? = nil) -> AppearanceColorPair? {
         guard role == nil, let primaryAction else { return nil }
         if !enabled {
-            return AppearanceColorPair(fill: inset, foreground: metadata)
+            return AppearanceColorPair(fill: inset, foreground: style == .standard ? text : metadata)
         }
         switch kind {
         case .primary:
@@ -24,7 +24,7 @@ extension AppearancePalette {
 
     /// The system owns the white label of a swipe action.
     func swipeTint(in environment: EnvironmentValues) -> Color {
-        guard style != .standard else { return .accentColor }
+        guard primaryAction != nil else { return .accentColor }
         return AppearanceAccentContrast.adjusted(
             accent, in: environment, dark: false,
             increasedContrast: accessibility.increasedContrast, against: [.white]

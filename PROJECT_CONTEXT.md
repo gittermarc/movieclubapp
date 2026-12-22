@@ -1,5 +1,9 @@
 # PROJECT_CONTEXT.md
 
+## Darstellung · PR 03/12 · 22.12.2026
+
+Unter Einstellungen → Darstellung ergänzen Red Carpet und Drive-In die vier bisherigen Presets. Champagner und Kobalt lassen sich auch einzeln wählen. Bei Anpassungen bleibt der Flächenstil gespeichert. Die lokale Vorschau verwendet zwei Beispielzeilen ohne Datenabruf. Der separate Warnungsfix aus PR 02 ist enthalten. [Vertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 03](PR_NOTES/TMC_THEMES_PR03.md)
+
 ## Darstellung · PR 02/12 · 22.12.2026
 
 Der Flächenstil ist als eigenständige Wahl im bisherigen Darstellungsarchiv enthalten. Live-App, beide UI-Fixtures und geroutete Sheets verwenden dieselbe Anbindung. Die vier vorhandenen Presets und Reset setzen `standard`. Red Carpet und Drive-In folgen als Auswahl in PR 03. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 02](PR_NOTES/TMC_THEMES_PR02.md)

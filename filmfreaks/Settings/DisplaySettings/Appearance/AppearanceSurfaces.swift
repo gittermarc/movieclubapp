@@ -16,7 +16,7 @@ extension AppearancePalette {
 
     /// The caller still supplies a checkmark or label and a selected accessibility trait.
     func selectionColors(standard: AppearanceColorPair) -> AppearanceColorPair {
-        style == .standard ? standard : selection
+        primaryAction == nil ? standard : selection
     }
 }
 

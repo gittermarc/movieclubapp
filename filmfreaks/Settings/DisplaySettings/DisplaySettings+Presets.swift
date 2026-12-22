@@ -17,6 +17,8 @@ extension DisplaySettings {
         case filmNoir
         case festivalCut
         case neonNight
+        case redCarpet
+        case driveIn
 
         var id: Self { self }
 
@@ -26,6 +28,8 @@ extension DisplaySettings {
             case .filmNoir: return "Film Noir"
             case .festivalCut: return "Festival Cut"
             case .neonNight: return "Neon Night"
+            case .redCarpet: return "Red Carpet"
+            case .driveIn: return "Drive-In"
             }
         }
 
@@ -35,6 +39,8 @@ extension DisplaySettings {
             case .filmNoir: return "Dunkel, minimal, kompromisslos"
             case .festivalCut: return "Hell, luftig, Arthouse-Vibe"
             case .neonNight: return "Modern, kontrastreich, Sci-Fi"
+            case .redCarpet: return "Samtrot und Gold zur Premiere"
+            case .driveIn: return "Sommerabend im Autokino"
             }
         }
 
@@ -44,6 +50,8 @@ extension DisplaySettings {
             case .filmNoir: return "moon.stars"
             case .festivalCut: return "ticket.fill"
             case .neonNight: return "sparkles"
+            case .redCarpet: return "trophy.fill"
+            case .driveIn: return "car.fill"
             }
         }
 
@@ -127,6 +135,46 @@ extension DisplaySettings {
                     showWatchedDate: true,
                     showWatchedLocation: true,
                     showSuggestedBy: true,
+                    showPosterInCompactList: true
+                )
+
+            case .redCarpet:
+                return PresetConfiguration(
+                    surfaceStyle: .redCarpet,
+                    colorScheme: .dark,
+                    accentColor: .champagne,
+                    fontDesign: .serif,
+                    uiDensity: .cozy,
+                    cornerStyle: .rounded,
+                    cardStyle: .cards,
+                    posterGridDensity: .large,
+                    showRatings: true,
+                    showTMDbRatingsInLists: true,
+                    ratingBadgeStyle: .starAndNumber,
+                    showMovieYearInLists: true,
+                    showWatchedDate: true,
+                    showWatchedLocation: false,
+                    showSuggestedBy: false,
+                    showPosterInCompactList: true
+                )
+
+            case .driveIn:
+                return PresetConfiguration(
+                    surfaceStyle: .driveIn,
+                    colorScheme: .light,
+                    accentColor: .cobalt,
+                    fontDesign: .rounded,
+                    uiDensity: .normal,
+                    cornerStyle: .extraRounded,
+                    cardStyle: .plain,
+                    posterGridDensity: .normal,
+                    showRatings: true,
+                    showTMDbRatingsInLists: true,
+                    ratingBadgeStyle: .averagePrefix,
+                    showMovieYearInLists: true,
+                    showWatchedDate: true,
+                    showWatchedLocation: false,
+                    showSuggestedBy: false,
                     showPosterInCompactList: true
                 )
             }

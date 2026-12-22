@@ -50,6 +50,8 @@ extension DisplaySettings {
         case cyan
         case gray
         case brown
+        case champagne
+        case cobalt
 
         var id: Self { self }
 
@@ -69,6 +71,8 @@ extension DisplaySettings {
             case .cyan:   return "Cyan"
             case .gray:   return "Grau"
             case .brown:  return "Braun"
+            case .champagne: return "Champagner"
+            case .cobalt: return "Kobalt"
             }
         }
 
@@ -88,6 +92,8 @@ extension DisplaySettings {
             case .cyan:   return .cyan
             case .gray:   return .gray
             case .brown:  return .brown
+            case .champagne: return AppearanceAccent.champagne
+            case .cobalt: return AppearanceAccent.cobalt
             }
         }
     }

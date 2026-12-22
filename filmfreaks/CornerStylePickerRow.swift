@@ -18,7 +18,7 @@ struct CornerStylePickerRow: View {
                     Text(style.label).tag(style)
                 }
             }
-            .pickerStyle(.segmented)
+            .appearanceChoiceStyle()
             showingHintText
         }
         .padding(.vertical, 2)

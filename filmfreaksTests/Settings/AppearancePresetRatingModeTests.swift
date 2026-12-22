@@ -8,6 +8,8 @@ struct AppearancePresetRatingModeTests {
         for preset in DisplaySettings.AppearancePreset.allCases {
             for mode in RatingDisplayMode.allCases {
                 let suite = try TestUserDefaultsSuite(prefix: "filmfreaks.tests.preset-mode")
+                let viewStyle: MovieViewStyle = mode == .ratingAverage ? .posterGrid : .compactList
+                suite.defaults.set(viewStyle.rawValue, forKey: "ContentView_ViewStyle")
                 let settings = DisplaySettings(defaults: suite.defaults)
                 settings.ratingDisplayMode = mode
                 settings.showGroupActivityCard = false
@@ -25,6 +27,7 @@ struct AppearancePresetRatingModeTests {
                 #expect(!reloaded.showGroupActivityCard)
                 #expect(reloaded.ratingDisplayMode == mode)
                 #expect(reloaded.currentPreset == preset)
+                #expect(suite.defaults.string(forKey: "ContentView_ViewStyle") == viewStyle.rawValue)
             }
         }
     }

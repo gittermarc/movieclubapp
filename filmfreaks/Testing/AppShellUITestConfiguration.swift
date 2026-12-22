@@ -11,6 +11,14 @@ enum AppShellUITestConfiguration {
     static var restoresLaunchSelection: Bool { isEnabled && contains("-shell-ui-launch-selection") }
     static var omitsLaunchPreferences: Bool { restoresLaunchSelection && contains("-shell-ui-missing-preferences") }
     static var testsDisplayPersistence: Bool { isEnabled && contains("-shell-ui-display-persistence") }
+    static var testsAccessibleDisplay: Bool {
+        #if targetEnvironment(simulator)
+        return testsDisplayPersistence && contains("-shell-ui-display-accessible")
+            && DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices
+        #else
+        return false
+        #endif
+    }
     static var usesExport: Bool {
         #if targetEnvironment(simulator)
         guard contains("-shell-ui-export"), isEnabled, DataSafetyRuntime.requiresIsolation,

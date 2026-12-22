@@ -3,6 +3,12 @@ internal import SwiftUI
 /// A manual accent is both an ink on the surfaces and the fill behind onAccent.
 /// In linear sRGB only the lightest dark or darkest light surface limits that pair.
 enum AppearanceAccentContrast {
+    /// Pick the higher-contrast checkmark for an opaque, resolved color.
+    static func checkmark(on fill: Color, in environment: EnvironmentValues) -> Color {
+        let level = Sample(fill.resolve(in: environment)).luminance + 0.05
+        return level / 0.05 > 1.05 / level ? .black : .white
+    }
+
     static func adjusted(
         _ preference: Color, in environment: EnvironmentValues,
         dark: Bool, increasedContrast: Bool, against backgrounds: [Color]

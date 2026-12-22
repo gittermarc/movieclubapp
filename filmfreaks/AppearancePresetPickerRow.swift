@@ -1,186 +1,72 @@
-//
-//  AppearancePresetPickerRow.swift
-//  filmfreaks
-//
-//  Created by Marc Fechner on 04.02.26.
-//
-
 internal import SwiftUI
-
-#if canImport(UIKit)
 internal import UIKit
-#endif
 
-/// Horizontale Preset-Auswahl (Apple-Music-Vibe): 4 Karten, ein Tap setzt mehrere Appearance-Optionen.
 struct AppearancePresetPickerRow: View {
-
+    private typealias Preset = DisplaySettings.AppearancePreset
     @EnvironmentObject private var displaySettings: DisplaySettings
-
-    private var m: DisplaySettings.LayoutMetrics { displaySettings.metrics }
+    @Environment(\.dynamicTypeSize) private var size
+    @MovieDetailAccessibility private var accessibility
+    @State private var visiblePreset: Preset?
+    var reader = AppearancePaletteReader()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: m.cardInnerSpacing + 2) {
+        let palette = reader.palette(for: displaySettings)
+        let active = displaySettings.currentPreset
+        let large = size.isAccessibilitySize
+        VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
-                    ForEach(DisplaySettings.AppearancePreset.allCases) { preset in
-                        AppearancePresetCard(
-                            preset: preset,
-                            isSelected: displaySettings.currentPreset == preset,
-                            tintColor: displaySettings.tintColor,
-                            cardPadding: m.cardPadding,
-                            innerSpacing: m.cardInnerSpacing
-                        ) {
+                    ForEach(Preset.allCases) { preset in
+                        AppearancePresetCard(preset: preset, isSelected: active == preset) {
                             apply(preset)
                         }
+                        .containerRelativeFrame(.horizontal) { width, _ in
+                            AppearancePresetLayout.cardWidth(viewport: width, large: large)
+                        }
+                        .id(preset)
                     }
                 }
-                .padding(.vertical, 2)
-                .padding(.horizontal, 2)
+                .scrollTargetLayout()
+                .padding(5)
             }
+            .scrollPosition(id: $visiblePreset, anchor: .center)
+            .onChange(of: active, initial: true) { _, selected in
+                if let selected { visiblePreset = selected }
+            }
+            .accessibilityIdentifier("appearance.presets")
 
-            activeHintRow
+            VStack(alignment: .leading, spacing: 4) {
+                Label(active?.title ?? "Individuell", systemImage: active == nil ? "slider.horizontal.3" : "checkmark.circle.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.text)
+                Text(active?.subtitle ?? "Deine persönlichen Einstellungen sind aktiv.")
+                    .font(.footnote)
+                    .foregroundStyle(palette.metadata)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Aktives Preset")
+            .accessibilityValue(active?.title ?? "Individuell")
+            .accessibilityIdentifier("appearance.preset.active")
         }
         .padding(.vertical, 4)
     }
 
-    private var activeHintRow: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if let active = displaySettings.currentPreset {
-                Text("Aktiv: \(active.title)")
-                    .font(.footnote.weight(.semibold))
-                Text(active.subtitle)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("Aktiv: Individuell")
-                    .font(.footnote.weight(.semibold))
-                Text("Du hast dein eigenes Setup zusammengestellt.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityHintText)
-    }
-
-    private var accessibilityHintText: String {
-        if let active = displaySettings.currentPreset {
-            return "Aktives Preset: \(active.title). \(active.subtitle)."
-        }
-        return "Aktives Preset: Individuell."
-    }
-
-    private func apply(_ preset: DisplaySettings.AppearancePreset) {
-        #if canImport(UIKit)
+    private func apply(_ preset: Preset) {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-        #endif
-
-        withAnimation(.snappy) {
-            displaySettings.applyPreset(preset)
+        if accessibility.reduceMotion {
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { displaySettings.applyPreset(preset) }
+        } else {
+            withAnimation(.snappy) { displaySettings.applyPreset(preset) }
         }
     }
 }
 
-// MARK: - Preset Card
-
-private struct AppearancePresetCard: View {
-
-    let preset: DisplaySettings.AppearancePreset
-    let isSelected: Bool
-    let tintColor: Color
-    let cardPadding: CGFloat
-    let innerSpacing: CGFloat
-    let action: () -> Void
-
-    private var config: DisplaySettings.PresetConfiguration { preset.configuration }
-    private var accent: Color { config.accentColor.color }
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: innerSpacing + 2) {
-                headerRow
-
-                Text(preset.title)
-                    .font(.headline)
-                    .lineLimit(1)
-
-                Text(preset.subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                tagsRow
-            }
-            .padding(cardPadding + 4)
-            .frame(width: 210, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 18)
-                    .fill(Color(.secondarySystemBackground))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18)
-                    .strokeBorder(borderColor, lineWidth: isSelected ? 2 : 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 18))
-            .scaleEffect(isSelected ? 1.02 : 1.0)
-            .animation(.snappy(duration: 0.25), value: isSelected)
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(preset.title). \(preset.subtitle)")
-        .accessibilityHint("Wendet dieses Design an und behält den gewählten Bewertungsmaßstab bei.")
-        .accessibilityValue(isSelected ? "Ausgewählt" : "Nicht ausgewählt")
-        .accessibilityIdentifier("appearance.preset.\(preset.rawValue)")
-    }
-
-    private var borderColor: Color {
-        if isSelected {
-            return tintColor.opacity(0.95)
-        }
-        return Color.primary.opacity(0.08)
-    }
-
-    private var headerRow: some View {
-        HStack(spacing: 10) {
-            Image(systemName: preset.systemImage)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(accent)
-
-            Spacer(minLength: 0)
-
-            Circle()
-                .fill(accent)
-                .frame(width: 14, height: 14)
-                .overlay(
-                    Circle()
-                        .strokeBorder(Color.primary.opacity(0.15), lineWidth: 1)
-                )
-        }
-    }
-
-    private var tagsRow: some View {
-        HStack(spacing: 8) {
-            PresetTag(text: config.colorScheme.label, tint: accent)
-            PresetTag(text: config.uiDensity.label, tint: accent)
-            PresetTag(text: config.cardStyle.label, tint: accent)
-        }
-    }
-}
-
-private struct PresetTag: View {
-
-    let text: String
-    let tint: Color
-
-    var body: some View {
-        Text(text)
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(tint.opacity(0.12))
-            .foregroundStyle(.primary)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+nonisolated enum AppearancePresetLayout {
+    static func cardWidth(viewport: CGFloat, large: Bool) -> CGFloat {
+        let available = max(44, viewport - 12)
+        return min(available, large ? 460 : min(340, max(236, viewport * 0.87)))
     }
 }

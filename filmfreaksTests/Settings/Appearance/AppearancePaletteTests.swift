@@ -69,7 +69,7 @@ struct AppearancePaletteTests {
         let identifiers = AppearanceSurfaceStyle.allCases.map(\.rawValue)
         #expect(identifiers == ["standard", "redCarpet", "driveIn"])
         let settings = DisplaySettings.transient()
-        for preset in DisplaySettings.AppearancePreset.allCases {
+        for preset in [DisplaySettings.AppearancePreset.blockbuster, .filmNoir, .festivalCut, .neonNight] {
             settings.applyPreset(preset)
             for scheme in [ColorScheme.light, .dark] {
                 for opaque in [false, true] {

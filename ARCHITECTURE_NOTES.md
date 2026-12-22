@@ -1,5 +1,9 @@
 # ARCHITECTURE_NOTES.md
 
+## Darstellung · PR 03/12 · 22.12.2026
+
+`AppearancePresetCard` liest das jeweilige Profil und begrenzt Schema und Schrift auf sein Label. `AppearancePreviewCard` beobachtet die vorhandenen DisplaySettings und übergibt die Palette bei besonderen Flächen direkt an `RatingBadgeView`. `AppearanceAccent` bezieht die dynamischen Farbtöne aus den vier vorhandenen sRGB-Tabellen. Presetvergleich und Scrollposition dienen nur der Auswahl. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [PR 03](PR_NOTES/TMC_THEMES_PR03.md)
+
 ## Darstellung · PR 02/12 · 22.12.2026
 
 `DisplaySettings.surfaceStyle` verwendet den vorhandenen v1-Schreibweg. `movieClubAppearance` beobachtet das vorhandene Objekt, setzt die Präferenz des Fensters und löst die Palette aus dem wirksamen Schema auf. `AppearancePaletteReader` berücksichtigt lokale Overrides. Hervorgehobene Aktionen verwenden den gemeinsamen Stil am einzelnen Control. Die Identität der Shell bleibt erhalten. Details im [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md).
