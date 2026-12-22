@@ -6,6 +6,7 @@
 internal import SwiftUI
 
 struct TimelineRowView: View {
+    @MovieDetailTheme private var theme
 
     let movie: Movie
     let destination: TimelineMovieDestination
@@ -33,16 +34,16 @@ struct TimelineRowView: View {
     private var timelineMarker: some View {
         VStack(spacing: 0) {
             Circle()
-                .fill(Color.accentColor)
+                .fill(theme.palette?.accent ?? .accentColor)
                 .frame(width: 10, height: 10)
                 .overlay(
                     Circle()
-                        .strokeBorder(Color(.systemBackground), lineWidth: 2)
+                        .strokeBorder(theme.palette?.canvas ?? Color(.systemBackground), lineWidth: 2)
                 )
                 .padding(.top, 18)
 
             Rectangle()
-                .fill(Color.gray.opacity(0.25))
+                .fill(theme.palette?.separator ?? Color.gray.opacity(0.25))
                 .frame(width: 2)
                 .frame(maxHeight: .infinity)
                 .padding(.top, 4)

@@ -2,6 +2,24 @@ import XCTest
 
 final class RatingDirectEntryUITests: RatingFlowUITestCase {
     @MainActor
+    func testDetailsAndCompactRatingIconsKeepTheEditingLabel() {
+        let app = launchFixture(extraArguments: ["-rating-ui-seeded-criteria"])
+        for style in ["cards", "compact"] {
+            app.buttons["rating.fixture.style.\(style)"].tap()
+            let action = app.buttons["rating.movie.open.\(primaryMovieID)"]
+            XCTAssertTrue(action.waitForExistence(timeout: 5))
+            XCTAssertEqual(action.label, "Bewertung bearbeiten: Entwurf fortsetzen")
+            XCTAssertEqual(action.frame.width, 44, accuracy: 1)
+            XCTAssertEqual(action.frame.height, 44, accuracy: 1)
+            action.tap()
+            XCTAssertTrue(app.buttons["rating.editor.close"].waitForExistence(timeout: 5))
+            assertComment("Bereits gespeichert.", in: app)
+            closeFlow(in: app)
+            assertNoDetailSideEffects(in: app)
+        }
+    }
+
+    @MainActor
     func testCardDirectEntryDoesNotOpenDetailOrSetWatchedDate() {
         let app = launchFixture()
         openDirect(in: app)

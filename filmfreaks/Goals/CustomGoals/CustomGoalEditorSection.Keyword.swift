@@ -6,6 +6,7 @@
 internal import SwiftUI
 
 struct CustomGoalKeywordSection: View {
+    @MovieDetailTheme private var theme
 
     @Binding var keywordQuery: String
     @Binding var isSearchingKeyword: Bool
@@ -16,9 +17,9 @@ struct CustomGoalKeywordSection: View {
     let onQueryChanged: (String) -> Void
 
     var body: some View {
-        Section("Keyword") {
+        GoalEditorSection("Keyword") {
             VStack(alignment: .leading, spacing: 10) {
-                TextField("Keyword suchen …", text: $keywordQuery)
+                GoalEditorSearchField(title: "Keyword suchen", query: $keywordQuery)
                     .textInputAutocapitalization(.never)
                     .onChange(of: keywordQuery) { _, newValue in
                         onQueryChanged(newValue)
@@ -27,6 +28,8 @@ struct CustomGoalKeywordSection: View {
                 if selectedKeywordId > 0 {
                     HStack {
                         Text(selectedKeywordName)
+                            .foregroundStyle(theme.text)
+                            .fixedSize(horizontal: false, vertical: true)
                             .font(.subheadline.weight(.semibold))
                         Spacer()
                         Button(role: .destructive) {
@@ -34,6 +37,8 @@ struct CustomGoalKeywordSection: View {
                             selectedKeywordName = ""
                         } label: {
                             Image(systemName: "xmark.circle.fill")
+                                .frame(minWidth: 44, minHeight: 44)
+                                .accessibilityLabel("Auswahl entfernen")
                         }
                         .buttonStyle(.plain)
                     }
@@ -42,7 +47,7 @@ struct CustomGoalKeywordSection: View {
                 if isSearchingKeyword {
                     HStack(spacing: 10) {
                         ProgressView()
-                        Text("Suche …").font(.caption).foregroundStyle(.secondary)
+                        Text("Suche läuft").font(.caption).foregroundStyle(theme.metadata)
                     }
                 }
 
@@ -57,8 +62,11 @@ struct CustomGoalKeywordSection: View {
                         } label: {
                             HStack {
                                 Text(k.name)
+                                    .foregroundStyle(theme.palette?.accent ?? .primary)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 Spacer()
                             }
+                            .frame(minHeight: 44)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -66,7 +74,7 @@ struct CustomGoalKeywordSection: View {
                 } else if !keywordQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !isSearchingKeyword {
                     Text("Keine Treffer.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 }
             }
         }

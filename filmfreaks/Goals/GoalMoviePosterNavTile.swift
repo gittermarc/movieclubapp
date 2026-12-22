@@ -13,6 +13,7 @@ struct GoalMoviePosterNavTile: View {
     var cornerRadius: CGFloat = 10
 
     @EnvironmentObject var movieStore: MovieStore
+    @MovieDetailTheme private var theme
 
     var body: some View {
         if let idx = movieStore.movies.firstIndex(where: { $0.id == movie.id }) {
@@ -23,11 +24,16 @@ struct GoalMoviePosterNavTile: View {
                 )
                 .appShellContextInset()
             } label: {
-                GoalPosterTileView(movie: movie, size: size, cornerRadius: cornerRadius)
+                poster
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(movie.title)
         } else {
-            GoalPosterTileView(movie: movie, size: size, cornerRadius: cornerRadius)
+            poster
         }
+    }
+
+    private var poster: some View {
+        GoalPosterTileView(movie: movie, size: size, cornerRadius: cornerRadius, palette: theme.palette)
     }
 }

@@ -9,6 +9,7 @@ struct TimelinePosterCardView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @MovieDetailAccessibility private var accessibility
+    @MovieDetailTheme private var theme
     @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
     @State private var width: CGFloat = 0
     @State private var measurement: TimelineInformationMeasurement?
@@ -63,11 +64,14 @@ struct TimelinePosterCardView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground))
+        .background(TimelineCardInk(palette: theme.palette, onPoster: false).paper)
         .clipShape(shape)
         .overlay {
-            shape.strokeBorder(MovieRatingCardStyle.border(tint: displaySettings.tintColor, accessibility: accessibility),
+            shape.strokeBorder(MovieRatingCardStyle.border(tint: displaySettings.tintColor,
+                                                          accessibility: accessibility, palette: theme.palette),
                                lineWidth: accessibility.increasedContrast ? 1.5 : 0.75)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         .shadow(color: .black.opacity(0.10), radius: 10, x: 0, y: 6)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }

@@ -11,6 +11,8 @@ struct StatsOverviewSummaryView: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @ScaledMetric(relativeTo: .body) private var minimumColumnWidth: CGFloat = 150
 
+    @MovieDetailTheme private var theme
+
     var body: some View {
         StatsDashboardCard(title: "Auf einen Blick", systemImage: "chart.bar") {
             VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
@@ -30,11 +32,11 @@ struct StatsOverviewSummaryView: View {
                 }
                 Text("\(snapshot.activeReviewersCount) Mitglieder haben im aktuellen Filter bewertet.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                 if let mostRecentDateText {
                     Text("Zuletzt gesehen: \(mostRecentDateText)")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 }
             }
         }

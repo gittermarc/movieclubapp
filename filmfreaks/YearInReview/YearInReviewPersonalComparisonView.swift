@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct YearInReviewPersonalComparisonView: View {
+    @MovieDetailTheme private var theme
     let snapshot: YearInReviewPersonalSnapshot
 
     private var report: YearInReviewPersonalReport { snapshot.report }
@@ -13,7 +14,7 @@ struct YearInReviewPersonalComparisonView: View {
                     .accessibilityIdentifier("yearInReview.personal.noComparison")
             } else {
                 differences
-                Divider()
+                YearInReviewDivider()
                 peers
             }
         }
@@ -67,7 +68,7 @@ struct YearInReviewPersonalComparisonView: View {
             }
             Text(verbatim: YearInReviewPersonalText.peerRule)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
     }
 }

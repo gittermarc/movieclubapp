@@ -6,26 +6,28 @@ struct StatsSectionHeaderView: View {
     let onToggle: () -> Void
     @EnvironmentObject private var displaySettings: DisplaySettings
 
+    @MovieDetailTheme private var theme
+
     var body: some View {
         Button(action: onToggle) {
             HStack(alignment: .top, spacing: displaySettings.metrics.rowHStackSpacing) {
                 Image(systemName: section.systemImage)
                     .font(.headline)
-                    .foregroundStyle(displaySettings.tintColor)
+                    .foregroundStyle(theme.palette?.accent ?? displaySettings.tintColor)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
                     Text(section.title)
                         .font(.headline)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(theme.text)
                     Text(section.preview)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .accessibilityHidden(true)
             }
             .padding(displaySettings.metrics.cardPadding + 4)

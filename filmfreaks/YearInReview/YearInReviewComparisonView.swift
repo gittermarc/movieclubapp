@@ -10,10 +10,11 @@ struct YearInReviewComparisonView: View {
     @Environment(\.layoutDirection) private var direction
     @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 216
     @MovieDetailAccessibility private var accessibility
+    @MovieDetailTheme private var theme
 
     private typealias Labels = YearInReviewComparisonText
     private var personal: Bool { comparison.memberID != nil }
-    private var secondary: Color { accessibility.increasedContrast ? .primary : .secondary }
+    private var secondary: Color { accessibility.increasedContrast ? theme.text : theme.metadata }
 
     var body: some View {
         StatsDashboardCard(title: "Vergleich mit dem Vorjahr", systemImage: "calendar") {
@@ -29,7 +30,7 @@ struct YearInReviewComparisonView: View {
                     .font(.footnote)
                     .accessibilityIdentifier("yearInReview.comparison.leapDay")
             }
-            Divider()
+            YearInReviewDivider()
             Text(verbatim: Labels.filmChange(comparison))
                 .font(.headline)
                 .accessibilityIdentifier("yearInReview.comparison.films")
@@ -37,7 +38,7 @@ struct YearInReviewComparisonView: View {
             Text(verbatim: Labels.averageChange(comparison))
                 .accessibilityIdentifier("yearInReview.comparison.average")
                 .yearInReviewFootprint(.averageChange)
-            Divider()
+            YearInReviewDivider()
             genres
             Text("Für beide Zeiträume gilt der heutige Stand eurer Filmsammlung. Wir berücksichtigen nur Beiträge, die sich aktuellen Mitgliedern zuordnen lassen.")
                 .font(.footnote)

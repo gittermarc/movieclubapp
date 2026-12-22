@@ -4,6 +4,7 @@ internal import SwiftUI
 struct YearInReviewCoverToggle: View {
     let control: YearInReviewCoverControl
     @Environment(\.dynamicTypeSize) private var size
+    @MovieDetailTheme private var theme
 
     private var hint: String {
         if control.available {
@@ -23,6 +24,7 @@ struct YearInReviewCoverToggle: View {
             layout {
                 Text("Filmcover hinzufügen")
                     .font(.body.weight(.medium))
+                    .foregroundStyle(theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityHidden(true)
@@ -39,6 +41,7 @@ struct YearInReviewCoverToggle: View {
             }
             Text(verbatim: hint)
                 .font(.subheadline)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("yearInReview.card.coverHint")
                 .yearInReviewFootprint(.coverHint)

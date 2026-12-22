@@ -14,23 +14,37 @@ struct GoalDetailView: View {
 
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var displaySettings: DisplaySettings
+    @MovieDetailTheme private var theme
+    @Environment(\.dynamicTypeSize) private var size
+
+    private var row: AnyLayout {
+        size.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 12))
+    }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    HStack {
+                    row {
                         Text(goal.title).font(.headline)
-                        Spacer()
+                            .foregroundStyle(theme.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if !size.isAccessibilitySize { Spacer(minLength: 0) }
                         Text("\(movies.count) / \(goal.target)")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .listRowBackground(theme.listRow)
+                .listRowSeparatorTint(theme.palette?.separator)
 
                 if movies.isEmpty {
                     Text(verbatim: "Keine passenden Filme in \(selectedYear).")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
+                        .listRowBackground(theme.listRow)
                 } else {
                     ForEach(movies) { m in
                         if let idx = movieStore.movies.firstIndex(where: { $0.id == m.id }) {
@@ -46,8 +60,11 @@ struct GoalDetailView: View {
                             goalDetailMovieRow(m)
                         }
                     }
+                    .listRowBackground(theme.listRow)
+                    .listRowSeparatorTint(theme.palette?.separator)
                 }
             }
+            .modifier(MovieDetailForm())
             .navigationTitle("Passende Filme")
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -55,28 +72,30 @@ struct GoalDetailView: View {
 
     @ViewBuilder
     private func goalDetailMovieRow(_ m: Movie) -> some View {
-        HStack(spacing: 12) {
-            GoalPosterTileView(movie: m, size: .init(width: 40, height: 60), cornerRadius: 8)
+        row {
+            GoalPosterTileView(movie: m, size: .init(width: 40, height: 60), cornerRadius: 8,
+                               palette: theme.palette)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(m.title)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(2)
+                    .foregroundStyle(theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: 6) {
+                row {
                     Text(m.year)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
 
                     if let date = m.watchedDateText {
                         Text(verbatim: "• \(date)")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                     }
                 }
             }
 
-            Spacer()
+            if !size.isAccessibilitySize { Spacer(minLength: 0) }
 
             if displaySettings.showRatings {
                 let avg = displaySettings.showTMDbRatingsInLists
@@ -88,8 +107,8 @@ struct GoalDetailView: View {
                         .font(.caption.bold())
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(displaySettings.tintColor.opacity(0.12))
-                        .clipShape(Capsule())
+                        .foregroundStyle(theme.text)
+                        .background(theme.palette?.inset ?? displaySettings.tintColor.opacity(0.12), in: Capsule())
                 }
             }
         }

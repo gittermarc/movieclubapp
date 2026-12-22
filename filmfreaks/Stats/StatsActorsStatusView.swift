@@ -5,6 +5,8 @@ struct StatsActorsStatusView: View {
     let onApplyOrder: () -> Void
     @MovieDetailAccessibility private var accessibility
 
+    @MovieDetailTheme private var theme
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 8) {
@@ -17,7 +19,7 @@ struct StatsActorsStatusView: View {
                 }
                 Text(message)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("stats.actors.state")
                     .accessibilityValue(value.phase.rawValue)
@@ -26,7 +28,7 @@ struct StatsActorsStatusView: View {
                 Button("Sortierung aktualisieren", action: onApplyOrder)
                     .font(.caption.weight(.semibold))
                     .frame(minHeight: 44)
-                    .buttonStyle(.bordered)
+                    .appearanceSecondaryAction()
                     .accessibilityIdentifier("stats.actors.applyOrder")
             }
         }

@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct YearInReviewPersonalCreditsView: View {
+    @MovieDetailTheme private var theme
     let report: YearInReviewPersonalReport
 
     var body: some View {
@@ -9,9 +10,9 @@ struct YearInReviewPersonalCreditsView: View {
         StatsDashboardCard(title: "Regie und Besetzung", systemImage: "person.2") {
             Text("Wer taucht in deinen Filmen am häufigsten auf? Für Regie und Besetzung zählen wir getrennt. Pro Person müssen es mindestens \(YearInReviewPersonalRules.minimumPersonFilms) Filme sein.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
             people(report.directors, title: "Regie", key: "director")
-            Divider()
+            YearInReviewDivider()
             people(report.cast, title: "Besetzung", key: "cast")
         }
     }
@@ -37,7 +38,7 @@ struct YearInReviewPersonalCreditsView: View {
             if genres.coveredFilmCount > 0 {
                 Text("Ein Film kann zu mehreren Genres zählen. Die Häufigkeit sagt nichts über deine Wertung aus.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
         }
     }
@@ -62,7 +63,7 @@ struct YearInReviewPersonalCreditsView: View {
         if Set(leaders.examples.map(\.name)).count < leaders.examples.count {
             Text("Gleiche Namen stehen hier für verschiedene Personen.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
         Text(verbatim: "Filme mit Angaben · \(people.coveredFilmCount) von \(people.filmCount)")
             .accessibilityIdentifier("yearInReview.personal.\(key).coverage")

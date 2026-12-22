@@ -24,17 +24,7 @@ struct GoalsCustomGoalsSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Custom Goals")
-                    .font(.headline)
-                Spacer()
-                Text("\(visibleGoals.count)")
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.gray.opacity(0.12))
-                    .clipShape(Capsule())
-            }
+            GoalCountHeader(count: visibleGoals.count)
 
             if visibleGoals.isEmpty {
                 GoalsEmptyStateView(selectedYear: selectedYear, otherYearsCount: otherYearsCount)
@@ -52,6 +42,28 @@ struct GoalsCustomGoalsSectionView: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// Keep the theme read outside the list that resolves matching movies.
+private struct GoalCountHeader: View {
+    let count: Int
+    @MovieDetailTheme private var theme
+
+    var body: some View {
+        HStack {
+            Text("Custom Goals")
+                .font(.headline)
+                .foregroundStyle(theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            Text("\(count)")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(theme.palette?.accent ?? .primary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(theme.palette?.softAccent ?? Color.gray.opacity(0.12), in: Capsule())
         }
     }
 }

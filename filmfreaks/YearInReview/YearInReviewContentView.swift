@@ -14,7 +14,6 @@ struct YearInReviewContentView: View {
     var onStartStory: (() -> Void)? = nil
     var onShowNumbers: (() -> Void)? = nil
     var numbersRequest: UUID? = nil
-    @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
         ScrollViewReader { reader in
@@ -33,8 +32,7 @@ struct YearInReviewContentView: View {
                 if value != nil { reader.scrollTo(YearInReviewNumbersAnchor.Target.films, anchor: .top) }
             }
         }
-        .background(Color(.systemGroupedBackground).ignoresSafeArea())
-        .fontDesign(displaySettings.preferredFontDesign)
+        .yearInReviewAppSurface()
     }
 }
 
@@ -53,6 +51,7 @@ struct YearInReviewPageView: View {
     var numbersRequest: UUID? = nil
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
+    @MovieDetailTheme private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
@@ -111,6 +110,7 @@ struct YearInReviewPageView: View {
                 ProgressView().accessibilityHidden(true)
             }
             Text("Wird berechnet")
+                .foregroundStyle(theme.text)
                 .accessibilityIdentifier("yearInReview.loading")
                 .yearInReviewFootprint(.loading)
         }
@@ -125,12 +125,13 @@ struct YearInReviewPageView: View {
                 .accessibilityIdentifier("yearInReview.unavailable")
                 .yearInReviewFootprint(.unavailable)
             Text("Die Filme und Mitglieder eurer Gruppe lassen sich gerade nicht zuverlässig zuordnen.")
+                .foregroundStyle(theme.metadata)
             Button(action: onRetry) {
                 Text("Erneut versuchen")
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.bordered)
+            .appearanceSecondaryAction()
             .accessibilityIdentifier("yearInReview.retry")
             .yearInReviewFootprint(.retry)
             .accessibilityHint("Prüft die auf diesem Gerät verfügbaren Daten erneut.")

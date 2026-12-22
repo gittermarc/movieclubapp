@@ -32,6 +32,7 @@ extension EnvironmentValues {
 }
 
 struct YearInReviewPersonalMonths: View {
+    @MovieDetailTheme private var theme
     @Environment(\.yearInReviewPersonalMonths) private var months
     @Environment(\.dynamicTypeSize) private var size
     @Environment(\.layoutDirection) private var direction
@@ -42,7 +43,7 @@ struct YearInReviewPersonalMonths: View {
             StatsDashboardCard(title: "Deine Filme nach Monat", systemImage: "calendar") {
                 Text("Jeder Film mit deinem Beitrag zählt im Monat der Sichtung.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
                 StatsMetricGrid(minimumColumnWidth: column, spacing: 12,
                                 forceSingleColumn: size.isAccessibilitySize, direction: direction) {
                     ForEach(months) { month in

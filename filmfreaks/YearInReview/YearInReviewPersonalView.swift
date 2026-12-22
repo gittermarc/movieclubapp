@@ -3,6 +3,7 @@ internal import SwiftUI
 
 /// The shared header owns the year and profile. These sections use only personal facts.
 struct YearInReviewPersonalView: View {
+    @MovieDetailTheme private var theme
     let snapshot: YearInReviewPersonalSnapshot
     var onOpenCard: (() -> Void)? = nil
     var entry: YearInReviewStoryEntryView? = nil
@@ -48,8 +49,8 @@ struct YearInReviewPersonalView: View {
             } else {
                 Text("Auch ein reiner Text zählt als Beitrag. Die Zahl sagt nichts darüber aus, bei welchen Filmabenden du dabei warst.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Divider()
+                    .foregroundStyle(theme.metadata)
+                YearInReviewDivider()
                 if let mean = report.average {
                     VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
                         Text(verbatim: YearInReviewPersonalText.averageTitle(report.numericCount))
@@ -64,7 +65,7 @@ struct YearInReviewPersonalView: View {
                     .accessibilityElement(children: .contain)
                     Text("Pro Film zählt dein Fazit. Fehlt es, zählt der Schnitt deiner vergebenen Kriterien.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 } else {
                     Text("Deine Beiträge enthalten nur Text. Ohne Note gibt es kein Jahresmittel und keinen Notenvergleich.")
                         .accessibilityIdentifier("yearInReview.personal.textOnly")
@@ -85,7 +86,7 @@ struct YearInReviewPersonalView: View {
             }
             Text("Jeder Film mit deinem Beitrag zählt einmal im Monat der Sichtung.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
     }
 

@@ -169,6 +169,7 @@ struct CustomGoalEditorView: View {
                     )
                 }
             }
+            .modifier(MovieDetailForm())
             .navigationTitle("Ziel bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

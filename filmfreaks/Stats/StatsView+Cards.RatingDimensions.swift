@@ -18,7 +18,7 @@ extension StatsView {
                    criterionReviewerHighlight == nil {
                     Text("Noch nicht genug Kriterien-Bewertungen für belastbare Insights.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 } else {
                     if let strongestCriterion {
                         criterionInsightRow(
@@ -27,7 +27,7 @@ extension StatsView {
                             detail: "\(strongestCriterion.ratingsCount) Einzelwertungen • Gruppen-Ø \(criterionAverageText(strongestCriterion.averageScore))",
                             systemImage: "star.fill",
                             badgeText: criterionAverageText(strongestCriterion.averageScore),
-                            badgeBackground: Color.green.opacity(0.15)
+                            badgeBackground: statsTheme.badge(.green)
                         )
                     }
 
@@ -38,7 +38,7 @@ extension StatsView {
                             detail: "\(weakestCriterion.ratingsCount) Einzelwertungen • Gruppen-Ø \(criterionAverageText(weakestCriterion.averageScore))",
                             systemImage: "arrow.down.circle.fill",
                             badgeText: criterionAverageText(weakestCriterion.averageScore),
-                            badgeBackground: Color.orange.opacity(0.15)
+                            badgeBackground: statsTheme.badge(.orange)
                         )
                     }
 
@@ -49,7 +49,7 @@ extension StatsView {
                             detail: "\(mostControversialCriterion.ratingsCount) Einzelwertungen • Streuung \(String(format: "%.2f", mostControversialCriterion.standardDeviation))",
                             systemImage: "waveform.path.ecg",
                             badgeText: mostControversialCriterion.isMeaningfullyControversial ? "umstritten" : "ruhig",
-                            badgeBackground: mostControversialCriterion.isMeaningfullyControversial ? Color.purple.opacity(0.15) : Color.gray.opacity(0.12)
+                            badgeBackground: mostControversialCriterion.isMeaningfullyControversial ? statsTheme.badge(.purple) : statsTheme.chip
                         )
                     }
 
@@ -60,7 +60,7 @@ extension StatsView {
                             detail: "\(criterionReviewerHighlight.ratingsCount) Wertungen • Person \(criterionAverageText(criterionReviewerHighlight.reviewerAverageScore)) vs Gruppe \(criterionAverageText(criterionReviewerHighlight.groupAverageScore))",
                             systemImage: "person.crop.circle.badge.plus",
                             badgeText: "+\(String(format: "%.2f", criterionReviewerHighlight.averageDelta))",
-                            badgeBackground: Color.blue.opacity(0.15)
+                            badgeBackground: statsTheme.badge(.blue)
                         )
                     }
                 }
@@ -80,7 +80,7 @@ extension StatsView {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: systemImage)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(statsTheme.metadata)
                 .frame(width: 20, height: 20)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -103,12 +103,12 @@ extension StatsView {
 
                 Text(detail)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(statsTheme.metadata)
             }
         }
         .padding(12)
-        .background(Color(.tertiarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .background(statsTheme.inset)
+        .clipShape(RoundedRectangle(cornerRadius: statsTheme.palette == nil ? 16 : displaySettings.cardCornerRadius))
     }
 
     func criterionAverageText(_ value: Double) -> String {

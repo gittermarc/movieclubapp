@@ -20,7 +20,7 @@ extension StatsView {
                     if topRatedHighlights.isEmpty {
                         Text("Noch keine Bewertungen im ausgewählten Zeitraum.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(statsTheme.metadata)
                     } else {
                         ForEach(topRatedHighlights) { entry in
                             movieRow(entry.movie, trailingText: String(format: "%.1f", entry.value))
@@ -28,7 +28,7 @@ extension StatsView {
                     }
                 }
 
-                Divider()
+                Divider().overlay(statsTheme.separator)
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Kontrovers")
@@ -36,15 +36,15 @@ extension StatsView {
 
                     Text("Je höher, desto mehr gehen eure Meinungen auseinander (Standardabweichung).")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
 
                     if controversialHighlights.isEmpty {
                         Text("Dafür braucht es mindestens 2 Bewertungen pro Film.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(statsTheme.metadata)
                     } else {
                         ForEach(controversialHighlights) { entry in
-                            movieRow(entry.movie, trailingText: String(format: "±%.1f", entry.value), trailingBackground: Color.orange.opacity(0.15))
+                            movieRow(entry.movie, trailingText: String(format: "±%.1f", entry.value), trailingBackground: statsTheme.badge(.orange))
                         }
                     }
                 }
@@ -60,11 +60,11 @@ extension StatsView {
                 if criticGapEntries.isEmpty {
                     Text("Für diesen Bereich brauchen Filme sowohl eine TMDb-Bewertung als auch mindestens eine Gruppenbewertung im aktuellen Filter.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 } else {
                     Text("Je größer der Abstand, desto mehr weicht eure Gruppenmeinung vom TMDb-Score ab.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
 
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
@@ -79,18 +79,18 @@ extension StatsView {
                                 }
                                 .font(.caption.weight(.semibold))
                                 .buttonStyle(.plain)
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(statsTheme.palette?.accent ?? Color.accentColor)
                             }
                         }
 
                         Text("Eure Gruppe bewertet höher als TMDb")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(statsTheme.metadata)
 
                         if criticGapGroupHigher.isEmpty {
                             Text("Keine klaren Abweichungen im aktuellen Filter.")
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(statsTheme.metadata)
                         } else {
                             ForEach(criticGapGroupHigher.prefix(3)) { entry in
                                 criticGapRow(entry, kind: .groupHigher)
@@ -98,7 +98,7 @@ extension StatsView {
                         }
                     }
 
-                    Divider()
+                    Divider().overlay(statsTheme.separator)
 
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
@@ -113,18 +113,18 @@ extension StatsView {
                                 }
                                 .font(.caption.weight(.semibold))
                                 .buttonStyle(.plain)
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(statsTheme.palette?.accent ?? Color.accentColor)
                             }
                         }
 
                         Text("TMDb bewertet höher als eure Gruppe")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(statsTheme.metadata)
 
                         if criticGapGroupLower.isEmpty {
                             Text("Keine klaren Abweichungen im aktuellen Filter.")
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(statsTheme.metadata)
                         } else {
                             ForEach(criticGapGroupLower.prefix(3)) { entry in
                                 criticGapRow(entry, kind: .groupLower)
@@ -140,7 +140,7 @@ extension StatsView {
                                 .font(.caption)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 7)
-                                .background(Color.green.opacity(0.15))
+                                .background(statsTheme.badge(.green))
                                 .clipShape(Capsule())
                         }
                         .buttonStyle(.plain)
@@ -152,7 +152,7 @@ extension StatsView {
                                 .font(.caption)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 7)
-                                .background(Color.red.opacity(0.15))
+                                .background(statsTheme.badge(.red))
                                 .clipShape(Capsule())
                         }
                         .buttonStyle(.plain)

@@ -20,6 +20,7 @@ struct AppShellUITestYearInReviewControls: View {
                     Text(error).accessibilityIdentifier("shell.fixture.error")
                 } else {
                     Text("Isoliert").accessibilityIdentifier("shell.fixture.ready")
+                        .accessibilityValue(Text(verbatim: fixture.displaySettings.surfaceStyle.rawValue))
                 }
                 Text(shell.selectedTab.rawValue).accessibilityIdentifier("shell.fixture.selectedTab")
                 Text(String(shell.statsPath.count))

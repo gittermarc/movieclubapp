@@ -21,6 +21,7 @@ struct StatsView: View {
         _personDetails = StateObject(wrappedValue: personDetails ?? StatsPersonDetailsModel())
     }
 
+    @StatsTheme var statsTheme
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var userStore: UserStore
     @EnvironmentObject var displaySettings: DisplaySettings
@@ -89,9 +90,9 @@ struct StatsView: View {
                 tasteAnchorContext: presentation.tasteAnchorContext)) {
                 await applyScrollRequest(using: proxy)
             }
-            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .background((statsTheme.palette?.canvas ?? Color(.systemGroupedBackground)).ignoresSafeArea())
             .navigationTitle("Statistiken")
-            .fontDesign(displaySettings.preferredFontDesign)
+            .modifier(MovieDetailBar())
             .task(id: statsRefreshInputs) {
                 refreshStatsSnapshot()
             }
@@ -111,14 +112,17 @@ struct StatsView: View {
             .sheet(item: $selectedGenreDrilldown) { selection in
                 if selection.isCurrent(in: movieStore.ratingWriteContext) {
                     genreMoviesSheet(for: selection.value)
+                        .modifier(MovieDetailAppearance())
                 }
             }
             .sheet(item: $selectedDrilldown) { drilldown in
                 if drilldown.isCurrent(in: movieStore.ratingWriteContext) {
                     drilldownMoviesSheet(drilldown.value)
+                        .modifier(MovieDetailAppearance())
                 }
             }
         }
+        .modifier(MovieDetailAppearance())
     }
 }
 

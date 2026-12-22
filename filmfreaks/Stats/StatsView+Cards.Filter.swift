@@ -17,11 +17,11 @@ extension StatsView {
                 if let groupName = movieStore.currentGroupName {
                     Text("Statistiken für „\(groupName)“")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 } else {
                     Text("Statistiken für deine aktuelle Gruppe")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -31,22 +31,32 @@ extension StatsView {
                     StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                         ForEach(StatsTimeRange.allCases) { range in
                             let isSelected = (range == selectedRange)
+                            let colors = statsTheme.range(selected: isSelected)
+                            let shape = Capsule()
 
                             Button { selectedRange = range } label: {
-                                Text(range.rawValue)
-                                    .font(.caption)
-                                    .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
-                                    .padding(.vertical, displaySettings.metrics.chipVerticalPadding)
-                                    .frame(minHeight: 44)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 999)
-                                            .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.gray.opacity(0.12))
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 999)
-                                            .strokeBorder(isSelected ? Color.accentColor : Color.clear, lineWidth: 1)
-                                    )
-                                    .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+                                HStack(spacing: 4) {
+                                    if statsTheme.palette != nil {
+                                        Image(systemName: "checkmark")
+                                            .opacity(isSelected ? 1 : 0)
+                                            .accessibilityHidden(true)
+                                    }
+                                    Text(range.rawValue)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .font(.caption)
+                                .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
+                                .padding(.vertical, displaySettings.metrics.chipVerticalPadding)
+                                .frame(minHeight: 44)
+                                .background(colors.fill, in: shape)
+                                .overlay {
+                                    let border = isSelected ? Color.accentColor : Color.clear
+                                    shape.strokeBorder(statsTheme.palette?.controlOutline ?? border,
+                                        lineWidth: statsTheme.increased ? 2 : 1)
+                                        .allowsHitTesting(false)
+                                        .accessibilityHidden(true)
+                                }
+                                .foregroundStyle(colors.foreground)
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("stats.range.\(range.id)")
@@ -65,7 +75,11 @@ extension StatsView {
                             guard movieStore.ratingWriteContext == context else { return }
                             selectedLocationFilter = nil
                         } label: {
-                            Label("Alle Orte", systemImage: currentLocationFilter == nil ? "checkmark" : "")
+                            if currentLocationFilter == nil {
+                                Label("Alle Orte", systemImage: "checkmark")
+                            } else {
+                                Text("Alle Orte")
+                            }
                         }
 
                         Divider()
@@ -76,7 +90,11 @@ extension StatsView {
                                       availableLocations.contains(loc) else { return }
                                 selectedLocationFilter = loc
                             } label: {
-                                Label(loc, systemImage: currentLocationFilter == loc ? "checkmark" : "")
+                                if currentLocationFilter == loc {
+                                    Label(loc, systemImage: "checkmark")
+                                } else {
+                                    Text(loc)
+                                }
                             }
                         }
                     } label: {
@@ -85,14 +103,21 @@ extension StatsView {
                                 .font(.caption)
                             Image(systemName: "chevron.up.chevron.down")
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(statsTheme.metadata)
                         }
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, displaySettings.metrics.chipHorizontalPadding)
                         .padding(.vertical, displaySettings.metrics.chipVerticalPadding)
                         .frame(minHeight: 44)
-                        .background(Color.gray.opacity(0.12))
+                        .background(statsTheme.palette?.softAccent ?? statsTheme.chip)
                         .clipShape(Capsule())
+                        .overlay {
+                            if let palette = statsTheme.palette {
+                                Capsule().strokeBorder(palette.controlOutline, lineWidth: statsTheme.increased ? 2 : 1)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
+                        }
                     }
                     .accessibilityIdentifier("stats.filter.location")
                 }

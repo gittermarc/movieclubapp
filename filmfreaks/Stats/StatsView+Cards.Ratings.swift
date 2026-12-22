@@ -15,7 +15,7 @@ extension StatsView {
                 if currentUsers.isEmpty {
                     Text("Noch keine Mitglieder in der Filmgruppe.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 } else {
                     let totalMovies = filteredMovies.count
                     let denom = max(1, totalMovies)
@@ -26,11 +26,11 @@ extension StatsView {
                             if totalMovies == 0 {
                                 Text("Im aktuellen Filter gibt es keine Filme.")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(statsTheme.metadata)
                             } else {
                                 Text("Bezogen auf \(totalMovies) Filme im aktuellen Filter.")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(statsTheme.metadata)
                             }
 
                             if !activeReviewerNamesSet.isEmpty {
@@ -38,7 +38,7 @@ extension StatsView {
                                     .font(.caption2.weight(.semibold))
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 5)
-                                    .background(Color.gray.opacity(0.12))
+                                    .background(statsTheme.chip)
                                     .clipShape(Capsule())
                             }
                         }
@@ -58,16 +58,16 @@ extension StatsView {
                                             StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                                                 Text("\(stats.movieCount)/\(totalMovies) Filme")
                                                     .font(.caption)
-                                                    .foregroundStyle(.secondary)
+                                                    .foregroundStyle(statsTheme.metadata)
 
                                                 Text("• \(stats.ratingsCount) Beiträge")
                                                     .font(.caption)
-                                                    .foregroundStyle(.secondary)
+                                                    .foregroundStyle(statsTheme.metadata)
 
                                                 if missing > 0 && totalMovies > 0 {
                                                     Text("• \(missing) fehlen")
                                                         .font(.caption)
-                                                        .foregroundStyle(.secondary)
+                                                        .foregroundStyle(statsTheme.metadata)
                                                 }
                                             }
                                         }
@@ -78,50 +78,50 @@ extension StatsView {
                                                 .monospacedDigit()
                                                 .padding(.horizontal, 10)
                                                 .padding(.vertical, 6)
-                                                .background(displaySettings.tintSoftBackground)
+                                                .background(statsTheme.palette?.softAccent ?? displaySettings.tintSoftBackground)
                                                 .clipShape(RoundedRectangle(cornerRadius: 10))
                                         } else {
                                             Text("–")
                                                 .font(.headline)
-                                                .foregroundStyle(.secondary)
+                                                .foregroundStyle(statsTheme.metadata)
                                         }
                                     }
 
                                     if stats.numericRatingsCount != stats.ratingsCount {
                                         Text("\(stats.numericRatingsCount) Beiträge mit Zahlenwertung")
                                             .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(statsTheme.metadata)
                                     }
 
                                     ProgressView(value: progress)
-                                        .tint(displaySettings.tintColor)
+                                        .tint(statsTheme.palette?.accent ?? displaySettings.tintColor)
 
                                     VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
                                         Text("Bewertungsabdeckung: \(String(format: "%.0f", progress * 100))%")
                                             .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(statsTheme.metadata)
 
                                         if totalMovies > 0 && stats.movieCount == totalMovies {
                                             Text("Komplett")
                                                 .font(.caption2.weight(.semibold))
                                                 .padding(.horizontal, 8)
                                                 .padding(.vertical, 5)
-                                                .background(Color.green.opacity(0.15))
+                                                .background(statsTheme.badge(.green))
                                                 .clipShape(Capsule())
                                         } else if stats.ratingsCount == 0 {
                                             Text("Noch nichts bewertet")
                                                 .font(.caption2.weight(.semibold))
                                                 .padding(.horizontal, 8)
                                                 .padding(.vertical, 5)
-                                                .background(Color.orange.opacity(0.15))
+                                                .background(statsTheme.badge(.orange))
                                                 .clipShape(Capsule())
                                         }
                                     }
                                 }
                                 .padding(12)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 16)
-                                        .fill(Color(.tertiarySystemBackground))
+                                    RoundedRectangle(cornerRadius: statsTheme.palette == nil ? 16 : displaySettings.cardCornerRadius)
+                                        .fill(statsTheme.inset)
                                 )
                             }
                         }

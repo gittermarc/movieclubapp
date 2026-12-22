@@ -6,6 +6,7 @@
 internal import SwiftUI
 
 struct CustomGoalPersonSection: View {
+    @MovieDetailTheme private var theme
 
     let title: String
     let placeholder: String
@@ -22,9 +23,9 @@ struct CustomGoalPersonSection: View {
     let onQueryChanged: (String) -> Void
 
     var body: some View {
-        Section(title) {
+        GoalEditorSection(title) {
             VStack(alignment: .leading, spacing: 10) {
-                TextField(placeholder, text: $personQuery)
+                GoalEditorSearchField(title: placeholder, query: $personQuery)
                     .textInputAutocapitalization(.words)
                     .onChange(of: personQuery) { _, newValue in
                         onQueryChanged(newValue)
@@ -32,36 +33,15 @@ struct CustomGoalPersonSection: View {
 
                 if selectedPersonId > 0 {
                     HStack(spacing: 10) {
-                        if let p = selectedProfilePath, let url = URL(string: "https://image.tmdb.org/t/p/w185\(p)") {
-                            CachedAsyncImage(url: url) { phase in
-                                switch phase {
-                                case .empty:
-                                    RoundedRectangle(cornerRadius: 8).foregroundStyle(.gray.opacity(0.15))
-                                        .overlay { ProgressView() }
-                                case .success(let image):
-                                    image.resizable().scaledToFill()
-                                case .failure:
-                                    RoundedRectangle(cornerRadius: 8).foregroundStyle(.gray.opacity(0.15))
-                                        .overlay { Image(systemName: "person.fill").foregroundStyle(.secondary) }
-                                @unknown default:
-                                    RoundedRectangle(cornerRadius: 8).foregroundStyle(.gray.opacity(0.15))
-                                }
-                            }
-                            .frame(width: 40, height: 40)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                        } else {
-                            RoundedRectangle(cornerRadius: 8)
-                                .foregroundStyle(.gray.opacity(0.15))
-                                .frame(width: 40, height: 40)
-                                .overlay { Image(systemName: "person.fill").foregroundStyle(.secondary) }
-                        }
-
+                        GoalEditorPortrait(path: selectedProfilePath, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(selectedPersonName)
+                                .foregroundStyle(theme.text)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .font(.subheadline.weight(.semibold))
                             Text("Ausgewählt")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.metadata)
                         }
 
                         Spacer()
@@ -72,6 +52,8 @@ struct CustomGoalPersonSection: View {
                             selectedProfilePath = nil
                         } label: {
                             Image(systemName: "xmark.circle.fill")
+                                .frame(minWidth: 44, minHeight: 44)
+                                .accessibilityLabel("Auswahl entfernen")
                         }
                         .buttonStyle(.plain)
                     }
@@ -80,7 +62,7 @@ struct CustomGoalPersonSection: View {
                 if isSearchingPerson {
                     HStack(spacing: 10) {
                         ProgressView()
-                        Text("Suche …").font(.caption).foregroundStyle(.secondary)
+                        Text("Suche läuft").font(.caption).foregroundStyle(theme.metadata)
                     }
                 }
 
@@ -89,7 +71,7 @@ struct CustomGoalPersonSection: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(verbatim: "Vorschläge aus \(Calendar.current.component(.year, from: Date())) / deiner Auswahl:")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.metadata)
 
                             // Use `enumerated()` as the identity so taps stay correct even if
                             // we accidentally have duplicate personIds in suggestions.
@@ -101,11 +83,14 @@ struct CustomGoalPersonSection: View {
                                 } label: {
                                     HStack {
                                         Text(s.name)
+                                            .foregroundStyle(theme.palette?.accent ?? .primary)
+                                            .fixedSize(horizontal: false, vertical: true)
                                         Spacer()
                                         Text("\(s.count)x")
                                             .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(theme.metadata)
                                     }
+                                    .frame(minHeight: 44)
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
@@ -114,7 +99,7 @@ struct CustomGoalPersonSection: View {
                     } else {
                         Text("Tipp: Such oben nach einem Namen oder öffne ein paar Filmdetails, damit Cast/Regie lokal gespeichert wird.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                     }
                 } else {
                     if !personResults.isEmpty {
@@ -127,41 +112,21 @@ struct CustomGoalPersonSection: View {
                                 personResults = []
                             } label: {
                                 HStack(spacing: 10) {
-                                    if let path = p.profile_path, let url = URL(string: "https://image.tmdb.org/t/p/w185\(path)") {
-                                        CachedAsyncImage(url: url) { phase in
-                                            switch phase {
-                                            case .empty:
-                                                RoundedRectangle(cornerRadius: 8).foregroundStyle(.gray.opacity(0.15))
-                                                    .overlay { ProgressView() }
-                                            case .success(let image):
-                                                image.resizable().scaledToFill()
-                                            case .failure:
-                                                RoundedRectangle(cornerRadius: 8).foregroundStyle(.gray.opacity(0.15))
-                                                    .overlay { Image(systemName: "person.fill").foregroundStyle(.secondary) }
-                                            @unknown default:
-                                                RoundedRectangle(cornerRadius: 8).foregroundStyle(.gray.opacity(0.15))
-                                            }
-                                        }
-                                        .frame(width: 34, height: 34)
-                                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                                    } else {
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .foregroundStyle(.gray.opacity(0.15))
-                                            .frame(width: 34, height: 34)
-                                            .overlay { Image(systemName: "person.fill").foregroundStyle(.secondary) }
-                                    }
-
+                                    GoalEditorPortrait(path: p.profile_path, size: 34)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(p.name)
+                                            .foregroundStyle(theme.palette?.accent ?? .primary)
+                                            .fixedSize(horizontal: false, vertical: true)
                                         if let dep = p.known_for_department, !dep.isEmpty {
                                             Text(dep)
                                                 .font(.caption)
-                                                .foregroundStyle(.secondary)
+                                                .foregroundStyle(theme.metadata)
                                         }
                                     }
 
                                     Spacer()
                                 }
+                                .frame(minHeight: 44)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -169,7 +134,7 @@ struct CustomGoalPersonSection: View {
                     } else if !personQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !isSearchingPerson {
                         Text("Keine Treffer.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
                     }
                 }
             }

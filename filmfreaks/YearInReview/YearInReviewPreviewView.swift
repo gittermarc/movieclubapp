@@ -6,10 +6,12 @@ struct YearInReviewPreviewView: View {
     let result: YearInReviewPreview
     let onEdit: () -> Void
     @AccessibilityFocusState private var atHeading: Bool
+    @MovieDetailTheme private var theme
 
     var body: some View {
         Text("Bildvorschau")
             .font(.title2.bold())
+            .foregroundStyle(theme.text)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("yearInReview.card.ready")
             .accessibilityFocused($atHeading)
@@ -17,12 +19,14 @@ struct YearInReviewPreviewView: View {
 
         Text(verbatim: result.geometry.label)
             .font(.headline)
+            .foregroundStyle(theme.text)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("yearInReview.card.geometry.ready")
             .yearInReviewFootprint(.previewGeometry)
 
         Text(verbatim: result.hasCover ? "Motiv mit Filmcover" : "Motiv mit Kinosaal")
             .font(.subheadline.weight(.medium))
+            .foregroundStyle(theme.metadata)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("yearInReview.card.motif")
             .yearInReviewFootprint(.previewMotif)
@@ -49,6 +53,7 @@ struct YearInReviewPreviewAction: View {
     let controls: YearInReviewPreviewControls
     let removeTitle: () -> Void
     @AccessibilityFocusState private var atError: Bool
+    @MovieDetailTheme private var theme
 
     var body: some View {
         switch controls.state {
@@ -56,10 +61,12 @@ struct YearInReviewPreviewAction: View {
             YearInReviewPreviewButton(label: "Vorschau erstellen", id: "preview", action: controls.generate)
         case .rendering:
             Text("Die Karte wird erstellt.")
+                .foregroundStyle(theme.text)
             YearInReviewPreviewButton(label: "Erstellen abbrechen", id: "cancel", action: controls.discard)
         case .failed(let reason):
             Text(verbatim: explanation(reason))
                 .font(.body.weight(.medium))
+                .foregroundStyle(theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("yearInReview.card.error")
                 .yearInReviewFootprint(.previewError)
@@ -96,6 +103,7 @@ struct YearInReviewPreviewButton: View {
     let action: () -> Void
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
+    @MovieDetailTheme private var theme
 
     var body: some View {
         Button(action: action) {
@@ -105,10 +113,10 @@ struct YearInReviewPreviewButton: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.bordered)
-        .tint(accessibility.increasedContrast ? Color.primary : Color.accentColor)
+        .appearanceSecondaryAction()
+        .tint(theme.palette?.accent ?? (accessibility.increasedContrast ? Color.primary : Color.accentColor))
         .overlay {
-            if accessibility.increasedContrast {
+            if theme.palette == nil && accessibility.increasedContrast {
                 RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
                     .strokeBorder(Color.primary, lineWidth: 2)
                     .accessibilityHidden(true)

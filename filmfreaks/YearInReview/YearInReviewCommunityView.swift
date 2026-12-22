@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct YearInReviewCommunityView: View {
+    @MovieDetailTheme private var theme
     let snapshot: YearInReviewSnapshot
 
     private var genres: YearInReviewGenres { snapshot.report.genres }
@@ -29,7 +30,7 @@ struct YearInReviewCommunityView: View {
             if genres.coveredFilmCount > 0 {
                 Text("Ein Film kann zu mehreren Genres zählen. Wie oft ihr ein Genre seht, sagt nichts darüber aus, wie gut es euch gefällt.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
         }
         StatsDashboardCard(title: "Meiste Beiträge", systemImage: "text.bubble") {
@@ -49,7 +50,7 @@ struct YearInReviewCommunityView: View {
             }
             Text("Pro Film zählt ein Beitrag je heutigem Mitglied. Ein Beitrag verrät nicht, wer beim Filmabend dabei war.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
     }
 }

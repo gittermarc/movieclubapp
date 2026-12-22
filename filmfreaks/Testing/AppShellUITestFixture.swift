@@ -266,6 +266,9 @@ final class AppShellUITestFixture: ObservableObject {
             displaySettings.ratingDisplayMode = .fazitAverage
         }
         prepareSettingsErrorData()
+        if let preset = AppShellUITestConfiguration.statsCinemaPreset {
+            displaySettings.applyPreset(preset)
+        }
         if let preset = AppShellUITestConfiguration.searchCinemaPreset {
             displaySettings.applyPreset(preset)
         }

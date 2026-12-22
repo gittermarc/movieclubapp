@@ -10,6 +10,7 @@ struct YearInReviewSummaryView: View {
     var entry: YearInReviewStoryEntryView? = nil
     var numbersRequest: UUID? = nil
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @MovieDetailTheme private var theme
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.layoutDirection) private var direction
     @ScaledMetric(relativeTo: .caption) private var columnWidth: CGFloat = 180
@@ -53,16 +54,16 @@ struct YearInReviewSummaryView: View {
             activity
             Text("Jeder Film mit Sichtungsdatum zählt einmal, auch ohne Bewertung. Die Statistikfilter gelten hier nicht.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
         if report.undatedClubFilmCount > 0 {
-            Divider()
+            YearInReviewDivider()
             Text(YearInReviewViewText.films(report.undatedClubFilmCount) + " ohne Sichtungsdatum")
                 .font(.subheadline.bold())
                 .accessibilityIdentifier("yearInReview.undated")
             Text("Diese Angabe gilt für den gesamten Club. Filme ohne Datum bleiben außerhalb der Jahreszahlen.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
     }
 
@@ -95,7 +96,7 @@ struct YearInReviewSummaryView: View {
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
+        .modifier(YearInReviewChoice(selected: false))
         .accessibilityLabel(Text(verbatim: YearInReviewComparisonText.yearMenu(snapshot, perspective: perspective)))
         .accessibilityValue(Text(verbatim: String(report.year)))
         .accessibilityIdentifier("yearInReview.year")

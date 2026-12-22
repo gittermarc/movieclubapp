@@ -9,6 +9,8 @@ internal import SwiftUI
 
 struct GoalsYearlyGoalCardView: View {
 
+    @MovieDetailTheme private var theme
+    @Environment(\.dynamicTypeSize) private var size
     @Binding var selectedYear: Int
 
     let yearOptions: [Int]
@@ -16,15 +18,24 @@ struct GoalsYearlyGoalCardView: View {
     let yearlyTarget: Int
     let onSetYearlyTarget: (Int) -> Void
     let yearlyProgress: Double
+    let hasExplicitTarget: Bool
+
+    private var row: AnyLayout {
+        size.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 8))
+    }
 
     var body: some View {
         GoalCardContainer {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
+                row {
                     Text(verbatim: "Jahresziel \(selectedYear)")
                         .font(.headline)
+                        .foregroundStyle(theme.text)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                    Spacer()
+                    if !size.isAccessibilitySize { Spacer(minLength: 0) }
 
                     Menu {
                         Button("Dieses Jahr") {
@@ -40,22 +51,34 @@ struct GoalsYearlyGoalCardView: View {
                                 .font(.subheadline.weight(.semibold))
                             Image(systemName: "chevron.up.chevron.down")
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.palette?.accent ?? .secondary)
+                                .accessibilityHidden(true)
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(Color.gray.opacity(0.12))
-                        .clipShape(Capsule())
+                        .background(theme.palette?.softAccent ?? Color.gray.opacity(0.12), in: Capsule())
+                        .overlay {
+                            if let palette = theme.palette {
+                                Capsule().strokeBorder(palette.controlOutline,
+                                    lineWidth: palette.accessibility.increasedContrast ? 2 : 1)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
+                    .accessibilityLabel("Jahr auswählen")
+                    .accessibilityValue(Text(verbatim: "\(selectedYear)"))
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack {
+                    row {
                         Text("\(moviesInSelectedYear.count) / \(yearlyTarget) Filme")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.metadata)
+                            .fixedSize(horizontal: false, vertical: true)
 
-                        Spacer()
+                        if !size.isAccessibilitySize { Spacer(minLength: 0) }
 
                         Stepper(
                             value: Binding(
@@ -70,9 +93,11 @@ struct GoalsYearlyGoalCardView: View {
                             EmptyView()
                         }
                         .labelsHidden()
+                        .accessibilityLabel("Jahresziel in Filmen")
+                        .accessibilityValue("\(yearlyTarget)")
                     }
 
-                    ProgressView(value: yearlyProgress)
+                    GoalProgressView(value: yearlyProgress, explicitTarget: hasExplicitTarget)
                 }
 
                 if !moviesInSelectedYear.isEmpty {
@@ -87,7 +112,8 @@ struct GoalsYearlyGoalCardView: View {
                 } else {
                     Text(verbatim: "Noch keine Filme in \(selectedYear) markiert.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

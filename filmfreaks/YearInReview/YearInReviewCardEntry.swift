@@ -12,7 +12,7 @@ struct YearInReviewCardEntry: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .appearanceSecondaryAction()
         .accessibilityLabel("Karte zusammenstellen")
         .accessibilityHint("Wähle die Highlights und prüfe den vollständigen Kartentext.")
         .accessibilityIdentifier("yearInReview.card.open")

@@ -49,7 +49,7 @@ struct YearInReviewPerspectiveView: View {
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
+        .modifier(YearInReviewChoice(selected: active))
         .accessibilityLabel(Text(verbatim: title))
         .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityIdentifier("yearInReview.\(id)")

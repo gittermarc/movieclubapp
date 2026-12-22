@@ -4,6 +4,8 @@ struct StatsSnapshotStatusView: View {
     let phase: StatsSnapshotPhase
     @MovieDetailAccessibility private var accessibility
 
+    @MovieDetailTheme private var theme
+
     var body: some View {
         HStack(spacing: 8) {
             if phase == .calculating {
@@ -15,7 +17,7 @@ struct StatsSnapshotStatusView: View {
             }
             Text(message)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("stats.snapshot.state")
                 .accessibilityValue(phase.rawValue)

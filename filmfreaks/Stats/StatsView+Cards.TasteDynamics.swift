@@ -19,11 +19,11 @@ extension StatsView {
                    hotTakeReviewer == nil {
                     Text("Noch nicht genug gemeinsame Bewertungen für belastbare Gruppen-Dynamik im aktuellen Filter.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 } else {
                     Text("Diese Insights vergleichen nur gemeinsame Bewertungen und blenden dünne Datenlagen aus.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
 
                     if let tasteTwins {
                         tastePairInsightRow(
@@ -32,7 +32,7 @@ extension StatsView {
                             detail: "Ø Abweichung \(String(format: "%.1f", tasteTwins.averageDifference)) bei \(tasteTwins.sharedMoviesCount) gemeinsamen Filmen",
                             systemImage: "person.2.fill",
                             badgeText: "nah dran",
-                            badgeBackground: Color.green.opacity(0.15)
+                            badgeBackground: statsTheme.badge(.green)
                         )
                     }
 
@@ -43,7 +43,7 @@ extension StatsView {
                             detail: "Ø Abstand \(String(format: "%.1f", frictionPair.averageDifference)) bei \(frictionPair.sharedMoviesCount) gemeinsamen Filmen",
                             systemImage: "bolt.horizontal.fill",
                             badgeText: "diskutiert gern",
-                            badgeBackground: Color.orange.opacity(0.15)
+                            badgeBackground: statsTheme.badge(.orange)
                         )
                     }
 
@@ -61,7 +61,7 @@ extension StatsView {
                                         biasText: String(format: "%.1f unter Gruppe", abs(strictestReviewer.averageBias)),
                                         comparisonsText: "\(strictestReviewer.comparableRatingsCount) Vergleiche",
                                         systemImage: "arrow.down.circle.fill",
-                                        badgeBackground: Color.red.opacity(0.15)
+                                        badgeBackground: statsTheme.badge(.red)
                                     )
                                 }
 
@@ -72,7 +72,7 @@ extension StatsView {
                                         biasText: String(format: "%.1f über Gruppe", mostGenerousReviewer.averageBias),
                                         comparisonsText: "\(mostGenerousReviewer.comparableRatingsCount) Vergleiche",
                                         systemImage: "arrow.up.circle.fill",
-                                        badgeBackground: Color.green.opacity(0.15)
+                                        badgeBackground: statsTheme.badge(.green)
                                     )
                                 }
                             }
@@ -86,7 +86,7 @@ extension StatsView {
                             detail: "\(hotTakeReviewer.hotTakeCount) deutliche Ausreißer bei \(hotTakeReviewer.comparableRatingsCount) Vergleichen • Quote \(Int((hotTakeReviewer.hotTakeRate * 100).rounded()))%",
                             systemImage: "flame.fill",
                             badgeText: String(format: "Ø %.1f Abstand", hotTakeReviewer.averageAbsoluteDeviation),
-                            badgeBackground: Color.purple.opacity(0.15)
+                            badgeBackground: statsTheme.badge(.purple)
                         )
                     }
                 }
@@ -106,7 +106,7 @@ extension StatsView {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: systemImage)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(statsTheme.metadata)
                 .frame(width: 20, height: 20)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -129,12 +129,12 @@ extension StatsView {
 
                 Text(detail)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(statsTheme.metadata)
             }
         }
         .padding(12)
-        .background(Color(.tertiarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .background(statsTheme.inset)
+        .clipShape(RoundedRectangle(cornerRadius: statsTheme.palette == nil ? 16 : displaySettings.cardCornerRadius))
     }
 
     @ViewBuilder
@@ -150,11 +150,11 @@ extension StatsView {
             HStack(spacing: 8) {
                 Image(systemName: systemImage)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(statsTheme.metadata)
 
                 Text(title)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(statsTheme.metadata)
             }
 
             Text(reviewerName)
@@ -162,19 +162,19 @@ extension StatsView {
 
             Text(biasText)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(statsTheme.text)
 
             Text(comparisonsText)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(statsTheme.metadata)
 
             Spacer(minLength: 0)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color(.tertiarySystemBackground))
+            RoundedRectangle(cornerRadius: statsTheme.palette == nil ? 16 : displaySettings.cardCornerRadius)
+                .fill(statsTheme.inset)
         )
         .overlay(alignment: .topTrailing) {
             RoundedRectangle(cornerRadius: 10)

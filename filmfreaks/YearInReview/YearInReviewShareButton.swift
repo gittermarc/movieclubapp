@@ -10,12 +10,14 @@ struct YearInReviewShareButton: View {
     @Environment(\.appRatingHandoff) private var handoff
     @EnvironmentObject private var displaySettings: DisplaySettings
     @AccessibilityFocusState private var focusFailure: Bool
+    @MovieDetailTheme private var theme
 
     var body: some View {
         if let presenter, let handoff, let route {
             VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
                 Text("Du teilst nur das angezeigte Bild. Bereits übergebene Kopien lassen sich nicht zurückholen.")
                     .font(.subheadline)
+                    .foregroundStyle(theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                 YearInReviewPreviewButton(label: "Karte teilen", id: "share") {
                     guard !session.busy else { return }
@@ -30,6 +32,7 @@ struct YearInReviewShareButton: View {
                 if session.failed {
                     Text("Die Karte konnte nicht geteilt werden. Bitte versuche es erneut.")
                         .font(.body.weight(.medium))
+                        .foregroundStyle(theme.text)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("yearInReview.card.shareError")
                         .yearInReviewFootprint(.shareError)

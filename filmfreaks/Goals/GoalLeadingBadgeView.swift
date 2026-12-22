@@ -14,6 +14,7 @@ struct GoalLeadingBadgeView: View {
     var cornerRadius: CGFloat = 10
 
     @EnvironmentObject var displaySettings: DisplaySettings
+    @MovieDetailTheme private var theme
     @Environment(\.displayScale) private var displayScale
     @Environment(\.posterImageScope) private var scope
 
@@ -45,10 +46,10 @@ struct GoalLeadingBadgeView: View {
     private func iconBadge(systemImage: String, hierarchical: Bool) -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(displaySettings.tintSoftBackground)
+                .fill(theme.palette?.softAccent ?? displaySettings.tintSoftBackground)
 
             Image(systemName: systemImage)
-                .if(hierarchical) { view in
+                .if(hierarchical && theme.palette == nil) { view in
                     view.symbolRenderingMode(.hierarchical)
                 }
                 .foregroundStyle(.tint)
@@ -70,27 +71,22 @@ struct GoalLeadingBadgeView: View {
                 switch phase {
                 case .empty:
                     RoundedRectangle(cornerRadius: cornerRadius)
-                        .foregroundStyle(.gray.opacity(0.15))
+                        .fill(theme.palette?.inset ?? Color.gray.opacity(0.15))
                         .overlay { ProgressView() }
                 case .success(let img):
                     img.resizable().scaledToFill()
                 case .failure:
                     RoundedRectangle(cornerRadius: cornerRadius)
-                        .foregroundStyle(.gray.opacity(0.15))
-                        .overlay { Image(systemName: fallbackSystemImage) }
+                        .fill(theme.palette?.inset ?? Color.gray.opacity(0.15))
+                        .overlay { Image(systemName: fallbackSystemImage).foregroundStyle(theme.text) }
                 @unknown default:
                     RoundedRectangle(cornerRadius: cornerRadius)
-                        .foregroundStyle(.gray.opacity(0.15))
+                        .fill(theme.palette?.inset ?? Color.gray.opacity(0.15))
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         } else {
-            ZStack {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(displaySettings.tintSoftBackground)
-                Image(systemName: fallbackSystemImage)
-                    .foregroundStyle(.tint)
-            }
+            iconBadge(systemImage: fallbackSystemImage, hierarchical: false)
         }
     }
 }

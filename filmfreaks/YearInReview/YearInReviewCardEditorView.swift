@@ -6,7 +6,6 @@ struct YearInReviewCardEditorView: View {
     let preview: YearInReviewPreviewControls
     let onToggle: (YearInReviewCardOption, Bool) -> Void
     let onClose: () -> Void
-    @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
         ScrollView {
@@ -17,8 +16,7 @@ struct YearInReviewCardEditorView: View {
         }
         // Only a completed preview or a return to editing starts at the top.
         .id(preview.state.result != nil)
-        .background(Color(.systemGroupedBackground).ignoresSafeArea())
-        .fontDesign(displaySettings.preferredFontDesign)
+        .yearInReviewAppSurface()
         .accessibilityIdentifier("yearInReview.card.scroll")
         .accessibilityAction(.escape) {
             switch preview.state {
@@ -35,6 +33,7 @@ struct YearInReviewCardEditorPage: View {
     let onToggle: (YearInReviewCardOption, Bool) -> Void
     let onClose: () -> Void
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @MovieDetailTheme private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.rowHStackSpacing) {
@@ -55,12 +54,13 @@ struct YearInReviewCardEditorPage: View {
                 StatsDashboardCard(title: YearInReviewCardText.heading(for: editor.content)) {
                     Text("Wähle bis zu drei Highlights. Du kannst auch alle abwählen.")
                         .font(.subheadline)
+                        .foregroundStyle(theme.metadata)
                     ForEach(YearInReviewCardOption.allCases, id: \.self) { option in
-                        Divider()
+                        YearInReviewDivider()
                         YearInReviewCardEditorChoice(option: option, editor: editor, onToggle: onToggle)
                     }
                     if editor.isSelected(.title), let cover = preview.cover {
-                        Divider()
+                        YearInReviewDivider()
                         YearInReviewCoverToggle(control: cover)
                     }
                 }
@@ -80,7 +80,7 @@ struct YearInReviewCardEditorPage: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .appearanceSecondaryAction()
         .accessibilityHint("Verwirft deine Auswahl und die Vorschau.")
         .accessibilityIdentifier("yearInReview.card.close")
         .yearInReviewFootprint(.close)
@@ -90,6 +90,7 @@ struct YearInReviewCardEditorPage: View {
         StatsDashboardCard(title: "Text der Karte") {
             Text(verbatim: text)
                 .font(.body)
+                .foregroundStyle(theme.text)
                 .lineSpacing(displaySettings.metrics.compactRowVerticalPadding)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

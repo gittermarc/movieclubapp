@@ -18,7 +18,6 @@ struct ContentMoviesListSection: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var direction
     @ScaledMetric(relativeTo: .body) private var minimumTextWidth: CGFloat = 108
-    @ScaledMetric(relativeTo: .caption) private var actionWidth: CGFloat = 108
     @ContentLibraryTheme private var theme
 
     let items: [ContentMovieItem]
@@ -50,7 +49,6 @@ struct ContentMoviesListSection: View {
 
                                 ContentMovieRatingAction(
                                     movie: movie,
-                                    compact: selectedViewStyle == .compactList,
                                     onRateMovie: onRateMovie,
                                     surfacePalette: theme.palette
                                 )
@@ -140,7 +138,7 @@ struct ContentMoviesListSection: View {
         let gap = compact ? theme.metrics.compactRowHStackSpacing : theme.metrics.rowHStackSpacing
         return AnyLayout(ContentMovieActionLayout(
             minimumFilmWidth: minimumTextWidth + inset + (showPoster ? posterWidth + gap : 0),
-            maximumActionWidth: compact ? 44 : actionWidth,
+            actionWidth: ContentMovieRatingAction.targetSize,
             spacing: theme.metrics.cardInnerSpacing,
             layoutDirection: direction
         ))

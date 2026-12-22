@@ -12,7 +12,17 @@ struct TimelineView: View {
     @EnvironmentObject var movieStore: MovieStore
     @EnvironmentObject var userStore: UserStore
     @EnvironmentObject var displaySettings: DisplaySettings
-    @StateObject var viewModel = TimelineViewModel()
+    @StateObject var viewModel: TimelineViewModel
+    private var reader = AppearancePaletteReader()
+    @MovieDetailAccessibility private var accessibility
+
+    init(viewModel: TimelineViewModel? = nil) {
+        _viewModel = StateObject(wrappedValue: viewModel ?? TimelineViewModel())
+    }
+
+    private var palette: AppearancePalette? {
+        reader.customPalette(for: displaySettings)?.shellSurface
+    }
 
     // MARK: - Tuning (hier kannst du später easy nachjustieren)
     private let cardAspectRatio: CGFloat = 2.0 / 3.0      // 👈 Poster-Format (höher)
@@ -24,7 +34,7 @@ struct TimelineView: View {
         let snapshot = viewModel.snapshot(for: context)
 
         ZStack {
-            Color(.systemGroupedBackground)
+            (palette?.canvas ?? Color(.systemGroupedBackground))
                 .ignoresSafeArea()
 
             ScrollView {
@@ -68,6 +78,7 @@ struct TimelineView: View {
                         }
                     } else {
                         ProgressView("Timeline wird aktualisiert")
+                            .foregroundStyle(palette?.text ?? .primary)
                             .frame(maxWidth: .infinity)
                             .padding()
                     }
@@ -79,6 +90,8 @@ struct TimelineView: View {
         }
         .navigationTitle("Timeline")
         .navigationBarTitleDisplayMode(.inline)
+        .modifier(MovieDetailBar())
+        .modifier(MovieDetailAppearance())
         .navigationDestination(for: TimelineMovieDestination.self) { destination in
             TimelineMovieDetailDestinationView(destination: destination)
                 .appShellContextInset()
@@ -97,20 +110,35 @@ struct TimelineView: View {
     // MARK: - Sticky Month Header
 
     private func monthHeader(date: Date) -> some View {
-        ZStack(alignment: .leading) {
-            Rectangle()
-                .fill(Color(.systemGroupedBackground))
-                .overlay(.ultraThinMaterial.opacity(0.9))
-
-            Text(monthFormatter.string(from: date))
-                .font(.title3.bold())
-                .padding(.horizontal)
-                .padding(.vertical, 10)
-        }
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .overlay(alignment: .bottom) {
-            Divider().opacity(0.35)
-        }
+        let colors = palette
+        return Text(monthFormatter.string(from: date))
+            .font(.title3.bold())
+            .foregroundStyle(colors?.text ?? .primary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background {
+                if let colors {
+                    colors.header
+                } else {
+                    Color(.systemGroupedBackground)
+                        .overlay {
+                            if !accessibility.reduceTransparency && !accessibility.increasedContrast {
+                                Rectangle().fill(.ultraThinMaterial.opacity(0.9))
+                            }
+                        }
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if let colors {
+                    Rectangle().fill(colors.separator).frame(height: 1)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                } else {
+                    Divider().opacity(0.35)
+                }
+            }
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

@@ -1,5 +1,9 @@
 # PROJECT_CONTEXT.md
 
+## Darstellung · PR 10/12 · 22.12.2026
+
+Statistik, Timeline, Ziele und die Bedienung des Filmjahrs verwenden Red Carpet und Drive-In. Story und PNG behalten ihre eigene Gestaltung. In „Filme“ zeigen „Details“ und „Liste kompakt“ bei allen sechs Presets dasselbe Bewertungssymbol mit eigenem VoiceOver-Namen. [Umsetzung und Prüfung](PR_NOTES/TMC_THEMES_PR10.md) · [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md)
+
 ## Darstellung · PR 09/12 · 22.12.2026
 
 Red Carpet und Drive-In reichen vom Bewertungseinstieg über die Eingabe bis zu Gruppenwerten und Volltext. Fazitskala, Dreierskala der Kriterien und Textbeiträge behalten ihre Bedeutung. Die Eingabe bleibt an dieselbe Sitzung und denselben Entwurf gebunden. [Umsetzung und Prüfung](PR_NOTES/TMC_THEMES_PR09.md) · [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md)

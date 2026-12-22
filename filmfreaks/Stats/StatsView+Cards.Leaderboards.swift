@@ -16,7 +16,7 @@ extension StatsView {
                 if genresDisplaySource.isEmpty {
                     Text("Keine Genres im ausgewählten Zeitraum/Ort.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 } else {
                     let totalMovies = max(filteredMovies.count, 1)
                     let top = Array(genresDisplaySource.prefix(9))
@@ -25,7 +25,7 @@ extension StatsView {
 
                     Text("Eure Top-Genres")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
 
                     VStack(spacing: 8) {
                         ForEach(Array(top.enumerated()), id: \.element.genre) { index, entry in
@@ -62,12 +62,12 @@ extension StatsView {
                                                 .font(.caption)
                                             Text("\(entry.count)")
                                                 .font(.caption2)
-                                                .foregroundStyle(.secondary)
+                                                .foregroundStyle(statsTheme.metadata)
                                                 .monospacedDigit()
                                         }
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 7)
-                                        .background(Color(.tertiarySystemBackground))
+                                        .background(statsTheme.inset)
                                         .clipShape(Capsule())
                                     }
                                     .buttonStyle(.plain)
@@ -77,13 +77,13 @@ extension StatsView {
                             .padding(.top, 6)
                         }
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                         .padding(.top, 2)
                     }
 
                     Text("Tippe ein Genre, um die passenden Filme im Zeitraum zu sehen.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 }
             }
         }
@@ -108,7 +108,7 @@ extension StatsView {
                 if moviesByLocation.isEmpty {
                     Text("Keine Filme im ausgewählten Zeitraum.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 } else {
                     let totalMovies = max(filteredMovies.count, 1)
                     let top = Array(moviesByLocation.prefix(9))
@@ -117,7 +117,7 @@ extension StatsView {
 
                     Text("Eure Top-Orte")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
 
                     VStack(spacing: 8) {
                         ForEach(Array(top.enumerated()), id: \.element.location) { index, entry in
@@ -156,12 +156,12 @@ extension StatsView {
 
                                             Text("\(entry.count)")
                                                 .font(.caption2)
-                                                .foregroundStyle(.secondary)
+                                                .foregroundStyle(statsTheme.metadata)
                                                 .monospacedDigit()
                                         }
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 7)
-                                        .background(Color(.tertiarySystemBackground))
+                                        .background(statsTheme.inset)
                                         .clipShape(Capsule())
                                     }
                                     .buttonStyle(.plain)
@@ -171,13 +171,13 @@ extension StatsView {
                             .padding(.top, 6)
                         }
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                         .padding(.top, 2)
                     }
 
                     Text("Tippe einen Ort, um die passenden Filme im Zeitraum zu sehen.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 }
             }
         }
@@ -190,7 +190,7 @@ extension StatsView {
                 if suggestionsByUser.isEmpty {
                     Text("Keine Vorschläge im ausgewählten Zeitraum/Ort.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 } else {
                     let totalMovies = max(filteredMovies.count, 1)
                     let top = Array(suggestionsByUser.prefix(9))
@@ -199,7 +199,7 @@ extension StatsView {
 
                     Text("Eure Top-Empfehler")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
 
                     VStack(spacing: 8) {
                         ForEach(Array(top.enumerated()), id: \.element.name) { index, entry in
@@ -238,12 +238,12 @@ extension StatsView {
 
                                             Text("\(entry.count)")
                                                 .font(.caption2)
-                                                .foregroundStyle(.secondary)
+                                                .foregroundStyle(statsTheme.metadata)
                                                 .monospacedDigit()
                                         }
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 7)
-                                        .background(Color(.tertiarySystemBackground))
+                                        .background(statsTheme.inset)
                                         .clipShape(Capsule())
                                     }
                                     .buttonStyle(.plain)
@@ -253,13 +253,13 @@ extension StatsView {
                             .padding(.top, 6)
                         }
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                         .padding(.top, 2)
                     }
 
                     Text("Tippe eine Person, um ihre vorgeschlagenen Filme zu sehen.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 }
             }
         }

@@ -3,9 +3,10 @@ internal import SwiftUI
 /// Rating actions stay beside the navigation link so each control has its own hit target.
 struct ContentMovieRatingAction: View {
     @EnvironmentObject private var userStore: UserStore
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 17
+    static let targetSize: CGFloat = 44
 
     let movie: Movie
-    var compact: Bool = false
     let onRateMovie: (UUID) -> Void
     var surfacePalette: AppearancePalette? = nil
 
@@ -17,16 +18,10 @@ struct ContentMovieRatingAction: View {
         Button {
             onRateMovie(movie.id)
         } label: {
-            if compact {
-                Image(systemName: "star.bubble")
-                    .frame(minWidth: 44, minHeight: 44)
-            } else {
-                Label(title, systemImage: "star.bubble")
-                    .font(.caption.weight(.semibold))
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
+            Image(systemName: "star.bubble")
+                .font(.system(size: min(iconSize, 28)))
+                .frame(width: Self.targetSize, height: Self.targetSize)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
         .foregroundStyle(surfacePalette.map { AnyShapeStyle($0.accent) } ?? AnyShapeStyle(.foreground))

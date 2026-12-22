@@ -42,14 +42,17 @@ extension StatsView {
             List {
                 if movies.isEmpty {
                     Text("Keine Filme in diesem Monat.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
+                        .listRowBackground(statsTheme.listRow)
                 } else {
                     ForEach(movies) { movie in
                         movieRow(movie, titleIdentifier: "stats.drilldown.month.title.\(movie.id.uuidString)")
                             .accessibilityElement(children: .contain)
+                            .listRowBackground(statsTheme.listRow)
                     }
                 }
             }
+            .modifier(MovieDetailForm())
             .navigationTitle(StatsMonthLabel.title(for: date, locale: locale, calendar: calendar))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -67,14 +70,17 @@ extension StatsView {
             List {
                 if movies.isEmpty {
                     Text("Keine Filme an diesem Ort.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
+                        .listRowBackground(statsTheme.listRow)
                 } else {
                     ForEach(movies) { movie in
                         movieRow(movie, titleIdentifier: "stats.drilldown.location.title.\(movie.id.uuidString)")
                             .accessibilityElement(children: .contain)
+                            .listRowBackground(statsTheme.listRow)
                     }
                 }
             }
+            .modifier(MovieDetailForm())
             .navigationTitle(loc)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -92,14 +98,17 @@ extension StatsView {
             List {
                 if movies.isEmpty {
                     Text("Keine Filme für diese Person.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
+                        .listRowBackground(statsTheme.listRow)
                 } else {
                     ForEach(movies) { movie in
                         movieRow(movie, titleIdentifier: "stats.drilldown.suggester.title.\(movie.id.uuidString)")
                             .accessibilityElement(children: .contain)
+                            .listRowBackground(statsTheme.listRow)
                     }
                 }
             }
+            .modifier(MovieDetailForm())
             .navigationTitle("Vorgeschlagen von")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -125,20 +134,23 @@ extension StatsView {
                 Section {
                     if entries.isEmpty {
                         Text("Keine Filme im aktuellen Filter.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(statsTheme.metadata)
+                            .listRowBackground(statsTheme.listRow)
                     } else {
                         ForEach(entries) { entry in
                             criticGapRow(entry, kind: kind)
+                                .listRowBackground(statsTheme.listRow)
                         }
                     }
                 } header: {
                     Text(kind.helpText)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                         .textCase(nil)
                 }
             }
             .listStyle(.insetGrouped)
+            .modifier(MovieDetailForm())
             .navigationTitle(kind.sheetTitle)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

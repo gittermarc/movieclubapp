@@ -1,6 +1,6 @@
 # The Movie Club · Darstellung
 
-Stand 22.12.2026 · TMC-THEMES · PR 09/12
+Stand 22.12.2026 · TMC-THEMES · PR 10/12
 
 [Entwürfe](../PR_NOTES/TMC_THEMES_DESIGN/TMC-Themes.pdf) · [PR 01](../PR_NOTES/TMC_THEMES_PR01.md) · [PR 02](../PR_NOTES/TMC_THEMES_PR02.md) · [PR 03](../PR_NOTES/TMC_THEMES_PR03.md) · [Qualitätsregeln](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md) · [Refresh](APP_REFRESH_CONTRACT.md) · [Filmjahr](YEAR_IN_REVIEW_CONTRACT.md)
 
@@ -20,8 +20,8 @@ PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende Swift
 | 06 | Filmabend, Planung, Kalender, Roulette und Abstimmungen | 121/121 Unit und Hosting bestanden, UI vertagt |
 | 07 | [Entdecken, Suche und Empfehlungen](../PR_NOTES/TMC_THEMES_PR07.md) | 168/168 Unit und Hosting bestanden, UI vertagt |
 | 08 | [Film-, Metadaten- und Personendetails](../PR_NOTES/TMC_THEMES_PR08.md) | 126/126 Unit und Hosting nach [FIX01](../PR_NOTES/TMC_THEMES_PR08_FIX01.md) bestanden, UI vertagt |
-| 09 | [Bewertungen, Entwürfe und Rezensionen](../PR_NOTES/TMC_THEMES_PR09.md) | Umgesetzt, native Prüfung und Sichtkontrolle offen |
-| 10 | Statistik, Timeline, Ziele und Filmjahr-Bedienung | Geplant |
+| 09 | [Bewertungen, Entwürfe und Rezensionen](../PR_NOTES/TMC_THEMES_PR09.md) | 214/214 Unit und Hosting bestanden, UI vertagt |
+| 10 | [Statistik, Timeline, Ziele und Filmjahr-Bedienung](../PR_NOTES/TMC_THEMES_PR10.md) | Umgesetzt, native Prüfung und Sichtkontrolle offen |
 | 11 | Einstellungen, Gruppen, Export und restliche App-Flächen | Geplant |
 | 12 | Zusammenspiel und native Abnahme aller sechs Presets | Geplant |
 
@@ -125,6 +125,13 @@ Beide setzen Jahr, Datum, Bewertung, TMDb-Ersatzwert und Kompaktposter auf sicht
 - Die gewählte Fläche folgt dem wirksamen Schema im Editor, bei Konflikten, im Gruppenbereich und in der Rezension. Die Ausnahme für opake Karten und eingelassene Flächen steht im [Qualitätsvertrag](QUALITY_CONTRACT.md). Gruppenverwaltung und Timeline übernehmen sie nur bei expliziter Übergabe.
 - Die zehn Fazitfarben und die sieben Kriterien mit je drei Stufen bleiben fachlich festgelegt. Zahlen auf Farbflächen erhalten kontrastierende Schrift. Abgewählte Kriterien sind hohl, gesetzte gefüllt. Fehlende Werte werden als solche angesagt. Textbeiträge ergeben keine Zahl. Die Badge-Auswahl der Filmliste steuert keine Skala.
 - Die Speicherleiste bleibt außerhalb der scrollenden Eingabe über der Tastatur. Fortsetzen und normales Speichern bleiben getrennte Aktionen. Profil, Eingabe, Save-Token, Entwurf und Ziel der Übergabe gehören zur bestehenden Sitzung. Ein Themewechsel löst keine Abgabe oder Sicherung aus.
+
+## Statistik, Timeline, Ziele und Filmjahr ab PR 10
+
+- Die Palette steuert Flächen, Schrift und Bedienung. Zeitraum, Ort, Mitglied und Bewertungsquelle bleiben fachliche Eingaben. Ein Monat ohne numerischen Beitrag behält seine Filmzahl und erhält keinen Mittelwert. Differenzen, Einheiten, Quellen und die Kennzeichnung erreichter Ziele bleiben lesbar.
+- Die Timeline behält die weiße Schrift auf der dunklen Posterbasis. Die separate Fläche folgt der eng begrenzten Ausnahme im [Qualitätsvertrag](QUALITY_CONTRACT.md). Messung und sichtbarer Text verwenden denselben Schriftentwurf, dieselben Abstände und den eigenen Timeline-Stern.
+- Bericht, Formatwahl, Editor und Bedienelemente der Vorschau verwenden die App-Palette. [Story, Ticketgrafik und beide PNG-Formate](YEAR_IN_REVIEW_CONTRACT.md) bleiben eigenständig. Ein Wechsel ändert weder Bildrechte noch Freigaben, Bildquellen, Renderauftrag oder Exportdaten.
+- In „Filme“ verwenden „Details“ und „Liste kompakt“ in allen sechs Presets das Symbol `star.bubble` mit einem Ziel von 44 × 44 pt. VoiceOver benennt Aktion und Film. Filmlink, direkter Bewertungseinstieg und Wischaktion bleiben getrennt.
 
 ## Grenzen der drei Referenzseiten
 

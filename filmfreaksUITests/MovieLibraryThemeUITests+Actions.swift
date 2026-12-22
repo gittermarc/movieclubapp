@@ -59,6 +59,8 @@ extension MovieLibraryThemeUITests {
             XCTAssertFalse(link.frame.intersects(action.frame))
             XCTAssertGreaterThanOrEqual(action.frame.height, 44)
             XCTAssertGreaterThanOrEqual(action.frame.width, 44)
+            XCTAssertLessThanOrEqual(action.frame.width, 45)
+            XCTAssertLessThanOrEqual(action.frame.height, 45)
             if style == "driveIn" {
                 let row = app.cells.containing(.button, identifier: "rating.movie.open.\(watchedID)").firstMatch
                 XCTAssertTrue(row.waitForExistence(timeout: 5))

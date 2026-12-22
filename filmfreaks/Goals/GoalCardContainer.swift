@@ -9,6 +9,8 @@ internal import SwiftUI
 /// Avoids duplicating background/rounding/shadow styling.
 struct GoalCardContainer<Content: View>: View {
 
+    @MovieDetailTheme private var theme
+    @Environment(\.movieClubAppearance) private var appearance
     let cornerRadius: CGFloat
     let content: Content
 
@@ -19,11 +21,8 @@ struct GoalCardContainer<Content: View>: View {
 
     var body: some View {
         content
-            .padding()
-            .background(
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(Color(.secondarySystemBackground))
-            )
-            .shadow(color: Color.black.opacity(0.03), radius: 3, x: 0, y: 1)
+            .padding(.all, theme.palette == nil ? nil : appearance?.settings.metrics.cardPadding)
+            .modifier(MovieDetailSurface(radius: cornerRadius))
+            .shadow(color: theme.palette == nil ? Color.black.opacity(0.03) : .clear, radius: 3, x: 0, y: 1)
     }
 }

@@ -19,6 +19,7 @@ nonisolated struct TimelinePosterMotion {
 }
 
 struct TimelinePosterViewport: View {
+    @MovieDetailTheme private var theme
     let path: String?
     let motion: TimelinePosterMotion
 
@@ -58,7 +59,7 @@ struct TimelinePosterViewport: View {
             PreparedPosterImage(path: path, pointSize: pointSize) { phase in
                 switch phase {
                 case .empty:
-                    Rectangle().foregroundStyle(.gray.opacity(0.2)).overlay { ProgressView() }
+                    Rectangle().fill(theme.palette?.inset ?? Color.gray.opacity(0.2)).overlay { ProgressView() }
                 case .success(let image):
                     image.resizable()
                 case .failure:
@@ -74,11 +75,11 @@ struct TimelinePosterViewport: View {
 
     private var fallback: some View {
         Rectangle()
-            .foregroundStyle(.gray.opacity(0.18))
+            .fill(theme.palette?.inset ?? Color.gray.opacity(0.18))
             .overlay {
                 Image(systemName: "film")
                     .font(.largeTitle)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
     }
 }

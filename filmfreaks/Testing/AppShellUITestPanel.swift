@@ -84,7 +84,7 @@ struct AppShellUITestPanel: View {
                 AppShellUITestPlanningControls(fixture: fixture)
             }
             if let progress = fixture.statsProgress {
-                AppShellUITestStatsProgressControls(source: progress)
+                AppShellUITestStatsProgressControls(source: progress, display: fixture.displaySettings)
             }
             AppShellUITestActionStrip(fixture: fixture)
         }

@@ -85,7 +85,7 @@ extension StatsView {
                     }
                     .accessibilityIdentifier("shell.stats.yearInReview")
                 }
-                .buttonStyle(.bordered)
+                .appearanceSecondaryAction()
             }
         }
     }

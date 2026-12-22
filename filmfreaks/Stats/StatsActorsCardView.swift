@@ -13,6 +13,8 @@ struct StatsActorsCardView<Row: View>: View {
     let onSelect: (ActorEntry) -> Void
     @ViewBuilder let row: (Int, ActorEntry, Int, Int, Double) -> Row
 
+    @MovieDetailTheme private var theme
+
     var body: some View {
         let value = model.value(for: inputs)
         StatsDashboardCard(title: "Darsteller", systemImage: "person.2.fill") {
@@ -21,7 +23,7 @@ struct StatsActorsCardView<Row: View>: View {
                 if value.actors.isEmpty {
                     Text("Keine Cast-Daten im ausgewählten Zeitraum/Ort.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 } else {
                     let top = Array(value.actors.prefix(9))
                     let rest = Array(value.actors.dropFirst(9))
@@ -32,7 +34,7 @@ struct StatsActorsCardView<Row: View>: View {
 
                     Text("Eure Top-Stars")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                     VStack(spacing: 8) {
                         ForEach(Array(top.enumerated()), id: \.element.id) { index, entry in
                             Button { onSelect(entry) } label: {
@@ -55,12 +57,12 @@ struct StatsActorsCardView<Row: View>: View {
                                             Text(entry.name).font(.caption)
                                             Text("\(entry.count)")
                                                 .font(.caption2)
-                                                .foregroundStyle(.secondary)
+                                                .foregroundStyle(theme.metadata)
                                                 .monospacedDigit()
                                         }
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 7)
-                                        .background(Color(.tertiarySystemBackground))
+                                        .background(theme.palette?.inset ?? Color(.tertiarySystemBackground))
                                         .clipShape(Capsule())
                                     }
                                     .buttonStyle(.plain)
@@ -76,7 +78,7 @@ struct StatsActorsCardView<Row: View>: View {
                                             .font(.footnote.weight(.semibold))
                                         Image(systemName: showAll ? "chevron.up" : "chevron.down")
                                             .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(theme.metadata)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .center)
                                     .padding(.vertical, 6)
@@ -86,12 +88,12 @@ struct StatsActorsCardView<Row: View>: View {
                             }
                         }
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                         .padding(.top, 2)
                     }
                     Text("Tippe einen Darsteller, um Details & passende Filme zu sehen.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.metadata)
                 }
             }
         }

@@ -9,38 +9,43 @@ internal import SwiftUI
 
 extension StatsView {
 
-    // MARK: - Movie Row
+    private var movieRowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+    }
 
     @ViewBuilder
     func criticGapRow(_ entry: CriticGapEntry, kind: StatsCriticGapKind) -> some View {
-        let badgeBackground: Color = (kind == .groupHigher) ? Color.green.opacity(0.15) : Color.red.opacity(0.15)
-        let badgeForeground: Color = (kind == .groupHigher) ? Color.green : Color.red
+        let hue: Color = kind == .groupHigher ? .green : .red
+        let badgeBackground = statsTheme.badge(hue)
+        let badgeForeground = statsTheme.deltaInk(hue)
         let deltaText = String(format: "%+.1f", entry.delta)
 
-        HStack(spacing: 12) {
+        movieRowLayout {
             if let url = entry.movie.posterURL {
                 CachedAsyncImage(url: url) { phase in
                     switch phase {
                     case .empty:
-                        Rectangle().foregroundStyle(.gray.opacity(0.2))
+                        Rectangle().foregroundStyle(statsTheme.palette?.inset ?? Color.gray.opacity(0.2))
                     case .success(let image):
                         image.resizable().scaledToFill()
                     case .failure:
                         Rectangle()
-                            .foregroundStyle(.gray.opacity(0.2))
+                            .foregroundStyle(statsTheme.palette?.inset ?? Color.gray.opacity(0.2))
                             .overlay { Image(systemName: "film") }
                     @unknown default:
-                        Rectangle().foregroundStyle(.gray.opacity(0.2))
+                        Rectangle().foregroundStyle(statsTheme.palette?.inset ?? Color.gray.opacity(0.2))
                     }
                 }
                 .frame(width: 40, height: 60)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
             } else {
                 Rectangle()
-                    .foregroundStyle(.gray.opacity(0.1))
+                    .foregroundStyle(statsTheme.palette?.inset ?? Color.gray.opacity(0.1))
                     .frame(width: 40, height: 60)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .overlay { Image(systemName: "film").foregroundStyle(.secondary) }
+                    .overlay { Image(systemName: "film").foregroundStyle(statsTheme.metadata) }
             }
 
             VStack(alignment: .leading, spacing: 3) {
@@ -50,17 +55,17 @@ extension StatsView {
                 StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                     Text(entry.movie.year)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
 
                     if let dateText = entry.movie.watchedDateText {
                         Text("• \(dateText)")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(statsTheme.metadata)
                     }
                 }
             }
 
-            Spacer(minLength: 0)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
 
             VStack(alignment: .trailing, spacing: 6) {
                 Text(deltaText)
@@ -78,7 +83,7 @@ extension StatsView {
                         .monospacedDigit()
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(displaySettings.tintSoftBackground)
+                        .background(statsTheme.palette?.softAccent ?? displaySettings.tintSoftBackground)
                         .clipShape(Capsule())
 
                     Text(String(format: "TMDb %.1f", entry.tmdbAverage))
@@ -86,11 +91,12 @@ extension StatsView {
                         .monospacedDigit()
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Color.gray.opacity(0.12))
+                        .background(statsTheme.chip)
                         .clipShape(Capsule())
                 }
             }
         }
+        .foregroundStyle(statsTheme.text)
         .padding(.vertical, 4)
     }
 
@@ -101,30 +107,30 @@ extension StatsView {
         trailingBackground: Color? = nil,
         titleIdentifier: String? = nil
     ) -> some View {
-        HStack(spacing: 12) {
+        movieRowLayout {
             if let url = movie.posterURL {
                 CachedAsyncImage(url: url) { phase in
                     switch phase {
                     case .empty:
-                        Rectangle().foregroundStyle(.gray.opacity(0.2))
+                        Rectangle().foregroundStyle(statsTheme.palette?.inset ?? Color.gray.opacity(0.2))
                     case .success(let image):
                         image.resizable().scaledToFill()
                     case .failure:
                         Rectangle()
-                            .foregroundStyle(.gray.opacity(0.2))
+                            .foregroundStyle(statsTheme.palette?.inset ?? Color.gray.opacity(0.2))
                             .overlay { Image(systemName: "film") }
                     @unknown default:
-                        Rectangle().foregroundStyle(.gray.opacity(0.2))
+                        Rectangle().foregroundStyle(statsTheme.palette?.inset ?? Color.gray.opacity(0.2))
                     }
                 }
                 .frame(width: 40, height: 60)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
             } else {
                 Rectangle()
-                    .foregroundStyle(.gray.opacity(0.1))
+                    .foregroundStyle(statsTheme.palette?.inset ?? Color.gray.opacity(0.1))
                     .frame(width: 40, height: 60)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .overlay { Image(systemName: "film").foregroundStyle(.secondary) }
+                    .overlay { Image(systemName: "film").foregroundStyle(statsTheme.metadata) }
             }
 
             VStack(alignment: .leading, spacing: 3) {
@@ -136,14 +142,14 @@ extension StatsView {
                 }
 
                 StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
-                    Text(movie.year).font(.caption).foregroundStyle(.secondary)
+                    Text(movie.year).font(.caption).foregroundStyle(statsTheme.metadata)
 
                     if let dateText = movie.watchedDateText {
-                        Text("• \(dateText)").font(.caption).foregroundStyle(.secondary)
+                        Text("• \(dateText)").font(.caption).foregroundStyle(statsTheme.metadata)
                     }
 
                     if let loc = movie.watchedLocation, !loc.isEmpty {
-                        Text("• \(loc)").font(.caption).foregroundStyle(.secondary)
+                        Text("• \(loc)").font(.caption).foregroundStyle(statsTheme.metadata)
                     }
                 }
 
@@ -151,11 +157,11 @@ extension StatsView {
                    !sugg.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text("Vorgeschlagen von: \(sugg)")
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 }
             }
 
-            Spacer(minLength: 0)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
 
             let badgeText: String? = {
                 if let trailingText { return trailingText }
@@ -173,10 +179,11 @@ extension StatsView {
                     .monospacedDigit()
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)
-                    .background(trailingBackground ?? displaySettings.tintSoftBackground)
+                    .background(trailingBackground ?? statsTheme.palette?.softAccent ?? displaySettings.tintSoftBackground)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
         }
+        .foregroundStyle(statsTheme.text)
         .padding(.vertical, 4)
     }
 }

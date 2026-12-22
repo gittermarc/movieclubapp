@@ -8,6 +8,8 @@ struct YearInReviewGeometryPicker: View {
     let selection: YearInReviewCardGeometry
     let choose: (YearInReviewCardGeometry) -> Void
     @Environment(\.dynamicTypeSize) private var size
+    @MovieDetailTheme private var theme
+    @EnvironmentObject private var display: DisplaySettings
 
     var body: some View {
         StatsDashboardCard(title: "Bildformat") {
@@ -23,6 +25,10 @@ struct YearInReviewGeometryPicker: View {
 
     private func choice(_ geometry: YearInReviewCardGeometry) -> some View {
         let selected = selection == geometry
+        let palette = theme.palette
+        let pair = selected ? palette?.selection : palette.map { AppearanceColorPair(fill: $0.inset, foreground: $0.text) }
+        let edge = palette?.controlOutline ?? (selected ? Color.primary : Color.secondary)
+        let shape = RoundedRectangle(cornerRadius: palette == nil ? 12 : display.cardCornerRadius)
         return Button {
             choose(geometry)
         } label: {
@@ -44,11 +50,12 @@ struct YearInReviewGeometryPicker: View {
             .padding(.horizontal, 4)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .foregroundStyle(.primary)
-            .background(Color.accentColor.opacity(selected ? 0.14 : 0), in: RoundedRectangle(cornerRadius: 12))
+            .foregroundStyle(pair?.foreground ?? .primary)
+            .background(pair?.fill ?? Color.accentColor.opacity(selected ? 0.14 : 0), in: shape)
             .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(selected ? Color.primary : Color.secondary, lineWidth: selected ? 2 : 1)
+                shape.strokeBorder(edge, lineWidth: selected || palette?.accessibility.increasedContrast == true ? 2 : 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }

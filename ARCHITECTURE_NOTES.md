@@ -1,5 +1,9 @@
 # ARCHITECTURE_NOTES.md
 
+## Darstellung · PR 10/12 · 22.12.2026
+
+`StatsTheme` liest die wirksame Palette an den gemeinsam genutzten Statistik- und Jahreskarten. Zeitfilter, Statistikberechnung und Jahresindex behalten ihre Eingaben. Die Timeline misst und zeigt dieselbe Informationsansicht. Die beiden Filmjahr-Seiten für Bericht und Editor begrenzen die App-Gestaltung auf ihre Bedienung. Der Renderer erhält weiterhin nur die bisherigen Kartendaten. [Technische Grenzen und Prüfungen](PR_NOTES/TMC_THEMES_PR10.md)
+
 ## Darstellung · PR 09/12 · 22.12.2026
 
 Die Bewertungspräsentation löst die vorhandene Darstellung am Sheet über `MovieDetailAppearance` auf. `MovieRatingCardStyle` erhält die Palette explizit. `MovieRatingScoreStyle` trennt die Füllung der Fazitskala vom Kontrast von Ziffer und Regler. Änderungen an der Darstellung gehören in keinen Sitzungs-, Speicher- oder Navigationsschlüssel. Der Testschalter im isolierten Simulator beobachtet dieselbe Sitzung und zählt Schreibversuche an den lokalen Dateigrenzen. [PR 09](PR_NOTES/TMC_THEMES_PR09.md)

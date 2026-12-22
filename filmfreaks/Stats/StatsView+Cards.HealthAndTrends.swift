@@ -24,14 +24,14 @@ extension StatsView {
                         .font(.caption)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(Color.gray.opacity(0.12))
+                        .background(statsTheme.chip)
                         .clipShape(Capsule())
 
                     Label("\(activeCount) aktiv", systemImage: "bolt.fill")
                         .font(.caption)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(Color.gray.opacity(0.12))
+                        .background(statsTheme.chip)
                         .clipShape(Capsule())
 
                     if unrated > 0 {
@@ -39,7 +39,7 @@ extension StatsView {
                             .font(.caption)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(Color.orange.opacity(0.15))
+                            .background(statsTheme.badge(.orange))
                             .clipShape(Capsule())
                     }
                 }
@@ -51,15 +51,15 @@ extension StatsView {
                     if membersCount == 0 {
                         Text("Keine Mitglieder in der Gruppe.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(statsTheme.metadata)
                     } else {
                         let activity = Double(activeCount) / Double(max(1, membersCount))
                         ProgressView(value: activity)
-                            .tint(displaySettings.tintColor)
+                            .tint(statsTheme.palette?.accent ?? displaySettings.tintColor)
 
                         Text("\(activeCount) von \(membersCount) Mitgliedern haben im Zeitraum mindestens einmal bewertet (\(String(format: "%.0f", activity * 100))%).")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(statsTheme.metadata)
                     }
                 }
 
@@ -69,11 +69,11 @@ extension StatsView {
 
                     let cov = Double(ratedMoviesCount) / Double(max(1, filteredMovies.count))
                     ProgressView(value: cov)
-                        .tint(displaySettings.tintColor)
+                        .tint(statsTheme.palette?.accent ?? displaySettings.tintColor)
 
                     Text("\(ratedMoviesCount) von \(filteredMovies.count) Filmen haben mindestens eine Bewertung (\(String(format: "%.0f", cov * 100))%).")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -83,17 +83,17 @@ extension StatsView {
                     if activeReviewerNamesSet.isEmpty {
                         Text("Noch keine Bewertungen im ausgewählten Zeitraum.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(statsTheme.metadata)
                     } else {
                         let allActive = moviesRatedByAllActiveMembersCount
                         let pActive = Double(allActive) / Double(max(1, filteredMovies.count))
 
                         ProgressView(value: pActive)
-                            .tint(displaySettings.tintColor)
+                            .tint(statsTheme.palette?.accent ?? displaySettings.tintColor)
 
                         Text("\(allActive) von \(filteredMovies.count) Filmen wurden von allen aktiven Mitgliedern bewertet (\(String(format: "%.0f", pActive * 100))%).")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(statsTheme.metadata)
 
                         if membersCount > 0 && Set(members).count != activeReviewerNamesSet.count {
                             let allMembers = moviesRatedByAllMembersCount
@@ -101,7 +101,7 @@ extension StatsView {
 
                             Text("Strenger gemessen an allen Mitgliedern: \(allMembers) Filme (\(String(format: "%.0f", pMembers * 100))%).")
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(statsTheme.metadata)
                         }
                     }
                 }
@@ -116,7 +116,7 @@ extension StatsView {
                 if monthTrends.isEmpty {
                     Text("Keine Daten im ausgewählten Zeitraum.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Filme pro Monat")
@@ -127,13 +127,16 @@ extension StatsView {
                                 x: .value("Monat", item.monthStart, unit: .month),
                                 y: .value("Filme", item.movieCount)
                             )
+                            .foregroundStyle(statsTheme.palette?.accent ?? Color.blue)
                         }
                         .chartXAxis {
                             AxisMarks(values: .automatic(desiredCount: 6)) { value in
                                 AxisGridLine()
                                 AxisValueLabel(format: .dateTime.month(.abbreviated))
+                                    .foregroundStyle(statsTheme.metadata)
                             }
                         }
+                        .modifier(StatsVerticalAxis())
                         .frame(height: 160)
                     }
 
@@ -147,10 +150,12 @@ extension StatsView {
                                     x: .value("Monat", item.monthStart, unit: .month),
                                     y: .value("Ø", average)
                                 )
+                                .foregroundStyle(statsTheme.palette?.text ?? Color.blue)
                                 PointMark(
                                     x: .value("Monat", item.monthStart, unit: .month),
                                     y: .value("Ø", average)
                                 )
+                                .foregroundStyle(statsTheme.palette?.accent ?? Color.blue)
                             }
                         }
                         .chartYScale(domain: 0...10)
@@ -158,19 +163,34 @@ extension StatsView {
                             AxisMarks(values: .automatic(desiredCount: 6)) { value in
                                 AxisGridLine()
                                 AxisValueLabel(format: .dateTime.month(.abbreviated))
+                                    .foregroundStyle(statsTheme.metadata)
                             }
                         }
+                        .modifier(StatsVerticalAxis())
                         .frame(height: 160)
 
                         Text("Tipp: Tippe einen Monat unten an, um die Filme als Liste zu öffnen.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(statsTheme.metadata)
                     }
 
                     StatsMonthActions(entries: moviesPerMonth) { date in
                         presentDrilldown(.month(date), context: context)
                     }
                 }
+            }
+        }
+    }
+}
+
+private struct StatsVerticalAxis: ViewModifier {
+    @MovieDetailTheme private var theme
+
+    func body(content: Content) -> some View {
+        content.chartYAxis {
+            AxisMarks { _ in
+                AxisGridLine()
+                AxisValueLabel().foregroundStyle(theme.metadata)
             }
         }
     }

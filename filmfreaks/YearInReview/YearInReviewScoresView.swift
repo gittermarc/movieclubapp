@@ -2,6 +2,7 @@ import Foundation
 internal import SwiftUI
 
 struct YearInReviewScoresView: View {
+    @MovieDetailTheme private var theme
     let snapshot: YearInReviewSnapshot
 
     private var report: YearInReviewClubReport { snapshot.report }
@@ -17,14 +18,14 @@ struct YearInReviewScoresView: View {
                     .accessibilityIdentifier("yearInReview.basis")
                 Text("Im Jahres- und Monatsmittel zählt jede einzelne Note gleich. Fehlt das Fazit, zählt der persönliche Schnitt der bewerteten Kriterien.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             } else if let reason = report.bestRated.reason {
                 Text(YearInReviewViewText.reason(reason))
                     .accessibilityIdentifier("yearInReview.noAverage")
             }
             Text("Reiner Text zählt als Beitrag und bleibt beim Mittel außen vor.")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.metadata)
         }
         if report.totals.numericCount > 0 {
             YearInReviewFilmView(leaders: report.bestRated, titles: snapshot.filmTitles, ranking: .rating)
@@ -34,6 +35,7 @@ struct YearInReviewScoresView: View {
 }
 
 private struct YearInReviewFilmView: View {
+    @MovieDetailTheme private var theme
     enum Ranking { case rating, spread }
 
     let leaders: YearInReviewLeaders<YearInReviewFilmEvidence>
@@ -66,11 +68,11 @@ private struct YearInReviewFilmView: View {
             if byRating {
                 Text("Für die Filmwertung zählen zuerst nur die Fazits. Gibt es keines, zählen die persönlichen Kriterienwerte. Der Spitzenplatz braucht mindestens zwei gewertete Stimmen.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             } else if leaders.count > 0 {
                 Text("Je weiter eure Einzelnoten auseinanderliegen, desto größer ist die Streuung. Wir vergleichen Filme mit mindestens zwei Einzelnoten.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.metadata)
             }
         }
     }

@@ -27,14 +27,17 @@ extension StatsView {
 
                 if movies.isEmpty {
                     Text("Keine Filme für „\(genre)“ im aktuellen Filter.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
+                        .listRowBackground(statsTheme.listRow)
                 } else {
                     ForEach(movies) { movie in
                         movieRow(movie, titleIdentifier: "stats.drilldown.genre.title.\(movie.id.uuidString)")
                             .accessibilityElement(children: .contain)
+                            .listRowBackground(statsTheme.listRow)
                     }
                 }
             }
+            .modifier(MovieDetailForm())
             .navigationTitle(genre)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

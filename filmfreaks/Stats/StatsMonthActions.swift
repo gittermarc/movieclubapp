@@ -40,6 +40,7 @@ struct StatsMonthButton: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.locale) private var locale
+    @StatsTheme private var statsTheme
     @MovieDetailAccessibility private var accessibility
 
     var body: some View {
@@ -54,9 +55,9 @@ struct StatsMonthButton: View {
                 .padding(.horizontal, metrics.chipHorizontalPadding)
                 .padding(.vertical, metrics.chipVerticalPadding)
                 .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                .background(Color(.tertiarySystemGroupedBackground), in: shape)
+                .background(statsTheme.palette?.softAccent ?? Color(.tertiarySystemGroupedBackground), in: shape)
                 .overlay {
-                    shape.strokeBorder(MovieRatingCardStyle.border(tint: displaySettings.tintColor,
+                    shape.strokeBorder(statsTheme.palette?.controlOutline ?? MovieRatingCardStyle.border(tint: displaySettings.tintColor,
                         accessibility: accessibility), lineWidth: accessibility.increasedContrast ? 1.5 : 1)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -87,8 +88,9 @@ struct StatsMonthButton: View {
     private func fields(_ label: StatsMonthLabel) -> some View {
         Text(label.title)
             .font(.caption.weight(.semibold))
+            .foregroundStyle(statsTheme.palette?.accent ?? .primary)
         Text(label.countText)
             .font(.caption.monospacedDigit())
-            .foregroundStyle(accessibility.increasedContrast ? Color.primary : Color.secondary)
+            .foregroundStyle(accessibility.increasedContrast ? statsTheme.text : statsTheme.metadata)
     }
 }

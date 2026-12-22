@@ -68,8 +68,9 @@ extension StatsView {
             Text("#\(rank)")
                 .font(.caption.weight(.bold))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: 34, alignment: .leading)
+                .foregroundStyle(statsTheme.metadata)
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(minWidth: 34, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -78,17 +79,17 @@ extension StatsView {
 
                     Text("\(count) · \(Int((share * 100).rounded()))%")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                         .monospacedDigit()
                 }
 
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(Color(.quaternarySystemFill))
+                            .fill(statsTheme.palette?.softAccent ?? Color(.quaternarySystemFill))
 
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(Color.accentColor.opacity(0.35))
+                            .fill(statsTheme.palette?.accent ?? Color.accentColor.opacity(0.35))
                             .frame(width: geo.size.width * impact)
                     }
                 }
@@ -96,9 +97,9 @@ extension StatsView {
             }
         }
         .padding(12)
-        .background(Color(.tertiarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .contentShape(RoundedRectangle(cornerRadius: 16))
+        .background(statsTheme.inset)
+        .clipShape(RoundedRectangle(cornerRadius: statsTheme.palette == nil ? 16 : displaySettings.cardCornerRadius))
+        .contentShape(RoundedRectangle(cornerRadius: statsTheme.palette == nil ? 16 : displaySettings.cardCornerRadius))
     }
 
     @ViewBuilder
@@ -117,8 +118,9 @@ extension StatsView {
             Text("#\(rank)")
                 .font(.caption.weight(.bold))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: 34, alignment: .leading)
+                .foregroundStyle(statsTheme.metadata)
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(minWidth: 34, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -131,13 +133,13 @@ extension StatsView {
                                 .font(.caption2.weight(.semibold))
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
-                                .background(Color.gray.opacity(0.12))
+                                .background(statsTheme.chip)
                                 .clipShape(Capsule())
                         }
 
                         Text("\(entry.count) · \(Int((share * 100).rounded()))%")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(statsTheme.metadata)
                             .monospacedDigit()
                     }
                 }
@@ -145,10 +147,10 @@ extension StatsView {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(Color(.quaternarySystemFill))
+                            .fill(statsTheme.palette?.softAccent ?? Color(.quaternarySystemFill))
 
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(Color.accentColor.opacity(0.35))
+                            .fill(statsTheme.palette?.accent ?? Color.accentColor.opacity(0.35))
                             .frame(width: geo.size.width * impact)
                     }
                 }
@@ -156,8 +158,8 @@ extension StatsView {
             }
         }
         .padding(12)
-        .background(Color(.tertiarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .contentShape(RoundedRectangle(cornerRadius: 16))
+        .background(statsTheme.inset)
+        .clipShape(RoundedRectangle(cornerRadius: statsTheme.palette == nil ? 16 : displaySettings.cardCornerRadius))
+        .contentShape(RoundedRectangle(cornerRadius: statsTheme.palette == nil ? 16 : displaySettings.cardCornerRadius))
     }
 }

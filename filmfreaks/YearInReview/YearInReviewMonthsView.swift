@@ -21,7 +21,7 @@ struct YearInReviewMonthsView: View {
                     .font(.title3.bold())
                     .accessibilityIdentifier(position == 0 ? "yearInReview.busiest" : "yearInReview.busiest.\(position)")
             }
-            Divider()
+            YearInReviewDivider()
             Text("Monatsverlauf")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
@@ -40,6 +40,7 @@ private struct YearInReviewMonthView: View {
     let peak: Int
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
+    @MovieDetailTheme private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.compactRowVerticalPadding) {
@@ -51,7 +52,7 @@ private struct YearInReviewMonthView: View {
                 if peak > 0 {
                     ProgressView(value: Double(totals.filmCount), total: Double(peak))
                         .progressViewStyle(.linear)
-                        .tint(accessibility.increasedContrast ? Color.primary : displaySettings.tintColor)
+                        .tint(accessibility.increasedContrast ? theme.text : (theme.palette?.accent ?? displaySettings.tintColor))
                         .accessibilityHidden(true)
                 }
                 if let mean = totals.average {
@@ -66,7 +67,7 @@ private struct YearInReviewMonthView: View {
                 let reason = month.phase == .upcoming ? "Steht noch aus" : "Außerhalb des Zeitraums"
                 Text(name + " · " + reason)
                     .font(.subheadline)
-                    .foregroundStyle(accessibility.increasedContrast ? Color.primary : Color.secondary)
+                    .foregroundStyle(accessibility.increasedContrast ? theme.text : theme.metadata)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

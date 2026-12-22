@@ -112,8 +112,10 @@ RUNTIME_ISOLATION_CONTRACT gelten weiter.
   können umbrechen und untereinander stehen. Poster sind in vertikalen
   Informationskarten höchstens 360, nebeneinander höchstens 280 Punkte breit.
 - Abstände, Rundungen und Schriftentwurf stammen aus DisplaySettings. Die
-  zusätzliche Informationsfläche ist opak und verwendet secondarySystemBackground;
-  erhöhter Kontrast verwendet die bestehende gemeinsame Umrisshilfe. Keine neue
+  zusätzliche Informationsfläche bleibt opak. `standard` verwendet weiterhin
+  `secondarySystemBackground`, Red Carpet und Drive-In verwenden ausschließlich
+  hier als Alternative die opake Kartenfarbe der wirksamen Palette.
+  Erhöhter Kontrast verwendet die bestehende gemeinsame Umrisshilfe. Keine neue
   Ansichtseinstellung und kein neuer Blur-/Filmlook. Die dunkle Informationsbasis
   auf dem Poster wird bei reduzierter Transparenz oder erhöhtem Kontrast opak.
 

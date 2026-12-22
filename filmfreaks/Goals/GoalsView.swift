@@ -43,7 +43,8 @@ struct GoalsView: View {
                         onSetYearlyTarget: { [context, year = selectedYear] target in
                             goalsStore.setYearlyTarget(target, selectedYear: year, context: context)
                         },
-                        yearlyProgress: yearlyProgress
+                        yearlyProgress: yearlyProgress,
+                        hasExplicitTarget: goalsStore.goalsByYear[selectedYear] != nil
                     )
 
                     GoalsCustomGoalsSectionView(
@@ -71,6 +72,7 @@ struct GoalsView: View {
             }
             .navigationTitle("Ziele")
             .navigationBarTitleDisplayMode(.large)
+            .modifier(MovieDetailForm())
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -134,16 +136,7 @@ struct GoalsView: View {
             }
             .overlay(alignment: .bottomTrailing) {
                 if isSyncingGoals {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text("Ziele werden synchronisiert …")
-                            .font(.caption)
-                    }
-                    .padding(10)
-                    .background(.ultraThinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .shadow(radius: 4)
-                    .padding()
+                    GoalsSyncBadge()
                 }
             }
             .sheet(item: $goalBeingEdited) { presentation in
@@ -170,7 +163,7 @@ struct GoalsView: View {
                     }
                 )
               } else {
-                ContentUnavailableView("Ziel nicht mehr verfügbar", systemImage: "target")
+                GoalUnavailableView()
               }
             }
             .sheet(item: $selectedGoalForDetail) { presentation in
@@ -181,13 +174,14 @@ struct GoalsView: View {
                     selectedYear: selectedYear
                 )
               } else {
-                ContentUnavailableView("Ziel nicht mehr verfügbar", systemImage: "target")
+                GoalUnavailableView()
               }
             }
           } else {
-            ProgressView("Ziele werden geladen …")
+            GoalsLoadingView()
           }
         }
+        .modifier(MovieDetailAppearance())
         .task(id: movieStore.ratingWriteContext.activationID) {
             let context = movieStore.ratingWriteContext
             goalsStore.activate(context: context)

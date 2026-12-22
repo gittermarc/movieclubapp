@@ -1,10 +1,10 @@
 internal import SwiftUI
 
 /// Measure the existing two controls once per layout pass. Neither path duplicates a link
-/// or an image consumer. The rating action can wrap without taking the poster's space.
+/// or an image consumer. Reserve the same icon target in both list modes.
 struct ContentMovieActionLayout: Layout {
     let minimumFilmWidth: CGFloat
-    let maximumActionWidth: CGFloat
+    let actionWidth: CGFloat
     let spacing: CGFloat
     let layoutDirection: LayoutDirection
 
@@ -23,8 +23,6 @@ struct ContentMovieActionLayout: Layout {
 
     private func frames(width proposal: CGFloat?, subviews: Subviews) -> [CGRect] {
         guard subviews.count == 2 else { return [] }
-        let natural = subviews[1].sizeThatFits(.unspecified)
-        let actionWidth = min(maximumActionWidth, max(44, natural.width))
         let required = minimumFilmWidth + spacing + actionWidth
         let width = proposal.flatMap { $0.isFinite ? max(1, $0) : nil } ?? required
         let beside = width >= required

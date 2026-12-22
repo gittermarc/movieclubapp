@@ -15,11 +15,11 @@ extension StatsView {
                 if safePick == nil, daringPick == nil, crowdPleaser == nil {
                     Text("Noch nicht genug belastbare Bewertungen für Auswahl-Insights.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 } else {
                     Text("Keine doppelte Topliste: Hier zählen Bewertung, Konsens und Polarisierung gemeinsam.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
 
                     if let safePick {
                         pickInsightRow(
@@ -27,7 +27,7 @@ extension StatsView {
                             subtitle: "Stark bewertet, wenig Streit",
                             insight: safePick,
                             badgeText: "Sicher",
-                            badgeBackground: Color.green.opacity(0.15)
+                            badgeBackground: statsTheme.badge(.green)
                         )
                     }
 
@@ -37,7 +37,7 @@ extension StatsView {
                             subtitle: "Polarisiert, aber spannend",
                             insight: daringPick,
                             badgeText: "Mutig",
-                            badgeBackground: Color.orange.opacity(0.15)
+                            badgeBackground: statsTheme.badge(.orange)
                         )
                     }
 
@@ -47,7 +47,7 @@ extension StatsView {
                             subtitle: "Breit getragen in der Gruppe",
                             insight: crowdPleaser,
                             badgeText: "Gruppe",
-                            badgeBackground: Color.blue.opacity(0.15)
+                            badgeBackground: statsTheme.badge(.blue)
                         )
                     }
                 }
@@ -71,7 +71,7 @@ extension StatsView {
 
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 }
 
                 Text(badgeText)
@@ -85,29 +85,29 @@ extension StatsView {
             movieRow(
                 insight.movie,
                 trailingText: String(format: "%.1f", insight.averageRating),
-                trailingBackground: displaySettings.tintSoftBackground
+                trailingBackground: statsTheme.palette?.softAccent ?? displaySettings.tintSoftBackground
             )
 
             StatsWrappingLayout(spacing: displaySettings.metrics.chipContentSpacing, direction: layoutDirection) {
                 pickMetricChip(
                     text: String(format: "Ø %.1f", insight.averageRating),
-                    background: displaySettings.tintSoftBackground
+                    background: statsTheme.palette?.softAccent ?? displaySettings.tintSoftBackground
                 )
 
                 pickMetricChip(
                     text: "\(insight.ratingsCount) Bewertungen",
-                    background: Color.gray.opacity(0.12)
+                    background: statsTheme.chip
                 )
 
                 pickMetricChip(
                     text: String(format: "±%.1f", insight.standardDeviation),
-                    background: Color.gray.opacity(0.12)
+                    background: statsTheme.chip
                 )
             }
         }
         .padding(12)
-        .background(Color(.tertiarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .background(statsTheme.inset)
+        .clipShape(RoundedRectangle(cornerRadius: statsTheme.palette == nil ? 16 : displaySettings.cardCornerRadius))
     }
 
     @ViewBuilder

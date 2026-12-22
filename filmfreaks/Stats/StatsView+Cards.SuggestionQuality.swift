@@ -18,11 +18,11 @@ extension StatsView {
                    fastestToWatchSuggester == nil {
                     Text("Noch nicht genug belastbare Vorschlagsdaten für Qualitäts-Insights.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
                 } else {
                     Text("Hier zählen nicht nur Mengen, sondern Treffer, Konsens und wie schnell ein Vorschlag wirklich geschaut wird.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(statsTheme.metadata)
 
                     if let bestAverageRatingSuggester {
                         suggestionQualityRow(
@@ -30,7 +30,7 @@ extension StatsView {
                             subtitle: bestAverageRatingSuggester.suggesterName,
                             detail: "\(bestAverageRatingSuggester.ratedSuggestionsCount) bewertete Vorschläge • Gruppen-Ø \(String(format: "%.1f", bestAverageRatingSuggester.averageGroupRating))",
                             badgeText: String(format: "Ø %.1f", bestAverageRatingSuggester.averageGroupRating),
-                            badgeBackground: Color.green.opacity(0.15),
+                            badgeBackground: statsTheme.badge(.green),
                             systemImage: "star.fill"
                         )
                     }
@@ -41,7 +41,7 @@ extension StatsView {
                             subtitle: bestHitRateSuggester.suggesterName,
                             detail: "\(bestHitRateSuggester.crowdPleaserCount) Crowdpleaser aus \(bestHitRateSuggester.ratedSuggestionsCount) bewerteten Vorschlägen",
                             badgeText: percentText(bestHitRateSuggester.crowdPleaserRate),
-                            badgeBackground: Color.blue.opacity(0.15),
+                            badgeBackground: statsTheme.badge(.blue),
                             systemImage: "target"
                         )
                     }
@@ -52,7 +52,7 @@ extension StatsView {
                             subtitle: mostControversialSuggester.suggesterName,
                             detail: "\(mostControversialSuggester.controversialCount) kontroverse Vorschläge aus \(mostControversialSuggester.ratedSuggestionsCount) bewerteten Picks",
                             badgeText: percentText(mostControversialSuggester.controversialRate),
-                            badgeBackground: Color.orange.opacity(0.15),
+                            badgeBackground: statsTheme.badge(.orange),
                             systemImage: "bubble.left.and.exclamationmark.bubble.right.fill"
                         )
                     }
@@ -63,7 +63,7 @@ extension StatsView {
                             subtitle: fastestToWatchSuggester.suggesterName,
                             detail: "\(fastestToWatchSuggester.datedSuggestionsCount) datierte Vorschläge • \(fastestToWatchRatingContext(fastestToWatchSuggester))",
                             badgeText: daysText(fastestToWatchSuggester.averageDaysToWatch),
-                            badgeBackground: Color.purple.opacity(0.15),
+                            badgeBackground: statsTheme.badge(.purple),
                             systemImage: "calendar.badge.clock"
                         )
                     }
@@ -84,7 +84,7 @@ extension StatsView {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: systemImage)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(statsTheme.metadata)
                 .frame(width: 20, height: 20)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -108,12 +108,12 @@ extension StatsView {
 
                 Text(detail)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(statsTheme.metadata)
             }
         }
         .padding(12)
-        .background(Color(.tertiarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .background(statsTheme.inset)
+        .clipShape(RoundedRectangle(cornerRadius: statsTheme.palette == nil ? 16 : displaySettings.cardCornerRadius))
     }
 
     private func percentText(_ value: Double) -> String {

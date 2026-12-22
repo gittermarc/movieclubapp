@@ -8,10 +8,11 @@ struct YearInReviewCardEditorChoice: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var textSize
     @MovieDetailAccessibility private var accessibility
+    @MovieDetailTheme private var theme
 
     private var selected: Bool { editor.isSelected(option) }
     private var blocked: Bool { !selected && editor.isAtLimit }
-    private var secondary: Color { accessibility.increasedContrast ? .primary : .secondary }
+    private var secondary: Color { accessibility.increasedContrast ? theme.text : theme.metadata }
 
     var body: some View {
         if editor.isAvailable(option) {
@@ -62,7 +63,7 @@ struct YearInReviewCardEditorChoice: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
+        .modifier(YearInReviewChoice(selected: selected))
         .disabled(blocked)
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityValue(Text(verbatim: status))

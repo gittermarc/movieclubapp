@@ -62,7 +62,7 @@ extension TimelineQualityTestSupport {
                 if state == terminalState, let target = request.target { probe.targets.append(target) }
             }
         )
-        let host = UIHostingController(rootView: content
+        let page = content
             .frame(width: viewport.width, height: viewport.height)
             .environmentObject(DisplaySettings.transient())
             .environment(\.locale, Locale(identifier: "de_DE"))
@@ -74,24 +74,11 @@ extension TimelineQualityTestSupport {
                 reduceMotion: true, reduceTransparency: true, increasedContrast: true
             ))
             .environment(\.cachedImageClient, images)
-            .ignoresSafeArea())
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
-        let window: UIWindow
-        if let scene {
-            window = UIWindow(windowScene: scene)
-        } else {
-            window = UIWindow(frame: CGRect(origin: .zero, size: viewport))
-        }
-        window.frame = CGRect(origin: .zero, size: viewport)
-        window.rootViewController = host
-        // A local non-key window permits real SwiftUI image tasks without
-        // taking keyboard focus or changing the application's selected view.
-        window.isHidden = false
-        defer {
-            window.isHidden = true
-            window.rootViewController = nil
-        }
+            .ignoresSafeArea()
+        // Geometry can settle before UIKit has completed the first appearance.
+        let host = try SettledHostingWindow(rootView: page, viewport: viewport)
+        defer { host.close() }
+        try await host.show()
         try await dataSafetyEventually("The native timeline layout and its in-memory poster must reach the expected geometry.") {
             host.view.setNeedsLayout()
             host.view.layoutIfNeeded()
