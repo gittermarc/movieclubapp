@@ -68,6 +68,9 @@ struct AppShellUITestContent: View {
                 AppShellUITestCalendarPanel(fixture: fixture, prepared: calendarPrepared)
             } else if usesSearchPanel {
                 AppShellUITestSearchPanel(fixture: fixture)
+            } else if AppShellUITestConfiguration.clubCinemaPreset != nil {
+                AppShellUITestClubThemePanel(fixture: fixture, display: fixture.displaySettings,
+                    shell: fixture.shellState, artwork: artwork)
             } else if AppShellUITestConfiguration.isEnabled,
                       AppShellUITestConfiguration.probesClubLayout,
                       ProcessInfo.processInfo.arguments.contains("-shell-ui-night-viewport") {

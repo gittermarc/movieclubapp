@@ -29,7 +29,7 @@ struct ClubHomeDraftTasksView: View {
         let presentation = ClubRatingDraftPresentation.project(home: home, catalog: catalog, movies: movieStore.movies)
         if presentation.status != .loaded || !presentation.rows.isEmpty {
             ClubHomeDraftsView(home: home, catalog: catalog, presentation: presentation)
-            Divider()
+            ClubHomeDivider()
         }
         ClubHomeRatingsView(snapshot: home, open: open,
             missingPreview: presentation.missingPreview, draftMissingCount: presentation.missingDraftCount,

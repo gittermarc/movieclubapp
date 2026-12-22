@@ -16,6 +16,7 @@ private struct ClubHomeLayoutTestProbe: ViewModifier {
                     Text([instance.uuidString, String(Double(frame.minX)), String(Double(frame.minY)),
                           String(Double(frame.width)), String(Double(frame.height))].joined(separator: "|"))
                         .font(.system(size: 3))
+                        .foregroundStyle(Color.clear)
                         .accessibilityIdentifier("shell.club.layout.\(section)")
                         .accessibilityValue(frame.minX > 0.5 ? "column" : "stack")
                         .allowsHitTesting(false)

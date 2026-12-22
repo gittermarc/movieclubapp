@@ -6,6 +6,7 @@ struct ClubHomeSecondaryButton: View {
     let title: String
     let systemImage: String
     let action: () -> Void
+    @EnvironmentObject private var displaySettings: DisplaySettings
 
     var body: some View {
         Button(action: action) {
@@ -13,6 +14,6 @@ struct ClubHomeSecondaryButton: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minWidth: 44, minHeight: 44, alignment: .leading)
         }
-        .buttonStyle(.bordered)
+        .appearanceSecondaryAction(displaySettings)
     }
 }

@@ -9,6 +9,7 @@ final class AppShellUITestArtwork: ObservableObject {
     @Published private(set) var publicationURL = "none"
     @Published private(set) var publicationTarget = "none"
     @Published private(set) var cacheClearCount = 0
+    private(set) var posterRequestCount = 0
     let source: AppShellUITestArtworkSource
     private let store: ImageCacheStore
 
@@ -26,6 +27,8 @@ final class AppShellUITestArtwork: ObservableObject {
         client.observe = { [weak self] request, state in
             guard let self, let identity = request.identity,
                   identity.hasSuffix(AppShellUITestClubData.nextNightID.uuidString) else { return }
+            // Count starts even if the request has no URL or is served from the local cache.
+            if state == .loading || state == .empty { self.posterRequestCount += 1 }
             self.state = state.rawValue
             self.publicationIdentity = identity
             self.publicationURL = request.url?.absoluteString ?? "none"

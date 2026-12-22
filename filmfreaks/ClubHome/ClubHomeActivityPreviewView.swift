@@ -5,6 +5,7 @@ struct ClubHomeActivityPreviewView: View {
     let snapshot: ClubHomeSnapshot
     @Environment(\.appNavigation) private var navigate
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing + 4) {
@@ -12,7 +13,7 @@ struct ClubHomeActivityPreviewView: View {
             if let activity = snapshot.activity {
                 if activity.items.isEmpty {
                     Text("Hier erscheinen eure hinzugefügten Filme, Bewertungen und Filmabend-Aktivitäten.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(colors.details)
                 } else {
                     ForEach(Array(activity.items.prefix(3))) { event in
                         ClubHomeActionRow(action: openFeed) {
@@ -25,7 +26,7 @@ struct ClubHomeActivityPreviewView: View {
                     }
                 }
             } else {
-                Text("Aktivitäten werden vorbereitet.").font(.subheadline).foregroundStyle(.secondary)
+                Text("Aktivitäten werden vorbereitet.").font(.subheadline).foregroundStyle(colors.details)
             }
             ClubHomeSecondaryButton(title: "Alle Aktivitäten", systemImage: "bubble.left.and.bubble.right", action: openFeed)
                 .accessibilityIdentifier("shell.club.activity")

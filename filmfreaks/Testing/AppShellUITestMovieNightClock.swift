@@ -11,6 +11,9 @@ final class AppShellUITestMovieNightClock {
     let calendar = AppShellUITestClubData.calendar
     private var waiters: [UUID: CheckedContinuation<Void, any Error>] = [:]
 
+    /// Read by the isolated theme comparison only. Replacing the pending sleep changes its ID.
+    var pendingBoundaryID: UUID? { waiters.count == 1 ? waiters.keys.first : nil }
+
     static func makeIfRequested() -> AppShellUITestMovieNightClock? {
         guard AppShellUITestConfiguration.usesAcceptanceData || (AppShellUITestConfiguration.usesClubHomeData
               && AppShellUITestConfiguration.clubScenario.hasPrefix("night-")) else { return nil }

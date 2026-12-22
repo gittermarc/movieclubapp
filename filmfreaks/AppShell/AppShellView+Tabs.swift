@@ -13,11 +13,15 @@ extension AppShellView {
 
     var shellTabs: some View {
         TabView(selection: tabSelection) {
-            Tab("Club", systemImage: "person.3.fill", value: AppTab.club) { clubStack }
-            Tab("Filme", systemImage: "film", value: AppTab.movies) { moviesStack }
-            Tab("Entdecken", systemImage: "sparkle.magnifyingglass", value: AppTab.discover) { discoverStack }
-            Tab("Statistik", systemImage: "chart.bar.fill", value: AppTab.stats) { statsStack }
-            Tab("Einstellungen", systemImage: "gearshape", value: AppTab.settings) { settingsStack }
+            Tab("Club", systemImage: "person.3.fill", value: AppTab.club) { clubStack.appShellTabBackground() }
+            Tab("Filme", systemImage: "film", value: AppTab.movies) { moviesStack.appShellTabBackground() }
+            Tab("Entdecken", systemImage: "sparkle.magnifyingglass", value: AppTab.discover) {
+                discoverStack.appShellTabBackground()
+            }
+            Tab("Statistik", systemImage: "chart.bar.fill", value: AppTab.stats) { statsStack.appShellTabBackground() }
+            Tab("Einstellungen", systemImage: "gearshape", value: AppTab.settings) {
+                settingsStack.appShellTabBackground()
+            }
         }
         .tabViewStyle(.sidebarAdaptable)
     }
@@ -47,7 +51,8 @@ extension AppShellView {
                 // Accept the proposed height even when the pinned search row
                 // has a larger ideal height. Any overflow stays below the inset.
                 .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
-                .appShellContextInset()
+                // MovieSearchView already owns the always-visible native bar.
+                .appShellContextInset(stylesNavigationBar: false)
                 .toolbar { shellToolbar }
         }
         // The results reserve keyboard space internally. The navigation host

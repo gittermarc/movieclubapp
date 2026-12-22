@@ -7,6 +7,7 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
     @EnvironmentObject private var movieStore: MovieStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.appRatingHandoff) private var ratingHandoff
+    var reader = AppearancePaletteReader()
     @ObservedObject var navigation: AppShellState
     @ScaledMetric(relativeTo: .body) private var collectionMinimumWidth: CGFloat = 300
     @ScaledMetric(relativeTo: .body) private var detailMinimumWidth: CGFloat = 520
@@ -51,10 +52,13 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
                         movieDetail(selection, showsColumns: showsColumns)
                     }
             } detail: {
+                let surface = reader.current?.shellSurface
                 ContentUnavailableView(
                     "Film auswählen", systemImage: "film",
                     description: Text("Wähle einen Film aus deiner Sammlung.")
                 )
+                .foregroundStyle(surface.map { AnyShapeStyle($0.text) } ?? AnyShapeStyle(.foreground))
+                .background(surface?.canvas ?? Color.clear)
                 .accessibilityIdentifier("shell.movies.emptySelection")
                 .appShellContextInset(isEnabled: showsColumns && !hasDestination)
                 .toolbar {
@@ -96,7 +100,7 @@ struct AppMoviesSplitView<GlobalToolbar: ToolbarContent>: View {
                         Button {
                             returnToCollection(selection: selection)
                         } label: {
-                            Image(systemName: "chevron.backward")
+                            AppShellToolbarIcon(name: "chevron.backward")
                                 .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
                         }

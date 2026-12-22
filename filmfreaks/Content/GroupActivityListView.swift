@@ -23,6 +23,7 @@ private struct GroupActivityListContent: View {
     @EnvironmentObject private var movieNightStore: MovieNightStore
     @EnvironmentObject private var userStore: UserStore
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
     @Environment(\.movieNightRatingAction) private var ratingAction
 
     @State private var selectedMovieNight: MovieNightSheetSelection? = nil
@@ -64,7 +65,11 @@ private struct GroupActivityListContent: View {
     var body: some View {
         Group {
             if activityModel.snapshot(for: personalContext) == nil {
-                ProgressView("Aktivitäten werden geladen")
+                if colors.access.reduceMotion {
+                    Label("Aktivitäten werden geladen", systemImage: "clock")
+                } else {
+                    ProgressView("Aktivitäten werden geladen")
+                }
             } else if unifiedEvents.isEmpty {
                 ContentUnavailableView(
                     "Keine Aktivität",
@@ -75,12 +80,18 @@ private struct GroupActivityListContent: View {
                 List {
                     ForEach(unifiedEvents) { event in
                         UnifiedGroupActivityRowView(event: event, movieNightSelection: movieNightSelection)
-                            .padding(.vertical, 4)
+                            .padding(.vertical, colors.palette == nil ? 4 : displaySettings.metrics.compactRowVerticalPadding)
+                            .listRowBackground(colors.palette.map { colors.cards ? $0.card : $0.canvas })
+                            .listRowSeparatorTint(colors.palette?.separator)
                     }
                 }
                 .listStyle(.insetGrouped)
+                .scrollContentBackground(colors.palette == nil ? .automatic : .hidden)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(colors.text)
+        .background((colors.palette?.canvas ?? .clear).ignoresSafeArea())
         .navigationTitle("Aktivität")
         .onAppear {
             activityModel.bind(movieStore: movieStore, movieNightStore: movieNightStore,

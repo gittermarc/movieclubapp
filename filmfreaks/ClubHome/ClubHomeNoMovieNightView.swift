@@ -4,6 +4,7 @@ struct ClubHomeNoMovieNightView: View {
     let isLoading: Bool
     let hasRefreshMessage: Bool
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing + 4) {
@@ -12,12 +13,12 @@ struct ClubHomeNoMovieNightView: View {
                 .font(.title3.bold())
                 .fixedSize(horizontal: false, vertical: true)
             Text(message)
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(colors.details)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(displaySettings.metrics.cardPadding)
-        .background(displaySettings.tintUltraSoftBackground,
+        .background(colors.subtle,
                     in: RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius))
     }
 

@@ -26,11 +26,13 @@ struct ContentOnboardingChecklistView: View {
     let onTapGroups: () -> Void
     let onTapMembers: () -> Void
     let onTapSearch: () -> Void
+    @ClubHomeTheme private var colors
+    @EnvironmentObject private var display: DisplaySettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                withAnimation(colors.access.reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85)) {
                     isExpanded.toggle()
                 }
             } label: {
@@ -43,18 +45,20 @@ struct ContentOnboardingChecklistView: View {
                             .font(.subheadline.weight(.semibold))
                         Text("\(stepsCompletedCount) von 4 erledigt")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(colors.details)
                     }
 
                     Spacer()
 
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(colors.details)
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? "Ausgeklappt" : "Eingeklappt")
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 10) {
@@ -95,16 +99,29 @@ struct ContentOnboardingChecklistView: View {
                 .padding(.top, 2)
             }
         }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(.thinMaterial)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.black.opacity(0.06), lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 6)
+        .foregroundStyle(colors.text)
+        .padding(colors.palette == nil ? 12 : display.metrics.cardPadding + 6)
+        .background {
+            if colors.palette != nil {
+                shape.fill(colors.surface(emphasized: false))
+            } else if colors.access.reduceTransparency || colors.access.increasedContrast {
+                shape.fill(colors.card)
+            } else {
+                shape.fill(.thinMaterial)
+            }
+        }
+        .overlay {
+            let fallback = colors.palette == nil ? Color.black.opacity(0.06) : Color.clear
+            shape.strokeBorder(colors.edge(emphasized: false) ?? fallback,
+                               lineWidth: colors.edgeWidth(emphasized: false))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .shadow(color: colors.palette == nil ? Color.black.opacity(0.06) : .clear, radius: 10, x: 0, y: 6)
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: colors.palette == nil ? 16 : display.cardCornerRadius, style: .continuous)
     }
 }
 
@@ -115,12 +132,23 @@ private struct ContentOnboardingRow: View {
     let subtitle: String
     let actionTitle: String?
     let action: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var size
+    @EnvironmentObject private var display: DisplaySettings
+    @ClubHomeTheme private var colors
+
+    private var layout: AnyLayout {
+        if size.isAccessibilitySize {
+            return AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+        }
+        return AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+    }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        layout {
             Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
-                .foregroundStyle(isDone ? Color.green : Color.secondary)
+                .foregroundStyle(isDone ? Color.green : (colors.palette?.metadata ?? Color.secondary))
+                .accessibilityLabel(isDone ? "Erledigt" : "Offen")
                 .padding(.top, 1)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -128,18 +156,22 @@ private struct ContentOnboardingRow: View {
                     .font(.subheadline.weight(.semibold))
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(colors.details)
             }
+            .fixedSize(horizontal: false, vertical: true)
 
-            Spacer()
+            if !size.isAccessibilitySize { Spacer(minLength: 0) }
 
             if let actionTitle, let action, !isDone {
-                Button(actionTitle) {
-                    action()
+                Button(action: action) {
+                    Text(actionTitle)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .font(.caption.weight(.semibold))
-                .buttonStyle(.bordered)
+                .appearanceSecondaryAction(display)
             }
         }
+        .accessibilityElement(children: .contain)
     }
 }

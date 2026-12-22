@@ -7,6 +7,7 @@ struct ClubHomeRatingsView: View {
     var draftMissingCount: Int = 0
     var hasSubmittedDraftChanges: Bool = false
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
@@ -14,23 +15,23 @@ struct ClubHomeRatingsView: View {
             switch snapshot.personalRatingsState {
             case .unavailable:
                 Text("Deine Filmsammlung ist gerade nicht verfügbar. Aktualisiere den Club, um deine Aufgaben zu laden.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(colors.details)
                     .accessibilityIdentifier("shell.club.ratings-unavailable")
             case .loading:
-                Text("Deine gesehenen Filme werden geladen.").foregroundStyle(.secondary)
+                Text("Deine gesehenen Filme werden geladen.").foregroundStyle(colors.details)
             case .empty:
                 Text("Sobald ihr einen gesehenen Film hinzufügt, kannst du ihn hier bewerten.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(colors.details)
                 ClubHomeSecondaryButton(title: "Film entdecken", systemImage: "magnifyingglass") { open(.discover) }
                     .accessibilityIdentifier("shell.club.discover")
             case .missing:
                 Text(snapshot.missingRatingCount == 1
                      ? "1 fehlende Bewertung" : "\(snapshot.missingRatingCount) fehlende Bewertungen")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(colors.details)
                     .accessibilityIdentifier("shell.club.missing-ratings-count")
                 if draftMissingCount > 0 {
                     Text("Davon \(draftMissingCount) als Entwurf. Ein Entwurf zählt erst nach der Abgabe als Bewertung.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(colors.details)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("shell.club.missing-ratings-drafts")
                 }
@@ -55,7 +56,7 @@ struct ClubHomeRatingsView: View {
                 allRatings
             case .incomplete:
                 Text("Dein Bewertungsstand ist noch nicht vollständig geklärt. Prüfe die verfügbaren Beiträge oder aktualisiere den Club.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(colors.details)
                     .accessibilityIdentifier("shell.club.ratings-incomplete")
                 allRatings
             }

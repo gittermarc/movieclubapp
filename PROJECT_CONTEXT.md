@@ -1,5 +1,9 @@
 # PROJECT_CONTEXT.md
 
+## Darstellung · PR 04/12 · 22.12.2026
+
+Club und die gemeinsame Navigation der fünf Tabs verwenden die gewählten Flächen. Der nächste Abend zeigt die Daten des aktuellen Club-Snapshots. Die native Titelleiste, eine Kontextzeile und die bisherigen Aktionen bleiben erhalten. Die Filmabenddetails folgen in PR 06. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 04](PR_NOTES/TMC_THEMES_PR04.md)
+
 ## Darstellung · PR 03/12 · 22.12.2026
 
 Unter Einstellungen → Darstellung ergänzen Red Carpet und Drive-In die vier bisherigen Presets. Champagner und Kobalt lassen sich auch einzeln wählen. Bei Anpassungen bleibt der Flächenstil gespeichert. Die lokale Vorschau verwendet zwei Beispielzeilen ohne Datenabruf. Der separate Warnungsfix aus PR 02 ist enthalten. [Vertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 03](PR_NOTES/TMC_THEMES_PR03.md)

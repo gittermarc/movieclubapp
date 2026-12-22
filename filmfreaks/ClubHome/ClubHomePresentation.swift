@@ -16,29 +16,26 @@ struct ClubHomeSectionTitle: View {
 struct ClubHomeSurface: ViewModifier {
     var emphasized = false
     @EnvironmentObject private var displaySettings: DisplaySettings
-    @MovieDetailAccessibility private var accessibility
+    @ClubHomeTheme private var colors
 
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
         content
+            .foregroundStyle(colors.text)
             .padding(displaySettings.metrics.cardPadding + 6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                let shape = RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
                 ZStack {
-                    shape.fill(displaySettings.cardStyle == .plain
-                        ? Color.clear : Color(.secondarySystemGroupedBackground))
-                    if emphasized, displaySettings.cardStyle == .cards,
-                       !accessibility.reduceTransparency, !accessibility.increasedContrast {
-                        shape.fill(LinearGradient(colors: [displaySettings.tintUltraSoftBackground, .clear],
+                    shape.fill(colors.surface(emphasized: emphasized))
+                    if emphasized, let highlight = colors.heroHighlight {
+                        shape.fill(LinearGradient(colors: [highlight, .clear],
                             startPoint: .topLeading, endPoint: .bottomTrailing))
                     }
                 }
             }
             .overlay {
-                if emphasized || accessibility.increasedContrast {
-                    RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius)
-                        .strokeBorder(accessibility.increasedContrast ? Color.primary : displaySettings.tintStroke,
-                                      lineWidth: accessibility.increasedContrast ? 1.5 : 1)
+                if let edge = colors.edge(emphasized: emphasized) {
+                    shape.strokeBorder(edge, lineWidth: colors.edgeWidth(emphasized: emphasized))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -51,6 +48,7 @@ struct ClubHomeStatusView: View {
     let message: String
     var isLoading = false
     @MovieDetailAccessibility private var accessibility
+    @ClubHomeTheme private var colors
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -62,7 +60,7 @@ struct ClubHomeStatusView: View {
                 }
             }
             Text(title).font(.headline)
-            Text(message).font(.subheadline).foregroundStyle(.secondary)
+            Text(message).font(.subheadline).foregroundStyle(colors.details)
         }
         .fixedSize(horizontal: false, vertical: true)
         .modifier(ClubHomeSurface())
@@ -71,6 +69,7 @@ struct ClubHomeStatusView: View {
 }
 
 struct ClubHomeActionRow<Content: View>: View {
+    @ClubHomeTheme private var colors
     let action: () -> Void
     @ViewBuilder let content: () -> Content
 
@@ -81,7 +80,7 @@ struct ClubHomeActionRow<Content: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(colors.details)
                     .accessibilityHidden(true)
             }
             .frame(minHeight: 44)

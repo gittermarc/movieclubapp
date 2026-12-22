@@ -5,6 +5,7 @@ struct ClubPendingResponsesView: View {
     @EnvironmentObject private var model: ClubHomeModel
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.appNavigation) private var navigate
+    @ClubHomeTheme private var colors
 
     var body: some View {
         ScrollView {
@@ -22,8 +23,10 @@ struct ClubPendingResponsesView: View {
             .frame(maxWidth: .infinity)
             .padding(displaySettings.metrics.rowPadding + 6)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(colors.canvas.ignoresSafeArea())
+        .foregroundStyle(colors.text)
         .fontDesign(displaySettings.preferredFontDesign)
+        .tint(colors.accent)
         .navigationTitle("Offene Antworten")
         .accessibilityIdentifier("shell.club.responses-list")
     }
@@ -51,7 +54,7 @@ struct ClubPendingResponsesView: View {
             Text(snapshot.pendingResponseCount == 1
                  ? "Ein kommender Filmabend benötigt deine Antwort."
                  : "\(snapshot.pendingResponseCount) kommende Filmabende benötigen deine Antwort.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(colors.details)
             ForEach(snapshot.pendingResponseNights, id: \.event.id) { night in
                 ClubHomeActionRow(action: {
                     navigate(.club(.init(context: snapshot.context, action: .movieNight(eventID: night.event.id))))
@@ -61,7 +64,7 @@ struct ClubPendingResponsesView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityHint("Öffnet den Filmabend mit den vorhandenen Antwortmöglichkeiten.")
                 .accessibilityIdentifier("shell.club.pending.\(night.event.id.uuidString)")
-                Divider()
+                ClubHomeDivider()
             }
         }
     }

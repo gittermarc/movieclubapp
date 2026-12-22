@@ -1,6 +1,6 @@
 # The Movie Club · Darstellung
 
-Stand 22.12.2026 · TMC-THEMES · PR 03/12
+Stand 22.12.2026 · TMC-THEMES · PR 04/12
 
 [Entwürfe](../PR_NOTES/TMC_THEMES_DESIGN/TMC-Themes.pdf) · [PR 01](../PR_NOTES/TMC_THEMES_PR01.md) · [PR 02](../PR_NOTES/TMC_THEMES_PR02.md) · [PR 03](../PR_NOTES/TMC_THEMES_PR03.md) · [Qualitätsregeln](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md) · [Refresh](APP_REFRESH_CONTRACT.md) · [Filmjahr](YEAR_IN_REVIEW_CONTRACT.md)
 
@@ -8,12 +8,14 @@ Stand 22.12.2026 · TMC-THEMES · PR 03/12
 
 PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende SwiftUI-Anbindung zur Verfügung. Seit PR 02 sind Speicherung, die drei Wurzeln und die gefüllten Primäraktionen angebunden. PR 03 macht alle sechs Presets mit lokaler Vorschau und die beiden zusätzlichen Akzente auswählbar.
 
+[PR 04](../PR_NOTES/TMC_THEMES_PR04.md) gestaltet den Club und die gemeinsamen Navigationsflächen. Filmabenddetails und die fachlichen Inhalte der übrigen Tabs folgen in den jeweiligen Schritten.
+
 | PR | Aufgabe | Stand |
 |---|---|---|
 | 01 | Paletten, Kontrastpaare, alternative Schemata, Tests und Vertrag | 21/21 Unit und Hosting bestanden, UI vertagt |
 | 02 | Speicherung, App- und Testwurzeln, gemeinsame Aktionen | 32/32 Unit und Hosting bestanden, UI vertagt |
-| 03 | Presetauswahl, Akzentwahl und Live-Vorschau | Implementiert, native Prüfung offen |
-| 04 | Club und gemeinsame Navigation | Geplant |
+| 03 | Presetauswahl, Akzentwahl und Live-Vorschau | 43/43 nach FIX01 bestanden, UI vertagt, FIX02 in PR 04 |
+| 04 | Club und gemeinsame Navigation | Implementiert, native Prüfung und Sichtkontrolle offen |
 | 05 | Filme, Backlog, Kompaktliste und Cover-Grid | Geplant |
 | 06 | Filmabend, Planung, Kalender, Roulette und Abstimmungen | Geplant |
 | 07 | Entdecken, Suche und Empfehlungen | Geplant |
@@ -82,6 +84,13 @@ Beide setzen Jahr, Datum, Bewertung, TMDb-Ersatzwert und Kompaktposter auf sicht
 - Die stabilen Kennungen `redCarpet` und `driveIn` folgen auf `neonNight`. Jede Karte liest ihr eigenes Profil. Nur ihr Inhalt bekommt das lokale Schema, die Systemoption folgt der Umgebung. Die drei Tags nennen Schema, Dichte und Listenstil. Der innere Rand und der Haken verwenden die Kartenfarben, der äußere Rand die Umgebung.
 - Die horizontale Auswahl zeigt beim Öffnen die aktive Karte und lässt sich frei verschieben. Namen und Untertitel dürfen umbrechen. Bei Platzmangel stehen die Tags untereinander. Ziele messen mindestens 44 pt. VoiceOver erhält Bezeichnung, Tags und Auswahlzustand. Reduzierte Bewegung deaktiviert Zoom und beide Auswahlanimationen.
 - Individuell gilt bei einer Abweichung vom vollständigen Profil. Beim Zurückstellen des letzten Unterschieds wird das Profil wieder erkannt. Die lokale Filmvorschau zeigt die gewählte Listenform und die Bewertungsquelle einschließlich des optionalen TMDb-Ersatzwertes. Die Vorschau liest keine echten Filme oder Bilder.
+
+## Club und gemeinsame Navigation ab PR 04
+
+- Die native Inline-Navigation, die anpassbare Tab- und Seitenleiste und eine einzige Kontextzeile bleiben erhalten. Kopf und Tabfläche beziehen lokale Farben aus der Umgebung. Der rote Punkt nutzt ausschließlich vorhandenen Abstand in der Gruppenauswahl. Eigenständige Präsentationen wie das Filmjahr behalten ihre Leisten.
+- Red Carpet nutzt opake Bordeauxkarten und eine feine Zierlinie. Bei Drive-In bleibt die Grundfläche im Plain-Profil auch zwischen den Abschnitten sichtbar. Die Kontur um den nächsten Abend und die Datumsfläche heben ihn hervor. Eine manuelle Kartenwahl bleibt wirksam. Höherer Kontrast oder reduzierte Transparenz schalten die Aufhellungen aus.
+- Der echte Titel hat Vorrang vor Raute oder Stern. Die Motive haben keine Bedien- oder Statusfunktion. Das Ziel `shell.club.next-night` verbindet die Angaben zum Abend mit der vorhandenen Öffnen-Aktion. Der 2:3-Posterplatz und die vier Dashboard-Slots erhalten ihre Identität.
+- Ein reiner Stilwechsel belässt Gruppe, Mitglied, Tab, Pfad, Auswahl, laufende Aufgaben und Aktualisierungsgrenzen beim bisherigen Besitzer. Der Darstellungswechsel startet keine Fachaktion. Die Vergleiche verwenden ausschließlich lokale Testdaten.
 
 ## Grenzen der drei Referenzseiten
 

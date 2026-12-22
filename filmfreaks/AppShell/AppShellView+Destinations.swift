@@ -53,7 +53,7 @@ extension AppShellView {
                 }
             }
         }
-        .appShellContextInset()
+        .appShellContextInset(stylesNavigationBar: destination.usesShellNavigationBar)
         .toolbar { shellToolbar }
     }
 
@@ -80,5 +80,13 @@ extension AppShellView {
                 resumeAdmission: draftResumeAdmission(for: request),
                 continuationAdmission: continuationAdmission(for: request))
         }
+    }
+}
+
+private extension AppStatisticsDestination {
+    var usesShellNavigationBar: Bool {
+        // The story supplies a midnight bar and its own legible color scheme.
+        if case .yearInReview = self { return false }
+        return true
     }
 }

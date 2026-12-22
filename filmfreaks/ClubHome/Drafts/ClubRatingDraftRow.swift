@@ -8,6 +8,7 @@ struct ClubRatingDraftRow: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @ScaledMetric(relativeTo: .body) private var posterWidth: CGFloat = 44
     @ScaledMetric(relativeTo: .body) private var minimumTextWidth: CGFloat = 160
+    @ClubHomeTheme private var colors
 
     var body: some View {
         ClubHomePosterLayout(posterWidth: posterWidth, minimumTextWidth: minimumTextWidth,
@@ -18,22 +19,22 @@ struct ClubRatingDraftRow: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(row.movie.title).font(.headline)
                 Text(row.isSubmittedChange ? "Angefangene Änderung" : "Noch nicht abgegeben")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(colors.details)
                     .accessibilityIdentifier("shell.club.draft.kind.\(row.id.uuidString)")
                 if let date = row.summary.updatedAt {
                     Text("Geändert: \(date.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(colors.details)
                 }
                 if case .failed(let message) = row.summary.status {
                     Label(message, systemImage: "exclamationmark.triangle")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(colors.details)
                 }
                 if let selection = row.selection {
                     Button { resume(selection) } label: {
                         Label("Fortsetzen", systemImage: "square.and.pencil")
                             .frame(minHeight: 44, alignment: .leading)
                     }
-                    .buttonStyle(.bordered)
+                    .appearanceSecondaryAction(displaySettings)
                     .accessibilityLabel("Bewertung für \(row.movie.title) fortsetzen")
                     .accessibilityHint("Öffnet deinen aktuellen Entwurf im vorhandenen Bewertungseditor.")
                     .accessibilityIdentifier("shell.club.draft.resume.\(row.id.uuidString)")

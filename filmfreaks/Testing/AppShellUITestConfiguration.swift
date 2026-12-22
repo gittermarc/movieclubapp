@@ -101,6 +101,20 @@ enum AppShellUITestConfiguration {
     static var probesClubLayout: Bool { usesClubHomeData && contains("-club-home-layout-probes") }
     static var clubStartsWithLargeText: Bool { contains("-club-home-large-text") }
     static var clubDisplayStyle: String? { argument(after: "-club-home-display") }
+    static var clubCinemaPreset: DisplaySettings.AppearancePreset? {
+        #if targetEnvironment(simulator)
+        guard isEnabled, probesClubLayout, DataSafetyRuntime.requiresIsolation,
+              !DataSafetyRuntime.allowsLiveServices, !contains("-tmc-performance"),
+              !testsDisplayPersistence, !usesAcceptanceData else { return nil }
+        switch clubDisplayStyle {
+        case "redCarpet": return .redCarpet
+        case "driveIn": return .driveIn
+        default: return nil
+        }
+        #else
+        return nil
+        #endif
+    }
     static var clubReducesMotion: Bool { contains("-club-home-reduce-motion") }
     static var clubReducesTransparency: Bool { contains("-club-home-reduce-transparency") }
     static var clubIncreasesContrast: Bool { contains("-club-home-increase-contrast") }

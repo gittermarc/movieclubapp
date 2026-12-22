@@ -11,6 +11,8 @@ struct GroupActivityRowView: View {
 
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var size
+    @ClubHomeTheme private var colors
 
     let event: GroupActivityEvent
 
@@ -86,6 +88,7 @@ struct GroupActivityRowView: View {
                     rowContent
                 }
                 .buttonStyle(.plain)
+                .accessibilityHint("Öffnet den Film")
             } else {
                 rowContent
             }
@@ -93,7 +96,8 @@ struct GroupActivityRowView: View {
     }
 
     private var rowContent: some View {
-        HStack(spacing: 12) {
+        let layout = ClubActivityLayout.stack(size)
+        return layout {
             ActivityAvatarView(
                 name: actorName,
                 badgeSystemImage: kindBadgeSystemImage,
@@ -102,17 +106,19 @@ struct GroupActivityRowView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(headlineAttributedText)
-                    .lineLimit(2)
+                    .lineLimit(colors.palette == nil && !size.isAccessibilitySize ? 2 : nil)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text(relativeTimeText)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(colors.details)
             }
 
-            Spacer(minLength: 8)
+            if !size.isAccessibilitySize { Spacer(minLength: 8) }
 
             if event.kind == .movieRated {
-                RatingBadgeView(value: event.ratingValue, font: .subheadline, isCompactContext: true, placeholder: "-")
+                RatingBadgeView(value: event.ratingValue, font: .subheadline,
+                                isCompactContext: true, placeholder: "-", surfacePalette: colors.palette)
                     .environmentObject(displaySettings)
             }
 
@@ -120,8 +126,7 @@ struct GroupActivityRowView: View {
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
-        .foregroundStyle(.primary)
-        .accessibilityHint("Öffnet den Film")
+        .foregroundStyle(colors.text)
     }
 
     @ViewBuilder
@@ -164,25 +169,26 @@ struct GroupActivityRowView: View {
                 PreparedPosterImage(path: event.posterPath, pointSize: CGSize(width: 28, height: 42)) { phase in
                     switch phase {
                     case .empty:
-                        Rectangle().foregroundStyle(.gray.opacity(0.2))
+                        Rectangle().foregroundStyle(colors.palette?.inset ?? .gray.opacity(0.2))
                     case .success(let image):
                         image.resizable().scaledToFill()
                     case .failure:
                         Rectangle()
-                            .foregroundStyle(.gray.opacity(0.2))
+                            .foregroundStyle(colors.palette?.inset ?? .gray.opacity(0.2))
                             .overlay { Image(systemName: "film") }
                     @unknown default:
-                        Rectangle().foregroundStyle(.gray.opacity(0.2))
+                        Rectangle().foregroundStyle(colors.palette?.inset ?? .gray.opacity(0.2))
                     }
                 }
             } else {
                 Rectangle()
-                    .foregroundStyle(.gray.opacity(0.12))
-                    .overlay { Image(systemName: "film").foregroundStyle(.secondary) }
+                    .foregroundStyle(colors.palette?.inset ?? .gray.opacity(0.12))
+                    .overlay { Image(systemName: "film").foregroundStyle(colors.details) }
             }
         }
         .frame(width: 28, height: 42)
         .clipShape(RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius))
+        .accessibilityHidden(true)
     }
 
 }

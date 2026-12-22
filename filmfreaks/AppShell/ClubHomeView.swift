@@ -10,6 +10,7 @@ struct ClubHomeView: View {
     @Environment(\.appNavigation) private var navigate
     @EnvironmentObject private var model: ClubHomeModel
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
     @State private var checklistExpanded = true
 
     init(
@@ -42,9 +43,10 @@ struct ClubHomeView: View {
             .padding(displaySettings.metrics.rowPadding + 6)
         }
         .refreshable { await onRefresh() }
-        .background(Color(.systemGroupedBackground))
+        .background { ClubHomeBackdrop(colors: colors) }
+        .foregroundStyle(colors.text)
         .fontDesign(displaySettings.preferredFontDesign)
-        .tint(displaySettings.tintColor)
+        .tint(colors.accent)
         .navigationTitle("Club")
         .accessibilityIdentifier("shell.tab.club")
     }

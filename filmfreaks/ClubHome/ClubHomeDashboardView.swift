@@ -5,6 +5,7 @@ struct ClubHomeDashboardView: View {
     let snapshot: ClubHomeSnapshot
     let onMembers: () -> Void
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
     @ScaledMetric(relativeTo: .body) private var nightMinimum: CGFloat = 380
     @ScaledMetric(relativeTo: .body) private var personalMinimum: CGFloat = 320
     @ScaledMetric(relativeTo: .body) private var activityMinimum: CGFloat = 360
@@ -33,6 +34,8 @@ struct ClubHomeDashboardView: View {
                     .clubHomeLayoutTestProbe("year")
             }
         }
+        .foregroundStyle(colors.text)
+        .tint(colors.accent)
         .coordinateSpace(name: "club.dashboard")
         .clubHomeLayoutTestProbe("dashboard")
     }

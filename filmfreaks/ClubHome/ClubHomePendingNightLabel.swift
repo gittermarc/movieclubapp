@@ -8,13 +8,14 @@ struct ClubHomePendingNightLabel: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
 
     var body: some View {
         layout {
             ClubHomeCalendarBadge(date: night.event.proposedStart)
             VStack(alignment: .leading, spacing: 4) {
                 Text(night.clubDateText(calendar: calendar, locale: locale, timeZone: timeZone)).font(.headline)
-                Text(night.clubStatusText).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text(night.clubStatusText).font(.caption.weight(.semibold)).foregroundStyle(colors.details)
                 if let movie = night.event.suggestedMovie {
                     Text(movie.title).font(.subheadline)
                 }

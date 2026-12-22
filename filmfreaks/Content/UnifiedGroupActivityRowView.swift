@@ -7,6 +7,15 @@
 
 internal import SwiftUI
 
+enum ClubActivityLayout {
+    static func stack(_ size: DynamicTypeSize) -> AnyLayout {
+        if size.isAccessibilitySize {
+            return AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+        }
+        return AnyLayout(HStackLayout(spacing: 12))
+    }
+}
+
 /// Single row for the unified activity feed.
 ///
 /// Delegates rendering to existing row views:

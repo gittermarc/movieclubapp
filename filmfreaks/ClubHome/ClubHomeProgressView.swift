@@ -4,22 +4,23 @@ struct ClubHomeProgressView: View {
     let snapshot: ClubHomeSnapshot
     @Environment(\.appNavigation) private var navigate
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing + 4) {
             ClubHomeSectionTitle(title: "Euer Filmjahr")
             if !snapshot.sourceState.isCollectionAvailable {
                 Text("Der Jahresfortschritt ist verfügbar, sobald eure Filmsammlung wieder geladen ist.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(colors.details)
                     .accessibilityIdentifier("shell.club.goal-unavailable")
             } else if snapshot.sourceState.isLoading, snapshot.watchedMovieCount == 0 {
-                Text("Der Jahresfortschritt wird vorbereitet.").foregroundStyle(.secondary)
+                Text("Der Jahresfortschritt wird vorbereitet.").foregroundStyle(colors.details)
             } else if snapshot.watchedMovieCount == 0 {
                 Text("Mit eurem ersten gesehenen Film beginnt euer Filmjahr.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(colors.details)
             } else if snapshot.undatedMovieCount == snapshot.watchedMovieCount {
                 Text("Für eure gesehenen Filme fehlt noch das Sehdatum. Damit lassen sie sich keinem Filmjahr zuordnen.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(colors.details)
             } else {
                 ClubHomeYearlySummaryView(goal: snapshot.yearlyGoal, undatedMovieCount: snapshot.undatedMovieCount)
             }
@@ -27,7 +28,7 @@ struct ClubHomeProgressView: View {
                 .accessibilityIdentifier("shell.club.yearly-goal")
             yearInReview
             if snapshot.sourceState.isCollectionAvailable, let insight = snapshot.insight {
-                Divider()
+                ClubHomeDivider()
                 ClubHomeInsightView(insight: insight) { open(.tasteDynamics) }
             }
         }
@@ -49,7 +50,7 @@ struct ClubHomeProgressView: View {
         if !available {
             Text(ClubHomeSourceState.yearInReviewUnavailable)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(colors.details)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("shell.club.yearInReview.unavailable")
         }

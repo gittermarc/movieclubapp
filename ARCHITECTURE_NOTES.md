@@ -1,5 +1,9 @@
 # ARCHITECTURE_NOTES.md
 
+## Darstellung · PR 04/12 · 22.12.2026
+
+`AppShellBarBackground` setzt lokale Leistenpräferenzen innerhalb der bestehenden Navigation. `ClubHomeTheme` liest die wirksame Palette und die lokalen Accessibility-Werte. `ClubHomeNightText` bildet sichtbare und gesprochene Angaben aus demselben Snapshot. Farben sind weder Task-Schlüssel noch Eingaben für die Club-Projektion. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [PR 04](PR_NOTES/TMC_THEMES_PR04.md)
+
 ## Darstellung · PR 03/12 · 22.12.2026
 
 `AppearancePresetCard` liest das jeweilige Profil und begrenzt Schema und Schrift auf sein Label. `AppearancePreviewCard` beobachtet die vorhandenen DisplaySettings und übergibt die Palette bei besonderen Flächen direkt an `RatingBadgeView`. `AppearanceAccent` bezieht die dynamischen Farbtöne aus den vier vorhandenen sRGB-Tabellen. Presetvergleich und Scrollposition dienen nur der Auswahl. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [PR 03](PR_NOTES/TMC_THEMES_PR03.md)

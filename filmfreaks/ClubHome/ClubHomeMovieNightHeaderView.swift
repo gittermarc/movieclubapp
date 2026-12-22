@@ -6,6 +6,7 @@ struct ClubHomeMovieNightHeaderView: View {
     let context: ClubHomeContext
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
     @ScaledMetric(relativeTo: .body) private var posterWidth: CGFloat = 98
     @ScaledMetric(relativeTo: .body) private var minimumTextWidth: CGFloat = 180
 
@@ -16,21 +17,17 @@ struct ClubHomeMovieNightHeaderView: View {
             ClubHomePosterView(path: movie.posterPath, pointWidth: posterWidth,
                               requestIdentity: identity)
             VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
-                Text(night.clubStatusText)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .padding(.horizontal, 9).padding(.vertical, 5)
-                    .background(displaySettings.tintSoftBackground,
-                                in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
+                ClubHomeNightStatus(title: night.clubStatusText)
                 Text(movie.title)
-                    .font(.title2.bold())
+                    .font(colors.palette == nil ? .title2.bold() : .title.bold())
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Euer Filmvorschlag")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(colors.details)
                 if !movie.year.isEmpty {
-                    Text(movie.year).font(.subheadline).foregroundStyle(.secondary)
+                    Text(movie.year).font(.subheadline).foregroundStyle(colors.details)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }

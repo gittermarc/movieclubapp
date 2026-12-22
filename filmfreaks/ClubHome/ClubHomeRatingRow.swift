@@ -8,6 +8,7 @@ struct ClubHomeRatingRow: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @ScaledMetric(relativeTo: .body) private var posterWidth: CGFloat = 48
     @ScaledMetric(relativeTo: .body) private var minimumTextWidth: CGFloat = 160
+    @ClubHomeTheme private var colors
 
     var body: some View {
         ClubHomeActionRow(action: onOpen) {
@@ -20,11 +21,11 @@ struct ClubHomeRatingRow: View {
                     Text(movie.title).font(.headline)
                         .fixedSize(horizontal: false, vertical: true)
                     if displaySettings.showMovieYearInLists, !movie.year.isEmpty {
-                        Text(movie.year).font(.caption).foregroundStyle(.secondary)
+                        Text(movie.year).font(.caption).foregroundStyle(colors.details)
                     }
                     Label("Jetzt bewerten", systemImage: "star.bubble")
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(displaySettings.tintColor)
+                        .foregroundStyle(colors.accent)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

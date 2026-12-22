@@ -7,12 +7,13 @@ struct ClubHomePosterView: View {
     @Environment(\.displayScale) private var displayScale
     @EnvironmentObject private var displaySettings: DisplaySettings
     @MovieDetailAccessibility private var accessibility
+    @ClubHomeTheme private var colors
 
     var body: some View {
         let request = PosterImageRequest(path: path,
             pointSize: CGSize(width: pointWidth, height: pointWidth * 1.5), displayScale: displayScale)
         Rectangle()
-            .fill(Color(.tertiarySystemFill))
+            .fill(colors.palette?.inset ?? Color(.tertiarySystemFill))
             .overlay {
                 CachedAsyncImage(url: request.url, targetPixelSize: request.target,
                                  requestIdentity: requestIdentity) { phase in
@@ -21,7 +22,7 @@ struct ClubHomePosterView: View {
                     case .empty:
                         if request.url != nil {
                             if accessibility.reduceMotion {
-                                Image(systemName: "photo").foregroundStyle(.secondary)
+                                Image(systemName: "photo").foregroundStyle(colors.details)
                             } else {
                                 ProgressView().controlSize(.small)
                             }
@@ -41,6 +42,6 @@ struct ClubHomePosterView: View {
     private var fallback: some View {
         Image(systemName: "film")
             .font(.title2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(colors.details)
     }
 }

@@ -8,6 +8,7 @@ struct ClubHomeMovieNightDateView: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
     @ScaledMetric(relativeTo: .headline) private var badgeWidth: CGFloat = 54
 
     var body: some View {
@@ -15,25 +16,36 @@ struct ClubHomeMovieNightDateView: View {
             VStack(spacing: 2) {
                 Text(night.event.proposedStart, format: dateFormat.month(.abbreviated))
                     .font(.caption.weight(.semibold)).textCase(.uppercase)
-                Text(night.event.proposedStart, format: dateFormat.day())
+                Text(night.event.proposedStart, format: colors.palette == nil ? dateFormat.day() : dateFormat.day(.twoDigits))
                     .font(.title2.bold())
             }
             .padding(.vertical, 8)
             .frame(width: badgeWidth)
-            .foregroundStyle(.primary)
-            .background(displaySettings.tintSoftBackground,
+            .foregroundStyle(colors.dateInk)
+            .background(colors.date,
                         in: RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius))
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
-                Text(night.clubDateText(calendar: calendar, locale: locale, timeZone: timeZone))
-                    .font(.headline)
+                dateAndTime.font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
                 if let notice = night.timing.notice {
-                    Text(notice).font(.subheadline).foregroundStyle(.secondary)
+                    Text(notice).font(.subheadline).foregroundStyle(colors.details)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder private var dateAndTime: some View {
+        if colors.palette == nil {
+            Text(night.clubDateText(calendar: calendar, locale: locale, timeZone: timeZone))
+        } else {
+            let start = night.event.proposedStart
+            VStack(alignment: .leading, spacing: 3) {
+                Text(start, format: dateFormat.weekday(.wide).day().month(.wide).year())
+                Text(start, format: dateFormat.hour().minute())
+            }
         }
     }
 

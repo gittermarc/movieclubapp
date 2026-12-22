@@ -90,6 +90,9 @@ struct AppearancePickerHostingTests {
 
     private func height<V: View>(_ view: V, _ display: DisplaySettings, width: CGFloat,
                                  size: DynamicTypeSize) throws -> CGFloat {
+        let runtime = DataSafetyRuntime.currentSnapshot
+        try #require(runtime.launchDecision.mode == .testing)
+        try #require(runtime.requiresIsolation && !runtime.allowsLiveServices)
         let high = size.isAccessibilitySize
         let access = MovieDetailAccessibilitySettings(reduceMotion: high, reduceTransparency: high,
                                                        increasedContrast: high)
@@ -98,14 +101,9 @@ struct AppearancePickerHostingTests {
             .environment(\.movieDetailAccessibilityOverride, access)
             .dynamicTypeSize(size)
             .fixedSize(horizontal: false, vertical: true)
-        return try measure(page, width: width)
-    }
 
-    private func measure<Page: View>(_ page: Page, width: CGFloat) throws -> CGFloat {
-        let probe = AppearanceHostProbe()
-        let window = try probe.mount(page)
-        defer { probe.close(window) }
-        let host = try #require(window.rootViewController as? UIHostingController<Page>)
+        // Sizing needs no visible window. The separate live-change test still mounts one.
+        let host = UIHostingController(rootView: page)
         let result = host.sizeThatFits(in: CGSize(width: width, height: 10_000))
         #expect(result.width <= width + 1)
         #expect(result.height >= 44 && result.height < 10_000)

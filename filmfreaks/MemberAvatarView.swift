@@ -31,6 +31,7 @@ struct MemberAvatarView: View {
     let size: CGFloat
     let tintColor: Color
     let requestIdentity: String?
+    let surfacePalette: AppearancePalette?
 
     @Environment(\.displayScale) private var displayScale
     @Environment(\.memberAvatarImageClient) private var client
@@ -41,7 +42,8 @@ struct MemberAvatarView: View {
         groupId: String?,
         size: CGFloat,
         tintColor: Color = .accentColor,
-        requestIdentity: String? = nil
+        requestIdentity: String? = nil,
+        surfacePalette: AppearancePalette? = nil
     ) {
         self.member = member
         self.fallbackName = fallbackName ?? member?.name ?? ""
@@ -49,12 +51,13 @@ struct MemberAvatarView: View {
         self.size = size
         self.tintColor = tintColor
         self.requestIdentity = requestIdentity
+        self.surfacePalette = surfacePalette?.shellSurface
     }
 
     var body: some View {
         ZStack {
             Circle()
-                .fill(tintColor.opacity(0.14))
+                .fill(surfacePalette?.softAccent ?? tintColor.opacity(0.14))
 
             CachedAsyncImage(url: avatarURL,
                 targetPixelSize: ImagePixelSize(pointSize: CGSize(width: size, height: size), displayScale: displayScale),
@@ -71,9 +74,14 @@ struct MemberAvatarView: View {
         .clipShape(Circle())
         .overlay(
             Circle()
-                .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                .stroke(border, lineWidth: 1)
         )
         .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var border: Color {
+        guard let surfacePalette else { return Color.primary.opacity(0.08) }
+        return surfacePalette.accessibility.increasedContrast ? surfacePalette.controlOutline : .clear
     }
 
     private var avatarURL: URL? {
@@ -87,11 +95,11 @@ struct MemberAvatarView: View {
         if fallbackName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Image(systemName: "person.fill")
                 .font(.system(size: max(10, size * 0.42)))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(surfacePalette.map { AnyShapeStyle($0.metadata) } ?? AnyShapeStyle(.secondary))
         } else {
             Text(MemberAvatarInitials.text(for: fallbackName))
                 .font(.system(size: max(10, size * 0.34), weight: .bold, design: .rounded))
-                .foregroundStyle(tintColor)
+                .foregroundStyle(surfacePalette?.accent ?? tintColor)
                 .minimumScaleFactor(0.7)
         }
     }

@@ -4,6 +4,7 @@ struct ClubHomeResponsesView: View {
     let snapshot: ClubHomeSnapshot
     let open: (ClubHomeAction) -> Void
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
 
     var body: some View {
         VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
@@ -11,7 +12,7 @@ struct ClubHomeResponsesView: View {
             if snapshot.pendingResponseCount > 0 {
                 Text(snapshot.pendingResponseCount == 1
                      ? "1 offene Antwort" : "\(snapshot.pendingResponseCount) offene Antworten")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(colors.details)
                     .accessibilityIdentifier("shell.club.pending-count")
                 ForEach(Array(snapshot.pendingResponseNights.prefix(3)), id: \.event.id) { night in
                     ClubHomeActionRow(action: { open(.movieNight(eventID: night.event.id)) }) {
@@ -27,13 +28,13 @@ struct ClubHomeResponsesView: View {
                 }
                     .accessibilityIdentifier("shell.club.all-responses")
             } else if snapshot.sourceState.isLoading {
-                Text("Die kommenden Filmabende werden geladen.").foregroundStyle(.secondary)
+                Text("Die kommenden Filmabende werden geladen.").foregroundStyle(colors.details)
             } else if snapshot.sourceState.refreshMessage != nil {
                 Text("Deine offenen Filmabend-Antworten können gerade nicht vollständig ermittelt werden. Aktualisiere den Club erneut.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(colors.details)
             } else {
                 Text("Zurzeit sind keine Antworten auf kommende Filmabende offen.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(colors.details)
             }
         }
     }

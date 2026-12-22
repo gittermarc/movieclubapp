@@ -32,6 +32,12 @@ enum AppShellUITestClubData {
             title: prefix + "Lokaler Club-Testfilm mit einem sehr langen Titel für schmale Fenster und große Schrift",
             year: "2030", watchedDate: now.addingTimeInterval(-3_600))
         missing.groupId = groupID
+        // Seed an unrated library before first appearance, so the real onboarding
+        // check never records a completed rating step for this isolated scenario.
+        if AppShellUITestConfiguration.clubCinemaPreset != nil,
+           AppShellUITestConfiguration.clubScenario == "theme-onboarding" {
+            return [missing]
+        }
         var result = [missing]
         for number in 1...4 {
             let id = number == 1 ? AppShellUITestFixture.ratedMovieID

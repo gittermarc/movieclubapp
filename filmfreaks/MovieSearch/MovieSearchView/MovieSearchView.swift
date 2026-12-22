@@ -10,6 +10,8 @@ struct MovieSearchView: View {
     @StateObject var feedbackActions = MovieFeedbackActions()
     @StateObject var keyboard = KeyboardMonitor()
     @Environment(\.scenePhase) var scenePhase
+    @Environment(\.appShellContextAction) private var shellAction
+    private var appearanceReader = AppearancePaletteReader()
     @MovieDetailAccessibility var accessibility
     @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
     var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
@@ -76,13 +78,20 @@ struct MovieSearchView: View {
         }
     }
 
+    private var navigationBackground: AnyShapeStyle {
+        if shellAction != nil, let surface = appearanceReader.current?.shellSurface {
+            return AnyShapeStyle(surface.header)
+        }
+        return AnyShapeStyle(.ultraThinMaterial)
+    }
+
     var body: some View {
         applyingPresentations(to: searchSurface)
         .environment(\.posterImageScope, collection.posterImageScope(for: collection.actionContext))
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+        .toolbarBackground(navigationBackground, for: .navigationBar)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear(perform: appear)
         .task(id: focusRequestID) {

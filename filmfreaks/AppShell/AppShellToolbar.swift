@@ -9,7 +9,7 @@ struct AppShellToolbar: ToolbarContent {
         if showsSearchButton {
             ToolbarItem(id: "shell.global.search", placement: .topBarTrailing) {
                 Button { navigate(.discover(focusSearch: true)) } label: {
-                    Image(systemName: "magnifyingglass")
+                    AppShellToolbarIcon(name: "magnifyingglass")
                 }
                 .accessibilityLabel("Film suchen")
                 .accessibilityIdentifier("shell.global.search")
@@ -47,7 +47,7 @@ struct AppShellToolbar: ToolbarContent {
                     .accessibilityIdentifier("shell.global.goals")
                 Divider()
                 Button { onPresentation(.quickStart) } label: { Label("Quickstart", systemImage: "hand.wave") }
-            } label: { Image(systemName: "ellipsis.circle") }
+            } label: { AppShellToolbarIcon(name: "ellipsis.circle") }
             .accessibilityLabel("Mehr")
             .accessibilityIdentifier("shell.global.menu")
         }

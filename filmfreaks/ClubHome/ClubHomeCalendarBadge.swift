@@ -8,6 +8,7 @@ struct ClubHomeCalendarBadge: View {
     @Environment(\.timeZone) private var timeZone
     @EnvironmentObject private var displaySettings: DisplaySettings
     @ScaledMetric(relativeTo: .body) private var badgeWidth: CGFloat = 48
+    @ClubHomeTheme private var colors
 
     var body: some View {
         VStack(spacing: 2) {
@@ -17,8 +18,8 @@ struct ClubHomeCalendarBadge: View {
         }
         .padding(.vertical, 7)
         .frame(width: badgeWidth)
-        .foregroundStyle(.primary)
-        .background(displaySettings.tintSoftBackground,
+        .foregroundStyle(colors.dateInk)
+        .background(colors.date,
                     in: RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius))
         .accessibilityHidden(true)
     }

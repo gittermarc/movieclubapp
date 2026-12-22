@@ -4,7 +4,9 @@ internal import SwiftUI
 /// Keeping the same modifier when its bar is absent preserves feature identity.
 struct AppShellContextInset<Bar: View>: ViewModifier {
     @Environment(\.appShellContextAction) private var action
+    var reader = AppearancePaletteReader()
     let isEnabled: Bool
+    var stylesNavigationBar = true
     let bar: (AppShellHeaderView<ClubContextHeaderView>) -> Bar
 
     func body(content: Content) -> some View {
@@ -17,9 +19,19 @@ struct AppShellContextInset<Bar: View>: ViewModifier {
                     }
                     bar(header)
                         .padding(.bottom, 2)
-                        .background(.bar)
+                        .background(contextBackground)
                 }
             }
+            // The wide, permanently mounted collection column also has its
+            // own navigation bar when the detail column owns the sole inset.
+            .background {
+                if stylesNavigationBar { AppShellBarBackground(bar: .navigation) }
+            }
+    }
+
+    private var contextBackground: AnyShapeStyle {
+        guard let surface = reader.current?.shellSurface else { return AnyShapeStyle(.bar) }
+        return AnyShapeStyle(surface.header)
     }
 }
 
@@ -38,8 +50,8 @@ struct AppShellContextRow<Header: View, Accessory: View>: View {
 }
 
 extension View {
-    func appShellContextInset(isEnabled: Bool = true) -> some View {
-        modifier(AppShellContextInset(isEnabled: isEnabled) { $0 })
+    func appShellContextInset(isEnabled: Bool = true, stylesNavigationBar: Bool = true) -> some View {
+        modifier(AppShellContextInset(isEnabled: isEnabled, stylesNavigationBar: stylesNavigationBar) { $0 })
     }
 
     func appShellContextInset<Accessory: View>(@ViewBuilder accessory: () -> Accessory) -> some View {

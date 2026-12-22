@@ -8,6 +8,7 @@ struct ClubRatingDraftListView: View {
     @EnvironmentObject private var movieStore: MovieStore
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.appNavigation) private var navigate
+    @ClubHomeTheme private var colors
 
     var body: some View {
         ScrollView {
@@ -22,9 +23,10 @@ struct ClubRatingDraftListView: View {
             .appSectionReadableWidth(maximum: ClubHomeLayoutPolicy.maximumReadableWidth)
             .padding(displaySettings.metrics.rowPadding + 6)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(colors.canvas.ignoresSafeArea())
+        .foregroundStyle(colors.text)
         .fontDesign(displaySettings.preferredFontDesign)
-        .tint(displaySettings.tintColor)
+        .tint(colors.accent)
         .navigationTitle("Bewertungsentwürfe")
         .accessibilityIdentifier("shell.club.drafts.list")
     }
@@ -47,12 +49,12 @@ struct ClubRatingDraftListView: View {
                     .accessibilityIdentifier("shell.club.drafts.empty")
             } else {
                 Text("Lokale Entwürfe sind noch nicht abgegeben. Änderungen ersetzen eine vorhandene Bewertung erst beim Speichern.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(colors.details)
                 ForEach(presentation.rows.filter { $0.summary.status != .loading }) { row in
                     ClubRatingDraftRow(row: row, context: home.context) { selection in
                         navigate(.club(.init(context: home.context, action: .resumeRating(selection))))
                     }
-                    Divider()
+                    ClubHomeDivider()
                 }
             }
         }

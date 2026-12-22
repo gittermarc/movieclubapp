@@ -13,6 +13,8 @@ struct MovieNightActivityRowView: View {
     let event: MovieNightActivityEvent
 
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @Environment(\.dynamicTypeSize) private var size
+    @ClubHomeTheme private var colors
 
     private var normalizedNote: String? {
         guard let raw = event.note else { return nil }
@@ -77,7 +79,8 @@ struct MovieNightActivityRowView: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        let layout = ClubActivityLayout.stack(size)
+        layout {
             ActivityAvatarView(
                 name: actorName,
                 badgeSystemImage: event.systemImage,
@@ -89,29 +92,31 @@ struct MovieNightActivityRowView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let summary = event.editSummary() {
-                    Text(summary).font(.callout).foregroundStyle(.secondary)
+                    Text(summary).font(.callout).foregroundStyle(colors.details)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Text(relativeTimeText)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(colors.details)
 
                 if let normalizedNote {
                     Text(normalizedNote)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .foregroundStyle(colors.details)
+                        .lineLimit(colors.palette == nil && !size.isAccessibilitySize ? 2 : nil)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
-            Spacer(minLength: 8)
-
-            calendarCard
+            if !size.isAccessibilitySize {
+                Spacer(minLength: 8)
+                calendarCard
+            }
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
-        .foregroundStyle(.primary)
+        .foregroundStyle(colors.text)
         .accessibilityElement(children: .combine)
     }
 
@@ -125,15 +130,17 @@ struct MovieNightActivityRowView: View {
             Text(month)
                 .font(.caption2.weight(.semibold))
         }
-        .foregroundStyle(displaySettings.tintColor)
-        .frame(width: 28, height: 42)
+        .foregroundStyle(colors.palette == nil ? displaySettings.tintColor : colors.dateInk)
+        .fixedSize()
+        .padding(.horizontal, 4)
+        .frame(minWidth: 28, minHeight: 42)
         .background(
             RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius)
-                .fill(Color.primary.opacity(0.06))
+                .fill(colors.palette?.dateSurface ?? Color.primary.opacity(0.06))
         )
         .overlay(
             RoundedRectangle(cornerRadius: displaySettings.posterCornerRadius)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
+                .stroke(colors.palette?.decorativeLine ?? Color.primary.opacity(0.06), lineWidth: 1)
         )
         .accessibilityHidden(true)
     }

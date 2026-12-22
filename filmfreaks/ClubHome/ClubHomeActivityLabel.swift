@@ -10,6 +10,7 @@ struct ClubHomeActivityLabel: View {
     @Environment(\.timeZone) private var timeZone
     @EnvironmentObject private var displaySettings: DisplaySettings
     @ScaledMetric(relativeTo: .body) private var posterWidth: CGFloat = 28
+    @ClubHomeTheme private var colors
 
     var body: some View {
         let presentation = ClubHomeActivityPresentation(event: event, context: context)
@@ -21,7 +22,7 @@ struct ClubHomeActivityLabel: View {
                 if let movie = event.movieEvent {
                     Text(movie.movieTitle).font(.subheadline.weight(.semibold))
                     if displaySettings.showMovieYearInLists, let year = movie.movieYear, !year.isEmpty {
-                        Text(year).font(.caption).foregroundStyle(.secondary)
+                        Text(year).font(.caption).foregroundStyle(colors.details)
                     }
                 } else if let night = event.movieNightEvent {
                     Label {
@@ -31,12 +32,12 @@ struct ClubHomeActivityLabel: View {
                     }
                     .font(.subheadline.weight(.medium))
                     if let summary = night.editSummary(locale: locale, calendar: calendar, timeZone: timeZone) {
-                        Text(summary).font(.callout).foregroundStyle(.secondary)
+                        Text(summary).font(.callout).foregroundStyle(colors.details)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Text(event.date, format: dateFormat.day().month(.abbreviated).year().hour().minute())
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(colors.details)
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)

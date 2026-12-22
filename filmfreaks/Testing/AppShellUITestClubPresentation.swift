@@ -56,6 +56,10 @@ struct AppShellUITestClubPresentation: ViewModifier {
 
 extension AppShellUITestFixture {
     func prepareClubPresentation() {
+        if let preset = AppShellUITestConfiguration.clubCinemaPreset {
+            displaySettings.applyPreset(preset)
+            return
+        }
         switch AppShellUITestConfiguration.clubDisplayStyle {
         case "compact-plain":
             displaySettings.uiDensity = .compact

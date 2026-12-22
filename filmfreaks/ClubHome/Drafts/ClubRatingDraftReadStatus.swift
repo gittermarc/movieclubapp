@@ -3,15 +3,16 @@ internal import SwiftUI
 struct ClubRatingDraftReadStatus: View {
     let presentation: ClubRatingDraftPresentation
     let retry: () -> Void
+    @ClubHomeTheme private var colors
 
     var body: some View {
         if presentation.status == .unavailable {
             Text("Entwürfe sind gerade nicht verfügbar. Prüfe Profil und Datenstatus im Club.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(colors.details)
                 .accessibilityIdentifier("shell.club.drafts.unavailable")
         } else if presentation.status == .loading {
             Label("Entwürfe werden geladen", systemImage: "hourglass")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(colors.details)
                 .accessibilityIdentifier("shell.club.drafts.loading")
         }
         if !presentation.problems.isEmpty {
@@ -29,7 +30,7 @@ struct ClubRatingDraftReadStatus: View {
                     .accessibilityHint("Liest nur fehlgeschlagene Entwurfsdateien erneut.")
                     .accessibilityIdentifier("shell.club.drafts.retry")
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(colors.details)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("shell.club.drafts.problems")

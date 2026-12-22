@@ -4,24 +4,25 @@ struct ClubHomeInsightView: View {
     let insight: ClubHomeInsight
     let onOpen: () -> Void
     @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Ein Blick auf euren Geschmack").font(.headline).accessibilityAddTraits(.isHeader)
             ClubHomeActionRow(action: onOpen) {
                 HStack(alignment: .top, spacing: displaySettings.metrics.cardInnerSpacing) {
-                    Image(systemName: symbol).foregroundStyle(displaySettings.tintColor)
+                    Image(systemName: symbol).foregroundStyle(colors.accent)
                         .font(.title3).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(description).font(.subheadline)
-                        Text(sampleDescription).font(.caption).foregroundStyle(.secondary)
+                        Text(sampleDescription).font(.caption).foregroundStyle(colors.details)
                         Label("Geschmacksdynamik ansehen", systemImage: "chart.xyaxis.line")
                             .font(.subheadline).foregroundStyle(.tint)
                     }
                 }
             }
             .padding(displaySettings.metrics.cardPadding)
-            .background(displaySettings.tintSoftBackground,
+            .background(colors.soft,
                 in: RoundedRectangle(cornerRadius: displaySettings.cardCornerRadius))
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("shell.club.insight")

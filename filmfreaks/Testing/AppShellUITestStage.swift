@@ -16,6 +16,7 @@ struct AppShellUITestStage: View {
         #endif
         let usesClubTime = fixture.performance != nil || AppShellUITestReminders.isEnabled
             || fixture.recommendations != nil || AppShellUITestConfiguration.usesBacklogTaste
+            || AppShellUITestConfiguration.clubCinemaPreset != nil
         return fixture.yearInReview?.calendar ?? fixture.movieNightClock?.calendar
             ?? (usesClubTime ? AppShellUITestClubData.calendar : .current)
     }
@@ -103,6 +104,11 @@ private struct AppShellUITestMountedShell: View {
             .environmentObject(fixture.goalsStore)
             .environmentObject(fixture.groupStore)
             .environmentObject(fixture.movieFeedback.store)
+            .overlay(alignment: .topLeading) {
+                if AppShellUITestConfiguration.clubCinemaPreset != nil {
+                    AppShellUITestClubPaletteProbe()
+                }
+            }
             .movieClubAppearance(fixture.displaySettings)
     }
 }

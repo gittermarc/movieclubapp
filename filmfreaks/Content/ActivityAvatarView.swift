@@ -12,7 +12,7 @@ internal import SwiftUI
 /// Shows initials and optionally a small badge (icon) in the bottom-right.
 struct ActivityAvatarView: View {
 
-    @EnvironmentObject private var displaySettings: DisplaySettings
+    @ClubHomeTheme private var colors
     @EnvironmentObject private var userStore: UserStore
 
     let name: String
@@ -35,7 +35,8 @@ struct ActivityAvatarView: View {
             fallbackName: name,
             groupId: userStore.currentGroupId,
             size: 34,
-            tintColor: displaySettings.tintColor
+            tintColor: colors.accent,
+            surfacePalette: colors.palette
         )
             .overlay(alignment: .bottomTrailing) {
                 if let badgeSystemImage {
@@ -53,16 +54,16 @@ struct ActivityAvatarView: View {
     private func badge(systemImage: String) -> some View {
         ZStack {
             Circle()
-                .fill(Color(.secondarySystemBackground))
+                .fill(colors.palette?.card ?? Color(.secondarySystemBackground))
                 .overlay(
                     Circle()
-                        .stroke(Color.primary.opacity(0.10), lineWidth: 1)
+                        .stroke(colors.palette?.controlOutline ?? Color.primary.opacity(0.10), lineWidth: 1)
                 )
 
             Image(systemName: systemImage)
                 .font(.caption2.weight(.semibold))
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(displaySettings.tintColor)
+                .foregroundStyle(colors.accent)
         }
         .frame(width: 16, height: 16)
         .accessibilityHidden(true)
