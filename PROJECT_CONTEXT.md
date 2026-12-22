@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## Abstimmungen · PR 05/13 · 22.12.2026
+
+Das erstellende Mitglied kann unter „Welcher Abend passt?“ direkt eine Vergleichskarte wählen. Im Antwortdetail bleibt die zeitliche Reihenfolge erhalten. Im Vergleich bestimmen „Passt“ und danach „Vielleicht“ den Rang. Ein Gleichstand bleibt sichtbar. Auch der letzte künftige Termin lässt sich wählen.
+
+Vor dem Wechsel lassen sich ungespeicherte Stimmen speichern, ausdrücklich verwerfen oder weiter bearbeiten. „Termin prüfen“ zeigt Zeitpunkt, Notiz und Folgen. Erst „Diesen Termin festlegen“ übergibt den Auftrag. Der reservierte Abend beginnt ohne Film und ohne Zusagen. Eine offene Übernahme verwendet wieder denselben Plan. Die gemeinsame Kinokarte folgt in PR 10.
+
+[Verhalten und Grenzen](Contracts/MOVIE_NIGHT_POLL_CONTRACT.md#terminvergleich-ab-abstimmungen-pr-05) · [Prüfung](PR_NOTES/TMC_ABSTIMMUNGEN_PR05.md)
+
 ## Abstimmungen · PR 04/13 · 22.12.2026
 
 Die Terminfrage beginnt mit „Wann kannst du?“. Pro Termin steuert ein Tipp auf „Passt“, „Vielleicht“ oder „Passt nicht“ die eigene Auswahl. „Zurücksetzen“ öffnet genau diesen Termin. „Alle offenen Termine passen“ gilt ab zwei offenen künftigen Terminen. Direkt danach ist diese Änderung umkehrbar. Die untere Leiste zeigt den Fortschritt für künftige Termine. Eine Teilantwort oder die Rücknahme aller bisher gespeicherten Stimmen lässt sich mit „Antworten speichern“ übernehmen.

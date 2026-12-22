@@ -71,3 +71,29 @@ struct MovieNightPollFinalizationRetirementTests {
             profileActivationID: f.users.groupActivationID, permit: MovieNightCompletionPermit())
     }
 }
+
+extension MovieNightPollFinalizationRetirementTests {
+    @Test func aNewVoteOnDiskStopsAnUnclaimedChoiceButKeepsItsExplicitRetirementAvailable() async throws {
+        try await withPlanningFixture { f in
+            let poll = try await PollFinalizationTestSupport.seed(f)
+            let first = try plan(poll, option: 0, fixture: f)
+            _ = try await intent(first, fixture: f)
+            let newer = try PollTestSupport.ballot(poll: poll, memberID: f.namesake.id, decision: .no)
+            var disk = try await f.local.loadConfirmed()
+            disk.pollBallotsByGroup[f.group] = [newer]
+            try await f.local.writeVerified(disk)
+            let claim = try first.claimedPoll
+            await #expect(throws: MovieNightPollError.conflict) {
+                _ = try await f.local.acceptFinalizationClaim(first, poll: claim,
+                    permit: MovieNightCompletionPermit(), requireFuture: true, now: PollTestSupport.now)
+            }
+            let blocked = try await f.local.loadConfirmed()
+            #expect(blocked.pollFinalizations.first?.phase == .intent)
+            #expect(blocked.pollFinalizations.first?.plan == first)
+            #expect(blocked.eventsByGroup[f.group] == [f.event])
+            let retired = try await f.local.retireFinalizationIntent(first, permit: MovieNightCompletionPermit())
+            #expect(retired.record.isRetired && retired.record.plan == first)
+            #expect(retired.snapshot.pollBallotsByGroup[f.group] == [newer])
+        }
+    }
+}

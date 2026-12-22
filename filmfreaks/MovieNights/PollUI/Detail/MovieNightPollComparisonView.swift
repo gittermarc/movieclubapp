@@ -1,84 +1,41 @@
+import Foundation
 internal import SwiftUI
 
+/// One ranked card per option. Expanding names is independent of choosing a date.
 struct MovieNightPollComparisonView: View {
-    @MovieNightTheme private var theme
     let comparison: MovieNightPollComparison
     let times: MovieNightPollTimes
     let now: Date
-    @Environment(\.dynamicTypeSize) private var textSize
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.verticalSizeClass) private var verticalClass
+    let selectedOptionID: UUID?
+    let canSelect: Bool
+    let choose: (UUID) -> Void
+    @State private var expanded = Set<UUID>()
+    @EnvironmentObject private var display: DisplaySettings
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Termine vergleichen").font(.title3.bold()).accessibilityAddTraits(.isHeader)
-            Text("Eine Terminpräferenz ist noch keine Zusage für einen festgelegten Filmabend.")
-                .font(.callout).foregroundStyle(theme.metadata)
-            if sizeClass == .regular && verticalClass != .compact && !textSize.isAccessibilitySize {
-                ViewThatFits(in: .horizontal) {
-                    matrix.fixedSize(horizontal: true, vertical: false)
-                    cards
+        VStack(alignment: .leading, spacing: display.metrics.cardInnerSpacing) {
+            if let evaluation = comparison.evaluation {
+                ForEach(evaluation.options, id: \.option.id) { count in
+                    let id = count.option.id
+                    MovieNightPollDecisionCard(comparison: comparison, count: count,
+                        time: times.label(for: count.option), selected: selectedOptionID == id,
+                        isPast: count.option.startDate <= now, canSelect: canSelect,
+                        expanded: disclosure(for: id), choose: { choose(id) })
+                        .id(id)
                 }
-            } else { cards }
-            MovieNightPollComparisonNotes(comparison: comparison)
+                MovieNightPollComparisonNotes(comparison: comparison)
+            } else {
+                Text("Die gespeicherten Stimmen können gerade nicht ausgewertet werden.")
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("movieNight.poll.comparison")
     }
 
-    private var orderedOptions: [MovieNightPollDateOption] {
-        comparison.evaluation?.options.map(\.option) ?? comparison.content.options
-    }
-
-    private var matrix: some View {
-        MovieNightPollMatrix(comparison: comparison, times: times, options: orderedOptions, now: now)
-            .accessibilityIdentifier("movieNight.poll.matrix")
-    }
-
-    private var cards: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(orderedOptions) { option in
-                VStack(alignment: .leading, spacing: 10) {
-                    dateLabel(option)
-                    totals(option)
-                    ForEach(comparison.members) { member in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(comparison.displayName(member)).fontWeight(.medium)
-                            Text(comparison.savedLabel(memberID: member.id, optionID: option.id))
-                                .foregroundStyle(theme.metadata)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(memberLabel(member, option: option))
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14).movieNightCardSurface()
-                .accessibilityIdentifier("movieNight.poll.option.\(option.id.uuidString)")
-            }
-        }
-        .accessibilityIdentifier("movieNight.poll.cards")
-    }
-
-    private func dateLabel(_ option: MovieNightPollDateOption) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            MovieNightPollTimeText(time: times.label(for: option)).font(.headline)
-                .foregroundStyle(theme.palette?.accent ?? .primary)
-            if option.startDate <= now { Text("Inzwischen vergangen").font(.caption).foregroundStyle(theme.metadata) }
-        }
-    }
-
-    @ViewBuilder private func totals(_ option: MovieNightPollDateOption) -> some View {
-        if let count = comparison.counts[option.id] {
-            Text(MovieNightPollComparison.summary(count)).font(.callout)
-            Text(count.isTied ? "Rang \(count.rank) · Gleichstand" : "Rang \(count.rank)")
-                .font(.caption).foregroundStyle(theme.metadata)
-        } else {
-            Text("Auswertung für diese Daten nicht verfügbar").font(.callout).foregroundStyle(theme.metadata)
-        }
-    }
-
-    private func memberLabel(_ member: User, option: MovieNightPollDateOption) -> String {
-        let decision = comparison.savedLabel(memberID: member.id, optionID: option.id)
-        return "\(comparison.displayName(member)), \(times.label(for: option).accessibilityLabel): \(decision)"
+    private func disclosure(for id: UUID) -> Binding<Bool> {
+        Binding(get: { expanded.contains(id) }, set: { value in
+            if value { expanded.insert(id) }
+            else { expanded.remove(id) }
+        })
     }
 }

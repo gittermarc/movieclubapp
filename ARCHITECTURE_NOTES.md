@@ -1,5 +1,13 @@
 # ARCHITECTURE_NOTES.md
 
+## Abstimmungen · PR 05/13 · 22.12.2026
+
+`MovieNightPollDecisionRequest` bindet die Übergangsentscheidung einmalig an den konkreten Antworteditor, Frage, Ausgangsstimme und Eingabe. Bei Annahme müssen Auftrag, Beleg und eigene Projektion übereinstimmen. Das Detail hält das neu autorisierte Festlegungsmodell im selben Fenster. Nur der sichtbare Zweig registriert seinen Schutz.
+
+`MovieNightPollFinalizationRead` friert die angezeigte Vergleichsgrundlage im Speicher ein. `MovieNightPollReviewedVotes` vergleicht pro Mitglied den Inhalt der gelesenen Stimmen. Reihenfolge und identische Mehrfachlieferungen sind unerheblich. Ein Stimmtausch bei identischen Summen und Revisionen ist relevant. Änderungen entziehen einer offenen Bestätigung ihre Wirkung. Ein erneuter Abruf läuft über `AppRefreshAction`. Der konkrete Sendetipp gilt ausschließlich der geprüften Operations-ID.
+
+Store, Schreibzulassung und lokale Übernahme prüfen eine offene Datumsentscheidung bis zur Bindung. Ein schon belegter identischer Claim bleibt maßgeblich. Ergebnis-ID, Auswertung, Wiederanlauf, zulässige Rücknahme, Datenformate und CloudKit-Schema bleiben erhalten. [Details](Contracts/MOVIE_NIGHT_POLL_CONTRACT.md#terminvergleich-ab-abstimmungen-pr-05)
+
 ## Abstimmungen · PR 04/13 · 22.12.2026
 
 - `MovieNightPollBallotModel` bleibt pro geöffnetem Detail an den ursprünglichen Poll, das Profil und die Aktivierung gebunden. `set` vergleicht den neuen Antwortsatz vor jeder Veröffentlichung an die View. Die Sammelwahl merkt sich nur selbst ergänzte Options-IDs. Rückgängig wirkt im selben gültigen Entwurf. Die injizierte Uhr entscheidet bei der Bedienung erneut, welche Termine noch bevorstehen.

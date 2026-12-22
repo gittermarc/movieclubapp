@@ -2,126 +2,153 @@ import Foundation
 internal import SwiftUI
 
 struct MovieNightPollFinalizationView: View {
+    @ObservedObject var model: MovieNightPollFinalizationModel
+    let onClose: () -> Void
+    let onProtectionChange: ((Bool) -> Void)?
     @MovieNightTheme private var theme
-    @StateObject private var model: MovieNightPollFinalizationModel
-    @EnvironmentObject private var displaySettings: DisplaySettings
+    @EnvironmentObject private var display: DisplaySettings
     @EnvironmentObject private var groups: CloudKitGroupStore
     @Environment(\.appRefreshAction) private var refresh
     @Environment(\.timeZone) private var deviceTimeZone
-    @State private var showsConfirmation = false
+    @State private var reviewedID: UUID?
+    @State private var sendingID: UUID?
     @State private var showsDiscard = false
     @State private var showsRetire = false
-    let onClose: () -> Void
-    let onProtectionChange: ((Bool) -> Void)?
-
-    init(poll: MovieNightPoll, authority: MovieNightPlanningAuthority, movies: MovieStore,
-         nights: MovieNightStore, users: UserStore,
-         makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority,
-         onClose: @escaping () -> Void, onProtectionChange: ((Bool) -> Void)? = nil,
-         now: @escaping @MainActor () -> Date = { Date() }) {
-        _model = StateObject(wrappedValue: MovieNightPollFinalizationModel(poll: poll,
-            authority: authority, movies: movies, nights: nights, users: users, makeAuthority: makeAuthority,
-            now: now))
-        self.onClose = onClose
-        self.onProtectionChange = onProtectionChange
-    }
+    @State private var selectionFeedback = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Abstimmungstermin festlegen").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                Text(model.baseline.title).font(.headline)
-                Text("Wähle ausdrücklich einen Termin. Auch eine Option hinter Rang 1 darf nach deiner bewussten Entscheidung festgelegt werden.")
-                Text("Es entsteht ein festgelegter Filmabend. Die Mitglieder antworten für diesen Abend erneut.")
-                    .font(.callout)
-                if let plan = model.submission {
-                    Text("Unveränderlicher Übernahmeauftrag").font(.headline)
-                    Text("Die Terminwahl dieses Auftrags bleibt fest. Eine verbindliche Cloudannahme wird erst nach erfolgreicher Prüfung bestätigt.")
-                        .font(.callout)
-                    MovieNightPollFinalizationSnapshotView(plan: plan,
-                        times: MovieNightPollTimes(plan: plan, deviceTimeZone: deviceTimeZone))
-                } else if let comparison = model.comparison {
-                    let times = comparison.times(in: deviceTimeZone)
-                    let readTime = times.timestamp(model.readAt)
-                    Text("Angezeigter gespeicherter Stimmenstand · Ansicht vom \(readTime.text)")
-                        .font(.subheadline.bold())
-                        .accessibilityLabel("Gespeicherter Stimmenstand. Ansicht vom \(readTime.accessibilityLabel)")
-                    if model.nights.useCloud {
-                        Text("Zum verbindlichen Festlegen wird die Abstimmung erneut aus iCloud gelesen. Ein ungeklärter Cloudstand kann nicht als fertige Festlegung bestätigt werden.")
-                            .font(.callout).foregroundStyle(theme.metadata)
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Color.clear.frame(height: 0).id("decision.start").accessibilityHidden(true)
+                    if let plan = model.submission {
+                        MovieNightPollDecisionPreview(plan: plan,
+                            times: MovieNightPollTimes(plan: plan, deviceTimeZone: deviceTimeZone),
+                            reviewing: reviewID != nil, complete: model.isComplete, resuming: model.isResuming)
+                        notices
+                        if reviewID == nil && model.canRetire {
+                            Button("Auswahl verwerfen und neu prüfen", role: .destructive) { showsRetire = true }
+                                .appearanceSecondaryAction(display).frame(minHeight: 44)
+                                .accessibilityIdentifier("movieNight.poll.finalize.retire")
+                        }
+                    } else if model.isComplete {
+                        Text("Die Abstimmung wurde inzwischen ausgewertet. Öffne das Ergebnis in der Abstimmung.")
+                    } else {
+                        comparison
                     }
-                    MovieNightPollComparisonView(comparison: comparison, times: times, now: model.now())
-                    options(comparison, times: times)
                 }
-                if model.submission == nil {
-                    Button("Stimmenstand neu laden", systemImage: "arrow.clockwise") {
-                        Task { await model.refresh(refresh) }
-                    }
-                    .frame(minHeight: 44).appearanceSecondaryAction(displaySettings)
-                    .disabled(model.isSaving || model.isRefreshing || !contextIsCurrent)
-                    .accessibilityIdentifier("movieNight.poll.finalize.refresh")
-                }
-                if let issue = model.availabilityIssue { Text(issue).font(.callout) }
-                if let message = model.message {
-                    Text(message).font(.callout).accessibilityIdentifier("movieNight.poll.finalize.feedback")
-                }
-                if case .conflict? = model.outcome {
-                    Label("Übernahme pausiert", systemImage: "exclamationmark.triangle").font(.headline)
-                    Text("Der gespeicherte Auftrag wird nicht durch eine andere Terminwahl ersetzt. Prüfe den aktuellen Gruppenstand und den entstandenen Filmabend. Fortsetzen prüft ausschließlich denselben Auftrag; widersprüchliche oder entfernte Ziele werden nicht überschrieben oder neu angelegt.")
-                        .font(.callout)
-                }
-                if model.submission != nil, !model.isComplete {
-                    Text("Fortsetzen prüft denselben Auftrag mit derselben Ergebnis-ID. Schließen nimmt bereits angenommene Arbeit nicht zurück.")
-                        .font(.callout).foregroundStyle(theme.metadata)
-                }
-                if model.canRetire {
-                    Button("Auswahl verwerfen und neu prüfen", role: .destructive) { showsRetire = true }
-                        .buttonStyle(.bordered).frame(minHeight: 44)
-                        .accessibilityIdentifier("movieNight.poll.finalize.retire")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .appSectionReadableWidth(maximum: 760).padding(16)
+                .coordinateSpace(name: "movieNight.poll.content")
+            }
+            .modifier(MovieNightPollAnswerScroll(preferred: model.selectedOptionID))
+            .accessibilityIdentifier("movieNight.poll.finalize")
+            .onChange(of: model.submission?.operationID) { previous, current in
+                if current != reviewedID { reviewedID = nil }
+                if previous != nil, current == nil, !model.requiresReview, let selected = model.selectedOptionID {
+                    reader.scrollTo(selected, anchor: .center)
+                } else {
+                    reader.scrollTo("decision.start", anchor: .top)
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .appSectionReadableWidth(maximum: 1200).padding(16)
+            .onChange(of: model.requiresReview) { _, needed in
+                if needed { reader.scrollTo("decision.start", anchor: .top) }
+            }
         }
-        .accessibilityIdentifier("movieNight.poll.finalize")
-        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            MovieNightPollDecisionBar(model: model, reviewID: reviewID,
+                busy: busy, contextIsCurrent: contextIsCurrent,
+                review: prepare, submit: submit, close: requestClose)
+        }
+        .navigationTitle("Termin festlegen").navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button(model.isComplete ? "Fertig" : "Zur Abstimmung", action: requestClose)
-                    .disabled(model.isSaving || model.isRefreshing)
-            }
-        }
-        .confirmationDialog("Gewählten Termin festlegen?", isPresented: $showsConfirmation, titleVisibility: .visible) {
-            Button("Diesen Termin festlegen") { Task { await model.save() } }
-            Button("Auswahl prüfen", role: .cancel) { model.cancelConfirmation() }
-        } message: {
-            if let plan = model.submission, let option = plan.selectedDateOption {
-                let time = MovieNightPollTimes(plan: plan, deviceTimeZone: deviceTimeZone).label(for: option)
-                Text("\(time.text)\nEs entsteht ein festgelegter Filmabend. Die Mitglieder antworten für diesen Abend erneut.")
+                if reviewID != nil {
+                    Button("Abbrechen", action: cancel).disabled(busy)
+                        .accessibilityIdentifier("movieNight.poll.finalize.cancel")
+                } else {
+                    Button(model.isComplete ? "Fertig" : "Zur Abstimmung", action: requestClose)
+                        .disabled(busy).accessibilityIdentifier("movieNight.poll.finalize.close")
+                }
             }
         }
         .confirmationDialog("Ansicht schließen?", isPresented: $showsDiscard, titleVisibility: .visible) {
-            Button("Ansicht schließen", role: .destructive, action: onClose)
+            Button("Ansicht schließen", role: .destructive) { if !busy { onClose() } }
             Button("Weiter prüfen", role: .cancel) {}
         } message: {
-            Text("Die unbestätigte Auswahl wird geschlossen. Bereits angenommene Arbeit bleibt erhalten und kann mit demselben Auftrag fortgesetzt werden.")
+            Text("Du verlässt die Auswahl. Bereits angenommene Arbeit bleibt erhalten und kann mit demselben Auftrag fortgesetzt werden.")
         }
         .confirmationDialog("Noch nicht angenommene Auswahl verwerfen?", isPresented: $showsRetire, titleVisibility: .visible) {
             Button("Auswahl verwerfen und neu prüfen", role: .destructive) { Task { await model.retireSelection() } }
             Button("Auftrag behalten", role: .cancel) {}
         } message: {
-            Text("Die App prüft zuerst, dass dieser Auftrag noch nicht verbindlich beansprucht wurde. Eine bereits angenommene oder ungeklärte Cloudwahl wird nicht verworfen. Danach musst du den Stimmenstand neu laden und einen Termin erneut ausdrücklich wählen.")
+            Text("Die App prüft zuerst, ob der Termin bereits verbindlich gewählt wurde. Bei ungeklärtem Stand bleibt der Auftrag erhalten. Nach dem Verwerfen musst du den Stimmenstand neu laden und erneut wählen.")
         }
-        .interactiveDismissDisabled(model.protectsDismissal)
-        .background(MovieNightDismissalGuard(blocked: model.protectsDismissal, onAttempt: requestClose))
+        .interactiveDismissDisabled(model.protectsDismissal || busy)
+        .background(MovieNightDismissalGuard(blocked: model.protectsDismissal || busy, onAttempt: requestClose))
         .movieNightPollEditorProtection(id: model.id, hasChanges: model.protectsDismissal,
-            isSaving: model.isSaving || model.isRefreshing, onClose: onClose)
+            isSaving: busy, onClose: onClose)
         .onAppear { onProtectionChange?(model.protectsDismissal) }
         .onChange(of: model.protectsDismissal) { _, value in onProtectionChange?(value) }
         .onDisappear { onProtectionChange?(false) }
-        .fontDesign(displaySettings.preferredFontDesign)
-        .movieNightPage(displaySettings)
+        .sensoryFeedback(.selection, trigger: selectionFeedback)
+        .fontDesign(display.preferredFontDesign)
+        .movieNightPage(display)
+    }
+
+    @ViewBuilder private var comparison: some View {
+        Text("Welcher Abend passt?").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("movieNight.poll.finalize.question")
+        Text(model.baseline.title).font(.headline)
+        Text("Wähle einen Termin für die Runde. Die Mitglieder sagen später einzeln zu.")
+            .font(.callout).foregroundStyle(theme.metadata)
+        notices
+        if let comparison = model.comparison {
+            let times = comparison.times(in: deviceTimeZone)
+            if model.requiresReview { reload }
+            MovieNightPollComparisonView(comparison: comparison, times: times, now: model.now(),
+                selectedOptionID: model.selectedOptionID, canSelect: model.canSelect && contextIsCurrent,
+                choose: choose)
+            let stamp = times.timestamp(model.readAt)
+            Text("Gespeicherte Stimmen · Stand vom \(stamp.text)").font(.footnote).foregroundStyle(theme.metadata)
+                .accessibilityLabel("Gespeicherte Stimmen. Stand vom \(stamp.accessibilityLabel)")
+        }
+        if !model.requiresReview || model.comparison == nil { reload }
+    }
+
+    private var reload: some View {
+        Button("Stimmenstand neu laden", systemImage: "arrow.clockwise") {
+            Task { await model.refresh(refresh) }
+        }
+        .appearanceSecondaryAction(display).frame(minHeight: 44)
+        .disabled(busy || !model.canRefresh)
+        .accessibilityIdentifier("movieNight.poll.finalize.refresh")
+    }
+
+    @ViewBuilder private var notices: some View {
+        if let sync = model.syncMessage {
+            Text(sync).font(.callout.weight(.medium)).accessibilityIdentifier("movieNight.poll.finalize.sync")
+        }
+        if !model.isComplete {
+            if let issue = model.availabilityIssue { Text(issue).font(.callout.bold()) }
+            if let message = model.message {
+                Text(message).font(.callout).accessibilityIdentifier("movieNight.poll.finalize.feedback")
+            }
+            if case .conflict? = model.outcome, model.submission != nil {
+                Label("Übernahme pausiert", systemImage: "exclamationmark.triangle").font(.headline)
+                Text("Prüfe den Gruppenstand und den entstandenen Filmabend. Widersprüchliche oder entfernte Ziele werden nicht überschrieben oder neu angelegt.").font(.callout)
+            }
+            if model.nights.useCloud && !model.isResuming {
+                Text("Beim Festlegen wird der Stand in iCloud erneut geprüft. Später eingehende Stimmen können fehlen.")
+                    .font(.footnote).foregroundStyle(theme.metadata)
+            }
+        }
+    }
+
+    private var reviewID: UUID? {
+        guard let reviewedID, model.submission?.operationID == reviewedID, !model.isComplete else { return nil }
+        return reviewedID
     }
 
     private var contextIsCurrent: Bool {
@@ -129,52 +156,37 @@ struct MovieNightPollFinalizationView: View {
         return model.isCurrent
     }
 
-    private func options(_ comparison: MovieNightPollComparison, times: MovieNightPollTimes) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Meine bewusste Terminwahl").font(.title3.bold())
-            ForEach(comparison.content.options) { option in
-                let time = times.label(for: option)
-                VStack(alignment: .leading, spacing: 4) {
-                    Button { model.select(option.id) } label: {
-                        Label(time.text,
-                            systemImage: model.selectedOptionID == option.id ? "checkmark.circle.fill" : "circle")
-                            .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                    .movieNightChoiceButton(model.selectedOptionID == option.id, standardTint: displaySettings.tintColor)
-                    .disabled(!model.canSelect || option.startDate <= model.now())
-                    .accessibilityLabel(time.accessibilityLabel)
-                    .accessibilityValue(model.selectedOptionID == option.id ? "Ausgewählt" : "Nicht ausgewählt")
-                    .accessibilityIdentifier("movieNight.poll.finalize.option.\(option.id.uuidString)")
-                    if option.startDate <= model.now() {
-                        Text("Dieser Termin ist inzwischen vergangen und kann nicht als neuer zukünftiger Abend übernommen werden.")
-                            .font(.callout).foregroundStyle(theme.metadata)
-                    }
-                }
-            }
-        }
+    private var busy: Bool { sendingID != nil || model.isSaving || model.isRefreshing }
+
+    private func choose(_ id: UUID) {
+        guard !busy, model.selectedOptionID != id else { return }
+        model.select(id)
+        if model.selectedOptionID == id { selectionFeedback.toggle() }
     }
 
-    private var actionBar: some View {
-        Button {
-            if model.isComplete { onClose() }
-            else if model.prepareConfirmation() { showsConfirmation = true }
-        } label: {
-            VStack(spacing: 4) {
-                if model.isSaving || model.isRefreshing { ProgressView() }
-                Text(model.isComplete ? "Fertig" : model.submission == nil ? "Gewählten Termin prüfen" : "Übernahme prüfen und fortsetzen")
-                    .font(.headline).multilineTextAlignment(.center)
-            }.frame(maxWidth: .infinity, minHeight: 44)
+    private func prepare() {
+        guard !busy, reviewID == nil, model.prepareConfirmation() else { return }
+        reviewedID = model.submission?.operationID
+    }
+
+    private func cancel() {
+        guard !busy else { return }
+        model.cancelConfirmation()
+        reviewedID = nil
+    }
+
+    private func submit(_ id: UUID) {
+        guard !busy, reviewID == id else { return }
+        sendingID = id
+        Task { @MainActor in
+            await model.save(confirmedOperationID: id)
+            if reviewedID == id { reviewedID = nil }
+            sendingID = nil
         }
-        .appearancePrimaryAction(displaySettings)
-        .disabled(!model.isComplete && (!model.canConfirm || !contextIsCurrent))
-        .padding(.horizontal, 16).padding(.vertical, 8)
-        .appSectionReadableWidth(maximum: 760).movieNightBarSurface()
-        .accessibilityIdentifier("movieNight.poll.finalize.confirm")
     }
 
     private func requestClose() {
-        guard !model.isSaving, !model.isRefreshing else { return }
+        guard !busy else { return }
         if model.protectsDismissal { showsDiscard = true }
         else { onClose() }
     }

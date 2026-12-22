@@ -27,7 +27,10 @@ extension MovieNightPollTimeUITests {
         XCTAssertNotNil(UUID(uuidString: id))
         return id
     }
+}
 
+@MainActor
+extension AcceptanceJourneyUITestCase {
     /// One actual button tap. A menu, a missing selection trait or an
     /// unchanged card fails here without a second attempt.
     func tapDecision(_ choice: String, option id: String, expecting value: String, in app: XCUIApplication) {

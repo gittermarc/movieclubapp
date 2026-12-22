@@ -20,11 +20,10 @@ final class MovieNightPollFinalizationLease {
         self.plan = plan; self.permit = permit; self.nights = nights; self.movies = movies
         guard matches(nights.pollsByGroup) else { throw MovieNightPollError.conflict }
         let target = nights.eventsByGroup[plan.groupID]?.first { $0.id == plan.resultEvent.id }
+        let poll = nights.pollsByGroup[plan.groupID]?.first { $0.id == plan.pollID }
+        hasBoundClaim = (try? poll?.finalizationPlan()) == plan
         if plan.isFilm {
-            let poll = nights.pollsByGroup[plan.groupID]?.first { $0.id == plan.pollID }
-            let isClaimed = (try? poll?.finalizationPlan()) == plan
-            hasBoundClaim = isClaimed
-            if isClaimed {
+            if hasBoundClaim {
                 // Existing durable claims remain readable when their target
                 // conflicts. Only a later explicit baseline can permit a patch.
                 admittedConflictTarget = target
@@ -46,12 +45,12 @@ final class MovieNightPollFinalizationLease {
             if let poll = groups[plan.groupID]?.first(where: { $0.id == plan.pollID }),
                (try? poll.finalizationPlan()) == plan { self.hasBoundClaim = true }
         })
-        if plan.isFilm {
-            observations.append(nights.$pollBallotsByGroup.dropFirst().sink { [weak self] groups in
-                guard let self, !self.publishing, !self.hasBoundClaim else { return }
-                if !self.filmBallotsMatch(groups) { self.isRetired = true; self.permit.invalidate() }
-            })
-        }
+        observations.append(nights.$pollBallotsByGroup.dropFirst().sink { [weak self] groups in
+            guard let self, !self.publishing, !self.hasBoundClaim else { return }
+            let unchanged = plan.isFilm ? self.filmBallotsMatch(groups)
+                : plan.matchesReviewedDateVotes(groups[plan.groupID] ?? [])
+            if !unchanged { self.isRetired = true; self.permit.invalidate() }
+        })
         observations.append(nights.$pollFinalizations.dropFirst().sink { [weak self] records in
             guard let self, !self.publishing else { return }
             if records.contains(where: { $0.groupID == plan.groupID && $0.pollID == plan.pollID &&

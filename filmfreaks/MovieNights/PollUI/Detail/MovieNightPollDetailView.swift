@@ -13,12 +13,16 @@ struct MovieNightPollDetailView: View {
     @State private var lastEditedOption: UUID?
     @State private var showsDiscard = false
     @State private var showsInfo = false
-    @State private var showsFinalization = false
+    @State private var decision: MovieNightPollFinalizationModel?
+    @State private var request: MovieNightPollDecisionRequest?
+    @State private var asksForDecision = false
+    @State private var choice: MovieNightPollDecisionRequest.Choice?
+    @State private var transitionNotice: String?
     @State private var closeIntent: CloseIntent = .overview
     let onClose: () -> Void
     let onProtectionChange: ((Bool) -> Void)?
 
-    private enum CloseIntent { case overview, information, finalization }
+    private enum CloseIntent { case overview, information }
 
     init(poll: MovieNightPoll, groupID: String, authority: MovieNightPlanningAuthority?,
          makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority?,
@@ -34,11 +38,10 @@ struct MovieNightPollDetailView: View {
 
     var body: some View {
         Group {
-            if showsFinalization, let authority = model.authority, let poll = model.currentPoll {
-                MovieNightPollFinalizationView(poll: poll, authority: authority, movies: movies,
-                    nights: model.nights, users: model.users,
-                    makeAuthority: { model.makeAuthority() ?? authority }, onClose: { showsFinalization = false },
-                    onProtectionChange: onProtectionChange, now: model.now)
+            if let decision {
+                MovieNightPollFinalizationView(model: decision, onClose: {
+                    if self.decision?.id == decision.id { self.decision = nil }
+                }, onProtectionChange: onProtectionChange)
             } else if showsInfo, let authority = model.authority {
                 MovieNightPollInfoView(poll: displayedPoll, authority: authority, nights: model.nights,
                     makeAuthority: model.makeAuthority, onClose: { showsInfo = false },
@@ -46,14 +49,14 @@ struct MovieNightPollDetailView: View {
             } else {
                 detail
                     .movieNightPollEditorProtection(id: model.id, hasChanges: model.hasChanges || model.needsStorageRetry,
-                        isSaving: model.isSaving, enabled: model.authority != nil, onClose: onClose)
+                        isSaving: isBusy, enabled: model.authority != nil, onClose: onClose)
             }
         }
         .onChange(of: model.isProtected) { _, protected in
-            if !showsInfo && !showsFinalization { onProtectionChange?(protected) }
+            if !showsInfo && decision == nil { onProtectionChange?(protected) }
         }
         .onChange(of: showsInfo) { _, value in onProtectionChange?(value || model.isProtected) }
-        .onChange(of: showsFinalization) { _, value in onProtectionChange?(value || model.isProtected) }
+        .onChange(of: decision?.id) { _, _ in onProtectionChange?(decision?.protectsDismissal ?? model.isProtected) }
         .onAppear { onProtectionChange?(model.isProtected) }
         .onDisappear { onProtectionChange?(false) }
     }
@@ -75,7 +78,7 @@ struct MovieNightPollDetailView: View {
                     MovieNightPollFrozenResultView(plan: plan, isResolved: (try? displayedPoll.status()) == .resolved,
                         canOpen: resultRoute != nil, onOpen: {
                             if let route = resultRoute { openResult(route) }
-                        }, onResume: canStartFinalization ? { requestClose(.finalization) } : nil)
+                        }, onResume: canStartFinalization ? { requestDecision() } : nil)
                 }
                 if let content, let times {
                     if resultPlan != nil {
@@ -83,17 +86,24 @@ struct MovieNightPollDetailView: View {
                             .font(.subheadline.bold())
                     }
                     MovieNightPollOwnAnswersView(model: model, content: content, comparison: comparison,
-                        times: times, showsAnswers: personal, onEdit: { lastEditedOption = $0 })
+                        times: times, showsAnswers: personal, onEdit: {
+                            lastEditedOption = $0
+                            transitionNotice = nil
+                        })
+                    if let transitionNotice {
+                        Text(transitionNotice).font(.callout)
+                            .accessibilityIdentifier("movieNight.poll.finalize.notice")
+                    }
                     if canStartFinalization, resultPlan == nil {
                         if hasLocalFinalization {
-                            Text("Eine ausdrückliche Terminwahl ist bereits lokal gesichert. Die verbindliche Übernahme ist noch zu prüfen; Fortsetzen verwendet denselben Auftrag.")
+                            Text("Eine ausdrückliche Terminwahl ist bereits lokal gesichert. Die verbindliche Übernahme ist noch zu prüfen. Fortsetzen verwendet denselben Auftrag.")
                                 .font(.callout)
                         }
-                        Button(hasLocalFinalization ? "Übernahme prüfen und fortsetzen" : "Abstimmungstermin festlegen", systemImage: "calendar.badge.checkmark") {
-                            requestClose(.finalization)
+                        Button(hasLocalFinalization ? "Übernahme prüfen und fortsetzen" : "Termin festlegen", systemImage: "calendar.badge.checkmark") {
+                            requestDecision()
                         }
                         .appearancePrimaryAction(displaySettings).frame(minHeight: 44)
-                        .disabled(model.isSaving || model.needsStorageRetry)
+                        .disabled(isBusy || model.needsStorageRetry)
                         .accessibilityIdentifier("movieNight.poll.finalize.open")
                     }
                 } else {
@@ -112,12 +122,12 @@ struct MovieNightPollDetailView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Zur Übersicht") { requestClose(.overview) }
-                    .disabled(model.isSaving).accessibilityIdentifier("movieNight.poll.detail.close")
+                    .disabled(isBusy).accessibilityIdentifier("movieNight.poll.detail.close")
             }
             if canEditInformation {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Bearbeiten", systemImage: "pencil") { requestClose(.information) }
-                        .disabled(model.isSaving || model.needsStorageRetry)
+                        .disabled(isBusy || model.needsStorageRetry)
                         .accessibilityIdentifier("movieNight.poll.information")
                 }
             }
@@ -127,10 +137,18 @@ struct MovieNightPollDetailView: View {
                 MovieNightPollAnswerBar(model: model, status: status, contextIsCurrent: contextIsCurrent)
             }
         }
-        .interactiveDismissDisabled(model.isProtected)
-        .background(MovieNightDismissalGuard(blocked: model.isProtected, onAttempt: { requestClose(.overview) }))
+        .alert("Ungespeicherte Antworten", isPresented: $asksForDecision) {
+            Button("Speichern und weiter") { choice = .save }.disabled(!model.canSave)
+            Button("Änderungen verwerfen", role: .destructive) { choice = .discard }
+            Button("Weiter bearbeiten", role: .cancel) { choice = .keep }
+        } message: {
+            Text("Im Vergleich zählen nur gespeicherte Antworten. Was möchtest du mit deinen Änderungen machen?")
+        }
+        .task(id: choice) { await completeDecisionRequest() }
+        .interactiveDismissDisabled(model.isProtected || isBusy)
+        .background(MovieNightDismissalGuard(blocked: model.isProtected || isBusy, onAttempt: { requestClose(.overview) }))
         .confirmationDialog("Eingaben verwerfen?", isPresented: $showsDiscard, titleVisibility: .visible) {
-            Button("Eingaben verwerfen", role: .destructive) { finishClose() }
+            Button("Eingaben verwerfen", role: .destructive) { finishClose(discard: true) }
             Button("Weiter bearbeiten", role: .cancel) {}
         } message: {
             Text(model.needsStorageRetry
@@ -152,12 +170,8 @@ struct MovieNightPollDetailView: View {
         contextIsCurrent && model.currentIssue == nil && displayedPoll.creatorID == model.authority?.actorID && (try? displayedPoll.status()) == .open
             && (try? displayedPoll.validate()) != nil && (try? displayedPoll.dateContent()) != nil
     }
-    private var canStartFinalization: Bool {
-        guard contextIsCurrent, model.currentPoll != nil, displayedPoll.creatorID == model.authority?.actorID,
-              displayedPoll.issue == nil, !model.needsStorageRetry else { return false }
-        let status = try? displayedPoll.status()
-        return (status == .open && model.currentIssue == nil) || status == .claimed
-    }
+    private var isBusy: Bool { model.isSaving || choice != nil }
+    private var canStartFinalization: Bool { contextIsCurrent && model.canEnterDecision }
     private var resultPlan: MovieNightPollFinalizationPlan? { try? displayedPoll.finalizationPlan() }
     private var hasLocalFinalization: Bool {
         model.nights.pollFinalizations.contains {
@@ -179,21 +193,45 @@ struct MovieNightPollDetailView: View {
         }
     }
 
-    private func requestClose(_ intent: CloseIntent) {
-        guard !model.isSaving else { return }
-        closeIntent = intent
-        if model.hasChanges || model.needsStorageRetry { showsDiscard = true }
-        else { finishClose() }
+    private func requestDecision() {
+        guard !isBusy, !asksForDecision, !showsDiscard, decision == nil, !showsInfo,
+              let next = MovieNightPollDecisionRequest(model) else { return }
+        transitionNotice = nil
+        request = next
+        if next.needsDecision { asksForDecision = true }
+        else { choice = .unchanged }
     }
 
-    private func finishClose() {
+    private func completeDecisionRequest() async {
+        guard let choice, let request else { return }
+        let next = await request.resolve(choice, movies: movies)
+        guard self.request?.id == request.id else { return }
+        defer {
+            self.choice = nil
+            self.request = nil
+        }
+        guard !Task.isCancelled, choice != .keep, decision == nil, !showsInfo else { return }
+        if let next, next.isCurrent, model.canEnterDecision, !model.isProtected {
+            decision = next
+        } else {
+            transitionNotice = "Der Vergleich konnte nicht geöffnet werden. Prüfe deine Antworten und den aktuellen Gruppenstand."
+        }
+    }
+
+    private func requestClose(_ intent: CloseIntent) {
+        guard !isBusy, !asksForDecision else { return }
+        closeIntent = intent
+        if model.hasChanges || model.needsStorageRetry { showsDiscard = true }
+        else { finishClose(discard: false) }
+    }
+
+    private func finishClose(discard: Bool) {
+        guard !isBusy, !asksForDecision, discard || !model.isProtected else { return }
         if closeIntent == .information && !canEditInformation { return }
-        if closeIntent == .finalization && !canStartFinalization { return }
-        model.discardLocalChanges()
+        if discard { model.discardLocalChanges() }
         switch closeIntent {
         case .overview: onClose()
         case .information: showsInfo = true
-        case .finalization: showsFinalization = true
         }
     }
 }

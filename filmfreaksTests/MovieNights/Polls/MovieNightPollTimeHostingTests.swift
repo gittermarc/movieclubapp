@@ -72,7 +72,9 @@ struct MovieNightPollTimeHostingTests {
             members: [User(id: creator, name: "Marc")], ownID: creator)
         let page = VStack {
             MovieNightPollComparisonView(comparison: comparison,
-                times: comparison.times(in: device), now: PollTestSupport.now)
+                times: comparison.times(in: device), now: PollTestSupport.now,
+                selectedOptionID: options[1].id, canSelect: true,
+                choose: { _ in Issue.record("Die Darstellung darf keine Auswahl verändern.") })
             MovieNightPollFrozenResultView(plan: plan, isResolved: true, canOpen: false,
                 onOpen: { Issue.record("Die Darstellung darf kein Ziel öffnen.") })
         }

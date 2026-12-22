@@ -1,5 +1,9 @@
 # Bewertungsentwürfe und sicherer endlicher Bewertungsdurchlauf
 
+## Vergleich und Fensterwechsel
+
+Beim [Wechsel zur Festlegung](MOVIE_NIGHT_POLL_CONTRACT.md#terminvergleich-ab-abstimmungen-pr-05) bleibt bis zur geklärten Übergabe der Antworteditor zuständig. Nur der sichtbare Zweig registriert seinen Schutz im aktuellen Fenster. Auswahl, Prüfung und laufendes Speichern schützen vor dem Verlassen. Ein verworfener, stornierter oder veralteter Wechsel erzeugt keinen weiteren Handoff. Nur das passende bestätigte Ergebnis öffnet den ursprünglichen Abend über die vorhandene Route.
+
 ## Terminantworten und Fensterwechsel
 
 Der [Antwortentwurf](MOVIE_NIGHT_POLL_CONTRACT.md#terminantworten-ab-abstimmungen-pr-04) verwendet die vorhandene Registrierung derselben Fenstersitzung. Auch eine Teilantwort, eine Sammelwahl und das Leeren eines gespeicherten Antwortsatzes schützen vor Wegwischen, Tabwechsel und Verlassen in Richtung Information oder Festlegung. Vollständiges Zurücknehmen auf den gespeicherten Stand beendet den Änderungsschutz. Während des Speicherns bleibt Schließen gesperrt. Eine unklare Annahme bleibt geschützt. „Weiter bearbeiten“ hebt den anstehenden Wechsel auf. Verwerfen wartet auf das tatsächliche Entfernen und macht keine bereits angenommene Speicherung rückgängig. Das Umschalten zwischen Karten und Tabelle erzeugt keine neue Registrierung.

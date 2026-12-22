@@ -9,6 +9,9 @@ struct MovieNightPollSavedDisclosure: View {
     let time: MovieNightPollTimeLabel
     @Binding var isExpanded: Bool
     let tracksPosition: Bool
+    var forDecision = false
+    private var totalsID: String { forDecision ? "movieNight.poll.finalize.names." : "movieNight.poll.counts." }
+    private var memberID: String { forDecision ? "movieNight.poll.finalize.member." : "movieNight.poll.member." }
     @MovieNightTheme private var theme
 
     var body: some View {
@@ -19,7 +22,9 @@ struct MovieNightPollSavedDisclosure: View {
             } label: {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Gespeichert").font(.caption.weight(.medium)).foregroundStyle(theme.metadata)
+                        if !forDecision {
+                            Text("Gespeichert").font(.caption.weight(.medium)).foregroundStyle(theme.metadata)
+                        }
                         Text(totals).font(.subheadline).monospacedDigit().foregroundStyle(theme.text)
                     }
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -33,15 +38,17 @@ struct MovieNightPollSavedDisclosure: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Gespeicherte Antworten für \(time.accessibilityLabel)")
             .accessibilityValue(totals)
-            .accessibilityHint(isExpanded ? "Namen ausblenden" : "Namen und Rang anzeigen")
-            .accessibilityIdentifier("movieNight.poll.counts." + option.id.uuidString)
+            .accessibilityHint(isExpanded ? "Namen ausblenden" : (forDecision ? "Namen anzeigen" : "Namen und Rang anzeigen"))
+            .accessibilityIdentifier(totalsID + option.id.uuidString)
             .background {
                 if tracksPosition { Color.clear.movieNightAnswerCenter(option.id) }
             }
             if isExpanded {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(count.isTied ? "Rang \(count.rank) · Gleichstand" : "Rang \(count.rank)")
-                        .font(.subheadline.bold()).foregroundStyle(theme.metadata)
+                    if !forDecision {
+                        Text(count.isTied ? "Rang \(count.rank) · Gleichstand" : "Rang \(count.rank)")
+                            .font(.subheadline.bold()).foregroundStyle(theme.metadata)
+                    }
                     ForEach(comparison.members) { member in
                         row(member)
                     }
@@ -73,6 +80,6 @@ struct MovieNightPollSavedDisclosure: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name), \(time.accessibilityLabel)")
         .accessibilityValue(decision)
-        .accessibilityIdentifier("movieNight.poll.member.\(option.id.uuidString).\(member.id.uuidString)")
+        .accessibilityIdentifier(memberID + option.id.uuidString + "." + member.id.uuidString)
     }
 }

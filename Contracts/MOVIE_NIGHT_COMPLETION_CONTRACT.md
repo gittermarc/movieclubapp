@@ -1,5 +1,9 @@
 # Filmabendabschluss: bestätigte Speichergrenzen und wiederaufnehmbarer Ablauf
 
+## Terminübernahme und Abschluss
+
+Die [bestätigte Terminwahl](MOVIE_NIGHT_POLL_CONTRACT.md#terminvergleich-ab-abstimmungen-pr-05) liefert einen festgelegten Abend ohne Film und ohne abgeleitete Teilnahme. Die Bestätigung schließt ihn nicht ab. Auch nach Wiederaufnahme bleiben Event-ID, getrennte Teilnahme, spätere Filmwahl, Beginn und Abschluss an die bestehenden Zustands- und Berechtigungsprüfungen gebunden. Aus einer Abstimmungsantwort entsteht kein Bewertungsvorgang.
+
 ## TMC-PLANUNG-PR 03/12: vollständige Planungsbaseline
 
 Das additive optionale Eventfeld schedulingPayload gehört zur vollständigen

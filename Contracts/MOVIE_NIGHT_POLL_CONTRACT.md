@@ -1,12 +1,23 @@
 # Gemeinsame Termin- und Filmabstimmungen – TMC-PLANUNG-PR 04–12/12
 
+## Terminvergleich ab Abstimmungen PR 05
+
+1. „Termin festlegen“ steht nur dem aktuellen erstellenden Mitglied für eine lesbare offene Frage mit Schreibrecht zur Verfügung. Ein vorhandener Auftrag hat einen eigenen Fortsetzungsweg. Die Antwortansicht behält ihre eigene chronologische Darstellung.
+2. „Weiter bearbeiten“ erhält die Eingabe. „Änderungen verwerfen“ verwirft ausschließlich den gezeigten Entwurf nach erneuter Prüfung des Ziels. „Speichern und weiter“ wartet auf die Bestätigung oder belegte lokale Annahme derselben Revision ohne Restentwurf, Speicherwiederholung oder Konflikt. Die eigene gespeicherte Stimme muss dazu passen. Andernfalls bleibt die Antwortansicht offen. Der lokale Sync-Status bleibt sichtbar. Ein fehlender verbindlicher Schreibweg sperrt das Festlegen.
+3. Der Wechsel prüft die ursprüngliche Aktivierung erneut und liest mit frischer Berechtigung. Unter „Welcher Abend passt?“ gibt es eine Karte je Option mit Rang, gespeichertem Stand und aufklappbaren Namen. Zuerst zählt „Passt“, dann „Vielleicht“. UTC-Minute und ID stabilisieren nur die Reihenfolge. Gleiche Werte behalten denselben Rang samt „Gleichstand“. Nur ein alleiniger erster Platz trägt „Passt am besten“. Anfangs ist keine Option gewählt. Jeder künftige Termin ist unabhängig vom Rang wählbar. Vergangene bleiben sichtbar und gesperrt.
+4. „Termin prüfen“ bereitet die Auswahl vor. Die Vorschau zeigt Datum, genaue Uhrzeit, übernommene Notiz, zukünftige Filmwahl und getrennte Teilnahme. „Abbrechen“ schreibt nichts. Nur „Diesen Termin festlegen“ sendet die konkret geprüfte Operation. Ein alter Bestätigungstipp kann keine neuere Auswahl senden.
+5. Änderungen der Frage, Stimmen oder Mitglieder machen die offene Prüfung ungültig. Auch geänderte Einzelstimmen bei gleichen Summen werden geprüft. Bei erneuter Zulassung muss die Startzeit noch in der Zukunft liegen. Erneut abrufen, prüfen und ausdrücklich bestätigen. Bei ungültiger Sitzung oder verweigertem Schreibzugang ist die Frage nach Klärung neu zu öffnen. Ein unverändert angezeigter alter Stand allein genügt nie. Für noch nicht gelesene entfernte Antworten gibt es keine globale Transaktionsgarantie.
+6. Ein angenommener Claim bindet den ursprünglichen Plan samt `resultEventID` und eingefrorener Auswertung. Eine später eintreffende Stimme oder das Erreichen der Startzeit hebt ihn nicht auf. Bei unsicherer Speicherung, Doppeltipp oder Wiederaufnahme darf kein zweiter Abend entstehen. Nur ein noch ungebundener Auftrag kann nach der bestehenden eindeutigen Prüfung aufgegeben werden. Für den gewählten Abend gelten die bisherigen Notizregeln. Es gibt anfangs weder Film noch Zusagen.
+
+[Prüfung und Abgrenzung](../PR_NOTES/TMC_ABSTIMMUNGEN_PR05.md)
+
 ## Terminantworten ab Abstimmungen PR 04
 
 1. Im offenen Detail folgen auf den Titel „Wann kannst du?“ und der Hinweis zur späteren separaten Zusage. Eine Karte pro `option.id` zeigt den Kalendertag mit Jahr, Wochentag und Uhrzeit nach [PR 01](#terminzeiten-ab-abstimmungen-pr-01). Karten bleiben nach UTC-Minute sortiert. Beide Vorkommen einer wiederholten Ortszeit behalten getrennte IDs und sichtbare Zeitversätze.
 2. „Passt“, „Vielleicht“ und „Passt nicht“ sind direkte Tasten. Die gewählte Antwort trägt einen Haken und die Auswahlsemantik. „Zurücksetzen“ öffnet genau diese Option. Nur tatsächlich geänderte Nutzereingaben lösen Auswahlfeedback aus. Eine Teilantwort bleibt gültig. Auch ein leerer Antwortsatz ersetzt nach ausdrücklichem Speichern eine zuvor gespeicherte Auswahl.
 3. Der Fortschritt zählt ausschließlich Termine nach dem Zeitpunkt der injizierten Uhr. Vergangene Optionen bleiben markiert und bei offener Frage nach den bisherigen Schreibregeln einzeln änderbar. Ab zwei offenen künftigen Terminen ergänzt „Alle offenen Termine passen“ nur diese Optionen im Entwurf. „Rückgängig“ öffnet nur die gerade ergänzten IDs. Eine neue Einzeländerung, ein eigener Konflikt, Speichern, Verwerfen oder eine ungültige Sitzung entzieht dieser Aktion ihre Wirkung.
 4. Die Klappzeile zeigt gespeichertes Ja, Vielleicht, Nein und Offen. Namen, eigene gespeicherte Wahl, Gleichstände und Zählungen stammen aus derselben Auswertung. Gleichnamige erhalten eine unterscheidbare Bezeichnung in UUID-Reihenfolge. Nicht auswertbare oder widersprüchliche Stimmen zählen offen und sind so gekennzeichnet. Die Zahl früherer Mitglieder mit Stimmen steht getrennt. Geänderte Stimmen anderer Personen aktualisieren die Anzeige bei gleichbleibender Kartenidentität. Eigene Entwurfsänderungen sind bis zur bestätigten lokalen Annahme aus allen Zählern ausgeschlossen.
-5. Breite reguläre Fenster können statt der Karten eine horizontal lesbare Tabelle des gespeicherten Stands zeigen. Schmale Fenster und Accessibility-Größen verwenden die Karten. Ein Darstellungswechsel erhält Sitzung, aufgedeckte Namen und Entwurf. Die bisherige Festlegung verwendet weiter ihre Rangordnung und die festgehaltene Ergebnisauswertung bleibt unverändert.
+5. Breite reguläre Fenster können statt der Karten eine horizontal lesbare Tabelle des gespeicherten Stands zeigen. Schmale Fenster und Accessibility-Größen verwenden die Karten. Ein Darstellungswechsel erhält Sitzung, aufgedeckte Namen und Entwurf. Der getrennte Terminvergleich verwendet ab PR 05 auf allen Breiten direkt wählbare Karten in Rangfolge. Die festgehaltene Ergebnisauswertung bleibt unverändert.
 6. „Antworten speichern“ übernimmt die gesamte eigene Auswahl ausdrücklich. Entwurf, laufender Vorgang, lokaler Erfolg mit offenem Sync, Bestätigung, Lesemodus, unklare Speicherung und nötiger Abgleich sind unterscheidbar. Bei geänderten eigenen Stimmen stehen der gespeicherte Stand und die Eingabe nebeneinander oder untereinander. `reviewLatest` übernimmt die aktuelle lesbare Ausgangslage unter Erhalt der Eingabe. Ein erneutes Speichern ist eine eigene Entscheidung. Bei unklarer Speicherung prüft „Speicherung prüfen“ denselben Auftrag. Es entstehen weder eine Zusage noch eine Benachrichtigung.
 
 ## Einladung und Vorschau ab Abstimmungen PR 03
@@ -818,7 +829,7 @@ Nur das aktuell ausgewählte erstellende Mitglied mit aktuellem tatsächlichem
 Schreibzugang darf entscheiden. Die letzte angezeigte Auswertung nennt Ränge,
 Gleichstände und offene Antworten; auch eine nicht führende Option ist wählbar.
 Vergangene Optionen werden erklärt und gesperrt, niemals zeitlich verschoben.
-Die Bestätigung nennt den Zeitpunkt und: „Es entsteht ein festgelegter Filmabend.
+Die Vorschau nennt den genauen Zeitpunkt und erklärt die Folge. „Es entsteht ein festgelegter Filmabend.
 Die Mitglieder antworten für diesen Abend erneut.“ Alle Teilnahmeantworten,
 einschließlich des Erstellers, bleiben offen. Kein Ballot wird zur Zusage.
 

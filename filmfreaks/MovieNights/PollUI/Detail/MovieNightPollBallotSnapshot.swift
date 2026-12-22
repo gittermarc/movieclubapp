@@ -78,7 +78,7 @@ extension MovieNightPollBallotModel {
     }
 
     /// Match the domain's quarantine and removal boundaries even before a tap.
-    private var hasBlockedSource: Bool {
+    var hasBlockedSource: Bool {
         guard let memberID = authority?.actorID else { return true }
         let group = pollBaseline.groupId
         let id = pollBaseline.id

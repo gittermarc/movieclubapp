@@ -47,7 +47,7 @@ struct MovieNightPollAnswerCard: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
         return layout {
-            date
+            MovieNightPollCalendarStamp(time: time)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .ignore)
                 .accessibilityAddTraits([.isHeader, .isStaticText])
@@ -71,28 +71,6 @@ struct MovieNightPollAnswerCard: View {
                     .accessibilityIdentifier("movieNight.poll.choice.open." + option.id.uuidString)
                 }
             }
-        }
-    }
-
-    @ViewBuilder private var date: some View {
-        if let day = time.calendarDay, !textSize.isAccessibilitySize {
-            HStack(spacing: 10) {
-                VStack(spacing: 0) {
-                    Text(day.month.uppercased()).font(.caption2.bold())
-                    Text(day.day).font(.title2.bold()).monospacedDigit()
-                    Text(day.year).font(.caption2)
-                }
-                .fixedSize().padding(.horizontal, 8).padding(.vertical, 5)
-                .foregroundStyle(theme.selection.foreground)
-                .background(theme.selection.fill, in: RoundedRectangle(cornerRadius: display.pillCornerRadius))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(day.weekday).font(.headline)
-                    Text(day.time).font(.subheadline).foregroundStyle(theme.metadata)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
-        } else {
-            Text(time.primary).font(.headline).fixedSize(horizontal: false, vertical: true)
         }
     }
 

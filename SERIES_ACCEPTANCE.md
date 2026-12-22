@@ -1,10 +1,18 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Abstimmungen · PR 05/13 · 22.12.2026
+
+Der eingereichte PR04-Lauf deckt alle 338 Methoden in 84 Suiten mit 387 Ausführungen ab. Die 2.861 Swift-Dateien der Eingabe zu PR 05 stimmen damit überein. Alle 94 Swift-Warnstellen waren bereits bekannt. Der einzelne UIKit-Hinweis aus PR 03 trat im PR04-Lauf nicht erneut auf.
+
+Für PR 05 mit Wahl 1 in `PRUEFEN.command` beginnen. 359 Unit- und Hosting-Methoden in 86 Suiten ergeben 408 erwartete Ausführungen. Die zurückgestellten UI-Läufe prüfen später je 24 Methoden auf iPhone und iPad mit Wahl 2 und 3. Je Lauf Ziel, vollständige Auswahl, Varianten, Überspringen, Warnstellen, Laufzeitmeldungen und Simulatorzustand abgleichen. Die native Abnahme von PR 05 steht aus.
+
+[Prüfbericht](PR_NOTES/TMC_ABSTIMMUNGEN_PR05.md) · [Gestaltung, Seiten 2, 6 und 7](PR_NOTES/TMC_ABSTIMMUNGEN_DESIGN/TMC-Abstimmungen.pdf)
+
 ## Abstimmungen · PR 04/13 · 22.12.2026
 
 Der eingereichte PR03-Unit-Lauf ist bestanden. Alle 323 Methoden in 83 Suiten mit 372 Ausführungen liefen auf dem iPhone 17 Pro unter iOS 26.5. Die Swift-Quellen stimmen mit der Eingabe zu PR 04 überein. Alle 60 Swift-Warnstellen waren bereits bekannt. Eine einzelne UIKit-Meldung zum Erscheinungsübergang des HostingControllers bleibt zu beobachten. Die zeitliche Nähe zu Testmarkern belegt keine Ursache.
 
-Für PR 04 zuerst `PRUEFEN.command` mit Wahl 1 verwenden. Erwartet werden 338 Methoden in 84 Suiten mit 387 Ausführungen einschließlich Varianten. Die zurückgestellten UI-Läufe prüfen später je 18 Fälle über Wahl 2 auf dem iPhone und Wahl 3 auf dem iPad. Im Ergebnis Methoden, Varianten, Warnstellen, UIKit-Kontext und Simulatorzustand getrennt prüfen. Der native Nachweis für PR 04 steht aus.
+Für PR 04 zuerst `PRUEFEN.command` mit Wahl 1 verwenden. Erwartet werden 338 Methoden in 84 Suiten mit 387 Ausführungen einschließlich Varianten. Die zurückgestellten UI-Läufe prüfen später je 18 Fälle über Wahl 2 auf dem iPhone und Wahl 3 auf dem iPad. Im Ergebnis Methoden, Varianten, Warnstellen, UIKit-Kontext und Simulatorzustand getrennt prüfen. Unit und Hosting sind auf dem iPhone 17 Pro unter iOS 26.5 vollständig bestanden. Beide UI-Läufe stehen aus.
 
 [Prüfbericht und Auswahl](PR_NOTES/TMC_ABSTIMMUNGEN_PR04.md) · [Entwurf, Seiten 2 und 7](PR_NOTES/TMC_ABSTIMMUNGEN_DESIGN/TMC-Abstimmungen.pdf)
 

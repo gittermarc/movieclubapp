@@ -1,5 +1,9 @@
 # Start-, Abschluss- und Wiederholungsvertrag
 
+## Stimmenstand der Terminentscheidung
+
+„Stimmenstand neu laden“ verwendet im [Terminvergleich](MOVIE_NIGHT_POLL_CONTRACT.md#terminvergleich-ab-abstimmungen-pr-05) die vorhandene `AppRefreshAction` mit `.pullToRefresh` im ursprünglichen Kontext. Während des Abrufs ist die Entscheidung gesperrt. Nur ein erfolgreicher passender Abruf bei weiterhin gültiger Aktivierung und Autorisierung liefert eine neue prüfbare Grundlage. Ein bereits gebundener Auftrag behält seine Auswertung. Es gibt keine zusätzliche Abfrageschleife und keinen automatischen Sendeversuch beim Aktualisieren.
+
 ## TMC-KALENDER – PR 3/5: persönliche Erinnerungen als Nachlauf
 
 Die bestehende erfolgreiche `didComplete`-Closure behält Pushfreigabe und

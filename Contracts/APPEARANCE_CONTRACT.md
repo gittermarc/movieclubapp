@@ -101,6 +101,8 @@ Beide setzen Jahr, Datum, Bewertung, TMDb-Ersatzwert und Kompaktposter auf sicht
 
 ## Filmabende ab PR 06
 
+- Der [Terminvergleich](MOVIE_NIGHT_POLL_CONTRACT.md#terminvergleich-ab-abstimmungen-pr-05) verwendet dieselben Kalendertage und Zeittexte wie die Antwortkarten. Pro Option gibt es eine Auswahltaste mit Haken und eine getrennte Klappzeile für Namen. Rang und Gleichstand bleiben als Text sichtbar. Die eingeblendete Prüftaste und die anschließende Bestätigung verwenden die primäre Aktion. Bei AX5 stehen längere Inhalte untereinander. Alle sechs Presets behalten die Identität der Auswahl, Fokus und Position. Nur eine geänderte Terminwahl gibt Auswahlfeedback.
+
 - [Terminantworten](MOVIE_NIGHT_POLL_CONTRACT.md#terminantworten-ab-abstimmungen-pr-04) verwenden die Planungsseite, Karten und eingelassene Namensflächen, `movieNightChoiceButton` und die primäre Speicheraktion. Alle sechs Presets erhalten die drei direkten Tasten, Text und Haken. Red Carpet und Drive-In sind die visuellen Referenzen. Bei engem Platz stehen die Tasten untereinander. Ein Wechsel der Darstellung oder des Themes ersetzt weder das Antwortmodell noch die Options-IDs. Die Auswahlrückmeldung ist auf echte Eingabeänderungen begrenzt.
 
 - [Einladung und Terminvorschau](MOVIE_NIGHT_POLL_CONTRACT.md#einladung-und-vorschau-ab-abstimmungen-pr-03) verwenden die Planungsseite und deren Karten, eingelassene Flächen, native Felder, Wahlbuttons und primäre Aktionen. Der beschriftete Stift, die Akzentkontur bei Fokus und die Textrollen folgen dem aktiven Preset. Alle sechs Presets erhalten die Identität des Editors und des Kalenders. Red Carpet und Drive-In dienen als Referenzen für schmale und variable Breiten.

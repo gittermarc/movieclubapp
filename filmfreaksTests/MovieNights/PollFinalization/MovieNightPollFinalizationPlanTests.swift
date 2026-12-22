@@ -132,3 +132,38 @@ struct MovieNightPollFinalizationPlanTests {
         #expect(plan.resultEvent.hasExplicitScheduling)
     }
 }
+
+extension MovieNightPollFinalizationPlanTests {
+    @Test func equalApprovalRanksKeepTheirTieAndTheLastDateCanStillBecomeTheOnlyResult() throws {
+        let options: [MovieNightPollDateOption] = [
+            .init(utcMinute: 30_000_240), .init(utcMinute: 30_000_180),
+            .init(utcMinute: 30_000_120), .init(utcMinute: 30_000_060)
+        ]
+        let command = try MovieNightPollCommand.createDatePoll(groupID: "Abend", creatorID: PollTestSupport.creator,
+            title: "Ein Filmabend", options: options, planningTimeZoneID: "Europe/Berlin", now: PollTestSupport.now)
+        guard case .create(let poll) = command.mutation else { throw MovieNightPollError.unreadable }
+        let answers: [MovieNightPollAnswer] = [
+            .init(optionID: options[0].id, decision: .no), .init(optionID: options[1].id, decision: .maybe),
+            .init(optionID: options[2].id, decision: .yes), .init(optionID: options[3].id, decision: .yes)
+        ]
+        let submit = try MovieNightPollCommand.answer(poll: poll, baseline: nil, memberID: poll.creatorID,
+            answers: answers, now: PollTestSupport.now)
+        guard case .ballot(_, _, let ballot) = submit.mutation else { throw MovieNightPollError.unreadable }
+        let plan = try MovieNightPollFinalizationPlan(baseline: poll, selectedOptionID: options[0].id,
+            actorID: poll.creatorID, actorName: "Ersteller", memberIDs: [poll.creatorID, PollTestSupport.member],
+            ballots: [ballot], now: PollFinalizationTestSupport.now)
+        let counts = try #require(plan.evaluation?.options)
+        #expect(counts.map(\.rank) == [1, 1, 3, 4])
+        #expect(counts.map(\.isTied) == [true, true, false, false])
+        #expect(counts.map(\.option.id) == options.reversed().map(\.id))
+        #expect(plan.matchesReviewedDateVotes([ballot, ballot]))
+        var newRevision = ballot
+        newRevision.revision = UUID()
+        #expect(!plan.matchesReviewedDateVotes([newRevision]))
+        let event = plan.resultEvent
+        #expect(event.id == poll.resultEventID && event.proposedStart == options[0].startDate)
+        #expect(event.note == poll.title && event.suggestedMovie == nil && event.hasExplicitScheduling)
+        let responses = MovieNightEffectiveResponses.counts(event: event, responses: [], members: Set(plan.memberIDs))
+        #expect(responses.open == 2 && responses.accepted == 0 && responses.declined == 0)
+    }
+}

@@ -22,7 +22,8 @@ extension MovieNightStore {
     }
 
     func finalizePoll(_ original: MovieNightPollFinalizationPlan,
-        authority: MovieNightPlanningAuthority, now: Date? = nil) async -> MovieNightPollOutcome {
+        authority: MovieNightPlanningAuthority, now: Date? = nil,
+        decisionClock: (@MainActor () -> Date)? = nil) async -> MovieNightPollOutcome {
         var lease: MovieNightPollFinalizationLease?
         do {
             let plan = try original.canonicalized()
@@ -57,7 +58,14 @@ extension MovieNightStore {
                 try validateFilmFinalizationAdmission(plan, authority: authority, checkEvaluation: true)
             }
             var receipt = try await finalizationPatch(authority: authority) {
-                try await self.persistence.commitFinalizationIntent(plan,
+                // Recheck the first choice after access and the previous writer.
+                // Durable work may already have won a server claim and must be
+                // reconciled before treating a late ballot or expiry as a veto.
+                if !plan.isFilm, !self.pollFinalizations.contains(where: { !$0.isRetired && $0.plan == plan }),
+                   self.pollsByGroup[plan.groupID]?.first(where: { $0.id == plan.pollID }) == plan.baseline {
+                    try self.validateOpenDatePlan(plan, authority: authority, now: decisionClock?() ?? now ?? .now)
+                }
+                return try await self.persistence.commitFinalizationIntent(plan,
                     activationID: authority.context.activationID, profileActivationID: authority.profileActivationID,
                     permit: authority.permit)
             }
@@ -93,11 +101,19 @@ extension MovieNightStore {
                     } else {
                         let evaluation = try MovieNightDatePollEvaluation.project(poll: actual.poll,
                             ballots: actual.ballots, currentMemberIDs: Set(plan.memberIDs), ownMemberID: plan.actorID)
-                        guard evaluation == plan.evaluation else { throw MovieNightPollFinalizationCloudError.sourceConflict }
+                        // Equal totals and revisions alone do not prove that the
+                        // same people still have the same choices. An existing
+                        // exact server claim above remains authoritative.
+                        guard evaluation == plan.evaluation, plan.matchesReviewedDateVotes(actual.ballots) else {
+                            throw MovieNightPollFinalizationCloudError.sourceConflict
+                        }
                     }
                 }
                 try await authority.verifyAccess()
                 guard current() else { return .invalidContext }
+                if !plan.isFilm, actual.poll == plan.baseline {
+                    try validateOpenDatePlan(plan, authority: authority, now: decisionClock?() ?? now ?? .now)
+                }
                 claimed = try await cloud.claimFinalization(plan, isCurrent: current)
                 guard current() else { return .invalidContext }
             } else {
@@ -108,8 +124,13 @@ extension MovieNightStore {
                 else { claimed = try plan.claimedPoll }
             }
             receipt = try await finalizationPatch(authority: authority) {
-                try await self.persistence.acceptFinalizationClaim(plan, poll: claimed, permit: authority.permit,
-                    requireFuture: self.pollFinalizationCloud == nil, now: now ?? .now)
+                let instant = decisionClock?() ?? now ?? .now
+                if !plan.isFilm, self.pollFinalizationCloud == nil,
+                   self.pollsByGroup[plan.groupID]?.first(where: { $0.id == plan.pollID }) == plan.baseline {
+                    try self.validateOpenDatePlan(plan, authority: authority, now: instant)
+                }
+                return try await self.persistence.acceptFinalizationClaim(plan, poll: claimed, permit: authority.permit,
+                    requireFuture: self.pollFinalizationCloud == nil, now: instant)
             }
             guard authority.isCurrent else { return .invalidContext }
             publishFinalization(receipt, lease: source)
@@ -158,6 +179,17 @@ extension MovieNightStore {
                  MovieNightPollError.unreadable, MovieNightPollError.invalidInput: return .conflict(error.localizedDescription)
             default: return .storageFailure("Zum Festlegen synchronisieren und denselben Auftrag erneut prüfen. \(MovieNightPollCloudIssue.displayMessage(for: error.localizedDescription))")
             }
+        }
+    }
+
+    private func validateOpenDatePlan(_ plan: MovieNightPollFinalizationPlan,
+                                      authority: MovieNightPlanningAuthority, now: Date) throws {
+        guard authority.currentMemberIDs == Set(plan.memberIDs),
+              plan.matchesReviewedDateVotes(pollBallotsByGroup[plan.groupID] ?? []) else {
+            throw MovieNightPollError.conflict
+        }
+        guard plan.resultEvent.proposedStart > now else {
+            throw MovieNightPollError.invalidInput("Dieser Termin ist inzwischen vergangen. Prüfe einen anderen Termin.")
         }
     }
 

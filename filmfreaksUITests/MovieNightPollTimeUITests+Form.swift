@@ -30,10 +30,6 @@ extension MovieNightPollTimeUITests {
         }
     }
 
-    func pollElement(_ id: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: "movieNight.poll.\(id)").firstMatch
-    }
-
     func assertCount(_ count: Int, in app: XCUIApplication) {
         let value = pollElement("selection.count", in: app)
         XCTAssertTrue(value.waitForExistence(timeout: 5))
@@ -55,6 +51,21 @@ extension MovieNightPollTimeUITests {
     }
 
     @discardableResult
+    func assertSelection(_ key: String, contains text: String, in app: XCUIApplication) -> XCUIElement {
+        let button = app.buttons["movieNight.poll.selection.edit.\(key)"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertTrue(button.label.contains(text), button.label)
+        return button
+    }
+}
+
+@MainActor
+extension AcceptanceJourneyUITestCase {
+    func pollElement(_ id: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "movieNight.poll.\(id)").firstMatch
+    }
+
+    @discardableResult
     func tapForm(_ suffix: String, in app: XCUIApplication, forward: Bool = true) -> XCUIElement {
         let button = app.buttons["movieNight.poll.\(suffix)"]
         exposeInput(button, in: app, forward: forward)
@@ -65,25 +76,14 @@ extension MovieNightPollTimeUITests {
         return button
     }
 
-    @discardableResult
-    func assertSelection(_ key: String, contains text: String, in app: XCUIApplication) -> XCUIElement {
-        let button = app.buttons["movieNight.poll.selection.edit.\(key)"]
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
-        XCTAssertTrue(button.label.contains(text), button.label)
-        return button
-    }
-
     func keepPollScreen(_ title: String, in app: XCUIApplication) {
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = title
         capture.lifetime = .keepAlways
         add(capture)
     }
-}
 
-@MainActor
-extension AcceptanceJourneyUITestCase {
-    /// Creation, review and answers have a pinned action. Drag on the visible
+    /// Use the pinned action of the currently displayed page. Drag on the visible
     /// scroll view, away from the month controls and the bottom action.
     func exposeInput(_ input: XCUIElement, in app: XCUIApplication, forward: Bool = true) {
         let window = app.windows.firstMatch
@@ -91,10 +91,20 @@ extension AcceptanceJourneyUITestCase {
         let reviewing = preview.exists
         let answers = app.buttons["movieNight.poll.saveAnswers"]
         let voting = answers.exists
-        let scroll = voting ? app.scrollViews["movieNight.poll.detail"]
-            : (reviewing ? preview : app.scrollViews["movieNight.poll.create.form"])
-        let save = voting ? answers
-            : app.buttons[reviewing ? "movieNight.poll.create.save" : "movieNight.poll.create.review"]
+        let finalization = app.scrollViews["movieNight.poll.finalize"]
+        let scroll: XCUIElement
+        let save: XCUIElement
+        if finalization.exists {
+            scroll = finalization
+            let submit = app.buttons["movieNight.poll.finalize.submit"]
+            save = submit.exists ? submit : app.buttons["movieNight.poll.finalize.confirm"]
+        } else if voting {
+            scroll = app.scrollViews["movieNight.poll.detail"]
+            save = answers
+        } else {
+            scroll = reviewing ? preview : app.scrollViews["movieNight.poll.create.form"]
+            save = app.buttons[reviewing ? "movieNight.poll.create.save" : "movieNight.poll.create.review"]
+        }
         let progress = app.staticTexts["movieNight.poll.progress"]
         let bar = app.navigationBars.firstMatch
         let header = app.descendants(matching: .any).matching(identifier: "shell.header").firstMatch

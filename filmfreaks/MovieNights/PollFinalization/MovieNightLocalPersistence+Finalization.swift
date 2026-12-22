@@ -81,6 +81,8 @@ extension MovieNightLocalPersistence {
             try checkFinalizationSource(plan, in: snapshot)
             guard let index = try finalizationIndex(plan, in: snapshot),
                   try poll.finalizationPlan() == plan else { throw MovieNightPollError.conflict }
+            let current = snapshot.pollsByGroup[plan.groupID]?.first { $0.id == plan.pollID }
+            let currentPlan = try current?.finalizationPlan()
             if requireFuture, snapshot.pollFinalizations[index].phase == .intent {
                 if let decision = plan.filmDecision {
                     guard let event = snapshot.eventsByGroup[plan.groupID]?.first(where: { $0.id == plan.resultEvent.id }) else { throw MovieNightPollError.conflict }
@@ -91,12 +93,15 @@ extension MovieNightLocalPersistence {
                     let actual = try MovieNightFilmPollEvaluation.project(poll: plan.baseline, ballots: ballots,
                         currentMemberIDs: Set(plan.memberIDs), ownMemberID: plan.actorID, candidates: candidates)
                     guard actual == decision.evaluation else { throw MovieNightPollError.conflict }
-                } else if plan.resultEvent.proposedStart <= now {
-                    throw MovieNightPollError.invalidInput("Dieser Termin liegt inzwischen in der Vergangenheit. Bitte prüfe eine andere Option.")
+                } else if currentPlan == nil {
+                    guard plan.matchesReviewedDateVotes(snapshot.pollBallotsByGroup[plan.groupID] ?? []) else {
+                        throw MovieNightPollError.conflict
+                    }
+                    guard plan.resultEvent.proposedStart > now else {
+                        throw MovieNightPollError.invalidInput("Dieser Termin liegt inzwischen in der Vergangenheit. Bitte prüfe eine andere Option.")
+                    }
                 }
             }
-            let current = snapshot.pollsByGroup[plan.groupID]?.first { $0.id == plan.pollID }
-            let currentPlan = try current?.finalizationPlan()
             guard current == plan.baseline || currentPlan == plan else {
                 throw MovieNightPollError.conflict
             }

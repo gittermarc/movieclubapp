@@ -17,12 +17,17 @@ struct MovieNightPollFinalizationSurfaceTests {
             let options = try poll.dateContent().options
             let nonleading = options[1]
             #expect(model.comparison?.evaluation?.options.last?.option.id == nonleading.id)
+            #expect(model.selectedOptionID == nil && !model.canConfirm)
             model.select(nonleading.id)
             #expect(model.prepareConfirmation())
             let first = try #require(model.submission)
             #expect(first.selectedOptionID == nonleading.id)
             #expect(first.evaluation == model.comparison?.evaluation)
+            #expect(!model.isResuming && !model.canSelect && model.canConfirm)
             await model.save()
+            #expect(model.isResuming)
+            model.cancelConfirmation()
+            #expect(model.submission == first)
             await model.save()
             #expect(received == [first, first])
             #expect(model.submission == first && !model.canSelect)
@@ -103,6 +108,7 @@ struct MovieNightPollFinalizationSurfaceTests {
             f.nights.pollBallotsByGroup[f.group] = [late]
             let reopened = model(poll, f)
             #expect(reopened.submission == plan && reopened.selectedOptionID == option.id)
+            #expect(reopened.isResuming && reopened.canRetire)
             #expect(!reopened.canSelect && reopened.prepareConfirmation())
             #expect(reopened.submission?.evaluation == plan.evaluation)
             #expect(f.nights.events(for: f.group) == [f.event])
@@ -132,7 +138,7 @@ struct MovieNightPollFinalizationSurfaceTests {
             #expect(retired.isRetired && retired.phase == .intent)
             let refresh: AppRefreshAction = { _, context in AppRefreshResult(context: context, status: .localOnly) }
             await reopened.refresh(refresh)
-            #expect(!reopened.requiresReview && reopened.canSelect)
+            #expect(!reopened.requiresReview && reopened.canSelect && !reopened.isResuming)
             reopened.select(options[1].id)
             #expect(reopened.prepareConfirmation())
             #expect(reopened.submission?.operationID != plan.operationID)
@@ -143,7 +149,7 @@ struct MovieNightPollFinalizationSurfaceTests {
         }
     }
 
-    private func seed(_ f: CompletionWorkflowFixture) async throws -> MovieNightPoll {
+    func seed(_ f: CompletionWorkflowFixture) async throws -> MovieNightPoll {
         let poll = try PollTestSupport.poll(groupID: f.group, creatorID: f.member.id)
         let command = MovieNightPollCommand(id: poll.revision, mutation: .create(poll))
         let result = await f.nights.performPoll(command, authority: f.planningAuthority(), now: PollTestSupport.now)
@@ -151,7 +157,7 @@ struct MovieNightPollFinalizationSurfaceTests {
         return poll
     }
 
-    private func model(_ poll: MovieNightPoll, _ f: CompletionWorkflowFixture,
+    func model(_ poll: MovieNightPoll, _ f: CompletionWorkflowFixture,
                        now: @escaping @MainActor () -> Date = { PollTestSupport.now },
                        perform: (@MainActor (MovieNightPollFinalizationPlan, MovieNightPlanningAuthority) async -> MovieNightPollOutcome)? = nil) -> MovieNightPollFinalizationModel {
         MovieNightPollFinalizationModel(poll: poll, authority: f.planningAuthority(), movies: f.movies,

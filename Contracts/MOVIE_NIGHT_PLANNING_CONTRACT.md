@@ -675,6 +675,8 @@ gemeinsame Einstimmigkeitsregel dieselbe unveränderte UI-Erwartung prüft. Es g
 keine automatische Livefreigabe aufgrund von `useCloud: false` oder DEBUG.
 ## TMC-PLANUNG-PR 06/12 – Festlegung eines Abstimmungsergebnisses
 
+Beim [Vergleich](MOVIE_NIGHT_POLL_CONTRACT.md#terminvergleich-ab-abstimmungen-pr-05) wählt das erstellende Mitglied ausdrücklich eine künftige Option. Nur die gesondert bestätigte Übernahme darf den reservierten Filmabend festlegen. Notiz und Zeitpunkt stammen aus dem überprüften Plan. Das Ergebnis öffnet sich über die bestehende Zuordnung zu `resultEventID`. Die Teilnahme aller Mitglieder bleibt offen. Eine offene Übernahme setzt denselben Plan fort.
+
 Die [direkte Terminwahl](MOVIE_NIGHT_POLL_CONTRACT.md#terminantworten-ab-abstimmungen-pr-04) ist eine Präferenz. Auch „Alle offenen Termine passen“ und das Speichern ändern ausschließlich die eigene Antwort zur Frage. Weder ein neuer Abend noch eine Zu- oder Absage, eine Kalenderkopie, eine Erinnerung oder eine Aktivität entsteht dadurch. Die Festlegung bleibt eine getrennte Erstelleraktion mit dem vorhandenen Schutz vor Entwurfsverlust. Ihre Ergebnis-ID und der Rückweg bleiben unverändert.
 
 Die [Einladung und Terminvorschau](MOVIE_NIGHT_POLL_CONTRACT.md#einladung-und-vorschau-ab-abstimmungen-pr-03) erzeugen keinen Filmabend. Die veröffentlichte Frage reserviert wie bisher genau eine Ergebnis-ID. Die direkte eigene Antwort bleibt freiwillig. Erst die bestätigte Festlegung verwendet diese Ergebnis-ID und den dann gültigen gespeicherten Titel. Bei vorhandener Notiz folgen zwei Zeilenumbrüche und der vollständige Text. Kalenderkopien, Erinnerungen und Teilnahmeantworten bleiben eigenständig.
