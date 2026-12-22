@@ -1,7 +1,7 @@
 import Foundation
 
 nonisolated enum YearInReviewStoryScene: String, Hashable, Sendable {
-    case opening, calendar, quiz, genres, award, memory, twin, personalAward, finale
+    case opening, calendar, quiz, genres, award, memory, twin, credits, personalAward, finale
 
     var title: String {
         switch self {
@@ -12,6 +12,7 @@ nonisolated enum YearInReviewStoryScene: String, Hashable, Sendable {
         case .award: "Auszeichnung"
         case .memory: "Weißt du noch?"
         case .twin: "Filmzwilling"
+        case .credits: "Schon wieder du!"
         case .personalAward: "Deine Auszeichnung"
         case .finale: "Jahreskarte"
         }
@@ -27,6 +28,9 @@ nonisolated enum YearInReviewStoryAction: Equatable, Sendable {
     case answerQuiz(UUID?, token: UUID)
     case answerMemory(Int?, token: UUID)
     case retryMemory(token: UUID)
+    case selectCreditRole(YearInReviewCreditRole, token: UUID)
+    case selectCreditPerson(Int, token: UUID)
+    case selectCreditPage(Int, token: UUID)
 }
 
 /// A single rendering. Neither a source nor a permission to select another year.
@@ -80,6 +84,9 @@ nonisolated struct YearInReviewStoryFacts: Equatable, Sendable {
         } else if let personal {
             if personal.numericCount > 1 && personal.largestGap.count > 0 { available.append(.memory) }
             if personal.mostSimilar.count > 0 { available.append(.twin) }
+            if personal.cast.mostFrequent.count > 0 || personal.directors.mostFrequent.count > 0 {
+                available.append(.credits)
+            }
             if personal.bestRated.count > 0 { available.append(.personalAward) }
         }
         if canOpenCard { available.append(.finale) }

@@ -16,8 +16,10 @@ actor YearInReviewImageCatalog {
     func evidence(
         for filmIDs: Set<UUID>, year: Int, perspective: YearInReviewPerspective,
         memberID: UUID? = nil, month: Int? = nil, personID: Int? = nil,
+        role: YearInReviewCreditRole? = nil,
         didVisit: (@Sendable () throws -> Void)? = nil
     ) throws -> [UUID: YearInReviewImageEvidence] {
+        guard role == nil || (perspective == .personal && personID != nil) else { return [:] }
         let query = YearInReviewImageQuery(filmIDs: filmIDs, year: year, perspective: perspective,
                                            memberID: memberID, month: month)
         let allowed = try query.allowed(in: index) { try Task.checkCancellation() }
@@ -29,8 +31,8 @@ actor YearInReviewImageCatalog {
             try Task.checkCancellation()
             guard let row = rows[id] else { continue }
             if let personID {
-                guard personID > 0, index.films[id]?.cast[personID] != nil else { continue }
-                result[id] = row.includingPerson(personID)
+                guard index.films[id]?.hasCredit(personID, role: role) == true else { continue }
+                result[id] = row.includingPerson(personID, role: role)
             } else {
                 result[id] = row
             }

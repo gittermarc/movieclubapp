@@ -6,6 +6,28 @@ struct YearInReviewPersonalRankingTests {
     private typealias Club = YearInReviewHistory
     private typealias Calculator = YearInReviewPersonalCalculator
 
+    @Test func tiedNamesakesHaveIndependentFilmListsInCalendarOrder() async throws {
+        var movies: [Movie] = []
+        for key in UInt8(30)..<36 {
+            var movie = Club.film(key, "Film \(key)", Club.now, [Club.row(90 + key, Club.a, 7)])
+            let omitted = [1, 2, 3, 4, 0, 0][Int(key) - 30]
+            movie.cast = [4, 3, 2, 1].filter { $0 != omitted }.map { CastMember(personId: $0, name: "Sam") }
+            movies.append(movie)
+        }
+        let forward = try await YearInReviewCreditFixture(movies)
+        let reverse = try await YearInReviewCreditFixture(Array(movies.reversed()))
+        let credits = forward.result.credits
+        #expect(credits == reverse.result.credits)
+        #expect(credits.total(in: .cast) == 4 && credits.people(in: .cast).count == 3)
+        #expect(credits.people(in: .cast).map(\.person.id) == [1, 2, 3])
+        for row in credits.people(in: .cast) {
+            let omitted = Club.id(29 + UInt8(row.person.id))
+            let expected = movies.map(\.id).filter { $0 != omitted }
+            #expect(row.person.name == "Sam" && row.person.filmCount == 5)
+            #expect(row.films.map(\.id) == expected)
+        }
+    }
+
     @Test func tiedFilmsMonthsAndPeersKeepBoundedStableExamplesAndSignedEvidence() async throws {
         let d = User(id: Club.id(6), name: "D")
         let e = User(id: Club.id(7), name: "E")

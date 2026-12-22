@@ -5,6 +5,7 @@ nonisolated struct YearInReviewPersonalResult: Sendable {
     let snapshot: YearInReviewPersonalSnapshot
     let filmCalendar: YearInReviewFilmCalendar
     let scenes: YearInReviewPersonalScenes
+    let credits: YearInReviewCredits
 }
 
 /// A profile can be retired independently of an in-flight shared projection.
@@ -52,8 +53,11 @@ nonisolated struct YearInReviewPersonalJob: Sendable {
         guard let scenes = try? YearInReviewPersonalScenes.make(
             index: index, snapshot: snapshot, calendar: filmCalendar,
             checkpoint: { try Task.checkCancellation() }
+        ), let credits = try? YearInReviewCredits.make(
+            index: index, report: report, calendar: filmCalendar,
+            checkpoint: { try Task.checkCancellation() }
         ), !Task.isCancelled else { return nil }
         return YearInReviewPersonalResult(activationID: activationID, snapshot: snapshot,
-                                          filmCalendar: filmCalendar, scenes: scenes)
+                                          filmCalendar: filmCalendar, scenes: scenes, credits: credits)
     }
 }

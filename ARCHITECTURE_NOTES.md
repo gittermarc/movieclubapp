@@ -1,5 +1,13 @@
 # ARCHITECTURE_NOTES.md
 
+## Filmjahr · PR 06/09 · Personen und ihre Filme · 22.12.2026
+
+YearInReviewPersonalJob erzeugt YearInReviewCredits im selben abbrechbaren Hintergrundauftrag wie Bericht und Kalender. YearInReviewCreditEvidence prüft die Beispiele der beiden mostFrequent-Ergebnisse an den eigenen Filmen. Die bereits sortierten Kalendereinträge werden gegen die persönliche Jahresmenge und den Index geprüft. Je Rolle und Film genügen maximal drei gezielte Schlüsselzugriffe. Der Hauptthread erhält mit YearInReviewCreditPage einen Ausschnitt für die gewählte Rolle, Person und Plakatseite. Die vollständigen Belege bleiben beim Ergebnis der Öffnung.
+
+YearInReviewStoryCursor verwaltet die Auswahl. YearInReviewPosterBinding verbindet die Belegfilme und bis zu drei quadratische Porträts der Rolle mit der bisherigen Bildbühne. YearInReviewImageSession begrenzt lokale Leser, Plakate und Personenabrufe gemeinsam. Ein Personenauftrag kann innerhalb seines Platzes zunächst den Pfad ermitteln und dann das Foto laden. Nur der Live-Adapter kennt den Dienst. Die lokale Leseschicht, die Berichte und der Kartenprojektor bleiben von diesem Dienst unabhängig.
+
+[Lebensdauer und Prüfungen](PR_NOTES/TMC_FILMJAHR_PR06.md)
+
 ## Filmjahr · PR 05/09 · Persönliche Szenen je Öffnung · 22.12.2026
 
 YearInReviewPersonalJob bereitet nach dem Perspektivwechsel den persönlichen Bericht, den bisherigen Vergleich, den Filmkalender und die Szenen in einem abbrechbaren Hintergrundauftrag vor. YearInReviewPersonalResult bindet diese Werte an die Profilaktivierung. YearInReviewPersonalScenes prüft die Belege gegen den Index, die eigene Jahresmenge und den zugehörigen Kalendertag. Die Sichten erhalten höchstens drei Beispiele je Rang. Sie berechnen keine Rangliste.

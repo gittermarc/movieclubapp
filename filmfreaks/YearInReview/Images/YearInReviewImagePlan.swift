@@ -4,6 +4,26 @@ import Foundation
 nonisolated struct YearInReviewImageRequest: Hashable, Sendable {
     let filmID: UUID
     let spec: YearInReviewImageSpec
+    let role: YearInReviewCreditRole?
+    let otherFilmIDs: [UUID]
+
+    init(filmID: UUID, spec: YearInReviewImageSpec,
+         role: YearInReviewCreditRole? = nil, otherFilmIDs: [UUID] = []) {
+        self.filmID = filmID
+        self.spec = spec
+        self.role = role
+        // A portrait can consult three of its own films. Order comes from
+        // the personal projection, not from response order or cached bytes.
+        var ids: [UUID] = []
+        if role != nil {
+            for id in otherFilmIDs.prefix(2) where id != filmID && !ids.contains(id) {
+                ids.append(id)
+            }
+        }
+        self.otherFilmIDs = ids
+    }
+
+    var filmIDs: [UUID] { [filmID] + otherFilmIDs }
 
     var personID: Int? {
         guard case .portrait(let id) = spec.kind else { return nil }
@@ -27,14 +47,17 @@ nonisolated struct YearInReviewImageScene: Equatable, Sendable {
     /// Only bounded set lookups here. No traversal of a year or of the library.
     func admitted(in index: YearInReviewIndex, context: YearInReviewImageContext) -> Self {
         let query = YearInReviewImageQuery(
-            filmIDs: Set(requests.map(\.filmID)), year: context.year,
+            filmIDs: Set(requests.flatMap(\.filmIDs)), year: context.year,
             perspective: context.perspective, memberID: context.memberID, month: month
         )
         let ids = query.allowed(in: index, checkpoint: {})
         let admitted = requests.filter { request in
             guard ids.contains(request.filmID) else { return false }
-            guard let personID = request.personID else { return true }
-            return index.films[request.filmID]?.cast[personID] != nil
+            guard let personID = request.personID else { return request.role == nil }
+            guard request.role == nil || context.perspective == .personal else { return false }
+            return request.filmIDs.allSatisfy { id in
+                ids.contains(id) && index.films[id]?.hasCredit(personID, role: request.role) == true
+            }
         }
         return Self(admitted, month: month, distinguishPosters: distinguishPosters)
     }

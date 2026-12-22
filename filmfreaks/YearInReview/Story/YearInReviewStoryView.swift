@@ -53,6 +53,7 @@ struct YearInReviewStoryView: View {
         switch page.scene {
         case .opening: art.posterWidth
         case .calendar: art.stripWidth
+        case .credits: YearInReviewCreditLayout(size: size).cover
         case .quiz, .genres, .award, .memory, .personalAward:
             YearInReviewClubLayout(size: size, page: page).posterWidth
         case .twin, .finale: 0

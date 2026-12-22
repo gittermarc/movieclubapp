@@ -91,7 +91,11 @@ struct TMDbAttributionPrivacyView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
 
-                    Text("Dein Filmjahr wird auf diesem Gerät ausgewertet. Der Rückblick zeigt zunächst nur lokal verfügbare Bilder. Wenn du „Fehlende Bilder laden“ antippst, können bis zu fünf öffentliche Posterpfade der sichtbaren Seite und Verbindungsdaten wie deine IP-Adresse an TMDB gehen. Die Freigabe gilt nur für diesen Abruf. Namen, Bewertungen und Kommentare werden dabei nicht übertragen.")
+                    Text("Dein Filmjahr wird auf diesem Gerät ausgewertet. Der Rückblick zeigt zunächst nur lokal verfügbare Bilder. Wenn du „Fehlende Bilder laden“ antippst, können bis zu fünf öffentliche Posterpfade der sichtbaren Seite und Verbindungsdaten wie deine IP-Adresse an TMDB gehen.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
+                    Text("Im Abspann kann die App damit auch Porträts von bis zu drei sichtbaren Personen aus Besetzung oder Regie laden. Fehlt der Bildpfad, fragt die App ihn über die jeweilige TMDB-Personen-ID ab. Die betroffenen IDs siehst du vor dem Laden. Die Freigabe gilt nur für diesen Abruf. Die App sendet dabei keine Namen, Bewertungen oder Kommentare an TMDB.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
 

@@ -10,6 +10,15 @@ struct YearInReviewHostingTests {
     private typealias Part = YearInReviewLayoutPart
 
     @Test(arguments: [280, 320, 768, 1024])
+    func creditPortraitsRolesAndEveryFilmPageRemainReachable(width: Int) async throws {
+        let window = try YearInReviewHostingWindow(width: width)
+        defer { window.close() }
+        let story = YearInReviewHostingStory(window: window, width: width)
+        try await story.checkCreditLayouts()
+        #expect(window.verifiedLayoutCount == 96)
+    }
+
+    @Test(arguments: [280, 320, 768, 1024])
     func reportsComparisonsEmptyAndUnavailablePagesScrollInBothPerspectives(width: Int) async throws {
         let window = try YearInReviewHostingWindow(width: width)
         defer { window.close() }

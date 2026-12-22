@@ -11,6 +11,7 @@ final class AppShellUITestYearPosters: ObservableObject {
     private enum Mode: Equatable { case local, missing }
     private let mode: Mode
     let response: AppShellUITestYearPosterResponse?
+    let portraits: AppShellUITestYearPortraits?
     @Published private(set) var reads = 0
     @Published private(set) var requests = 0
 
@@ -26,6 +27,7 @@ final class AppShellUITestYearPosters: ObservableObject {
     init?() {
         guard let selected = Self.selected else { return nil }
         mode = selected
+        portraits = AppShellUITestYearPortraits(local: selected == .local)
         response = selected == .missing && AppShellUITestYearClubData.holdResponse
             ? AppShellUITestYearPosterResponse() : nil
     }
@@ -48,16 +50,24 @@ final class AppShellUITestYearPosters: ObservableObject {
     lazy var client = YearInReviewImageClient(
         load: { [weak self] evidence, spec in
             try Task.checkCancellation()
+            if case .portrait(let id) = spec.kind {
+                guard let portrait = await self?.portraits?.read(evidence, id: id) else { return nil }
+                return try await portrait.render(spec.target)
+            }
             guard spec.kind == .poster, let motif = await self?.read(evidence) else { return nil }
             return try await motif.render(spec.target)
         },
         posterLoader: { [weak self] url, target in
             try Task.checkCancellation()
+            if let portrait = await self?.portraits?.request(url) {
+                return try await portrait.render(target)
+            }
             guard let motif = await self?.request(url) else { throw URLError(.badURL) }
             let pixels = try await motif.render(target)
             await self?.response?.holdFirst()
             return pixels
-        }
+        },
+        personLoader: portraits?.loader
     )
 
     private func read(_ evidence: YearInReviewImageEvidence) -> Poster? {
@@ -87,6 +97,7 @@ struct AppShellUITestYearPosterProbe: View {
             .accessibilityIdentifier("shell.fixture.year.posterReads")
         Text(verbatim: String(source.requests))
             .accessibilityIdentifier("shell.fixture.year.posterRequests")
+        if let portraits = source.portraits { AppShellUITestYearPortraitProbe(source: portraits) }
     }
 }
 #endif

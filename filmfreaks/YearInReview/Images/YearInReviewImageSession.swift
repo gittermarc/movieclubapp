@@ -16,8 +16,12 @@ final class YearInReviewImageSession {
     private var pending: [Job] = []
     private var running: [UUID: Task<Void, Never>] = [:]
     private var consumers: [Request: UUID] = [:]
+    private var runningPeople: [UUID: Int] = [:]
     private var results: [Request: State] = [:]
     private var missing: [Request: String] = [:]
+    private var portraits: [Request: YearInReviewPortraitSource] = [:]
+    private var context: YearInReviewImageContext?
+    private var retained: YearInReviewPortraitPage?
     private var batch = YearInReviewPosterBatch()
     private var quizCheck = YearInReviewQuizPictureCheck.clear
     private(set) var controlID = UUID()
@@ -36,12 +40,13 @@ final class YearInReviewImageSession {
         with next: YearInReviewImagePlan, context: YearInReviewImageContext,
         scope: PosterImageScope, notify: @escaping Notify
     ) -> UUID {
-        if let ticket, plan == next, self.scope?.isCurrent() == true { return ticket }
-        if self.scope?.isCurrent() == false { invalidate() }
+        if let ticket, plan == next, self.context == context, self.scope?.isCurrent() == true { return ticket }
+        if let previous = self.context, previous != context || self.scope?.isCurrent() == false { invalidate() }
         let id = UUID()
         ticket = id
         controlID = UUID()
         plan = next
+        self.context = context
         self.scope = scope
         self.notify = notify
         pending.removeAll()
@@ -49,6 +54,12 @@ final class YearInReviewImageSession {
         batch = YearInReviewPosterBatch()
         resetQuizCheck()
 
+        if let retained, retained.context == context, scope.isCurrent() {
+            for request in next.current.requests {
+                if let bitmap = retained.bitmaps[request] { results[request] = .ready(bitmap) }
+            }
+        }
+        retained = nil
         var wanted: Set<Request> = []
         for scene in [next.current, next.next] {
             for request in scene.requests where wanted.insert(request).inserted {
@@ -64,6 +75,7 @@ final class YearInReviewImageSession {
         }
         results = results.filter { wanted.contains($0.key) }
         missing = missing.filter { wanted.contains($0.key) }
+        portraits = portraits.filter { wanted.contains($0.key) }
         pump()
         return id
     }
@@ -95,7 +107,7 @@ final class YearInReviewImageSession {
         quizCheck = plan?.current.distinguishPosters == true ? .pending : .clear
     }
 
-    private func offers(for ticket: UUID) -> [YearInReviewPosterDownload] {
+    private func offers(for ticket: UUID) -> [YearInReviewImageTransfer] {
         guard self.ticket == ticket else { return [] }
         guard scope?.isCurrent() == true else {
             invalidate()
@@ -103,7 +115,18 @@ final class YearInReviewImageSession {
         }
         guard client.supportsPosterRequests, !batch.loading, let scene = plan?.current,
               scene.requests.allSatisfy({ results[$0] != nil }) else { return [] }
-        return YearInReviewPosterDownload.offers(in: scene, missing: missing)
+        let covers = YearInReviewPosterDownload.offers(in: scene, missing: missing)
+        let faces = YearInReviewPortraitDownload.offers(
+            in: scene, missing: portraits, canQueryPeople: client.supportsPersonRequests
+        )
+        return covers.map(YearInReviewImageTransfer.poster) + faces.map(YearInReviewImageTransfer.portrait)
+    }
+
+    func missingPersonIDs(ticket: UUID) -> [Int] {
+        offers(for: ticket).compactMap { work in
+            guard case .portrait(let face) = work, face.knownPath == nil else { return nil }
+            return face.personID
+        }
     }
 
     func canLoadMissingPosters(ticket: UUID) -> Bool {
@@ -122,15 +145,30 @@ final class YearInReviewImageSession {
         return true
     }
 
+    /// Only for a person or film page switch in the same role. All old
+    /// actions are retired, even when a new page can reuse a finished crop.
+    func retireCreditPage() {
+        guard let context, let scene = plan?.current, scope?.isCurrent() == true else {
+            if ticket != nil { invalidate() }
+            return
+        }
+        let page = YearInReviewPortraitPage(context: context, scene: scene, results: results)
+        invalidate()
+        retained = page
+    }
+
     func invalidate() {
         controlID = UUID()
         ticket = nil
         plan = nil
+        context = nil
+        retained = nil
         scope = nil
         notify = nil
         pending.removeAll()
         results.removeAll()
         missing.removeAll()
+        portraits.removeAll()
         batch = YearInReviewPosterBatch()
         quizCheck = .clear
         consumers.removeAll()
@@ -143,13 +181,11 @@ final class YearInReviewImageSession {
                 invalidate()
                 return
             }
-            if let download = batch.next() {
+            if let download = batch.next(excluding: Set(runningPeople.values)) {
+                runningPeople[download.id] = download.personID
                 running[download.id] = Task { @MainActor [weak self, client] in
-                    var bitmap: PreparedImageBitmap?
-                    if !Task.isCancelled, scope.isCurrent() {
-                        bitmap = try? await client.download(download)
-                    }
-                    self?.finish(download, bitmap: bitmap)
+                    let lookup = await download.fetch(using: client, scope: scope)
+                    self?.finish(download, lookup: lookup)
                 }
                 continue
             }
@@ -209,21 +245,26 @@ final class YearInReviewImageSession {
         consumers[job.request] = nil
         results[job.request] = lookup?.bitmap.map(State.ready) ?? .unavailable
         missing[job.request] = lookup?.missingPoster
+        portraits[job.request] = lookup?.portrait
         notify?()
     }
 
-    private func finish(_ download: YearInReviewPosterDownload, bitmap: PreparedImageBitmap?) {
+    private func finish(_ download: YearInReviewImageTransfer, lookup: YearInReviewImageLookup?) {
         running[download.id] = nil
+        runningPeople[download.id] = nil
         defer { pump() }
-        guard !Task.isCancelled, batch.finish(download.id, success: bitmap != nil) else { return }
+        guard !Task.isCancelled, batch.finish(download.id, success: lookup?.bitmap != nil) else { return }
         guard scope?.isCurrent() == true else {
             invalidate()
             return
         }
-        if let bitmap {
-            for request in download.receivers {
+        for request in download.receivers {
+            if let bitmap = lookup?.bitmap {
                 results[request] = .ready(bitmap)
                 missing[request] = nil
+                portraits[request] = nil
+            } else if let source = lookup?.portrait, source.id == request.personID {
+                portraits[request] = source
             }
         }
         notify?()

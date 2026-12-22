@@ -18,6 +18,7 @@ struct YearInReviewStoryBackdropView: View {
         case .award: return Color(red: 0.34, green: 0.21, blue: 0.13)
         case .memory: return Color(red: 0.39, green: 0.08, blue: 0.16)
         case .twin: return Color(red: 0.04, green: 0.31, blue: 0.30)
+        case .credits: return Color(red: 0.10, green: 0.37, blue: 0.32)
         case .personalAward: return Color(red: 0.08, green: 0.26, blue: 0.29)
         case .finale: return Color(red: 0.16, green: 0.24, blue: 0.35)
         }
@@ -53,6 +54,8 @@ struct YearInReviewStoryBackdropView: View {
             case .award: return [YearInReviewClubInk.amber, YearInReviewClubInk.petrol, YearInReviewClubInk.petrol]
             case .memory: return [YearInReviewClubInk.claret, YearInReviewClubInk.plum, YearInReviewClubInk.plum]
             case .twin: return [YearInReviewClubInk.petrol, YearInReviewStoryStyle.midnight]
+            case .credits: return [YearInReviewClubInk.petrol, Color(red: 0.03, green: 0.20, blue: 0.20),
+                                   YearInReviewStoryStyle.midnight]
             case .personalAward: return [YearInReviewStoryStyle.navy, YearInReviewClubInk.petrol]
             default: break
             }

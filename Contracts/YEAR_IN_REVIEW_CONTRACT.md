@@ -841,3 +841,17 @@ Die kurze persönliche Folge aus PR04 wird im gewählten Zeitraum um die folgend
 Die Szene gibt keine neuen Daten für die Jahreskarte frei. Die Kartenoptionen und ihre Voreinstellungen sowie die ausdrückliche Vorschau und Freigabe bleiben bestehen.
 
 [Beispiele und Nachweise](../PR_NOTES/TMC_FILMJAHR_PR05.md)
+
+## Filmjahr · PR 06/09 · Schon wieder du! · 22.12.2026
+
+Nur in „Mein Jahr“ folgt nach den verfügbaren Vergleichsszenen und vor der persönlichen Auszeichnung der optionale Abspann. Die Grundlage je Rolle bleibt report.cast.mostFrequent bzw. report.directors.mostFrequent. Mindestens zwei eigene Filme mit derselben positiven Personen-ID in derselben Rolle sind nötig. Die Häufigkeit sagt nichts über Beliebtheit aus. Die Szene nennt die Gesamtzahl bei Gleichstand und lässt höchstens drei gleichrangige Beispiele je Rolle auswählen. Leere Rollen und eine leere Szene entfallen.
+
+Für die Filme gilt die gesamte Mitgliedsmenge aus selection(for: year).selected.byMember im ausgewählten Zeitraum. PersonalReport.filmIDs enthält nur ausgewählte Notenbelege. Der persönliche Kalender liefert die Reihenfolge nach lokalem Sichtungstag und UUID. Die Prüfung umfasst auch reine Textbeiträge und alle Positionen im bereinigten Besetzungs- und Regieverzeichnis. Dieselbe ID zählt je Film und Rolle einmal. Verschiedene IDs bleiben auch bei gleichem Namen getrennt. Es gilt der jüngste brauchbare Name nach der bisherigen Regel von YearInReviewPeopleCounter.
+
+Der Hintergrundauftrag gleicht Zeitraum, Gruppe, Revision, Profil, Filmmenge, Titel, Kalendertag, Rollenabdeckung und die Namen und Filmzahlen der angezeigten Beispiele ab. Der Bericht ist maßgeblich für den gesamten Gleichstand. Bei Widerspruch oder Abbruch wird kein gemischtes persönliches Ergebnis veröffentlicht. Die Bildverfügbarkeit hat keinen Einfluss auf die Auswahl.
+
+Die ausdrückliche Bildaktion aus PR03 gilt im Abspann zusätzlich für die höchstens drei sichtbaren Personen einer Rolle. Pro Person dürfen bis zu drei zugehörige lokale Filmdetails zur Pfadprüfung dienen. Nur der Eintrag mit der passenden positiven Cast-ID des richtigen Films darf einen Profilpfad liefern. Bei Regie ist dazu ein passender Besetzungseintrag derselben Person im belegten Film nötig. Ohne Pfad darf die angekündigte ID erst nach der Aktion über fetchPersonDetails abgefragt werden. Ein Bild erfordert dabei die übereinstimmende Antwort-ID und einen gültigen Pfad. Für Clubmitglieder und Filmzwillinge gilt diese Erweiterung nicht.
+
+Es gibt keine neuen Kartenoptionen. Personen, Porträts, IDs und zugeordnete Beleglisten bleiben außerhalb von Karteninhalt, Kartentext, PNG und Freigabe. Die bisherige ausdrückliche Filmtiteloption bleibt unabhängig davon verfügbar.
+
+[Beispiele und Nachweise](../PR_NOTES/TMC_FILMJAHR_PR06.md)

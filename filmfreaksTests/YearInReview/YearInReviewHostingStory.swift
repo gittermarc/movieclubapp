@@ -61,6 +61,17 @@ struct YearInReviewHostingStory {
             actions += expected.actions
             texts += expected.texts
         }
+        if page.scene == .credits {
+            let credits = try #require(page.reel.credits)
+            if credits.roles.count > 1 { actions += credits.roles.map { Part.creditRole($0) } }
+            if credits.people.count > 1 { actions += credits.people.indices.map { Part.creditPerson($0) } }
+            texts += credits.films.indices.map { Part.creditFilm($0) }
+            if credits.pages > 1 {
+                texts.append(.storyPagePosition)
+                if credits.page > 0 { actions.append(.storyPagePrevious) }
+                if credits.page + 1 < credits.pages { actions.append(.storyPageNext) }
+            }
+        }
         if let moment {
             try moment.verify(page)
             actions += moment.actions

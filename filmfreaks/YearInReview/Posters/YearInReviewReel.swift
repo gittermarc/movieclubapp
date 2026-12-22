@@ -4,7 +4,7 @@ import Foundation
 /// or entire month arrays travel to the SwiftUI hierarchy.
 nonisolated struct YearInReviewReel: Equatable, Sendable {
     nonisolated enum Location: Equatable, Sendable {
-        case entry, opening, calendar, quiz, genres, award, memory, twin, personalAward, hidden
+        case entry, opening, calendar, quiz, genres, award, memory, twin, credits, personalAward, hidden
     }
 
     let location: Location
@@ -18,10 +18,12 @@ nonisolated struct YearInReviewReel: Equatable, Sendable {
     let monthFilmCount: Int
     let pageIndex: Int
     let pageCount: Int
+    let credits: YearInReviewCreditPage?
 
     init?(calendar: YearInReviewFilmCalendar, cursor: YearInReviewStoryCursor,
           club: YearInReviewClubScenes? = nil, quiz: YearInReviewQuiz? = nil,
-          personal: YearInReviewPersonalScenes? = nil, memory: YearInReviewMemory? = nil) {
+          personal: YearInReviewPersonalScenes? = nil, memory: YearInReviewMemory? = nil,
+          creditPage: YearInReviewCreditPage? = nil) {
         guard !calendar.opening.isEmpty, let first = calendar.leaders.first else { return nil }
         token = cursor.reelID
         months = calendar.months
@@ -36,8 +38,10 @@ nonisolated struct YearInReviewReel: Equatable, Sendable {
         case (.award, false): location = .award
         case (.memory, false): location = .memory
         case (.twin, false): location = .twin
+        case (.credits, false): location = .credits
         case (.personalAward, false): location = .personalAward
         }
+        credits = location == .credits ? creditPage : nil
         animateFan = location == .opening && cursor.animateFan
         distinguishPosters = location == .quiz && quiz?.revealed == false
         if location == .calendar {
@@ -82,6 +86,9 @@ nonisolated struct YearInReviewReel: Equatable, Sendable {
             case .twin:
                 guard let personal, !personal.twins.isEmpty else { return nil }
                 films = []
+            case .credits:
+                guard let creditPage, !creditPage.films.isEmpty else { return nil }
+                films = creditPage.films
             case .personalAward:
                 guard let personal, !personal.awards.isEmpty else { return nil }
                 films = personal.awards.map(\.film)

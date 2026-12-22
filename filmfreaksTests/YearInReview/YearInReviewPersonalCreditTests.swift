@@ -11,6 +11,14 @@ struct YearInReviewPersonalCreditTests {
         return try #require(YearInReviewPersonalCalculator.calculate(index: index, year: 2026, memberID: Club.a.id))
     }
 
+    private func credits(_ films: [Movie], report: YearInReviewPersonalReport) throws -> YearInReviewCredits {
+        let index = try Club.source(films).index(calendar: Club.calendar)
+        let dates = YearInReviewFilmCalendar.make(index: index, personal: report, checkpoint: {})
+        let calendar = try #require(dates)
+        let credits = YearInReviewCredits.make(index: index, report: report, calendar: calendar, checkpoint: {})
+        return try #require(credits)
+    }
+
     @Test func fullCastAndDirectorsAreCountedSeparatelyOnContributedFilms() throws {
         let old = CastMember(personId: 99, name: "Früher")
         let current = CastMember(personId: 99, name: "  Heute\n")
@@ -50,6 +58,13 @@ struct YearInReviewPersonalCreditTests {
         #expect(result.directors.coveredFilmCount == 3)
         #expect(result.cast.mostFrequent.examples == [Person(id: 99, name: "Heute", filmCount: 2)])
         #expect(result.directors.mostFrequent.examples == [Person(id: 99, name: "Heute", filmCount: 3)])
+        let evidence = try credits(films, report: result)
+        let actor = try #require(evidence.people(in: .cast).first)
+        let director = try #require(evidence.people(in: .directors).first)
+        #expect(actor.person.id == 99 && director.person.id == 99)
+        #expect(actor.person.name == "Heute" && director.person.name == "Heute")
+        #expect(actor.films.map(\.id) == [first.id, second.id])
+        #expect(director.films.map(\.id) == [first.id, third.id, second.id])
     }
 
     @Test func differentIDsKeepTheirCountsEvenWhenTheyShareANameAndADate() throws {
@@ -67,6 +82,12 @@ struct YearInReviewPersonalCreditTests {
             Person(id: 6, name: "Sam", filmCount: 2), Person(id: 7, name: "Sam", filmCount: 2),
             Person(id: 8, name: "Sam", filmCount: 2)
         ])
+        let evidence = try credits([other, first], report: result)
+        #expect(evidence.total(in: .cast) == 4 && evidence.total(in: .directors) == 0)
+        #expect(evidence.people(in: .cast).map(\.person) == result.cast.mostFrequent.examples)
+        for credit in evidence.people(in: .cast) {
+            #expect(credit.films.map(\.id) == [first.id, other.id])
+        }
     }
 
     @Test func oneFilmInEachRoleAndDuplicatesWithinThatFilmNeverQualify() throws {
@@ -82,6 +103,8 @@ struct YearInReviewPersonalCreditTests {
             #expect(role.mostFrequent.count == 0)
             #expect(role.mostFrequent.examples.isEmpty)
         }
+        let evidence = try credits([cast, director], report: result)
+        #expect(evidence.people(in: .cast).isEmpty && evidence.people(in: .directors).isEmpty)
     }
 
     @Test func genreCoverageUsesOnlyPersonalFilmsAndOnlyPermittedNameFallbacks() throws {

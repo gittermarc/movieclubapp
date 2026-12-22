@@ -27,13 +27,14 @@ final class AppShellUITestYearPosterResponse: ObservableObject {
 
 struct AppShellUITestYearPosterRelease: View {
     @ObservedObject var response: AppShellUITestYearPosterResponse
+    var portrait = false
 
     var body: some View {
-        Button("Poster freigeben") { response.release() }
+        Button(portrait ? "Person freigeben" : "Poster freigeben") { response.release() }
             .buttonStyle(.bordered)
             .frame(minHeight: 44)
             .disabled(response.stage != "held")
-            .accessibilityIdentifier("shell.fixture.year.releasePoster")
+            .accessibilityIdentifier(portrait ? "shell.fixture.year.releasePerson" : "shell.fixture.year.releasePoster")
             .accessibilityValue(Text(verbatim: response.stage))
     }
 }

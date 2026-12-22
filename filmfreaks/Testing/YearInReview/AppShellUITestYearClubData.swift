@@ -8,10 +8,25 @@ enum AppShellUITestYearClubData {
     private typealias History = AppShellUITestYearInReview
     private enum Sample: String, CaseIterable {
         case single, tied, overlap, rounded, titles, covers, unanimous, onlyGrade
+        case credits, creditsAccessible, creditsHold
     }
 
-    static var accessible: Bool { flag("accessible") }
+    static var accessible: Bool { flag("accessible") || (usesCredits && sample == .creditsAccessible) }
     static var holdResponse: Bool { flag("hold") }
+
+    static var usesCredits: Bool {
+        guard !AppShellUITestConfiguration.holdsYearInReviewPeople else { return false }
+        let flags = ProcessInfo.processInfo.arguments
+        guard flags.contains("-shell-ui-year-posters") != flags.contains("-shell-ui-year-missing") else {
+            return false
+        }
+        switch sample {
+        case .credits, .creditsAccessible, .creditsHold: return true
+        default: return false
+        }
+    }
+
+    static var holdsPortrait: Bool { usesCredits && sample == .creditsHold }
 
     private static func flag(_ name: String) -> Bool {
         AppShellUITestConfiguration.usesYearInReview
@@ -29,6 +44,12 @@ enum AppShellUITestYearClubData {
 
     static func movies(_ input: [Movie]) -> [Movie] {
         guard let sample else { return input }
+        switch sample {
+        case .credits, .creditsAccessible, .creditsHold:
+            return usesCredits ? input.map { ShellYearPortrait.addCredits(to: $0) } : input
+        default:
+            break
+        }
         let current = [History.id(11), History.id(12), History.id(13), History.id(14), History.id(15)]
         return input.compactMap { original in
             guard let index = current.firstIndex(of: original.id) else { return nil }
@@ -59,7 +80,7 @@ enum AppShellUITestYearClubData {
                 film.ratings = closeRatings(first, lower: index == 0)
             case .titles:
                 if original.id == History.id(13) { film.title = "Brücke" }
-            case .covers:
+            case .covers, .credits, .creditsAccessible, .creditsHold:
                 break
             case .unanimous:
                 film.genreIds = [999_999]

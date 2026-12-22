@@ -25,18 +25,24 @@ nonisolated extension YearInReviewImageSpec {
         case .backdrop:
             return try backdropURLs(details)
         case .portrait(let personID):
-            // These are the keys used by the cast list, goals and person sheets.
-            let widths: [MovieMetadataPresentation.ImageWidth] = ordered([
-                (92, .w92), (185, .w185), (500, .w500)
-            ])
+            // Only TMDbCast carries profile_path, including for a director
+            // who also appears in these cached details under the same ID.
             for person in details.credits?.cast ?? [] {
                 try Task.checkCancellation()
                 guard person.id == personID,
                       let path = YearInReviewImagePath.checked(person.profile_path) else { continue }
-                return widths.compactMap { MovieMetadataPresentation.imageURL(path: path, width: $0) }
+                return portraitURLs(path: path)
             }
             return []
         }
+    }
+
+    func portraitURLs(path: String) -> [URL] {
+        guard case .portrait = kind, let path = YearInReviewImagePath.checked(path) else { return [] }
+        let widths: [MovieMetadataPresentation.ImageWidth] = ordered([
+            (92, .w92), (185, .w185), (500, .w500)
+        ])
+        return widths.compactMap { MovieMetadataPresentation.imageURL(path: path, width: $0) }
     }
 
     /// Probe at most the declared path and the best distinct safe alternate.

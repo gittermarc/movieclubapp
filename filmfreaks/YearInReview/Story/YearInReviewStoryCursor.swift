@@ -12,6 +12,7 @@ nonisolated struct YearInReviewStoryCursor: Equatable, Sendable {
     private(set) var reelID = UUID()
     private(set) var month: Int?
     private(set) var page = 0
+    private(set) var creditPosition = YearInReviewCreditPosition()
     private(set) var animateFan = false
     private(set) var quizRun: YearInReviewQuizRun
 
@@ -27,6 +28,7 @@ nonisolated struct YearInReviewStoryCursor: Equatable, Sendable {
         reelID = UUID()
         month = nil
         page = 0
+        creditPosition = YearInReviewCreditPosition()
         animateFan = premiere && destination == .opening
         if destination == nil { quizRun = YearInReviewQuizRun(position: quizRun.position) }
     }
@@ -36,6 +38,7 @@ nonisolated struct YearInReviewStoryCursor: Equatable, Sendable {
     func retiringControls() -> Self {
         var result = self
         result.reset(to: scene)
+        result.creditPosition = creditPosition
         return result
     }
 
@@ -73,6 +76,17 @@ nonisolated struct YearInReviewStoryCursor: Equatable, Sendable {
         }
         result.month = month
         result.page = page
+        result.creditPosition = creditPosition
+        return result
+    }
+
+    func choosingCredit(_ action: YearInReviewStoryAction, on page: YearInReviewStoryPage) -> Self? {
+        guard scene == .credits, page.scene == .credits, page.perspective == .personal,
+              !chaptersOpen, !page.chaptersOpen, page.token == token, page.reel.token == reelID,
+              let next = page.reel.credits?.selecting(action, token: reelID) else { return nil }
+        var result = self
+        result.creditPosition = next
+        result.reelID = UUID()
         return result
     }
 

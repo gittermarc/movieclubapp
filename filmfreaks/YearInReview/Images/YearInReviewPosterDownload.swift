@@ -40,18 +40,23 @@ nonisolated struct YearInReviewPosterDownload: Sendable {
 /// of ticket, even if a later page displays the same local films.
 @MainActor
 struct YearInReviewPosterBatch {
-    private var pending: [YearInReviewPosterDownload] = []
+    private var pending: [YearInReviewImageTransfer] = []
     private(set) var active: Set<UUID> = []
     private(set) var failed = false
     var loading: Bool { !pending.isEmpty || !active.isEmpty }
 
-    init(_ requests: [YearInReviewPosterDownload] = []) {
+    init(_ requests: [YearInReviewImageTransfer] = []) {
         pending = requests
     }
 
-    mutating func next() -> YearInReviewPosterDownload? {
-        guard !pending.isEmpty else { return nil }
-        let request = pending.removeFirst()
+    mutating func next(excluding people: Set<Int>) -> YearInReviewImageTransfer? {
+        // A cancelled, slow request still holds its slot and person ID.
+        // Unrelated work can use the second slot in the meantime.
+        guard let index = pending.firstIndex(where: { item in
+            guard let personID = item.personID else { return true }
+            return !people.contains(personID)
+        }) else { return nil }
+        let request = pending.remove(at: index)
         active.insert(request.id)
         return request
     }

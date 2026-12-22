@@ -6,6 +6,7 @@ nonisolated struct YearInReviewImageEvidence: Equatable, Sendable {
     let posterPath: String?
     let tmdbID: Int?
     private(set) var castIDs: Set<Int>
+    private(set) var directorID: Int?
 
     init(filmID: UUID, posterPath: String?, tmdbID: Int?, castIDs: Set<Int> = []) {
         self.filmID = filmID
@@ -15,10 +16,22 @@ nonisolated struct YearInReviewImageEvidence: Equatable, Sendable {
     }
 
     /// A poster never needs the cast. A portrait needs just one indexed ID.
-    func includingPerson(_ id: Int) -> Self {
+    func includingPerson(_ id: Int, role: YearInReviewCreditRole? = nil) -> Self {
         var result = self
-        result.castIDs = [id]
+        result.castIDs = role == .directors ? [] : [id]
+        result.directorID = role == .directors ? id : nil
         return result
+    }
+
+    func includesPerson(_ id: Int) -> Bool {
+        id > 0 && (castIDs.contains(id) || directorID == id)
+    }
+}
+
+nonisolated extension YearInReviewFilm {
+    /// PR01's local-only requests without a role still require a cast credit.
+    func hasCredit(_ id: Int, role: YearInReviewCreditRole?) -> Bool {
+        id > 0 && (role == .directors ? directors[id] != nil : cast[id] != nil)
     }
 }
 

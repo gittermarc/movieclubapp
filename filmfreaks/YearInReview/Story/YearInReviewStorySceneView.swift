@@ -22,6 +22,13 @@ struct YearInReviewStorySceneView: View {
             clubPage
         case .memory, .twin, .personalAward:
             personalPage
+        case .credits:
+            if let credits = page.reel.credits {
+                YearInReviewCreditsView(credits: credits, year: page.year, token: page.reel.token,
+                                        layout: YearInReviewCreditLayout(size: size),
+                                        display: display, send: send)
+                    .simultaneousGesture(swipe)
+            }
         case .finale:
             surface(finale, label: "Jahreskarte \(page.year). \(cardHelp)")
         }

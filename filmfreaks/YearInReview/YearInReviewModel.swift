@@ -112,6 +112,12 @@ final class YearInReviewModel: ObservableObject {
         return detail?.scenes
     }
 
+    var currentCreditPage: YearInReviewCreditPage? {
+        guard story.scene == .credits, !story.chaptersOpen, !storyHidden,
+              !cardSession.hasDraft, personal != nil, let detail else { return nil }
+        return YearInReviewCreditPage(detail.credits, position: story.creditPosition)
+    }
+
     var selectedClubScenes: YearInReviewClubScenes? {
         guard requestedMember == nil, !storyHidden, !cardSession.hasDraft,
               snapshot != nil else { return nil }
@@ -388,5 +394,9 @@ extension YearInReviewModel {
 
     func invalidateImages() {
         imageSession.invalidate()
+    }
+
+    func retireCreditPage() {
+        imageSession.retireCreditPage()
     }
 }

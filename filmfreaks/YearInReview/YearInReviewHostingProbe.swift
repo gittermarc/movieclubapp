@@ -16,6 +16,7 @@ nonisolated enum YearInReviewLayoutPart: Hashable, Sendable {
     case storyPagePrevious, storyPageNext, storyPagePosition
     case storyChoice(Int), storyChoiceTitle(Int), storyReveal, storyResult(Int)
     case storyLoadHelp, storyLoad
+    case creditRole(YearInReviewCreditRole), creditPerson(Int), creditFilm(Int)
     case selected, previous, filmChange, averageChange
     case option(YearInReviewCardOption)
     case previewAction(String)

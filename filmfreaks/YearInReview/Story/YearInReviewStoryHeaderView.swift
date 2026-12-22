@@ -10,7 +10,10 @@ struct YearInReviewStoryHeaderView: View {
     @MovieDetailAccessibility private var accessibility
 
     private var position: Int { (page.scenes.firstIndex(of: page.scene) ?? 0) + 1 }
-    private var heading: String { page.chaptersOpen ? "Kapitel" : page.scene.title }
+    private var heading: String {
+        if page.chaptersOpen { return "Kapitel" }
+        return page.scene == .credits ? "Dein Abspann" : page.scene.title
+    }
 
     var body: some View {
         let layout = size.stacksControls ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))

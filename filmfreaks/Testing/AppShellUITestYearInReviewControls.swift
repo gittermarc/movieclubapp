@@ -43,6 +43,9 @@ struct AppShellUITestYearInReviewControls: View {
                     if let response = fixture.yearPosters?.response {
                         AppShellUITestYearPosterRelease(response: response)
                     }
+                    if let response = fixture.yearPosters?.portraits?.response {
+                        AppShellUITestYearPosterRelease(response: response, portrait: true)
+                    }
                     #endif
                     action("Löschen", "delete") { changeRating(delete: true) }
                     action("Cachefehler", "break") { changeCache(damage: true) }

@@ -38,7 +38,8 @@ extension YearInReviewModel {
         let memory = scene == .memory ? evidence.flatMap { YearInReviewMemory(personal: $0, run: story.quizRun) } : nil
         let disclosed = memory?.revealed == false ? nil : evidence
         guard let reel = YearInReviewReel(calendar: calendar, cursor: story,
-                                          club: visible, quiz: quiz, personal: disclosed, memory: memory) else { return nil }
+                                          club: visible, quiz: quiz, personal: disclosed, memory: memory,
+                                          creditPage: currentCreditPage) else { return nil }
         return YearInReviewStoryPage(
             year: snapshot.report.year, perspective: perspective,
             filmCount: facts.films, highlightCount: facts.highlight,
@@ -72,12 +73,17 @@ extension YearInReviewModel {
             next = selectedClubScenes.flatMap { story.answering(action, on: page, club: $0) }
         case .answerMemory, .retryMemory:
             next = selectedPersonalScenes.flatMap { story.recalling(action, on: page, personal: $0) }
+        case .selectCreditPerson, .selectCreditRole, .selectCreditPage:
+            next = story.choosingCredit(action, on: page)
         default:
             next = story.moving(action, in: page.scenes, token: token) ?? story.selecting(action, on: page.reel)
         }
         if let next {
             objectWillChange.send()
-            invalidateImages()
+            switch action {
+            case .selectCreditPerson, .selectCreditPage: retireCreditPage()
+            default: invalidateImages()
+            }
             story = next
             return
         }

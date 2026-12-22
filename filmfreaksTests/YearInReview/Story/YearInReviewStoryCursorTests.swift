@@ -18,6 +18,8 @@ struct YearInReviewStoryCursorTests {
             [.opening, .calendar, .twin, .personalAward],
             [.opening, .calendar, .memory, .personalAward, .finale],
             [.opening, .calendar, .memory, .twin, .personalAward, .finale],
+            [.opening, .calendar, .credits, .finale],
+            [.opening, .calendar, .memory, .twin, .credits, .personalAward, .finale],
             [.opening, .calendar, .quiz, .genres, .award, .finale]
         ]
         for scenes in cases {
@@ -38,7 +40,8 @@ struct YearInReviewStoryCursorTests {
                 cursor = try #require(previous)
                 #expect(cursor.scene == chapter)
             }
-            let all: [Scene] = [.opening, .calendar, .quiz, .genres, .award, .memory, .twin, .personalAward, .finale]
+            let all: [Scene] = [.opening, .calendar, .quiz, .genres, .award, .memory, .twin, .credits,
+                                .personalAward, .finale]
             for missing in all where !scenes.contains(missing) {
                 #expect(cursor.moving(.jump(missing), in: scenes, token: cursor.token) == nil)
             }

@@ -11,7 +11,7 @@ nonisolated struct YearInReviewImageReader: Sendable {
     func read(_ evidence: YearInReviewImageEvidence,
               spec: YearInReviewImageSpec) async throws -> YearInReviewImageLookup {
         try Task.checkCancellation()
-        if case .portrait(let personID) = spec.kind, !evidence.castIDs.contains(personID) {
+        if case .portrait(let personID) = spec.kind, !evidence.includesPerson(personID) {
             return YearInReviewImageLookup()
         }
         let epoch = try await images.localReadEpoch()
@@ -33,6 +33,11 @@ nonisolated struct YearInReviewImageReader: Sendable {
         let urls = try spec.detailURLs(details, excludingPoster: declared)
         guard !urls.isEmpty else { return YearInReviewImageLookup(poster: declared) }
         let bitmap = try await images.localPreparedImage(for: urls, target: spec.target, expectedEpoch: epoch)
+        if case .portrait(let personID) = spec.kind {
+            guard try await images.localReadEpoch() == epoch else { throw CancellationError() }
+            let source = YearInReviewPortraitSource(id: personID, path: urls.first?.lastPathComponent)
+            return YearInReviewImageLookup(bitmap, portrait: source)
+        }
         let path = spec.kind == .poster ? declared ?? details.poster_path : nil
         return YearInReviewImageLookup(bitmap, poster: path)
     }
@@ -63,12 +68,30 @@ struct YearInReviewLocalImageJob {
 
     func read(using client: YearInReviewImageClient) async throws -> YearInReviewImageLookup? {
         guard !Task.isCancelled, scope.isCurrent() else { return nil }
-        let filmID = request.filmID
+        let ids = request.filmIDs
         let rows = try await catalog.evidence(
-            for: [filmID], year: context.year, perspective: context.perspective,
-            memberID: context.memberID, month: month, personID: request.personID
+            for: Set(ids), year: context.year, perspective: context.perspective,
+            memberID: context.memberID, month: month, personID: request.personID, role: request.role
         )
-        guard !Task.isCancelled, scope.isCurrent(), let row = rows[filmID] else { return nil }
-        return try await client.lookup(row, request.spec)
+        guard rows.count == ids.count, !Task.isCancelled, scope.isCurrent() else { return nil }
+        guard request.role != nil else {
+            guard let row = rows[request.filmID] else { return nil }
+            return try await client.lookup(row, request.spec)
+        }
+        guard context.perspective == .personal, let person = request.personID else { return nil }
+        // Prefer a cached photo from any of the three films over downloading
+        // a known but uncached file from the first film.
+        var knownPath: String?
+        for id in ids {
+            guard !Task.isCancelled, scope.isCurrent(), let row = rows[id],
+                  row.includesPerson(person) else { return nil }
+            let result = try await client.lookup(row, request.spec)
+            guard !Task.isCancelled, scope.isCurrent() else { return nil }
+            if result.bitmap != nil { return result }
+            if knownPath == nil, result.portrait?.id == person {
+                knownPath = YearInReviewImagePath.checked(result.portrait?.path)
+            }
+        }
+        return YearInReviewImageLookup(portrait: YearInReviewPortraitSource(id: person, path: knownPath))
     }
 }

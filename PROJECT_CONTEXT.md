@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## Filmjahr · PR 06/09 · Schon wieder du! · 22.12.2026
+
+In „Mein Jahr“ zeigt der interaktive Abspann vor der persönlichen Auszeichnung, wer in mehreren Filmen mit eigenem Beitrag mitspielt oder Regie führt. Ein Tipp auf eine Person wechselt den Namen und die zugehörigen Filme gemeinsam. Bei zwei verfügbaren Rollen kann man zwischen Besetzung und Regie wechseln. Auch ein reiner Text zählt als Beitrag. Ohne Wiederholung in derselben Rolle entfällt das Kapitel.
+
+Die Auswertung bleibt lokal. Name, Monogramm und Filmtitel funktionieren auch ohne Bilder. Erst „Fehlende Bilder laden“ erlaubt für die sichtbare Auswahl den Abruf fehlender Bilder und gegebenenfalls die vorher genannten Personen-IDs bei TMDB. Die Jahreskarte, die Freigabe und der Sammlungsexport bleiben unverändert.
+
+[Entscheidungen, Testdaten und Sichtprüfung](PR_NOTES/TMC_FILMJAHR_PR06.md)
+
 ## Filmjahr · PR 05/09 · Eigene Noten wiederentdecken · 22.12.2026
 
 Nach der ausdrücklichen Wahl von „Mein Jahr“ folgen auf den persönlichen Filmkalender je nach Datenlage „Weißt du noch?“, „Filmzwilling“ und „Deine Auszeichnung“. Wer eine alte Note erraten möchte, kann einmal tippen, direkt auflösen oder erst weiterblättern. Nur ein tatsächlich vergebenes ganzzahliges Fazit von 1 bis 10 eignet sich als Frage. Bei einer berechneten Note erklärt die Auflösung die Herkunft aus den eigenen Kriterien.

@@ -28,6 +28,10 @@ struct YearInReviewPosterStage<Content: View>: View {
         var display = YearInReviewPosterDisplay()
         if let probe, reel.permitsExplicitLoad {
             display.animateFan = reel.animateFan
+            if let credits = reel.credits {
+                display.hasPortraits = true
+                display.personIDs = credits.people.map(\.id)
+            }
             switch probe {
             case .available: display.load = {}
             case .loading: display.loading = true

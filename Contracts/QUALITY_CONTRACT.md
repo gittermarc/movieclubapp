@@ -626,3 +626,11 @@ Drei gleichwertige Antworttasten zeigen unterschiedliche ganze Zahlen von 1 bis 
 Bei schmaler Breite und großer Schrift stehen die Tasten untereinander. Die geteilte Leinwand kann beide Werte samt Beschriftung untereinander zeigen. Der eigene Wert steht zuerst. Herkunft, Bezugsgröße, Richtung und Gleichstand bleiben unabhängig von Farbe und Bild verständlich. Die Filmrollen sind dekorativ. Bei reduzierter Bewegung bleiben alle Informationen und Aktionen erreichbar. Die gemeinsame Bühne für Auszeichnungen verwendet das persönliche Motiv und Mint für den eigenen Wert.
 
 Zur Praxisabnahme gehören die tatsächliche Fokusfolge mit VoiceOver, maximale Schriftgröße, erhöhter Kontrast, reduzierte Bewegung und das schmale iPad-Fenster. Automatisierte Beschriftungs- und Geometrieprüfungen decken diese Abnahme nur teilweise ab.
+
+## Filmjahr · PR 06/09 · Interaktiver Abspann · 22.12.2026
+
+Auf dunklem Petrol kennzeichnen Größe und Mintkontur das gewählte Porträt. Bei einer einzigen Person steht das Motiv allein. Die Rollenwahl erscheint nur bei zwei belegten Rollen. Ein Häkchen kennzeichnet die Auswahl zusätzlich zur Farbe. Ein fehlendes Bild lässt das Monogramm und den vollen Namen sichtbar. Auswahl, Rolle, Anzahl der Filme mit eigenem Beitrag und Titel der zugehörigen Filme wechseln gemeinsam. Bei Gleichstand ist die Gesamtzahl erkennbar. Gleiche Namen sind über die Auswahl unterscheidbar.
+
+Jede Seite zeigt höchstens drei Cover mit vollständigen Titeln. Weitere Seiten sind manuell erreichbar. Bei großer Schrift stehen Auswahl und Belege untereinander. Die Szene blättert nie automatisch. VoiceOver erhält ausgewählte Rolle und Person, Filmzahl, Titel und Seitenaktionen. Bildmotive und Schmuck erzeugen keine zweite Ansage. Der Ladehinweis bleibt auch bei fehlenden Bildern lesbar und nennt vor der Aktion die für fehlende Pfade benötigten Personen-IDs.
+
+Zur Praxisabnahme gehören die tatsächliche Fokusfolge nach Auswahlwechsel, maximale Schriftgröße, reduzierter Bewegungsumfang, erhöhter Kontrast sowie schmale iPad-Fenster. Die synthetischen Testbilder prüfen Komposition und Wechsel. Die Ausschnitte realer Porträts müssen zusätzlich mit geeigneten Bildern kontrolliert werden.

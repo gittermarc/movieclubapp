@@ -5,12 +5,20 @@ internal import SwiftUI
 struct YearInReviewPosterDisplay {
     var animateFan = false
     var bitmaps: [UUID: PreparedImageBitmap] = [:]
+    var portraits: [Int: PreparedImageBitmap] = [:]
+    var hasPortraits = false
+    var personIDs: [Int] = []
     var load: (@MainActor () -> Void)?
     var loading = false
     var failed = false
 
     func image(for film: YearInReviewPosterFilm) -> Image? {
         guard let bitmap = bitmaps[film.id] else { return nil }
+        return Image(decorative: bitmap.image, scale: 1, orientation: .up)
+    }
+
+    func portrait(for person: YearInReviewPerson) -> Image? {
+        guard let bitmap = portraits[person.id] else { return nil }
         return Image(decorative: bitmap.image, scale: 1, orientation: .up)
     }
 }
