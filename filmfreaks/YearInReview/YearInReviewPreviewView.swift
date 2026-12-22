@@ -15,6 +15,12 @@ struct YearInReviewPreviewView: View {
             .accessibilityFocused($atHeading)
             .onAppear { atHeading = true }
 
+        Text(verbatim: result.hasCover ? "Motiv mit Filmcover" : "Motiv mit Kinosaal")
+            .font(.subheadline.weight(.medium))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("yearInReview.card.motif")
+            .yearInReviewFootprint(.previewMotif)
+
         // Paint only the retained decode. The complete readback is the sole
         // accessible card. No second layout, PNG encoder or image control.
         Canvas(opaque: true) { [result] context, size in
@@ -56,7 +62,11 @@ struct YearInReviewPreviewAction: View {
             if reason == .titleTooLong {
                 YearInReviewPreviewButton(label: "Titel abwählen", id: "removeTitle", action: removeTitle)
             }
-            YearInReviewPreviewButton(label: "Erneut versuchen", id: "preview", action: controls.generate)
+            if reason == .coverUnavailable, let cover = controls.cover, !cover.available {
+                YearInReviewPreviewButton(label: "Kinosaal wählen", id: "cinema") { cover.set(false) }
+            } else {
+                YearInReviewPreviewButton(label: "Erneut versuchen", id: "preview", action: controls.generate)
+            }
         case .ready:
             EmptyView()
         }
@@ -66,6 +76,8 @@ struct YearInReviewPreviewAction: View {
         switch reason {
         case .titleTooLong:
             return "Der Titel lässt sich nicht vollständig und lesbar darstellen. Du kannst ihn abwählen oder mit weniger Highlights erneut versuchen."
+        case .coverUnavailable:
+            return "Das Filmcover ist für diese Karte nicht verfügbar. Schalte „Filmcover hinzufügen“ aus, um den Kinosaal mit deinem gewählten Titel zu verwenden."
         case .unavailable:
             return "Die Vorschau konnte nicht erstellt werden. Deine Auswahl bleibt erhalten."
         }

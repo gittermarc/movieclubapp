@@ -23,6 +23,7 @@ final class YearInReviewModel: ObservableObject {
     private var clubScenes: YearInReviewClubScenes?
     private var clubGeneration = UUID()
     let cardSession = YearInReviewCardSession()
+    let coverPolicy: YearInReviewCoverPolicy
     private let imageSession: YearInReviewImageSession
     private(set) lazy var posterBinding = YearInReviewPosterBinding(model: self, session: imageSession)
     // Choose once per opening. The isolated host uses a reproducible first
@@ -46,12 +47,13 @@ final class YearInReviewModel: ObservableObject {
 
     init(movies: MovieStore, users: UserStore, expected: MovieRatingWriteContext,
          clock: YearInReviewClock, work: YearInReviewWork = .local,
-         imageClient: YearInReviewImageClient = .empty) {
+         imageClient: YearInReviewImageClient = .empty, coverPolicy: YearInReviewCoverPolicy = .denied) {
         self.movies = movies
         self.users = users
         self.expected = expected
         self.clock = clock
         self.work = work
+        self.coverPolicy = coverPolicy
         imageSession = YearInReviewImageSession(client: imageClient)
     }
 
@@ -398,5 +400,16 @@ extension YearInReviewModel {
 
     func retireCreditPage() {
         imageSession.retireCreditPage()
+    }
+
+    /// The editor has no access to the story's mounted images or download
+    /// actions. Resolve just the winning film through the original catalog.
+    func readCover(_ read: YearInReviewCoverRead) async throws -> PreparedImageBitmap {
+        guard read.isCurrent(), let index else { throw YearInReviewPreviewError.coverUnavailable }
+        if imageSession.catalog == nil {
+            imageSession.catalog = capture()?.imageCatalog(for: index)
+        }
+        guard let catalog = imageSession.catalog else { throw YearInReviewPreviewError.coverUnavailable }
+        return try await read.start(in: imageSession, catalog: catalog)
     }
 }

@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## Filmjahr · PR 07/09 · Illustriertes Kinoticket und Siegercover · 22.12.2026
+
+Die Jahreskarte zeigt im Standardmotiv einen Kinosaal mit New Yorker Skyline. Die Filmzahl steht auf der Leinwand, die gewählten Highlights auf dem hellen Abriss. Apricot kennzeichnet „Unser Jahr“, Mint „Mein Jahr“. Auch ganz ohne Highlights ist eine Karte möglich. Vorschau und Teilen verwenden dieselbe geprüfte PNG mit 1080 × 1350 Pixeln.
+
+Wer den Spitzenfilm auswählt, darf dessen Titel unabhängig vom Bild zeigen. „Filmcover hinzufügen“ steht anfangs aus und erfordert eine gesonderte Freigabe zur Weitergabe genau dieses Motivs. Für fremde Plakate ist im Projekt keine solche Freigabe hinterlegt. In der regulären App bleibt deshalb der Kinosaal verfügbar, auch mit Titel. Die isolierte Abnahme nutzt das eigens gezeichnete „Flut“-Plakat für das zweite Motiv.
+
+[Gestaltung, Bildfreigabe und Abnahme](PR_NOTES/TMC_FILMJAHR_PR07.md)
+
 ## Filmjahr · PR 06/09 · Schon wieder du! · 22.12.2026
 
 In „Mein Jahr“ zeigt der interaktive Abspann vor der persönlichen Auszeichnung, wer in mehreren Filmen mit eigenem Beitrag mitspielt oder Regie führt. Ein Tipp auf eine Person wechselt den Namen und die zugehörigen Filme gemeinsam. Bei zwei verfügbaren Rollen kann man zwischen Besetzung und Regie wechseln. Auch ein reiner Text zählt als Beitrag. Ohne Wiederholung in derselben Rolle entfällt das Kapitel.

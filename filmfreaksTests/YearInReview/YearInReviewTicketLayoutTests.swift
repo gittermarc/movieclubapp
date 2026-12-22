@@ -29,6 +29,12 @@ struct YearInReviewTicketLayoutTests {
                 try verify(ticket, content: editor.content)
                 #expect(editor.content.highlights.count == mask.nonzeroBitCount)
                 #expect(ticket.rules.count == max(0, mask.nonzeroBitCount - 1))
+                if editor.isSelected(.title) {
+                    let poster = try Ticket.make(for: editor.content, hasCover: true)
+                    try verify(poster, content: editor.content)
+                    #expect(poster.rules.count == ticket.rules.count)
+                    #expect(poster.stage.coverBounds != nil)
+                }
             }
         }
         let last = try Fixture(year: 2025).clubEditor().content
@@ -56,7 +62,7 @@ struct YearInReviewTicketLayoutTests {
             #expect(detail == expected)
             let preview = try await YearInReviewPreviewRenderer.local.preview(content, version: .current)
             let image = try YearInReviewPNGProbe.decode(preview.png)
-            let raw = YearInReviewInkProbe(image: image, personal: false, highlights: 1)
+            let raw = YearInReviewInkProbe(image: image, layout: ticket)
             let probe = try #require(raw)
             #expect(probe.hasContent(highlights: 1))
             #expect(preview.text.contains("Filme im Club · \(total)\n"))
@@ -68,13 +74,35 @@ struct YearInReviewTicketLayoutTests {
         let lines = ticket.placements
         var reading: [String] = []
         var previous: Ticket.Role?
-        var bottom: CGFloat = 66
         let safe = CGRect(x: 86, y: 66, width: 908, height: 1172)
-        for placement in lines {
+        let panel = ticket.stage.panel
+        #expect(panel.maxY + 18 <= ticket.tear)
+        if let frame = ticket.stage.coverBounds {
+            #expect(panel.contains(frame))
+            #expect(!ticket.stage.clearArea.intersects(frame))
+        }
+        for (index, placement) in lines.enumerated() {
             let type = placement.type
             #expect(type.size >= 32)
-            #expect(placement.frame.minY >= bottom)
             #expect(safe.contains(placement.frame))
+            let boxWithGap = placement.frame.insetBy(dx: -1, dy: -1)
+            for other in lines.prefix(index) {
+                #expect(!boxWithGap.intersects(other.frame.insetBy(dx: -1, dy: -1)))
+            }
+            for separator in ticket.rules {
+                #expect(!boxWithGap.intersects(separator))
+                #expect(separator.minY > ticket.tear && safe.contains(separator))
+            }
+            #expect(ticket.stage.coverBounds?.intersects(boxWithGap) != true)
+            switch placement.role {
+            case .brand, .heading:
+                #expect(boxWithGap.maxY < panel.minY)
+            case .filmCount, .filmLabel:
+                #expect(ticket.stage.clearArea.contains(placement.frame))
+                #expect(panel.contains(boxWithGap))
+            case .cutoff, .caption, .value:
+                #expect(boxWithGap.minY > ticket.tear + 8)
+            }
             let box = type.bounds.offsetBy(dx: placement.origin.x, dy: placement.origin.y)
             #expect(abs(1350 - box.maxY - placement.frame.minY) < 0.01)
             #expect(abs(box.minX - placement.frame.minX) < 0.01)
@@ -82,7 +110,8 @@ struct YearInReviewTicketLayoutTests {
             #expect(CTLineGetStringRange(type.line).length == type.source.utf16.count)
             let ink = CTLineGetBoundsWithOptions(type.line, [.useGlyphPathBounds])
             if !ink.isEmpty { #expect(type.bounds.contains(ink)) }
-            bottom = placement.frame.maxY
+            let images = CTLineGetImageBounds(type.line, nil)
+            if !images.isEmpty { #expect(type.bounds.contains(images)) }
             let text = type.source
             switch placement.role {
             case .brand, .heading, .cutoff, .filmLabel, .caption:

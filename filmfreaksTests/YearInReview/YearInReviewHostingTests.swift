@@ -159,26 +159,30 @@ struct YearInReviewHostingTests {
         defer { window.close() }
         let fixture = try YearInReviewCardFixture()
         let editors = try [fixture.clubEditor(), fixture.ownEditor()]
-        let options: [Part] = [.close, .option(.month), .option(.genre), .option(.average), .option(.title)]
-        let cases: [(YearInReviewPreviewState, String, [Part], [Part])] = [
-            (.idle, "Auswahl", [.previewAction("preview")], []),
-            (.rendering, "Abbruch", [.previewAction("cancel")], []),
-            (.failed(.unavailable), "Neuversuch", [.previewAction("preview")], [.previewError]),
-            (.failed(.titleTooLong), "Korrektur", [.previewAction("removeTitle"), .previewAction("preview")],
-             [.previewError])
+        let options: [Part] = [.close, .option(.month), .option(.genre), .option(.average), .option(.title),
+                               .previewAction("cover")]
+        let cases: [(YearInReviewPreviewState, String, Bool, [Part], [Part])] = [
+            (.idle, "Auswahl", true, [.previewAction("preview")], []),
+            (.rendering, "Abbruch", true, [.previewAction("cancel")], []),
+            (.failed(.unavailable), "Neuversuch", true, [.previewAction("preview")], [.previewError]),
+            (.failed(.titleTooLong), "Korrektur", true, [.previewAction("removeTitle"), .previewAction("preview")],
+             [.previewError]),
+            (.failed(.coverUnavailable), "Bild fehlt", true, [.previewAction("preview")], [.previewError]),
+            (.failed(.coverUnavailable), "Widerruf", false, [.previewAction("cinema")], [.previewError])
         ]
         for var editor in editors {
             editor.set(.title, enabled: true)
             try #require(editor.isSelected(.title))
-            for (state, name, buttons, messages) in cases {
-                let controls = YearInReviewPreviewControls(state: state, generate: {}, discard: {})
+            for (state, name, allowed, buttons, messages) in cases {
+                let cover = YearInReviewCoverControl(selected: true, available: allowed, set: { _ in })
+                let controls = YearInReviewPreviewControls(state: state, generate: {}, discard: {}, cover: cover)
                 try await window.check("\(editor.perspective) · \(name)", actions: options + buttons,
-                                       texts: messages + [.readback]) {
+                                       texts: messages + [.coverHint, .readback]) {
                     YearInReviewCardEditorView(editor: editor, preview: controls, onToggle: { _, _ in }, onClose: {})
                 }
             }
         }
-        #expect(window.verifiedLayoutCount == 128)
+        #expect(window.verifiedLayoutCount == 192)
     }
 
     @Test(arguments: [280, 320, 768, 1024])
@@ -213,7 +217,7 @@ struct YearInReviewHostingTests {
                 let parts: [Part] = failure ? [.image, .shareError, .readback] : [.image, .readback]
                 try await window.check("\(perspective) · Freigabefehler \(failure)",
                                        actions: [.previewAction("edit"), .previewAction("share"), .close],
-                                       texts: parts) {
+                                       texts: parts + [.previewMotif]) {
                     YearInReviewCardEditorView(editor: editor, preview: controls, onToggle: { _, _ in }, onClose: {})
                         .environment(\.appRatingHandoff, fixture.coordinator)
                         .environment(\.yearInReviewShareRoute, route)

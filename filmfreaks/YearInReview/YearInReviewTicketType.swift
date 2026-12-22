@@ -35,42 +35,79 @@ nonisolated enum YearInReviewTicketType {
     typealias Line = YearInReviewTicketLine
     static let available: CGFloat = 892
 
-    private static func attributed(_ text: String, font: String, size: CGFloat) -> NSAttributedString {
+    static let display = "BebasNeue-Regular"
+    static let italic = "PlayfairDisplay-Italic"
+    static let bold = "DMSans-Bold"
+    static let body = "DMSans-Regular"
+    static let mono = "DMMono-Regular"
+
+    private static func attributed(_ text: String, font: String, size: CGFloat,
+                                   tracking: CGFloat = 0) -> NSAttributedString {
         let face = CTFontCreateWithName(font as CFString, size, nil)
         return NSAttributedString(string: text, attributes: [
             NSAttributedString.Key(kCTFontAttributeName as String): face,
+            NSAttributedString.Key(kCTKernAttributeName as String): tracking,
             NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true
         ])
     }
 
+    /// One heading with two typefaces. Keep its exact logical string and
+    /// measure both runs together, including the italic year's overhang.
+    static func heading(_ text: String, year: Int, height: CGFloat, accent: CGColor) throws -> Line {
+        let suffix = String(year)
+        guard text.hasSuffix(suffix) else { throw YearInReviewPreviewError.unavailable }
+        let prefix = String(text.dropLast(suffix.count))
+        for size in stride(from: CGFloat(150), through: 40, by: -2) {
+            try Task.checkCancellation()
+            let heading = NSMutableAttributedString(attributedString:
+                attributed(prefix, font: display, size: size, tracking: 1.5))
+            let date = NSAttributedString(string: suffix, attributes: [
+                NSAttributedString.Key(kCTFontAttributeName as String):
+                    CTFontCreateWithName(italic as CFString, size * 0.94, nil),
+                NSAttributedString.Key(kCTForegroundColorAttributeName as String): accent
+            ])
+            heading.append(date)
+            let line = CTLineCreateWithAttributedString(heading as CFAttributedString)
+            if hasVisibleGlyphs(line), let result = Line(text, size: size, line: line, reserveFontHeight: false),
+               result.bounds.width <= available, result.bounds.height <= height { return result }
+        }
+        throw YearInReviewPreviewError.unavailable
+    }
+
     /// Headers, counts and captions have a controlled vocabulary.
     static func single(_ text: String, size: CGFloat, width: CGFloat = available,
-                       font: String = "AvenirNext-Bold") throws -> Line {
+                       font: String = bold, tracking: CGFloat = 0,
+                       height: CGFloat = .greatestFiniteMagnitude) throws -> Line {
+        guard text.utf16.prefix(4097).count <= 4096 else { throw YearInReviewPreviewError.unavailable }
         for candidate in stride(from: size, through: 32, by: -2) {
             try Task.checkCancellation()
-            let string = attributed(text, font: font, size: candidate)
+            let string = attributed(text, font: font, size: candidate, tracking: tracking)
             let shaped = CTLineCreateWithAttributedString(string as CFAttributedString)
-            if let result = Line(text, size: candidate, line: shaped, reserveFontHeight: false),
-               result.bounds.width <= width { return result }
+            if hasVisibleGlyphs(shaped), let result = Line(text, size: candidate, line: shaped, reserveFontHeight: false),
+               result.bounds.width <= width, result.bounds.height <= height { return result }
         }
         throw YearInReviewPreviewError.unavailable
     }
 
     /// Core Text prefers words. A long word may break at a complete character,
     /// never inside a joined emoji or a base letter with combining marks.
-    static func wrap(_ text: String, size: CGFloat, limit: Int) throws -> [Line]? {
+    static func wrap(_ text: String, size: CGFloat, limit: Int, width: CGFloat = available,
+                     font: String = bold) throws -> [Line]? {
         // Bound shaping work even for a single pathological combining sequence.
-        guard text.utf16.prefix(4097).count <= 4096 else { return nil }
-        let string = attributed(text, font: "AvenirNext-DemiBold", size: size)
+        try Task.checkCancellation()
+        guard size >= 32, width > 18, text.utf16.prefix(4097).count <= 4096,
+              !text.unicodeScalars.contains(where: { $0.properties.generalCategory == .unassigned })
+        else { return nil }
+        let string = attributed(text, font: font, size: size)
         let setter = CTTypesetterCreateWithAttributedString(string as CFAttributedString)
-        let width = Double(available - 18)
+        let measure = Double(width - 18)
         var lines: [Line] = []
         var start = 0
         while start < string.length {
             try Task.checkCancellation()
-            guard lines.count < limit else { return nil }
-            let suggested = CTTypesetterSuggestLineBreak(setter, start, width)
-            let cluster = CTTypesetterSuggestClusterBreak(setter, start, width)
+            guard lines.count < min(12, limit) else { return nil }
+            let suggested = CTTypesetterSuggestLineBreak(setter, start, measure)
+            let cluster = CTTypesetterSuggestClusterBreak(setter, start, measure)
             var length = suggested > 0 ? min(suggested, cluster) : cluster
             guard length > 0, length <= string.length - start else { return nil }
             let original = text as NSString
@@ -82,7 +119,7 @@ nonisolated enum YearInReviewTicketType {
             let piece = original.substring(with: NSRange(location: start, length: length))
             guard hasVisibleGlyphs(shaped),
                   let result = Line(piece, size: size, line: shaped, reserveFontHeight: true),
-                  result.bounds.width <= available else { return nil }
+                  result.bounds.width <= width else { return nil }
             lines.append(result)
             start += length
         }
@@ -95,6 +132,15 @@ nonisolated enum YearInReviewTicketType {
     private static func hasVisibleGlyphs(_ line: CTLine) -> Bool {
         guard let runs = CTLineGetGlyphRuns(line) as NSArray as? [CTRun] else { return false }
         for run in runs {
+            let attributes = CTRunGetAttributes(run) as NSDictionary
+            guard let raw = attributes[kCTFontAttributeName as String],
+                  CFGetTypeID(raw as CFTypeRef) == CTFontGetTypeID() else { return false }
+            let font = raw as! CTFont
+            let name = CTFontCopyPostScriptName(font) as String
+            if name.lowercased().contains("lastresort"),
+               CTRunGetTypographicBounds(run, CFRange(location: 0, length: 0), nil, nil, nil) > 0 {
+                return false
+            }
             for index in 0..<CTRunGetGlyphCount(run) {
                 let part = CFRange(location: index, length: 1)
                 var glyph: CGGlyph = 0

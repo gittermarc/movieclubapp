@@ -5,6 +5,7 @@ struct YearInReviewDestination: View {
     let opening: YearInReviewOpening
     let clock: YearInReviewClock
     @Environment(\.yearInReviewImageClient) private var imageClient
+    @Environment(\.yearInReviewCoverPolicy) private var coverPolicy
     @EnvironmentObject private var movies: MovieStore
     @EnvironmentObject private var users: UserStore
     @State private var model: YearInReviewModel?
@@ -19,7 +20,8 @@ struct YearInReviewDestination: View {
             }
         }
         .onAppear {
-            model = opening.start(movies: movies, users: users, clock: clock, imageClient: imageClient)
+            model = opening.start(movies: movies, users: users, clock: clock, imageClient: imageClient,
+                                  coverPolicy: coverPolicy)
         }
     }
 }
@@ -30,11 +32,18 @@ private struct YearInReviewScreen: View {
 
     var body: some View {
         if let editor = model.cardEditor, let id = model.cardID {
+            let revision = model.cardSession.preview.controlID
             YearInReviewCardEditorView(
                 editor: editor,
                 preview: model.previewControls(cardID: id),
-                onToggle: { model.setCardOption($0, enabled: $1, cardID: id) },
-                onClose: { model.closeCard(cardID: id) }
+                onToggle: {
+                    guard model.cardSession.preview.controlID == revision else { return }
+                    model.setCardOption($0, enabled: $1, cardID: id)
+                },
+                onClose: {
+                    guard model.cardSession.preview.controlID == revision else { return }
+                    model.closeCard(cardID: id)
+                }
             )
             .navigationTitle("Karte zusammenstellen")
         } else if model.storyHidden && model.story.scene != nil {

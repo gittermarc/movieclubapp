@@ -5,6 +5,7 @@ import Foundation
 nonisolated struct YearInReviewCardFacts {
     let perspective: YearInReviewPerspective
     let filmCount: Int
+    private(set) var winnerID: UUID?
     private(set) var candidates: [YearInReviewCardOption: YearInReviewCardHighlight] = [:]
 
     init(club: YearInReviewSnapshot) {
@@ -18,7 +19,7 @@ nonisolated struct YearInReviewCardFacts {
         let leaders = report.bestRated
         if leaders.count == 1, let winner = leaders.examples.first,
            winner.rating?.isEligible == true {
-            addTitle(club.filmTitles[winner.filmID])
+            addTitle(club.filmTitles[winner.filmID], id: winner.filmID)
         }
     }
 
@@ -31,7 +32,7 @@ nonisolated struct YearInReviewCardFacts {
         addAverage(report.average, numbers: report.numericCount, films: report.numericCount)
         let leaders = report.bestRated
         if report.numericCount >= 2, leaders.count == 1, let winner = leaders.examples.first {
-            addTitle(personal.filmTitles[winner.filmID])
+            addTitle(personal.filmTitles[winner.filmID], id: winner.filmID)
         }
     }
 
@@ -53,8 +54,9 @@ nonisolated struct YearInReviewCardFacts {
         candidates[.average] = .average(value: value, numericCount: numbers, filmCount: films)
     }
 
-    private mutating func addTitle(_ title: String?) {
+    private mutating func addTitle(_ title: String?, id: UUID) {
         guard let title, YearInReviewCardTitle.isAllowed(title) else { return }
+        winnerID = id
         candidates[.title] = .title(title)
     }
 }

@@ -40,6 +40,9 @@ struct AppShellUITestYearInReviewControls: View {
                 HStack {
                     action("Bewerten", "save") { changeRating(delete: false) }
                     #if targetEnvironment(simulator)
+                    if let cover = fixture.yearPosters?.cover {
+                        AppShellUITestYearCoverControls(source: cover)
+                    }
                     if let response = fixture.yearPosters?.response {
                         AppShellUITestYearPosterRelease(response: response)
                     }

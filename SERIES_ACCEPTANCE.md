@@ -1,5 +1,13 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Filmjahr · PR 07/09 · 22.12.2026
+
+**Implementiert, native Abnahme offen.** Die Prüfauswahl umfasst 151 Unit-Suiten, 605 Methoden und 705 geplante Ausführungen. Die neun parametrisierten Hostingmethoden planen 4.608 Layoutprüfungen. Die Kartenmatrix umfasst je Perspektive 15 Kinokarten und sieben ausdrücklich gewählte Covervarianten. Je Gerät sind 59 UI-Methoden in 13 Suiten und 44 lokale Aufnahmen vorgesehen. Die fünf neuen Aufnahmen und die manuelle Abnahme sind in den [PR-Notizen](PR_NOTES/TMC_FILMJAHR_PR07.md) beschrieben.
+
+In PRUEFEN.command zuerst 1 Unit auf dem iPhone, dann 2 UI auf dem iPhone und 3 UI auf dem iPad starten. Der gezielte frühere AX5-Fall unter 4 ist bereits in den vollständigen UI-Läufen enthalten. In beiden UI-Auswahlen sind auch die fünf noch offenen PR06-Fälle enthalten. Der Test der Systemfreigabe an einem echten Gerät bleibt getrennt.
+
+**Nachtrag zu PR06.** Das eingesandte Unit-Ergebnis vom iPhone 17 Pro mit iOS 26.5 bestätigt 146 Suiten, 590 Methoden und 683 Ausführungen ohne fehlende oder fehlgeschlagene Fälle. Dieselben 64 Swift-Warnungen wie in PR05, keine aus den gelieferten Dateien. Die strenge automatische Freigabe blieb aufgrund dieser Warnungen aus. Für PR06 liegen noch keine separaten UI-Ergebnisse vor.
+
 ## Filmjahr · PR 06/09 · 22.12.2026
 
 **Implementiert, native Abnahme offen.** Die aus den Quellen ermittelte Auswahl umfasst 146 Unit-Suiten mit 590 Methoden und 683 geplanten Ausführungen. Die neun parametrisierten Hostingmethoden planen 4.352 Layoutprüfungen, davon 384 neu für den Abspann. Je Gerät sind 54 UI-Tests in zwölf Suiten und 39 lokale Bilder vorgesehen. Die Zahlen beschreiben den Prüfumfang.

@@ -58,6 +58,10 @@ struct YearInReviewCardEditorPage: View {
                         Divider()
                         YearInReviewCardEditorChoice(option: option, editor: editor, onToggle: onToggle)
                     }
+                    if editor.isSelected(.title), let cover = preview.cover {
+                        Divider()
+                        YearInReviewCoverToggle(control: cover)
+                    }
                 }
                 YearInReviewPreviewAction(controls: preview) { onToggle(.title, false) }
                 readback(YearInReviewCardText.plainText(for: editor.content))

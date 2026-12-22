@@ -8,16 +8,24 @@ final class YearInReviewCardSession {
     fileprivate struct Draft {
         let id = UUID()
         let generation: UUID
+        let winnerID: UUID?
         var editor: YearInReviewCardEditor
     }
 
     fileprivate var draft: Draft?
     var hasDraft: Bool { draft != nil }
     let preview = YearInReviewPreviewSession()
+    let cover = YearInReviewCoverSelection()
+
+    func resetPreview() {
+        preview.reset()
+        if cover.lost { preview.state = .failed(.coverUnavailable) }
+    }
 
     /// Also used while reading a failed gate. Clear synchronously without
     /// publishing a second view update during the current render.
     func discard() {
+        cover.clear()
         preview.reset()
         draft = nil
     }
@@ -39,6 +47,11 @@ extension YearInReviewModel {
             cardSession.discard()
             return nil
         }
+        let cover = cardSession.cover
+        if let grant = cover.grant, !cover.lost,
+           !draft.editor.isSelected(.title) || coverPolicy.grant(for: draft.winnerID) !== grant {
+            cover.retire(in: cardSession.preview)
+        }
         return draft
     }
 
@@ -49,11 +62,11 @@ extension YearInReviewModel {
         guard token == generation, canOpenCard, let snapshot else { return }
         let mine = personal
         guard perspective == .club || mine != nil,
-              let editor = YearInReviewCardProjector.editor(club: snapshot, personal: mine),
-              editor.perspective == perspective else { return }
+              let choice = YearInReviewCardProjector.selection(club: snapshot, personal: mine),
+              choice.editor.perspective == perspective else { return }
         invalidateImages()
         objectWillChange.send()
-        cardSession.draft = .init(generation: token, editor: editor)
+        cardSession.draft = .init(generation: token, winnerID: choice.winnerID, editor: choice.editor)
     }
 
     func setCardOption(_ option: YearInReviewCardOption, enabled: Bool, cardID: UUID) {
@@ -62,8 +75,33 @@ extension YearInReviewModel {
               !enabled || !draft.editor.isAtLimit else { return }
         draft.editor.set(option, enabled: enabled)
         objectWillChange.send()
-        cardSession.preview.reset()
+        if option == .title { cardSession.cover.clear() }
+        cardSession.resetPreview()
         cardSession.draft = draft
+    }
+
+    func coverControl(cardID: UUID) -> YearInReviewCoverControl? {
+        guard let draft = currentCard, draft.id == cardID, draft.editor.isSelected(.title) else { return nil }
+        let choice = cardSession.cover
+        let offered = coverPolicy.grant(for: draft.winnerID)
+        let control = cardSession.preview.controlID
+        let selected = choice.grant != nil
+        return YearInReviewCoverControl(selected: selected, available: !choice.lost && offered != nil) {
+            [weak self, weak offered] enabled in
+            guard let self, enabled != selected, self.cardSession.preview.controlID == control,
+                  let active = self.cardForAction(cardID), active.editor.isSelected(.title),
+                  self.cardSession.preview.controlID == control else { return }
+            if enabled {
+                guard let offered, self.coverPolicy.grant(for: active.winnerID) === offered else { return }
+            }
+            self.objectWillChange.send()
+            self.cardSession.preview.reset()
+            self.cardSession.cover.choose(enabled ? offered : nil) { [weak self, weak offered] in
+                guard let self, let offered, self.cardSession.cover.grant === offered else { return }
+                self.objectWillChange.send()
+                self.cardSession.cover.retire(in: self.cardSession.preview)
+            }
+        }
     }
 
     func closeCard(cardID: UUID) {

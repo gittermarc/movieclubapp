@@ -14,6 +14,7 @@ final class YearInReviewImageSession {
     private var scope: PosterImageScope?
     private var notify: Notify?
     private var pending: [Job] = []
+    private var pendingCover: (read: YearInReviewCoverRead, catalog: YearInReviewImageCatalog)?
     private var running: [UUID: Task<Void, Never>] = [:]
     private var consumers: [Request: UUID] = [:]
     private var runningPeople: [UUID: Int] = [:]
@@ -165,6 +166,8 @@ final class YearInReviewImageSession {
         retained = nil
         scope = nil
         notify = nil
+        pendingCover?.read.cancel()
+        pendingCover = nil
         pending.removeAll()
         results.removeAll()
         missing.removeAll()
@@ -175,7 +178,25 @@ final class YearInReviewImageSession {
         for task in running.values { task.cancel() }
     }
 
+    func enqueueCover(_ read: YearInReviewCoverRead, catalog: YearInReviewImageCatalog) {
+        guard ticket == nil, read.isCurrent() else {
+            read.cancel()
+            return
+        }
+        pendingCover?.read.cancel()
+        pendingCover = (read, catalog)
+        pump()
+    }
+
     private func pump() {
+        if running.count < 2, let cover = pendingCover {
+            pendingCover = nil
+            let id = UUID()
+            running[id] = cover.read.begin(using: client, catalog: cover.catalog) { [weak self] in
+                self?.running[id] = nil
+                self?.pump()
+            }
+        }
         while running.count < 2, !pending.isEmpty || batch.loading {
             guard let scope, scope.isCurrent() else {
                 invalidate()

@@ -22,12 +22,13 @@ final class YearInReviewOpening {
 
     func start(
         movies: MovieStore, users: UserStore, clock: YearInReviewClock,
-        work: YearInReviewWork = .local, imageClient: YearInReviewImageClient = .empty
+        work: YearInReviewWork = .local, imageClient: YearInReviewImageClient = .empty,
+        coverPolicy: YearInReviewCoverPolicy = .denied
     ) -> YearInReviewModel? {
         guard !closed, context == movies.ratingWriteContext else { return nil }
         if model == nil {
             model = YearInReviewModel(movies: movies, users: users, expected: context,
-                                      clock: clock, work: work, imageClient: imageClient)
+                                      clock: clock, work: work, imageClient: imageClient, coverPolicy: coverPolicy)
             model?.setStoryCovered(covered)
         }
         model?.start()

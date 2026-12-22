@@ -16,11 +16,11 @@ nonisolated struct YearInReviewTicketLayout {
         let type: YearInReviewTicketLine
         let frame: CGRect
 
-        init(_ role: Role, _ type: YearInReviewTicketLine, center: CGFloat) {
+        init(_ role: Role, _ type: YearInReviewTicketLine, center: CGFloat, x: CGFloat = 540) {
             self.role = role
             self.type = type
             let size = type.bounds.size
-            frame = CGRect(x: (1080 - size.width) / 2, y: center - size.height / 2,
+            frame = CGRect(x: x - size.width / 2, y: center - size.height / 2,
                            width: size.width, height: size.height)
         }
 
@@ -32,50 +32,73 @@ nonisolated struct YearInReviewTicketLayout {
 
     let personal: Bool
     let placements: [Placement]
-    let tear: CGFloat
-    let rules: [CGFloat]
+    let stage: YearInReviewTicketStage
+    let rules: [CGRect]
+    var tear: CGFloat { stage.tear }
 
     private typealias Copy = YearInReviewCardText
     private typealias TypeSetter = YearInReviewTicketType
 
-    static func make(for content: YearInReviewCardContent) throws -> Self {
+    static func make(for content: YearInReviewCardContent, hasCover: Bool = false) throws -> Self {
+        try Task.checkCancellation()
         let personal = content.perspective == .personal
-        let details = content.highlights.map { Copy.field($0, personal: personal) }
-        let count = Copy.count(for: content)
-        let date = Copy.cutoff(for: content)
-        var header = [
-            Placement(.brand, try TypeSetter.single(Copy.brand, size: 46, width: 440), center: 114),
-            Placement(.heading, try TypeSetter.single(Copy.heading(for: content), size: 90, font: "Georgia-Bold"),
-                      center: date == nil ? 236 : 218)
-        ]
-        if let date {
-            header.append(Placement(.cutoff, try TypeSetter.single(date, size: 36, font: "AvenirNext-Medium"),
-                                    center: 307))
+        let title = content.highlights.contains { value in
+            if case .title = value { return true }
+            return false
         }
-
-        // The large, unadorned ticket gets its own composition. Longer text
-        // trades some of the number's size for additional lines below it.
-        let variants: [CGFloat] = details.isEmpty ? [50] : [50, 44, 38, 34, 32]
-        for size in variants {
+        guard !hasCover || title, content.highlights.count <= 3 else { throw YearInReviewPreviewError.unavailable }
+        let date = try Copy.cutoff(for: content).map { try TypeSetter.single($0, size: 38, font: TypeSetter.mono) }
+        let color = YearInReviewTicketInk(personal: personal).accent
+        let brand = try TypeSetter.single(Copy.brand, size: 40, width: 446, tracking: 5, height: 44)
+        let empty = content.highlights.isEmpty
+        // Compact settings reclaim vertical room above the stub, without
+        // scaling a whole finished card or pushing type below the minimum.
+        for stage in YearInReviewTicketStage.variants(hasCover: hasCover) {
             try Task.checkCancellation()
-            let capacity = details.isEmpty ? 0 : (size <= 38 ? 3 : details.count)
-            let tear: CGFloat = [1090, 896, 790, 710][capacity]
-            let numberSize: CGFloat = [468, 382, 308, 256][capacity]
-            let labelY: CGFloat = [464, 442, 418, 397][capacity]
-            let label = try TypeSetter.single(count.caption, size: capacity == 0 ? 56 : 46)
-            let digits = try TypeSetter.single(count.value, size: numberSize, width: 806)
-            let center = (labelY + label.bounds.height / 2 + tear) / 2
-            let hero = [Placement(.filmLabel, label, center: labelY), Placement(.filmCount, digits, center: center)]
-            guard let lower = try YearInReviewTicketDetails.arrange(details, size: size, top: tear) else { continue }
-            let lines = header + hero + lower.placements
-            guard lines.allSatisfy({ safeArea.contains($0.frame) }),
-                  zip(lines, lines.dropFirst()).allSatisfy({ $0.0.frame.maxY + 2 <= $0.1.frame.minY }),
-                  hero[1].frame.maxY + 12 < tear else { continue }
-            return Self(personal: personal, placements: lines, tear: tear, rules: lower.rules)
+            let dateY = stage.tear + (empty ? 88 : 51)
+            let top = date.map { dateY + $0.bounds.height / 2 + 12 } ?? (stage.tear + 26)
+            let details: YearInReviewTicketDetails
+            do {
+                guard let arranged = try YearInReviewTicketDetails.arrange(content, stage: stage, top: top)
+                else { continue }
+                details = arranged
+            } catch YearInReviewPreviewError.unavailable {
+                // A fixed label may still fit the wider single-column variant.
+                continue
+            }
+            let heading = try TypeSetter.heading(Copy.heading(for: content), year: content.year,
+                                                  height: stage.panel.minY - 141, accent: color)
+            var lines = [Placement(.brand, brand, center: 90),
+                         Placement(.heading, heading, center: (114 + stage.panel.minY) / 2)]
+            if let date { lines.append(Placement(.cutoff, date, center: dateY)) }
+            // Placement order follows the reading copy, not geometric scan lines.
+            let count = try stage.count(Copy.count(for: content), empty: empty)
+            lines += count
+            lines += details.placements
+            let result = Self(personal: personal, placements: lines, stage: stage, rules: details.rules)
+            if result.fits { return result }
         }
-        for item in content.highlights {
-            if case .title = item { throw YearInReviewPreviewError.titleTooLong }
-        }
+        if title { throw YearInReviewPreviewError.titleTooLong }
         throw YearInReviewPreviewError.unavailable
+    }
+
+    private var fits: Bool {
+        for (index, item) in placements.enumerated() {
+            let frame = item.frame
+            let box = frame.insetBy(dx: -1, dy: -1)
+            guard Self.safeArea.contains(frame),
+                  !placements.prefix(index).contains(where: { box.intersects($0.frame) }),
+                  !rules.contains(where: { box.intersects($0) }),
+                  stage.coverBounds?.intersects(box) != true else { return false }
+            switch item.role {
+            case .brand, .heading:
+                guard frame.maxY < stage.panel.minY else { return false }
+            case .cutoff, .caption, .value:
+                guard frame.minY > tear + 10 else { return false }
+            case .filmCount, .filmLabel:
+                guard stage.clearArea.contains(frame) else { return false }
+            }
+        }
+        return true
     }
 }

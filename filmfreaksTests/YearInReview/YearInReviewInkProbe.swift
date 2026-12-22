@@ -1,34 +1,12 @@
 #if DEBUG && targetEnvironment(simulator)
 internal import CoreGraphics
+import CoreText
 import Foundation
+@testable import filmfreaks
 
-/// Read physical pixels in a known RGBA order. Sample away from the border
-/// and perforations. Do not depend on device scale or exact edge smoothing.
+/// Independent glyph mask over the decoded PNG. An illustrated stock, cinema
+/// seats or a colourful cover cannot satisfy a line by sharing its y coordinate.
 struct YearInReviewInkProbe {
-    private struct RGB {
-        let red: Int
-        let green: Int
-        let blue: Int
-
-        init(_ r: Int, _ g: Int, _ b: Int) {
-            red = r
-            green = g
-            blue = b
-        }
-
-        func near(_ other: RGB) -> Bool {
-            abs(red - other.red) < 9 && abs(green - other.green) < 9 && abs(blue - other.blue) < 9
-        }
-
-        var luminance: Double {
-            func linear(_ byte: Int) -> Double {
-                let channel = Double(byte) / 255
-                return channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
-            }
-            return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
-        }
-    }
-
     private(set) var hasOpaqueSamples = true
     private(set) var backgroundSamples = 0
     private(set) var creamSamples = 0
@@ -36,67 +14,156 @@ struct YearInReviewInkProbe {
     private(set) var headerRows = 0
     private(set) var countRows = 0
     private(set) var highlightRows = 0
-    private var lowerRowInk: [Int] = []
-    private var inkRows = Set<Int>()
-    private var lightestBackground = 0.0
-    private var darkestInk = 1.0
-
-    var contrast: Double { (darkestInk + 0.05) / (lightestBackground + 0.05) }
+    private(set) var contrast = 21.0
+    private var lowerRowInk = [Int](repeating: 0, count: 1350)
+    private var visible: [CGRect] = []
+    private let expected: Int
+    private let fields: Int
 
     func hasContent(highlights: Int) -> Bool {
         hasOpaqueSamples && backgroundSamples > 3000 && creamSamples > 80 && accentSamples > 40
             && contrast >= 7 && headerRows >= 15 && countRows >= 13
             && (highlights == 0 || highlightRows >= 12)
+            && visible.count == expected && fields == highlights
     }
 
-    /// Catch a renderer that keeps painting the same attractive card for
-    /// different choices. Only compare within the same simulator session.
     func differsFrom(_ other: Self) -> Bool {
         let rows = zip(lowerRowInk, other.lowerRowInk)
         return rows.reduce(0) { $0 + abs($1.0 - $1.1) } > 90
     }
 
-    func hasText(in frame: CGRect) -> Bool {
-        inkRows.contains { CGFloat($0) >= frame.minY && CGFloat($0) < frame.maxY }
+    func hasText(in frame: CGRect) -> Bool { visible.contains(frame) }
+
+    static func context() -> CGContext? {
+        let info = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        return CGContext(data: nil, width: 1080, height: 1350, bitsPerComponent: 8,
+                         bytesPerRow: 4320, space: space, bitmapInfo: info)
     }
 
-    init?(image: CGImage, personal: Bool, highlights: Int) {
-        let info = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+    init?(image: CGImage, layout: YearInReviewTicketLayout) {
+        expected = layout.placements.count
+        fields = layout.placements.filter { line in
+            if case .caption = line.role { return true }
+            return false
+        }.count
         guard image.width == 1080, image.height == 1350,
-              let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(data: nil, width: 1080, height: 1350,
-                  bitsPerComponent: 8, bytesPerRow: 4320, space: space, bitmapInfo: info) else { return nil }
-        context.setBlendMode(.copy)
-        context.draw(image, in: CGRect(x: 0, y: 0, width: 1080, height: 1350))
-        guard let data = context.data else { return nil }
-        let pixels = data.assumingMemoryBound(to: UInt8.self)
-        let background = RGB(16, 29, 49)
+              let actual = Self.context(), let glyphs = Self.context() else { return nil }
+        let bounds = CGRect(x: 0, y: 0, width: 1080, height: 1350)
+        actual.setBlendMode(.copy)
+        actual.draw(image, in: bounds)
+        glyphs.clear(bounds)
+        glyphs.textMatrix = .identity
+        let ink = YearInReviewTicketInk(personal: layout.personal)
+        for placement in layout.placements {
+            glyphs.textPosition = placement.origin
+            glyphs.setFillColor(ink.color(for: placement.role, cinema: layout.stage.cover == nil))
+            CTLineDraw(placement.type.line, glyphs)
+        }
+        guard let imageData = actual.data, let glyphData = glyphs.data else { return nil }
+        let pixels = imageData.assumingMemoryBound(to: UInt8.self)
+        let mask = glyphData.assumingMemoryBound(to: UInt8.self)
+        let navy = RGB(16, 29, 49)
         let cream = RGB(255, 241, 210)
-        let accent = personal ? RGB(129, 229, 214) : RGB(255, 178, 103)
-        let countBand = highlights == 0 ? 490..<1080 : 350..<810
-        for y in stride(from: 76, to: 1230, by: 4) {
-            var ink = 0
-            for x in stride(from: 156, to: 924, by: 4) {
-                let offset = y * context.bytesPerRow + x * 4
+        let accent = layout.personal ? RGB(129, 229, 214) : RGB(255, 178, 103)
+        for y in stride(from: 4, to: 1348, by: 4) {
+            for x in stride(from: 4, to: 1078, by: 4) {
+                let offset = 4320 * y + x * 4
                 if pixels[offset + 3] != 255 { hasOpaqueSamples = false }
-                let color = RGB(Int(pixels[offset]), Int(pixels[offset + 1]), Int(pixels[offset + 2]))
-                if color.near(background) {
-                    backgroundSamples += 1
-                    lightestBackground = max(lightestBackground, color.luminance)
-                } else if color.near(cream) || color.near(accent) {
-                    ink += 1
-                    if color.near(cream) { creamSamples += 1 } else { accentSamples += 1 }
-                    darkestInk = min(darkestInk, color.luminance)
+                let color = RGB(pixels, offset)
+                if color.near(navy) { backgroundSamples += 1 }
+                if color.near(cream) { creamSamples += 1 }
+                if color.near(accent) { accentSamples += 1 }
+            }
+        }
+        for item in layout.placements {
+            var line = LineSamples()
+            for y in stride(from: Int(item.frame.minY), to: Int(item.frame.maxY), by: 2) {
+                let before = line.found
+                for x in stride(from: Int(item.frame.minX), to: Int(item.frame.maxX), by: 2) {
+                    line.read(pixels: pixels, mask: mask, offset: 4320 * y + x * 4)
+                }
+                let hits = line.found - before
+                if hits > 0 {
+                    switch item.role {
+                    case .brand, .heading: headerRows += 1
+                    case .filmCount, .filmLabel: countRows += 1
+                    case .value, .caption:
+                        highlightRows += 1
+                        lowerRowInk[y] += hits
+                    case .cutoff: break
+                    }
                 }
             }
-            if y >= 810 { lowerRowInk.append(ink) }
-            guard ink >= 3 else { continue }
-            inkRows.insert(y)
-            if y < 350 { headerRows += 1 }
-            if countBand.contains(y) { countRows += 1 }
-            if y >= 810 { highlightRows += 1 }
+            contrast = min(contrast, line.ratio)
+            if line.present { visible.append(item.frame) }
         }
-        withExtendedLifetime(context) {}
+        withExtendedLifetime((glyphs, actual)) {}
+    }
+}
+
+private struct LineSamples {
+    private var expected = 0
+    private(set) var found = 0
+    private var darkestInk = 1.0
+    private var lightestInk = 0.0
+    private var darkestGround = 1.0
+    private var lightestGround = 0.0
+
+    mutating func read(pixels: UnsafePointer<UInt8>, mask: UnsafePointer<UInt8>, offset: Int) {
+        let alpha = mask[offset + 3]
+        if alpha >= 254 {
+            expected += 1
+            let sample = RGB(pixels, offset)
+            guard sample.near(RGB(mask, offset)) else { return }
+            found += 1
+            let light = sample.luminance
+            darkestInk = min(darkestInk, light)
+            lightestInk = max(lightestInk, light)
+        } else if alpha == 0, mask[offset - 1] == 0, mask[offset + 7] == 0,
+                  mask[offset - 4317] == 0, mask[offset + 4323] == 0 {
+            // Use the actual image in the same line box, clear of the
+            // antialiasing edge. This includes the illustrated screen.
+            let light = RGB(pixels, offset).luminance
+            darkestGround = min(darkestGround, light)
+            lightestGround = max(lightestGround, light)
+        }
+    }
+
+    var present: Bool { expected >= 8 && found * 10 >= expected * 9 }
+    var ratio: Double {
+        guard present, darkestGround <= lightestGround else { return 0 }
+        let darkOnLight = (darkestGround + 0.05) / (lightestInk + 0.05)
+        let lightOnDark = (darkestInk + 0.05) / (lightestGround + 0.05)
+        return max(darkOnLight, lightOnDark)
+    }
+}
+
+private struct RGB {
+    let red: Int
+    let green: Int
+    let blue: Int
+
+    init(_ r: Int, _ g: Int, _ b: Int) {
+        red = r
+        green = g
+        blue = b
+    }
+
+    init(_ p: UnsafePointer<UInt8>, _ i: Int) {
+        self.init(Int(p[i]), Int(p[i + 1]), Int(p[i + 2]))
+    }
+
+    func near(_ other: RGB) -> Bool {
+        abs(red - other.red) < 9 && abs(green - other.green) < 9 && abs(blue - other.blue) < 9
+    }
+
+    var luminance: Double {
+        func linear(_ byte: Int) -> Double {
+            let channel = Double(byte) / 255
+            return channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
     }
 }
 #endif

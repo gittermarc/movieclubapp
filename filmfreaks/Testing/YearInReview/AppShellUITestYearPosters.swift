@@ -12,6 +12,7 @@ final class AppShellUITestYearPosters: ObservableObject {
     private let mode: Mode
     let response: AppShellUITestYearPosterResponse?
     let portraits: AppShellUITestYearPortraits?
+    let cover: AppShellUITestYearCover?
     @Published private(set) var reads = 0
     @Published private(set) var requests = 0
 
@@ -28,6 +29,7 @@ final class AppShellUITestYearPosters: ObservableObject {
         guard let selected = Self.selected else { return nil }
         mode = selected
         portraits = AppShellUITestYearPortraits(local: selected == .local)
+        cover = AppShellUITestYearCover()
         response = selected == .missing && AppShellUITestYearClubData.holdResponse
             ? AppShellUITestYearPosterResponse() : nil
     }
@@ -54,8 +56,12 @@ final class AppShellUITestYearPosters: ObservableObject {
                 guard let portrait = await self?.portraits?.read(evidence, id: id) else { return nil }
                 return try await portrait.render(spec.target)
             }
-            guard spec.kind == .poster, let motif = await self?.read(evidence) else { return nil }
-            return try await motif.render(spec.target)
+            guard spec.kind == .poster, let motif = await self?.read(evidence, target: spec.target) else { return nil }
+            let pixels = try await motif.render(spec.target)
+            // Return the prepared bitmap even after cancellation to exercise
+            // the actual preview owner's rejection of a stale response.
+            await self?.cover?.holdIfRequested(motif, target: spec.target)
+            return pixels
         },
         posterLoader: { [weak self] url, target in
             try Task.checkCancellation()
@@ -70,9 +76,10 @@ final class AppShellUITestYearPosters: ObservableObject {
         personLoader: portraits?.loader
     )
 
-    private func read(_ evidence: YearInReviewImageEvidence) -> Poster? {
+    private func read(_ evidence: YearInReviewImageEvidence, target: ImagePixelSize) -> Poster? {
         guard Self.selected == mode else { return nil }
         reads += 1
+        cover?.record(evidence, target: target)
         guard mode == .local, let motif = Self.poster(for: evidence.filmID),
               evidence.posterPath == motif.path else { return nil }
         return motif

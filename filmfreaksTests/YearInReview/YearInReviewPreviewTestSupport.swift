@@ -22,19 +22,20 @@ final class YearInReviewPreviewProbe {
     }
 
     var renderer: YearInReviewPreviewRenderer {
-        YearInReviewPreviewRenderer { content, version in
-            try await self.reply(content, version: version)
+        YearInReviewPreviewRenderer { content, version, cover in
+            try await self.reply(content, version: version, cover: cover)
         }
     }
 
-    private func reply(_ content: YearInReviewCardContent, version: YearInReviewPreviewVersion) async throws -> Data {
+    private func reply(_ content: YearInReviewCardContent, version: YearInReviewPreviewVersion,
+                       cover: PreparedImageBitmap?) async throws -> Data {
         inputs.append(content)
         versions.append(version)
         let response = inputs.count == 1 ? first : .png
         let png: Data
         switch response {
         case .png:
-            png = try await YearInReviewPreviewRenderer.local.render(content, version)
+            png = try await YearInReviewPreviewRenderer.local.render(content, version, cover: cover)
             lastPNG = png
         case .invalidPNG:
             png = Data([137, 80, 78, 71, 13, 10, 26, 10])

@@ -43,6 +43,7 @@ struct AppShellUITestStage: View {
             .environment(\.cachedImageClient, fixture.performance?.caches.imageClient ?? artwork.client)
             #if targetEnvironment(simulator)
             .environment(\.yearInReviewImageClient, fixture.yearPosters?.client ?? .empty)
+            .environment(\.yearInReviewCoverPolicy, fixture.yearPosters?.cover?.policy ?? .denied)
             #else
             .environment(\.yearInReviewImageClient, .empty)
             #endif

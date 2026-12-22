@@ -23,7 +23,11 @@ struct YearInReviewPreviewPNGTests {
         try requireIsolation()
         let png = try YearInReviewPNGProbe.blankPNG()
         let image = try YearInReviewPNGProbe.decode(png)
-        let sample = YearInReviewInkProbe(image: image, personal: false, highlights: 0)
+        var editor = try YearInReviewCardFixture().clubEditor()
+        editor.set(.month, enabled: false)
+        editor.set(.genre, enabled: false)
+        let layout = try YearInReviewTicketLayout.make(for: editor.content)
+        let sample = YearInReviewInkProbe(image: image, layout: layout)
         let result = try #require(sample)
         #expect(result.hasOpaqueSamples)
         #expect(result.backgroundSamples > 3000)
@@ -107,12 +111,13 @@ struct YearInReviewPreviewPNGTests {
         -> YearInReviewInkProbe {
         let bytes = try await YearInReviewPreviewRenderer.local.render(content, .current)
         let image = try YearInReviewPNGProbe.decode(bytes)
-        let sample = YearInReviewInkProbe(image: image, personal: personal, highlights: highlights)
+        let expected = try YearInReviewTicketLayout.make(for: content)
+        #expect(expected.personal == personal)
+        let sample = YearInReviewInkProbe(image: image, layout: expected)
         let result = try #require(sample)
         #expect(result.hasOpaqueSamples)
         #expect(result.contrast >= 7)
         #expect(result.hasContent(highlights: highlights))
-        let expected = try YearInReviewTicketLayout.make(for: content)
         for line in expected.placements {
             #expect(result.hasText(in: line.frame))
         }

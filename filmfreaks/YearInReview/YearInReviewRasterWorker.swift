@@ -3,6 +3,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
+internal import UIKit
 
 /// The two synchronous sections share one executor across windows. No retained
 /// image or queued array of frames. A cancelled waiter exits before allocation.
@@ -11,11 +12,32 @@ actor YearInReviewRasterWorker {
     private typealias Layout = YearInReviewTicketLayout
     private typealias Failure = YearInReviewPreviewError
 
-    func encode(_ content: YearInReviewCardContent, version: YearInReviewPreviewVersion) throws -> Data {
+    /// Ask UIKit only for the existing catalog handle. No drawing, resizing,
+    /// pixel access or ImageIO decode occurs on the main actor.
+    @MainActor
+    static func cinema() throws -> PreparedImageBitmap {
+        try Task.checkCancellation()
+        guard let asset = UIImage(named: "FilmjahrKinosaal", in: .main, compatibleWith: nil),
+              asset.imageOrientation == .up, let source = asset.cgImage,
+              source.width == 1774, source.height == 887 else { throw Failure.unavailable }
+        return PreparedImageBitmap(image: source)
+    }
+
+    func encode(_ content: YearInReviewCardContent, version: YearInReviewPreviewVersion,
+                cover: PreparedImageBitmap? = nil) async throws -> Data {
         try Task.checkCancellation()
         guard version == .current else { throw Failure.unavailable }
+        let art: PreparedImageBitmap
+        if let cover {
+            art = cover
+        } else {
+            art = try await Self.cinema()
+        }
+        // No suspension between layout, first pixel read, drawing and PNG
+        // finalization. All windows still share one serial raster executor.
+        try Task.checkCancellation()
         return try autoreleasepool {
-            let layout = try Layout.make(for: content)
+            let layout = try Layout.make(for: content, hasCover: cover != nil)
             try Task.checkCancellation()
             guard let srgb = CGColorSpace(name: CGColorSpace.sRGB),
                   let context = CGContext(data: nil, width: Layout.width, height: Layout.height,
@@ -23,7 +45,7 @@ actor YearInReviewRasterWorker {
                                           bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
                 throw Failure.unavailable
             }
-            try YearInReviewTicketDrawing.draw(layout, in: context)
+            try YearInReviewTicketDrawing.draw(layout, in: context, artwork: art.image)
             try Task.checkCancellation()
             let data = NSMutableData()
             guard let image = context.makeImage(),
@@ -31,7 +53,9 @@ actor YearInReviewRasterWorker {
                     data as CFMutableData, UTType.png.identifier as CFString, 1, nil
                   ) else { throw Failure.unavailable }
             // A new bitmap has no source image, orientation, author or text properties.
+            try Task.checkCancellation()
             CGImageDestinationAddImage(destination, image, nil)
+            try Task.checkCancellation()
             guard CGImageDestinationFinalize(destination) else { throw Failure.unavailable }
             try Task.checkCancellation()
             return try YearInReviewCardPNG.fromLocalRaster(data as Data)
@@ -50,8 +74,10 @@ actor YearInReviewRasterWorker {
                   CGImageSourceGetCount(source) == 1, CGImageSourceGetStatus(source) == .statusComplete,
                   let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
                   (info[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue == Layout.width,
-                  (info[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue == Layout.height,
-                  let image = CGImageSourceCreateImageAtIndex(source, 0, options),
+                  (info[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue == Layout.height
+            else { throw Failure.unavailable }
+            try Task.checkCancellation()
+            guard let image = CGImageSourceCreateImageAtIndex(source, 0, options),
                   CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete,
                   image.width == Layout.width, image.height == Layout.height,
                   image.colorSpace?.model == .rgb, image.bitsPerComponent == 8,

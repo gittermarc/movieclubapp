@@ -1,5 +1,13 @@
 # ARCHITECTURE_NOTES.md
 
+## Filmjahr · PR 07/09 · Kartenmotiv je Öffnung · 22.12.2026
+
+YearInReviewCardProjector liefert der laufenden Öffnung neben dem Editor die lokale UUID des zulässigen Spitzenfilms. YearInReviewCardContent bleibt auf seine fünf Felder beschränkt. YearInReviewCoverPolicy wird an der vorhandenen Öffnung injiziert. Sie ordnet die UUID einer widerrufbaren, an genau einen Posterpfad gebundenen Freigabe zu. Die Standardumgebung erteilt keine Bildrechte. Erst nach Titelwahl kann YearInReviewCoverSelection eine ausdrückliche Bildwahl halten.
+
+YearInReviewPreviewOrder bindet Auftrag, Bedienstand, Motivrevision, Inhalt und Version. Für das zweite Motiv holt YearInReviewCoverRead über den bestehenden Bildkatalog und die Warteschlange dieser Öffnung nur die geprüften lokalen Pixel. YearInReviewPreviewRenderer erhält ausschließlich Karteninhalt, Version und gegebenenfalls das vorbereitete Bitmap. Der gemeinsame Rasterworker zeichnet das Ticket mit Core Text und Core Graphics, kodiert die bereinigte PNG und dekodiert genau diese Bytes. Textformat 1 bleibt bestehen, Ticketlayout 2 ersetzt Layout 1.
+
+YearInReviewShareTicket prüft zusätzlich die noch gültige Motivwahl bis zur Datenabholung. Ein Widerruf entwertet laufende Arbeit, Vorschau und Provider synchron. Die Bedienung bietet eine ausdrückliche Korrektur an. Es gibt keine automatische Ersatzkarte. Der Messlauf erwartet weiterhin genau eine Standardkarte in 4:5. [Entscheidungen und Tests](PR_NOTES/TMC_FILMJAHR_PR07.md)
+
 ## Filmjahr · PR 06/09 · Personen und ihre Filme · 22.12.2026
 
 YearInReviewPersonalJob erzeugt YearInReviewCredits im selben abbrechbaren Hintergrundauftrag wie Bericht und Kalender. YearInReviewCreditEvidence prüft die Beispiele der beiden mostFrequent-Ergebnisse an den eigenen Filmen. Die bereits sortierten Kalendereinträge werden gegen die persönliche Jahresmenge und den Index geprüft. Je Rolle und Film genügen maximal drei gezielte Schlüsselzugriffe. Der Hauptthread erhält mit YearInReviewCreditPage einen Ausschnitt für die gewählte Rolle, Person und Plakatseite. Die vollständigen Belege bleiben beim Ergebnis der Öffnung.

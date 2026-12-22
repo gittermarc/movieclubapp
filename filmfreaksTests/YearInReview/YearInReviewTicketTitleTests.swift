@@ -24,12 +24,26 @@ struct YearInReviewTicketTitleTests {
             #expect(drawn.utf8.elementsEqual(title.utf8))
             let characters = parts.flatMap { Array($0.type.source) }
             #expect(characters == Array(title))
+            let poster = try YearInReviewTicketLayout.make(for: editor.content, hasCover: true)
+            let coverParts = poster.placements.filter { $0.role == .value(0) }
+            #expect(coverParts.map(\.type.source).joined().utf8.elementsEqual(title.utf8))
+            #expect(coverParts.flatMap { Array($0.type.source) } == Array(title))
             if title.hasPrefix("Weltkino") { #expect(parts.count >= 2) }
             let image = try await YearInReviewPreviewRenderer.local.preview(editor.content, version: .current)
             let decoded = try YearInReviewPNGProbe.decode(image.png)
             #expect(decoded.width == 1080 && decoded.height == 1350)
             #expect(image.text.hasSuffix("Spitzenfilm · \(title)"))
         }
+    }
+
+    @Test func unassignedGlyphAndBothWorkLimitsRejectTheEntireValue() throws {
+        typealias Face = YearInReviewTicketType
+        let missing = try Face.wrap("Kino\u{0378}", size: 32, limit: 12)
+        let overlong = try Face.wrap("A" + String(repeating: "\u{0301}", count: 4096), size: 32, limit: 12)
+        let overfull = try Face.wrap(String(repeating: "W", count: 60), size: 32, limit: 60, width: 84)
+        #expect(missing == nil)
+        #expect(overlong == nil)
+        #expect(overfull == nil)
     }
 
     @Test func noFittingVariantNeverProducesAShortenedOrSilentlyReducedTicket() async throws {

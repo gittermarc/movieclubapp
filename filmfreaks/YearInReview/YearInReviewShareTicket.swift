@@ -9,20 +9,24 @@ struct YearInReviewShareTicket {
     private let card: UUID
     private let render: UUID
     private let control: UUID
+    private let motif: UUID
     private let version: YearInReviewPreviewVersion
     private let contents: YearInReviewCardContent
     private let profile: UUID?
 
     init?(model: YearInReviewModel, cardID: UUID) {
         let slot = model.cardSession.preview
-        guard let result = slot.state.result, let request = slot.request,
-              model.cardID == cardID, let editor = model.cardEditor else { return nil }
+        guard model.cardID == cardID, let editor = model.cardEditor,
+              let result = slot.state.result, let request = slot.request, let motif = slot.motif,
+              model.cardSession.cover.revision == motif, !model.cardSession.cover.lost,
+              result.hasCover == (model.cardSession.cover.grant != nil) else { return nil }
         self.model = model
         image = result
         generation = model.generation
         card = cardID
         render = request
         control = slot.controlID
+        self.motif = motif
         version = slot.version
         contents = editor.content
         profile = model.profile?.id
@@ -38,6 +42,8 @@ struct YearInReviewShareTicket {
         guard slot.share === session, slot.request == render, slot.controlID == control,
               slot.version == version, slot.state.result === image,
               model.contentForPreview(card) == contents, model.profile?.id == profile,
+              slot.motif == motif, model.cardSession.cover.revision == motif, !model.cardSession.cover.lost,
+              image.hasCover == (model.cardSession.cover.grant != nil),
               model.generation == generation, slot.state.result === image else { return nil }
         return image
     }

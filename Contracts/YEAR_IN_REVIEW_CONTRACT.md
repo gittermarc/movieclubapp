@@ -855,3 +855,25 @@ Die ausdrückliche Bildaktion aus PR03 gilt im Abspann zusätzlich für die höc
 Es gibt keine neuen Kartenoptionen. Personen, Porträts, IDs und zugeordnete Beleglisten bleiben außerhalb von Karteninhalt, Kartentext, PNG und Freigabe. Die bisherige ausdrückliche Filmtiteloption bleibt unabhängig davon verfügbar.
 
 [Beispiele und Nachweise](../PR_NOTES/TMC_FILMJAHR_PR06.md)
+
+## Filmjahr · PR 07/09 · Motivfreigabe 1 und Ticketlayout 2 · 22.12.2026
+
+Diese Ergänzung ersetzt für die Jahreskarte die bisherige Beschränkung auf rein typografische Gestaltung und Ticketlayout 1. Karteninhalt 1, Textformat 1 und der bestehende Übergabeweg bleiben erhalten. Die einzige Ausgabe ist weiterhin die geprüfte Karte im Format 4:5 mit 1080 × 1350 Pixeln. Die Rückblickszenen sind keine Exportvorlage.
+
+### Karteninhalt und Motiv
+
+Die fünf Felder bleiben Perspektive, Jahr, gegebenenfalls Stichtag, Filmzahl und ausgewählte Highlights. Der Stichtag erscheint nur im laufenden Jahr. Monat und Genre sind nur bei eindeutiger Führung vorausgewählt. Durchschnitt und Spitzenfilm sind zunächst aus. Bei vier verfügbaren Highlights sind alle 15 Auswahlen mit null bis drei Einträgen möglich. Ein vierter Eintrag verdrängt keinen anderen.
+
+Für den Durchschnitt braucht es mindestens drei Filme mit Zahlenwert, im Club zusätzlich mindestens drei numerisch beitragende Profile. Für den Titel muss die zugelassene Spitze eindeutig sein. Im Club braucht der Spitzenfilm mindestens zwei verwendete Stimmen, persönlich braucht das Profil mindestens zwei Filme mit Zahl. Die bisherigen Text- und Datenschutzregeln gelten auch für die illustrierte Karte.
+
+Das Standardmotiv ist der mitgelieferte Kinosaal. Ein angewählter Titel ist mit diesem Motiv vollständig nutzbar. Nur bei gewähltem Titel erscheint „Filmcover hinzufügen“. Der Schalter beginnt aus und erklärt die Erkennbarkeit des Films. Das Cover ist eine separate visuelle Entscheidung. Personen, Porträts aus dem Abspann, Vergleiche, Einzelnoten, Gruppeninformationen und sonstige Bilder der Story bleiben ausgeschlossen.
+
+Die Öffnung hält die lokale UUID des zulässigen Gewinners getrennt vom Inhalt. Für eine Bildwahl müssen die Zustimmung und eine gültige, widerrufbare Freigabe zur Weitergabe genau des Posters dieser UUID vorliegen. Der Posterpfad muss zum Beleg desselben Jahres und derselben Perspektive passen. Gleiche Namen oder Titel erlauben keine Zuordnung. IDs, Pfade, Berechtigungen und Bildbytes gehören nicht zu den fünf Feldern. Die Quellenfreigabe wird unabhängig vom Cache geprüft. Für fremde Filmplakate ist im Projekt keine Weitergabeerlaubnis belegt. Die Produktivumgebung erteilt dafür keine Freigabe. Das selbst gezeichnete Testplakat „Flut“ dient der isolierten Abnahme.
+
+### Vorschau und Teilen
+
+Nur „Vorschau erstellen“ oder der ausdrückliche Neuversuch startet die Arbeit. Der Renderer erhält die Inhaltswerte, die Version und höchstens die vorbereiteten Pixel des gewählten Posters. Er erzeugt eine deckende sRGB-PNG mit 8 Bit je Kanal. Die Vorschau zeigt die aus genau diesen bereinigten Bytes in voller Größe dekodierte Karte. Nur dieselben Bytes dürfen im bisherigen Freigabeweg angeboten werden.
+
+Jede Motivänderung entwertet den alten Auftrag auch bei gleichem Text. Die Freigabe setzt bis zur Datenabholung die gültige Öffnung, Leseberechtigung, Perspektive, Profilaktivierung, Gruppe, Revision, Jahr, Bedienidentität, Motivrevision, Version und Vorschauidentität voraus. A → B → A reaktiviert keinen früheren Stand. Eine entzogene Bildfreigabe sperrt die Vorschau und die noch ausstehende Übergabe sofort. Ein fehlendes Bild erlaubt keine automatische Ersatzkarte. Der Editor bietet die ausdrückliche Korrektur und anschließend eine neue Vorschau an. Die Titelabwahl löscht auch bei der Fehlerkorrektur synchron die Bildwahl und den zugehörigen Auftrag. Eine erneute Titelwahl beginnt wieder ohne Cover.
+
+[Entscheidungen und Abnahme](../PR_NOTES/TMC_FILMJAHR_PR07.md)

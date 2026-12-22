@@ -7,6 +7,7 @@ struct YearInReviewPreviewControls {
     let generate: () -> Void
     let discard: () -> Void
     var sharing: (ticket: YearInReviewShareTicket, session: YearInReviewShareSession)? = nil
+    var cover: YearInReviewCoverControl? = nil
 }
 
 /// One non-persistent slot per card session. Only this slot, never the PNG,
@@ -21,13 +22,18 @@ final class YearInReviewPreviewSession {
         didSet { controlID = UUID() }
     }
     var request: UUID?
+    var motif: UUID?
+    var read: YearInReviewCoverRead?
     var task: Task<Void, Never>?
 
     func reset() {
         share.invalidate()
         request = nil
+        motif = nil
         task?.cancel()
         task = nil
+        read?.cancel()
+        read = nil
         state = .idle
     }
 }
@@ -43,9 +49,10 @@ extension YearInReviewModel {
     }
 
     func previewControls(cardID: UUID) -> YearInReviewPreviewControls {
+        let current = self.cardID == cardID
         let revision = preview.controlID
         return YearInReviewPreviewControls(
-            state: self.cardID == cardID ? preview.state : .idle,
+            state: current ? preview.state : .idle,
             generate: { [weak self] in
                 guard let self, self.preview.controlID == revision else { return }
                 self.requestPreview(cardID: cardID)
@@ -54,13 +61,14 @@ extension YearInReviewModel {
                 guard let self, self.preview.controlID == revision else { return }
                 self.discardPreview(cardID: cardID)
             },
-            sharing: YearInReviewShareTicket(model: self, cardID: cardID).map { ($0, preview.share) }
+            sharing: YearInReviewShareTicket(model: self, cardID: cardID).map { ($0, preview.share) },
+            cover: current ? coverControl(cardID: cardID) : nil
         )
     }
 
     func configurePreview(_ renderer: YearInReviewPreviewRenderer, version: YearInReviewPreviewVersion = .current) {
         objectWillChange.send()
-        preview.reset()
+        cardSession.resetPreview()
         preview.renderer = renderer
         preview.version = version
     }
@@ -68,32 +76,42 @@ extension YearInReviewModel {
     func discardPreview(cardID: UUID) {
         guard contentForPreview(cardID) != nil else { return }
         objectWillChange.send()
-        preview.reset()
+        cardSession.resetPreview()
     }
 
     func requestPreview(cardID: UUID) {
-        guard let content = contentForPreview(cardID) else { return }
+        guard let content = contentForPreview(cardID), !cardSession.cover.lost else { return }
         switch preview.state {
         case .idle, .failed: break
         case .rendering, .ready: return
         }
-        let request = UUID()
-        let version = preview.version
         let renderer = preview.renderer
         objectWillChange.send()
-        preview.request = request
         preview.state = .rendering
+        let order = YearInReviewPreviewOrder(card: cardID, content: content, version: preview.version,
+                                            control: preview.controlID, motif: cardSession.cover.revision)
+        preview.request = order.request
+        preview.motif = order.motif
+        let read = order.read(for: self)
+        preview.read = read
         preview.task = Task { @MainActor [weak self] in
+            guard order.accepts(self) else { return }
             let outcome: YearInReviewPreviewState
             do {
-                outcome = .ready(try await renderer.preview(content, version: version))
+                var cover: PreparedImageBitmap?
+                if let read {
+                    guard let self else { return }
+                    cover = try await self.readCover(read)
+                    guard order.accepts(self) else { return }
+                }
+                outcome = .ready(try await renderer.preview(content, version: order.version, cover: cover))
             } catch {
                 outcome = .failed(error as? YearInReviewPreviewError ?? .unavailable)
             }
-            guard let self, !Task.isCancelled, self.preview.request == request,
-                  self.preview.version == version, self.contentForPreview(cardID) == content else { return }
+            guard let self, order.accepts(self) else { return }
             self.objectWillChange.send()
             self.preview.task = nil
+            self.preview.read = nil
             self.preview.state = outcome
         }
     }

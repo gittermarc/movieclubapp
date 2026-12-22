@@ -2,87 +2,90 @@ import CoreGraphics
 import CoreText
 import Foundation
 
-/// Opaque sRGB stock, two inks, a perforated edge and a tear-off stub.
-/// No display scale, screen, font preference or presentation state is read.
+/// Header, stage and stub are painted in top-left coordinates. Only the
+/// selected, already measured glyphs use Core Text's upward baselines.
 nonisolated enum YearInReviewTicketDrawing {
-    private nonisolated struct Ink {
-        let paper = CGColor(srgbRed: 16 / 255, green: 29 / 255, blue: 49 / 255, alpha: 1)
-        let cream = CGColor(srgbRed: 1, green: 241 / 255, blue: 210 / 255, alpha: 1)
-        let accent: CGColor
-        let fine: CGColor
+    private typealias Ticket = YearInReviewTicketLayout
+    private typealias Ink = YearInReviewTicketInk
 
-        init(personal: Bool) {
-            accent = personal
-                ? CGColor(srgbRed: 129 / 255, green: 229 / 255, blue: 214 / 255, alpha: 1)
-                : CGColor(srgbRed: 1, green: 178 / 255, blue: 103 / 255, alpha: 1)
-            fine = personal
-                ? CGColor(srgbRed: 52 / 255, green: 93 / 255, blue: 101 / 255, alpha: 1)
-                : CGColor(srgbRed: 110 / 255, green: 84 / 255, blue: 66 / 255, alpha: 1)
+    static func draw(_ layout: YearInReviewTicketLayout, in canvas: CGContext, artwork: CGImage) throws {
+        try stock(layout, in: canvas, artwork: artwork)
+        let ink = Ink(personal: layout.personal)
+        canvas.textMatrix = .identity
+        for line in layout.placements {
+            try Task.checkCancellation()
+            canvas.setFillColor(ink.color(for: line.role, cinema: layout.stage.cover == nil))
+            canvas.textPosition = line.origin
+            CTLineDraw(line.type.line, canvas)
         }
     }
 
-    static func draw(_ layout: YearInReviewTicketLayout, in canvas: CGContext) throws {
+    /// The stock itself contains no typography. Tests use it as the negative
+    /// control for a vivid, correctly sized image with all the text removed.
+    static func stock(_ layout: YearInReviewTicketLayout, in canvas: CGContext, artwork: CGImage) throws {
         let ink = Ink(personal: layout.personal)
         canvas.saveGState()
+        defer { canvas.restoreGState() }
         canvas.translateBy(x: 0, y: 1350)
         canvas.scaleBy(x: 1, y: -1)
         canvas.setFillColor(ink.paper)
         canvas.fill(CGRect(x: 0, y: 0, width: 1080, height: 1350))
-        contours(layout, ink, canvas)
-        for placement in layout.placements where placement.role == .filmCount {
-            beams(around: placement.frame, ink, canvas)
-        }
-        canvas.restoreGState()
+        marquee(ink, canvas)
+        try YearInReviewTicketArtwork.draw(layout, ink, artwork, in: canvas)
+        try Task.checkCancellation()
+        stub(layout, ink, canvas)
+    }
 
-        canvas.textMatrix = .identity
-        for placement in layout.placements {
-            try Task.checkCancellation()
-            switch placement.role {
-            case .brand, .filmCount, .caption: canvas.setFillColor(ink.accent)
-            case .heading, .cutoff, .filmLabel, .value: canvas.setFillColor(ink.cream)
-            }
-            canvas.textPosition = placement.origin
-            CTLineDraw(placement.type.line, canvas)
+    private static func marquee(_ ink: Ink, _ canvas: CGContext) {
+        canvas.setFillColor(ink.accent)
+        for x: CGFloat in [254, 826] { star(x, 90, 19, canvas) }
+        for y: CGFloat in [80, 90, 100] {
+            let length: CGFloat = y == 90 ? 146 : 108
+            canvas.fill(CGRect(x: 68, y: y, width: length, height: 2))
+            canvas.fill(CGRect(x: 1012 - length, y: y, width: length, height: 2))
         }
     }
 
-    private static func contours(_ layout: YearInReviewTicketLayout, _ ink: Ink, _ canvas: CGContext) {
-        canvas.setLineWidth(3)
-        canvas.setStrokeColor(ink.fine)
-        let edge = CGRect(x: 38, y: 38, width: 1004, height: 1274)
-        canvas.addPath(CGPath(roundedRect: edge, cornerWidth: 42, cornerHeight: 42, transform: nil))
-        canvas.strokePath()
-        for y in layout.rules {
-            canvas.strokeLineSegments(between: [CGPoint(x: 394, y: y), CGPoint(x: 686, y: y)])
+    private static func stub(_ layout: Ticket, _ ink: Ink, _ canvas: CGContext) {
+        let top = layout.tear
+        canvas.setFillColor(ink.cream)
+        canvas.fill(CGRect(x: 0, y: top, width: 1080, height: 1350 - top))
+        canvas.setFillColor(ink.paper)
+        for edge: CGFloat in [0, 1080] {
+            canvas.fillEllipse(in: CGRect(x: edge - 27, y: top - 27, width: 54, height: 54))
         }
-        canvas.setLineDash(phase: 0, lengths: [11, 12])
-        canvas.strokeLineSegments(between: [CGPoint(x: 86, y: layout.tear), CGPoint(x: 994, y: layout.tear)])
-        canvas.setLineDash(phase: 0, lengths: [])
-        for x: CGFloat in [38, 1042] {
-            let notch = CGRect(x: x - 27, y: layout.tear - 27, width: 54, height: 54)
-            canvas.setFillColor(ink.paper)
-            canvas.fillEllipse(in: notch.insetBy(dx: -3, dy: -3))
-            canvas.addArc(center: CGPoint(x: x, y: layout.tear), radius: 27,
-                          startAngle: -.pi / 2, endAngle: .pi / 2, clockwise: x > 540)
-            canvas.strokePath()
+        for x in stride(from: 36, through: 1044, by: 36) {
+            canvas.fillEllipse(in: CGRect(x: CGFloat(x) - 7, y: top - 7, width: 14, height: 14))
         }
 
-        canvas.setFillColor(ink.fine)
-        for hole in 0..<18 {
-            let rect = CGRect(x: 85 + CGFloat(hole) * 52, y: 1259, width: 26, height: 17)
+        canvas.setFillColor(ink.deep)
+        if let date = layout.placements.first(where: { $0.role == .cutoff }) {
+            let width = date.frame.minX - 112
+            if width > 12 {
+                canvas.fill(CGRect(x: 88, y: date.frame.midY, width: width, height: 2))
+                canvas.fill(CGRect(x: 992 - width, y: date.frame.midY, width: width, height: 2))
+            }
+        }
+        if !layout.placements.contains(where: { $0.role == .caption(0) }) {
+            let center: CGFloat = layout.placements.contains { $0.role == .cutoff } ? 1120 : 1060
+            for x: CGFloat in [424, 540, 656] { star(x, center, x == 540 ? 67 : 28, canvas) }
+            for y: CGFloat in [center - 7, center + 7] {
+                canvas.fill(CGRect(x: 126, y: y, width: 217, height: 3))
+                canvas.fill(CGRect(x: 737, y: y, width: 217, height: 3))
+            }
+        }
+        canvas.setAlpha(0.38)
+        for rect in layout.rules { canvas.fill(rect) }
+        canvas.setAlpha(1)
+        canvas.setFillColor(ink.paper)
+        for hole in 0..<24 {
+            let rect = CGRect(x: 68 + CGFloat(hole) * 40, y: 1286, width: 24, height: 15)
             canvas.addPath(CGPath(roundedRect: rect, cornerWidth: 4, cornerHeight: 4, transform: nil))
         }
         canvas.fillPath()
-        canvas.setFillColor(ink.accent)
-        for x: CGFloat in [282, 798] { star(x, 114, 15, canvas) }
-        canvas.fill(CGRect(x: 100, y: 113, width: 146, height: 2))
-        canvas.fill(CGRect(x: 834, y: 113, width: 146, height: 2))
-        if layout.tear > 1000 {
-            for x: CGFloat in [472, 540, 608] { star(x, 1172, x == 540 ? 33 : 16, canvas) }
-        }
     }
 
-    private static func star(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat, _ canvas: CGContext) {
+    static func star(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat, _ canvas: CGContext) {
         canvas.move(to: CGPoint(x: x, y: y - radius))
         for index in 1..<8 {
             let angle = CGFloat(index) * .pi / 4
@@ -91,22 +94,5 @@ nonisolated enum YearInReviewTicketDrawing {
         }
         canvas.closePath()
         canvas.fillPath()
-    }
-
-    private static func beams(around frame: CGRect, _ ink: Ink, _ canvas: CGContext) {
-        let tip = min(frame.minX - 40, 365)
-        guard tip > 155 else { return }
-        canvas.setStrokeColor(ink.fine)
-        canvas.setLineWidth(4)
-        canvas.setLineCap(.round)
-        for offset: CGFloat in [-1, 0, 1] {
-            let x = tip - abs(offset) * 32
-            let outer = frame.midY + offset * 46
-            let inner = frame.midY + offset * 25
-            canvas.strokeLineSegments(between: [
-                CGPoint(x: 108, y: outer), CGPoint(x: x, y: inner),
-                CGPoint(x: 972, y: outer), CGPoint(x: 1080 - x, y: inner)
-            ])
-        }
     }
 }

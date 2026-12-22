@@ -55,6 +55,13 @@ nonisolated enum YearInReviewCardProjector {
     static func editor(
         club: YearInReviewSnapshot, personal: YearInReviewPersonalSnapshot? = nil
     ) -> YearInReviewCardEditor? {
+        selection(club: club, personal: personal)?.editor
+    }
+
+    /// Keep the evidence in the opening, outside both editor and payload.
+    static func selection(
+        club: YearInReviewSnapshot, personal: YearInReviewPersonalSnapshot?
+    ) -> (editor: YearInReviewCardEditor, winnerID: UUID?)? {
         let report = club.report
         guard report.period == .selected, report.totals.filmCount > 0,
               report.year > 0, report.year <= club.currentYear else { return nil }
@@ -77,7 +84,8 @@ nonisolated enum YearInReviewCardProjector {
         } else {
             facts = YearInReviewCardFacts(club: club)
         }
-        return YearInReviewCardEditor(year: report.year, perspective: facts.perspective, cutoff: cutoff,
-                                      filmCount: facts.filmCount, candidates: facts.candidates)
+        let editor = YearInReviewCardEditor(year: report.year, perspective: facts.perspective, cutoff: cutoff,
+                                            filmCount: facts.filmCount, candidates: facts.candidates)
+        return (editor, facts.winnerID)
     }
 }

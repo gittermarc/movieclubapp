@@ -634,3 +634,13 @@ Auf dunklem Petrol kennzeichnen Größe und Mintkontur das gewählte Porträt. B
 Jede Seite zeigt höchstens drei Cover mit vollständigen Titeln. Weitere Seiten sind manuell erreichbar. Bei großer Schrift stehen Auswahl und Belege untereinander. Die Szene blättert nie automatisch. VoiceOver erhält ausgewählte Rolle und Person, Filmzahl, Titel und Seitenaktionen. Bildmotive und Schmuck erzeugen keine zweite Ansage. Der Ladehinweis bleibt auch bei fehlenden Bildern lesbar und nennt vor der Aktion die für fehlende Pfade benötigten Personen-IDs.
 
 Zur Praxisabnahme gehören die tatsächliche Fokusfolge nach Auswahlwechsel, maximale Schriftgröße, reduzierter Bewegungsumfang, erhöhter Kontrast sowie schmale iPad-Fenster. Die synthetischen Testbilder prüfen Komposition und Wechsel. Die Ausschnitte realer Porträts müssen zusätzlich mit geeigneten Bildern kontrolliert werden.
+
+## Filmjahr · PR 07/09 · Illustriertes Kinoticket · 22.12.2026
+
+Ticketlayout 2 setzt die Filmzahl zwischen den Sternen auf die freie Kinoleinwand über der Skyline oder neben das leicht gedrehte, gerahmte Siegercover. Die Perspektiven tragen die Akzente Apricot und Mint sowie eine eindeutige Überschrift. Der helle Abriss enthält nur gewählte Angaben und bleibt auch ohne Highlights gestaltet. Die logische Reihenfolge der vollständigen Lesefassung gilt auch bei nebeneinander angeordneten Feldern.
+
+Bei 1080 × 1350 Pixeln gelten seitlich mindestens 86 Pixel, oben mindestens 66 Pixel und für die Unterkante des Textes höchstens y = 1238. Schriftgrößen beginnen bei 32 Pixeln. Core Text misst die geformten Zeilen einschließlich Überhängen, Unterlängen und Ersatzschriften. Die Grenzen bleiben bei 4096 UTF-16-Einheiten je Wert und höchstens zwölf Zeilen. Verbundene Zeichen, Emoji und rechtsläufige wie linksläufige Schrift müssen vollständig erhalten bleiben. Fehlende sichtbare Glyphen und Kollisionen mit anderen Zeilen, Trennlinien, Motiv oder Abriss sperren die Ausgabe. Fünf Anordnungen stehen vor der bewussten Korrektur zur Verfügung. Kürzungen und stilles Entfernen von Werten sind unzulässig.
+
+Die wesentlichen Texte benötigen mindestens 7:1 Kontrast zum jeweiligen tatsächlichen Hintergrund. Die Prüfung umfasst die erwarteten Schriftzüge, die Pixel beider Motive, zweidimensionale Abstände und die Lesereihenfolge. Eine reine Illustration und eine um den gewählten Filmnamen verkürzte Karte müssen als unvollständig erkannt werden.
+
+Die Vorschau ist dekorativ. Die zugängliche vollständige Textfassung erscheint einmal. Schalter, Freigabezustand, Fehler und Korrektur bleiben bei größter Schrift erreichbar. Zur Praxisprüfung gehören VoiceOver, sichtbare Glyphen und Bildausschnitte auf iPhone und iPad, das schmale iPad-Fenster sowie die Übergabe am Gerät.
