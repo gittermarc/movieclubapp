@@ -6,7 +6,7 @@ struct YearInReviewPersonalRankingTests {
     private typealias Club = YearInReviewHistory
     private typealias Calculator = YearInReviewPersonalCalculator
 
-    @Test func tiedFilmsMonthsAndPeersKeepBoundedStableExamplesAndSignedEvidence() throws {
+    @Test func tiedFilmsMonthsAndPeersKeepBoundedStableExamplesAndSignedEvidence() async throws {
         let d = User(id: Club.id(6), name: "D")
         let e = User(id: Club.id(7), name: "E")
         let peers = [e, Club.c, d, Club.b]
@@ -44,6 +44,13 @@ struct YearInReviewPersonalRankingTests {
         #expect(report.mostSimilar.examples.map(\.averageDifference) == [1, 1, 1])
         #expect(report.filmIDs == Set(first))
         #expect(report.peerIDs == [Club.b.id, Club.c.id, d.id])
+        let forward = try await YearInReviewPersonalSceneFixture(films, members: members)
+        let reversed = try await YearInReviewPersonalSceneFixture(Array(films.reversed()), members: Array(members.reversed()))
+        #expect(forward.scenes == reversed.scenes)
+        #expect(forward.scenes.gapCount == 5 && forward.scenes.awardCount == 5 && forward.scenes.twinCount == 4)
+        #expect(forward.scenes.gaps.map(\.gap) == report.largestGap.examples)
+        #expect(forward.scenes.awards.map(\.score) == report.bestRated.examples)
+        #expect(forward.scenes.twins.map(\.peer) == report.mostSimilar.examples)
     }
 
     @Test func zeroDistanceIsAValidClosestPeerButNeverAFilmGap() throws {

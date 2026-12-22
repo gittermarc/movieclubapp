@@ -20,9 +20,32 @@ struct YearInReviewStorySceneView: View {
             posterPage(layout: layout, display: display)
         case .quiz, .genres, .award:
             clubPage
+        case .memory, .twin, .personalAward:
+            personalPage
         case .finale:
             surface(finale, label: "Jahreskarte \(page.year). \(cardHelp)")
         }
+    }
+
+    private var personalPage: some View {
+        let art = YearInReviewClubLayout(size: size, page: page)
+        let heading = YearInReviewPersonalHeading(layout: art, display: display)
+        let gallery = YearInReviewPosterGallery(reel: page.reel, display: display)
+        return VStack(spacing: 13) {
+            surface(heading, label: heading.label, status: page.scene == .twin ? "" : gallery.status)
+            if page.scene == .memory, let memory = page.memory, !memory.revealed {
+                YearInReviewGradeBallot(choices: memory.choices, size: size) { guess in
+                    send(.answerMemory(guess, token: page.reel.token))
+                }
+            } else if let personal = page.personal {
+                YearInReviewPersonalResults(personal: personal, layout: art, display: display)
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(swipe)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .font(YearInReviewStoryStyle.copy)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var clubPage: some View {

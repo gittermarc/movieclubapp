@@ -57,3 +57,11 @@ Im Debug-Simulator erlaubt die bestehende isolierte Jahres-Shell zusätzlich gen
 Die PR03-Testquelle zeichnet weiterhin nur synthetische Poster. Varianten im Debug-Simulator verändern ausschließlich die Kopien der ausdrücklich gestarteten Jahres-Fixture. Die Varianten decken gleiche Titel, gemeinsame Motive, mehrere Genrezuschreibungen, unbekannte Genres, fünf gleichauf Führende, einheitliche Noten und ungerundete Werte ab. Die Erstposition im isolierten Durchlauf ist fest. Eine Wiederholung wechselt auch hier zur nächsten Position. Der isolierte Host gibt kein haptisches Feedback aus.
 
 Eine gesonderte Testvariante hält die fertig gezeichnete Antwort im Speicher, bis der UI-Test nach einer Datenänderung die Rückgabe auslöst. Kein automatischer Abruf und kein Zugriff auf den produktiven Bildcache sind dazu erforderlich. Die alten Historien und die Referenzmotive bleiben unverändert. 25 benannte Aufnahmen je Gerät verbleiben lokal. Die Ergebnis-ZIPs enthalten die gefilterte Auswertung und die Sollauswahl.
+
+## Filmjahr · PR 05/09 · Profil, Antwort und Bild · 22.12.2026
+
+Erst der ausdrückliche Wechsel zu „Mein Jahr“ erlaubt die persönliche Berechnung. Die vorhandene Profilprüfung bestimmt UUID und Aktivierung. Bericht, Kalender und Szenen werden gemeinsam übernommen. Öffnung, Generation, Gruppe, Stichtag, Zeitraum, Jahr, Revision und Profil müssen gültig sein. Solange das Ergebnis fehlt, werden keine Clubbelege als persönliche Szene eingesetzt. Eine Profilwahl allein erfordert keinen neuen Clubbericht.
+
+Bei Profilverlust und beim Wechsel A → B → A verlieren alte Aktionen, Antworten und Bildaufträge ihre Gültigkeit. Verspätete Werte und Fehler bleiben verworfen. Bei geänderten Namen gilt das erneut aufgelöste Verzeichnis. Jedes Fenster behält seine eigene Öffnung und Jahreswahl. Der Tipp verbleibt als flüchtiges Ergebnis im Durchlauf. Es gibt keinen Schreibweg zu Bewertung, Entwurf, Journal, Defaults, CloudKit oder Tracking.
+
+Die persönliche Bildauswahl verwendet die bisherige Posterbindung und die eigenen Filme. Für Filmzwillinge werden weder Bilder noch Kontaktdaten abgerufen. Testprofile, Namenswechsel, lokale Poster und steuerbare späte Antworten verwenden ausschließlich die isolierten Testwege. Tests und Vorschauen erhalten keine produktiven Caches, Dienste, Systemfreigaben oder Nutzerdateien.

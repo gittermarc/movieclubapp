@@ -11,7 +11,7 @@ struct YearInReviewPersonalComparisonTests {
         return try #require(YearInReviewPersonalCalculator.calculate(index: index, year: 2026, memberID: Club.a.id))
     }
 
-    @Test func eachOtherIndividualNumberCountsOnceIncludingCriteria() throws {
+    @Test func eachOtherIndividualNumberCountsOnceIncludingCriteria() async throws {
         let d = User(id: Club.id(6), name: "D")
         let movie = Club.film(30, "Gemischt", Club.now, [
             Club.row(80, Club.a, 9), Club.row(81, Club.b, 7),
@@ -26,6 +26,18 @@ struct YearInReviewPersonalComparisonTests {
         #expect(gap.otherAverage == 6)
         #expect(gap.difference == 3)
         #expect(result.eligiblePeerCount == 0)
+        let more = Club.film(31, "Solo", Club.now, [Club.row(85, Club.a, 7)])
+        let projection = try await YearInReviewPersonalSceneFixture([movie, more], members: Club.members + [d])
+        #expect(projection.scenes.gaps.first?.gap == gap)
+        #expect(projection.scenes.gaps.first?.source == .fazit)
+        #expect(projection.scenes.twins.isEmpty)
+    }
+
+    @Test func aTinySignedDifferenceSurvivesIdenticalRoundedDigits() {
+        let high = YearInReviewPersonalGap(filmID: Club.id(1), value: 7, otherAverage: 6.9998, otherCount: 1)
+        let low = YearInReviewPersonalGap(filmID: Club.id(2), value: 7, otherAverage: 7.0002, otherCount: 2)
+        #expect(YearInReviewPersonalText.gap(high) == "Weniger als 0,001 Punkte höher")
+        #expect(YearInReviewPersonalText.gap(low) == "Weniger als 0,001 Punkte niedriger")
     }
 
     @Test func agreementWithTheOtherMeanIsNotDisagreement() throws {

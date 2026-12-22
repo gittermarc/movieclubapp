@@ -41,7 +41,7 @@ nonisolated struct YearInReviewQuizRun: Equatable, Sendable {
         Self(position: (position + 1) % 3)
     }
 
-    mutating func reveal(guess: UUID?, winner: UUID) {
+    mutating func reveal<Answer: Equatable>(guess: Answer?, winner: Answer) {
         guard !answered else { return }
         answered = true
         correct = guess.map { $0 == winner }

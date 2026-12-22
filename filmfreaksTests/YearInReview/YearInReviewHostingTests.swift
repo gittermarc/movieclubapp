@@ -108,11 +108,21 @@ struct YearInReviewHostingTests {
             if perspective == .personal { try await model.openPersonalYear() }
             let months = perspective == .club ? [1, 3, 8] : [1, 3]
             let scenes: [YearInReviewStoryScene] = perspective == .club
-                ? [.opening, .calendar, .quiz, .genres, .award, .finale] : [.opening, .calendar, .finale]
+                ? [.opening, .calendar, .quiz, .genres, .award, .finale]
+                : [.opening, .calendar, .memory, .twin, .personalAward, .finale]
             try await story.check(model, scenes: scenes, perspective: perspective,
                                   canChange: true, calendar: .init(months: months, month: 3, count: 3))
         }
-        #expect(window.verifiedLayoutCount == 176)
+        #expect(window.verifiedLayoutCount == 224)
+    }
+
+    @Test(arguments: [280, 320, 768, 1024])
+    func personalGradesNamesAndAwardsStayReadableAndReachable(width: Int) async throws {
+        let window = try YearInReviewHostingWindow(width: width)
+        defer { window.close() }
+        let story = YearInReviewHostingStory(window: window, width: width)
+        try await story.checkPersonalLayouts()
+        #expect(window.verifiedLayoutCount == 112)
     }
 
     @Test(arguments: [280, 320, 768, 1024])

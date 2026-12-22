@@ -8,9 +8,10 @@ struct YearInReviewStoryStyle {
     static let cream = Color(red: 1, green: 241 / 255, blue: 210 / 255)
     static let navy = Color(red: 16 / 255, green: 29 / 255, blue: 49 / 255)
     static let midnight = Color(red: 9 / 255, green: 20 / 255, blue: 36 / 255)
+    static let mint = Color(red: 129 / 255, green: 229 / 255, blue: 214 / 255)
 
     var accent: Color {
-        personal ? Color(red: 129 / 255, green: 229 / 255, blue: 214 / 255)
+        personal ? Self.mint
                  : Color(red: 1, green: 178 / 255, blue: 103 / 255)
     }
 

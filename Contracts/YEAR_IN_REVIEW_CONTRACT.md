@@ -828,3 +828,16 @@ Der Preis verwendet `bestRated` und die dort hinterlegte Filmwertung. Bei mindes
 Die eng begrenzte Bildaktion aus PR03 gilt auch für die tatsächlich sichtbaren Motive der drei neuen Kapitel. Sie gilt weder für die Auflösung einer noch offenen Frage noch für andere Kapitel im Voraus. Ausschließlich der bisherige Editor bestimmt den Inhalt der Karte. Die dortigen Voreinstellungen und alle Regeln für Freigabe und Vorschau bestehen fort.
 
 [Umsetzung, Beispiele und Abnahme](../PR_NOTES/TMC_FILMJAHR_PR04.md)
+
+## Filmjahr · PR 05/09 · Persönliche Kapitel · 22.12.2026
+
+Die kurze persönliche Folge aus PR04 wird im gewählten Zeitraum um die folgenden belegbaren Kapitel ergänzt. Vorspann, Kalender und Kartenabschluss behalten ihre bisherigen Bedingungen. Die ausführliche Vergleichsseite behält ihr tatsächliches Zeitfenster. Berechnung, Ranglisten und Kartenregeln bleiben unverändert.
+
+- „Weißt du noch?“ setzt mehr als einen eigenen Zahlenfilm und einen von null verschiedenen größten Abstand im persönlichen Bericht voraus. Grundlage ist largestGap. Nur ein belegter Filmtitel und ein tatsächlich gespeichertes, ganzzahliges Fazit von 1 bis 10 erlauben eine Frage. Maßgeblich ist die Quelle des bereinigten eigenen Beitrags. Null als leere Eingabe ist keine Antwort. Historische Sonderwerte werden weder begrenzt noch in gültige Eingaben umgedeutet. Kriterien führen auch bei ganzzahligem Ergebnis zur direkten Auflösung mit Herkunft.
+- Der Vergleich zeigt den eigenen Wert, den Durchschnitt der anderen ohne die eigene Stimme und die Anzahl der anderen Bewertungen. Richtung und Abstand folgen dem ungerundeten Bericht. Gleich aussehende gerundete Werte behalten den Richtungshinweis. Das Datum bezieht sich auf die Sichtung. Bei einem Gleichstand kann das erste geeignete Beispiel die Frage stellen. Die Auflösung nennt die Gesamtzahl und höchstens drei gleichrangige Beispiele.
+- „Filmzwilling“ verwendet ausschließlich die zugelassenen Treffer aus mostSimilar, die Vergleichsbasis eligiblePeerCount und die aufgelösten Namen. Mindestens drei gemeinsam benotete Filme und ein mittlerer absoluter Abstand bis 1,4 Punkte einschließlich bisheriger Toleranz sind erforderlich. Null ist ein Treffer. Die Szene nennt die gemeinsame Anzahl und den Abstand. Mehrdeutige Namen erscheinen neutral als „Clubmitglied“. Ohne Treffer entfällt das Kapitel.
+- „Deine Auszeichnung“ verwendet bestRated mit der eigenen Notenquelle. Bei genau einer Zahl lautet die Überschrift „Dein einziger Film mit Note“. Bei mehreren Zahlen lautet sie „Deine höchste Note“. Auch Filmzwilling und Auszeichnung nennen bei Gleichständen die Gesamtzahl und höchstens drei gleichwertige Beispiele. Ein reiner Text zählt als Beitrag zum Film und belegt weder eine Zahl noch die Teilnahme an einem Abend.
+
+Die Szene gibt keine neuen Daten für die Jahreskarte frei. Die Kartenoptionen und ihre Voreinstellungen sowie die ausdrückliche Vorschau und Freigabe bleiben bestehen.
+
+[Beispiele und Nachweise](../PR_NOTES/TMC_FILMJAHR_PR05.md)

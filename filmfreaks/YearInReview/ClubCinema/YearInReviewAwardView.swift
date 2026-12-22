@@ -31,7 +31,7 @@ struct YearInReviewAwardView: View {
                 YearInReviewPosterView(film: film, image: display.image(for: film),
                                       width: layout.posterWidth, position: 4)
                     .shadow(color: .black.opacity(0.55), radius: 8, y: 6)
-                YearInReviewLaurel(winner: award, layout: layout)
+                YearInReviewLaurel(score: award.rating.value, layout: layout)
             }
             YearInReviewClubTitle(text: film.title, layout: layout, solo: solo)
             if award.threeNines {
@@ -48,10 +48,12 @@ struct YearInReviewAwardView: View {
 }
 
 /// The portrait behind the stage and the local fallback share one aperture.
-/// A cache hit must not move the wreath or anything below it.
+/// A cache hit must not move the wreath or anything below it. A question
+/// uses only the aperture. No rating is passed to the unanswered view.
 struct YearInReviewAwardStage: View {
     let layout: YearInReviewClubLayout
-    let winner: YearInReviewAward
+    let film: YearInReviewPosterFilm
+    let score: Double?
     let display: YearInReviewPosterDisplay
     @MovieDetailAccessibility private var accessibility
 
@@ -61,18 +63,20 @@ struct YearInReviewAwardStage: View {
     }
 
     var body: some View {
-        let image = display.image(for: winner.film)
+        let image = display.image(for: film)
+        let memory = layout.page.scene == .memory
+        let fade = memory ? YearInReviewClubInk.plum : YearInReviewClubInk.petrol
         VStack(spacing: 6) {
             ZStack {
                 Color.clear
                 if inline || image == nil {
-                    YearInReviewPosterView(film: winner.film, image: image,
-                                          width: layout.prizeHeight / 1.5, position: 4)
+                    YearInReviewPosterView(film: film, image: image,
+                                          width: layout.prizeHeight / 1.5, position: memory ? 1 : 4)
                         .shadow(color: .black.opacity(0.6), radius: 10, y: 6)
                 }
             }
             .frame(height: layout.prizeHeight)
-            YearInReviewLaurel(winner: winner, layout: layout)
+            if let score { YearInReviewLaurel(score: score, layout: layout) }
         }
         .background(alignment: .top) {
             // The score can sit high on the image when a long title pushes
@@ -80,8 +84,8 @@ struct YearInReviewAwardStage: View {
             if !inline, image != nil {
                 LinearGradient(stops: [
                     .init(color: .clear, location: 0),
-                    .init(color: YearInReviewClubInk.petrol, location: 0.13),
-                    .init(color: YearInReviewClubInk.petrol, location: 0.85),
+                    .init(color: fade, location: 0.13),
+                    .init(color: fade, location: 0.85),
                     .init(color: .clear, location: 1)
                 ], startPoint: .top, endPoint: .bottom)
                 .frame(width: layout.size.width, height: layout.size.width * 1.4)
@@ -93,12 +97,12 @@ struct YearInReviewAwardStage: View {
     }
 }
 
-private struct YearInReviewLaurel: View {
-    let winner: YearInReviewAward
+struct YearInReviewLaurel: View {
+    let score: Double
     let layout: YearInReviewClubLayout
 
     var body: some View {
-        let value = YearInReviewViewText.number(winner.rating.value)
+        let value = YearInReviewViewText.number(score)
         let size = max(31, min(58, layout.size.artWidth * 0.145))
         VStack(spacing: 3) {
             HStack(spacing: 5) {
@@ -124,13 +128,14 @@ private struct YearInReviewLaurel: View {
         .monospacedDigit()
         .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 4)
-        .foregroundStyle(YearInReviewClubInk.gold)
+        .foregroundStyle(layout.page.perspective == .personal ? YearInReviewStoryStyle.mint : YearInReviewClubInk.gold)
         .shadow(color: .black.opacity(0.65), radius: 4, y: 2)
     }
 
     private func branch(_ symbol: String, scale: CGFloat) -> some View {
         Image(systemName: symbol)
             .font(.system(size: scale * 0.9))
+            .foregroundStyle(YearInReviewClubInk.gold)
             .accessibilityHidden(true)
     }
 }

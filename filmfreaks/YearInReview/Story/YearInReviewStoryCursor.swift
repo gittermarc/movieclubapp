@@ -92,6 +92,30 @@ nonisolated struct YearInReviewStoryCursor: Equatable, Sendable {
         return result
     }
 
+    func recalling(_ action: YearInReviewStoryAction, on page: YearInReviewStoryPage,
+                   personal: YearInReviewPersonalScenes) -> Self? {
+        guard scene == .memory, page.scene == .memory, page.perspective == .personal,
+              !chaptersOpen, !page.chaptersOpen, page.token == token, page.reel.token == reelID,
+              let memory = page.memory, let first = personal.gaps.first,
+              memory.film == first.film, let verdict = first.verdict else { return nil }
+        var result = self
+        switch action {
+        case .answerMemory(let guess, let control):
+            guard control == reelID, !memory.revealed, !quizRun.answered,
+                  memory.choices == personal.choices(solutionIndex: quizRun.position) else { return nil }
+            if let guess, !memory.choices.contains(guess) { return nil }
+            result.quizRun.reveal(guess: guess, winner: verdict)
+        case .retryMemory(let control):
+            guard control == reelID, quizRun.answered, memory.canRetry else { return nil }
+            result.quizRun = quizRun.replaying()
+        default:
+            return nil
+        }
+        result.token = UUID()
+        result.reelID = UUID()
+        return result
+    }
+
     /// Month, page and their actions change together without rebuilding the
     /// vertical scroll view or replaying the opening animation.
     func selecting(_ action: YearInReviewStoryAction, on reel: YearInReviewReel) -> Self? {

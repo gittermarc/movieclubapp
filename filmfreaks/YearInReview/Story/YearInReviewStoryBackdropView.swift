@@ -16,6 +16,9 @@ struct YearInReviewStoryBackdropView: View {
         case .quiz: return Color(red: 0.44, green: 0.07, blue: 0.11)
         case .genres: return Color(red: 0.05, green: 0.33, blue: 0.35)
         case .award: return Color(red: 0.34, green: 0.21, blue: 0.13)
+        case .memory: return Color(red: 0.39, green: 0.08, blue: 0.16)
+        case .twin: return Color(red: 0.04, green: 0.31, blue: 0.30)
+        case .personalAward: return Color(red: 0.08, green: 0.26, blue: 0.29)
         case .finale: return Color(red: 0.16, green: 0.24, blue: 0.35)
         }
     }
@@ -32,7 +35,7 @@ struct YearInReviewStoryBackdropView: View {
                             .fill(RadialGradient(colors: [.white.opacity(0.09), .clear], center: .center,
                                                  startRadius: 0, endRadius: radius))
                     }
-                    if scene == .award, let portrait, textSize <= .large, proxy.size.width >= 320 {
+                    if let portrait, textSize <= .large, proxy.size.width >= 320 {
                         YearInReviewPrizePortrait(image: portrait, size: proxy.size)
                     }
                 }
@@ -48,6 +51,9 @@ struct YearInReviewStoryBackdropView: View {
             case .quiz: return [YearInReviewClubInk.claret, YearInReviewClubInk.plum]
             case .genres: return [YearInReviewStoryStyle.navy, YearInReviewClubInk.petrol]
             case .award: return [YearInReviewClubInk.amber, YearInReviewClubInk.petrol, YearInReviewClubInk.petrol]
+            case .memory: return [YearInReviewClubInk.claret, YearInReviewClubInk.plum, YearInReviewClubInk.plum]
+            case .twin: return [YearInReviewClubInk.petrol, YearInReviewStoryStyle.midnight]
+            case .personalAward: return [YearInReviewStoryStyle.navy, YearInReviewClubInk.petrol]
             default: break
             }
         }

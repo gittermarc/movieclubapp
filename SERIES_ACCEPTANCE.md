@@ -1,5 +1,15 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Filmjahr · PR 05/09 · 22.12.2026
+
+**Implementiert, native Prüfung offen.** Geplant sind 138 Unit-Suiten, 557 Methoden und 641 Ausführungen. Die acht parametrisierten Hostingmethoden ergeben 32 Ausführungen mit insgesamt 3.968 Layoutprüfungen. Je Gerät sind 49 UI-Tests in elf Suiten mit 33 benannten lokalen Aufnahmen vorgesehen. Reihenfolge in PRUEFEN.command ist 1 Unit auf dem iPhone, 2 UI auf dem iPhone und 3 UI auf dem iPad. Der iPad-Lauf kann nachgeholt werden. Die frühere Einzelprüfung steckt bereits in beiden vollständigen UI-Auswahlen.
+
+[Abnahmewerte, lokale Werkzeugprüfungen und offene Praxisprüfung](PR_NOTES/TMC_FILMJAHR_PR05.md)
+
+### Nachtrag zu PR04 einschließlich FIX01
+
+Die eingereichten Ergebnisdateien zu FIX01 bestätigen den AX5-Einzeltest, 614 Unit-Ausführungen in 133 Suiten mit 534 Methoden sowie 40 iPhone-UI-Tests in zehn Suiten mit allen 25 Bildnamen. Xcode und Beobachtung endeten jeweils mit Code 0. Die Warnung in YearInReviewHostingClubGeometry.swift ist entfallen. Die strikte Gesamtwertung blieb in allen drei Läufen wegen 98 Swift-Warnungen offen. Davon betraf keine die FIX01-Lieferung. Die tatsächliche Darstellung der lokalen Aufnahmen und der iPad-Lauf bleiben gesondert zu prüfen. Diese Angaben gelten ausschließlich für PR04-FIX01.
+
 ## Filmjahr · PR 04/09 · 21.12.2026
 
 **Implementiert, native Prüfung offen.** Die PR04-Auswahl enthält 133 Unit-Suiten, 534 Methoden und 614 geplante Ausführungen. Die Hostingprüfung umfasst darin 28 parametrisierte Ausführungen mit insgesamt 3.328 Layoutprüfungen. Für iPhone und iPad sind jeweils 40 UI-Methoden in zehn Suiten mit 25 benannten Aufnahmen vorgesehen. [Prüfwege und offene Praxisabnahme](PR_NOTES/TMC_FILMJAHR_PR04.md).

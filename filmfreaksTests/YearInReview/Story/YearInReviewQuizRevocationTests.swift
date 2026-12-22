@@ -40,7 +40,7 @@ struct YearInReviewQuizRevocationTests {
         model.sendStory(.changePerspective, token: active.token)
         _ = try await model.finishedSnapshot()
         let personal = try #require(model.storyPage)
-        #expect(personal.scenes == [.opening, .calendar, .finale])
+        #expect(personal.scenes == [.opening, .calendar, .memory, .twin, .personalAward, .finale])
         #expect(model.selectedClubScenes == nil && personal.quiz == nil && personal.club == nil)
         model.sendStory(.jump(.quiz), token: personal.token)
         #expect(model.storyPage == personal)

@@ -4,7 +4,7 @@ import Foundation
 /// or entire month arrays travel to the SwiftUI hierarchy.
 nonisolated struct YearInReviewReel: Equatable, Sendable {
     nonisolated enum Location: Equatable, Sendable {
-        case entry, opening, calendar, quiz, genres, award, hidden
+        case entry, opening, calendar, quiz, genres, award, memory, twin, personalAward, hidden
     }
 
     let location: Location
@@ -20,7 +20,8 @@ nonisolated struct YearInReviewReel: Equatable, Sendable {
     let pageCount: Int
 
     init?(calendar: YearInReviewFilmCalendar, cursor: YearInReviewStoryCursor,
-          club: YearInReviewClubScenes? = nil, quiz: YearInReviewQuiz? = nil) {
+          club: YearInReviewClubScenes? = nil, quiz: YearInReviewQuiz? = nil,
+          personal: YearInReviewPersonalScenes? = nil, memory: YearInReviewMemory? = nil) {
         guard !calendar.opening.isEmpty, let first = calendar.leaders.first else { return nil }
         token = cursor.reelID
         months = calendar.months
@@ -33,6 +34,9 @@ nonisolated struct YearInReviewReel: Equatable, Sendable {
         case (.quiz, false): location = .quiz
         case (.genres, false): location = .genres
         case (.award, false): location = .award
+        case (.memory, false): location = .memory
+        case (.twin, false): location = .twin
+        case (.personalAward, false): location = .personalAward
         }
         animateFan = location == .opening && cursor.animateFan
         distinguishPosters = location == .quiz && quiz?.revealed == false
@@ -67,6 +71,20 @@ nonisolated struct YearInReviewReel: Equatable, Sendable {
             case .award:
                 guard let club, !club.awards.isEmpty else { return nil }
                 films = club.awards.map(\.film)
+            case .memory:
+                guard let memory else { return nil }
+                if memory.revealed {
+                    guard let personal, personal.gaps.first?.film == memory.film else { return nil }
+                    films = personal.gaps.map(\.film)
+                } else {
+                    films = [memory.film]
+                }
+            case .twin:
+                guard let personal, !personal.twins.isEmpty else { return nil }
+                films = []
+            case .personalAward:
+                guard let personal, !personal.awards.isEmpty else { return nil }
+                films = personal.awards.map(\.film)
             case .hidden: films = []
             case .entry, .opening: films = calendar.opening
             case .calendar: return nil

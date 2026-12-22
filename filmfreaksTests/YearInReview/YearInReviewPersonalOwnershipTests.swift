@@ -20,7 +20,7 @@ struct YearInReviewPersonalOwnershipTests {
         #expect(Calculator.calculate(index: current, year: 2026, memberID: Club.id(99)) == nil)
     }
 
-    @Test func aNamesakeBlocksLegacyOwnershipButNotTheIdentifiedContribution() throws {
+    @Test func aNamesakeBlocksLegacyOwnershipButNotTheIdentifiedContribution() async throws {
         let other = User(id: Club.id(6), name: " a ")
         let former = User(id: Club.id(7), name: "A")
         let movies = [
@@ -40,6 +40,10 @@ struct YearInReviewPersonalOwnershipTests {
         #expect(a.largestGap.examples.first?.difference == -3)
         #expect(namesake.filmCount == 1)
         #expect(namesake.scoreSum == 8)
+        let personal = try await YearInReviewPersonalSceneFixture(movies, members: [Club.a, other])
+        #expect(personal.scenes.gaps.isEmpty)
+        #expect(personal.scenes.awards.map(\.film.title) == ["Mit ID"])
+        #expect(personal.scenes.awards.first?.score.value == 5)
 
         let unique = try Club.source(movies, members: [Club.a]).index(calendar: Club.calendar)
         let restored = try #require(Calculator.calculate(index: unique, year: 2026, memberID: Club.a.id))

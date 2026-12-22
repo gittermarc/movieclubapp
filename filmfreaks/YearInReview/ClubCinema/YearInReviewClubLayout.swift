@@ -28,6 +28,13 @@ struct YearInReviewClubLayout {
             return min(cap, width * (slots == 1 ? 0.49 : slots == 2 ? 0.40 : 0.297))
         case .award:
             return page.club?.awardCount == 1 ? max(1, size.width) : min(132, width * 0.40)
+        case .memory:
+            if page.memory?.revealed == false || page.personal?.gapCount == 1 { return max(1, size.width) }
+            return min(132, width * 0.40)
+        case .personalAward:
+            return page.personal?.awardCount == 1 ? max(1, size.width) : min(132, width * 0.40)
+        case .twin:
+            return 0
         default:
             return width
         }

@@ -7,7 +7,7 @@ import Foundation
 enum AppShellUITestYearClubData {
     private typealias History = AppShellUITestYearInReview
     private enum Sample: String, CaseIterable {
-        case single, tied, overlap, rounded, titles, covers, unanimous
+        case single, tied, overlap, rounded, titles, covers, unanimous, onlyGrade
     }
 
     static var accessible: Bool { flag("accessible") }
@@ -39,6 +39,10 @@ enum AppShellUITestYearClubData {
                 // One dated film, no numbers and no known genre.
                 guard original.id == History.id(15) else { return nil }
                 film.genreIds = [999_999]
+            case .onlyGrade:
+                // Nebel keeps its newer text and contributes no number. Hafen
+                // still has a comparison basis, but is the only own grade.
+                guard original.id == History.id(12) || original.id == History.id(14) else { return nil }
             case .tied:
                 film.genreIds = [[12], [16], [18], [28], [53]][index]
                 film.ratings = [History.row(first, History.a, 6), History.row(first + 1, History.b, 10)]

@@ -32,9 +32,27 @@ struct YearInReviewProfileWindowTests {
         #expect(current.report.year == 2026)
         #expect(current.report.scoreSum == 23)
 
+        for owner in [left, right] {
+            owner.startStory(generation: owner.generation)
+            let start = try #require(owner.storyPage)
+            owner.sendStory(.jump(.memory), token: start.token)
+        }
+        let earlierQuestion = try #require(left.storyPage)
+        let currentQuestion = try #require(right.storyPage)
+        #expect(earlierQuestion.memory?.gapCount == 2 && currentQuestion.memory?.gapCount == 1)
+        #expect(earlierQuestion.reel.films.first?.title == "Deich")
+        #expect(currentQuestion.reel.films.first?.title == "Hafen")
+        let reveal = YearInReviewStoryAction.answerMemory(nil, token: earlierQuestion.reel.token)
+        right.sendStory(reveal, token: currentQuestion.token)
+        left.sendStory(reveal, token: earlierQuestion.token)
+        #expect(left.storyPage?.personal?.gaps.map(\.film.title) == ["Deich", "Strand"])
+        #expect(right.storyPage == currentQuestion)
+
         let leftToken = left.generation
         let rightToken = right.generation
         setup.users.selectedUser = Club.c
+        #expect(left.storyPage == nil && right.storyPage == nil)
+        #expect(left.selectedPersonalScenes == nil && right.selectedPersonalScenes == nil)
         #expect(left.personal == nil)
         #expect(right.personal == nil)
         #expect(left.perspective == .club)

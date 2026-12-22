@@ -73,7 +73,8 @@ struct YearInReviewClubHeading: View {
                 Text(verbatim: overlap).font(.footnote)
             case .award:
                 if let club, club.awardCount == 1, let winner = club.awards.first {
-                    YearInReviewAwardStage(layout: layout, winner: winner, display: display)
+                    YearInReviewAwardStage(layout: layout, film: winner.film, score: winner.rating.value,
+                                           display: display)
                     eyebrow(awardTitle)
                 } else {
                     headline("Eure", italic: "Spitzenfilme")

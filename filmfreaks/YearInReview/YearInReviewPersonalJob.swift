@@ -1,8 +1,10 @@
 import Foundation
 
 nonisolated struct YearInReviewPersonalResult: Sendable {
+    let activationID: UUID
     let snapshot: YearInReviewPersonalSnapshot
     let filmCalendar: YearInReviewFilmCalendar
+    let scenes: YearInReviewPersonalScenes
 }
 
 /// A profile can be retired independently of an in-flight shared projection.
@@ -47,6 +49,11 @@ nonisolated struct YearInReviewPersonalJob: Sendable {
         for id in report.peerIDs where id != memberID { peers[id] = directory.uniqueNames[id] }
         let snapshot = YearInReviewPersonalSnapshot(report: report, filmTitles: titles, peerNames: peers,
                                                     comparison: comparison)
-        return YearInReviewPersonalResult(snapshot: snapshot, filmCalendar: filmCalendar)
+        guard let scenes = try? YearInReviewPersonalScenes.make(
+            index: index, snapshot: snapshot, calendar: filmCalendar,
+            checkpoint: { try Task.checkCancellation() }
+        ), !Task.isCancelled else { return nil }
+        return YearInReviewPersonalResult(activationID: activationID, snapshot: snapshot,
+                                          filmCalendar: filmCalendar, scenes: scenes)
     }
 }

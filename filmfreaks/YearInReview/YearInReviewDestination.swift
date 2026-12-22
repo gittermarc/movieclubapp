@@ -43,10 +43,14 @@ private struct YearInReviewScreen: View {
             YearInReviewStoryView(page: page) { action in
                 guard model.story.reelID == page.reel.token else { return }
                 model.sendStory(action, token: page.token)
-                guard case .answerQuiz = action, page.quiz?.revealed == false,
-                      let current = model.storyPage, current.token != page.token,
-                      current.quiz?.revealed == true, DataSafetyRuntime.allowsLiveServices else { return }
-                quizFeedback.toggle()
+                guard DataSafetyRuntime.allowsLiveServices,
+                      let current = model.storyPage, current.token != page.token else { return }
+                switch action {
+                case .answerQuiz where page.quiz?.revealed == false && current.quiz?.revealed == true,
+                     .answerMemory where page.memory?.revealed == false && current.memory?.canRetry == true:
+                    quizFeedback.toggle()
+                default: break
+                }
             }
             .sensoryFeedback(.selection, trigger: quizFeedback)
         } else {

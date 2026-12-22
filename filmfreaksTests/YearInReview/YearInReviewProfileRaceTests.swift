@@ -46,6 +46,10 @@ struct YearInReviewProfileRaceTests {
         model.select(perspective: .personal, generation: menu)
         let held = try #require(model.task)
         try await dataSafetyEventually("Suspend A's first personal answer.") { gate.isHolding }
+        #expect(model.selectedPersonalScenes == nil && model.selectedClubScenes == nil)
+        #expect(model.entryReel == nil && model.storyPage == nil && model.imageAccess == nil)
+        model.startStory(generation: model.generation)
+        #expect(model.story.scene == nil)
         let pending = model.generation
         let activation = setup.users.groupActivationID
         setup.users.selectedUser = Club.b
@@ -68,6 +72,7 @@ struct YearInReviewProfileRaceTests {
         gate.release()
         await held.value
         #expect(model.personal == nil)
+        #expect(model.selectedPersonalScenes == nil && model.storyPage == nil)
         #expect(model.perspective == .club)
         #expect(probe.personal.value == 1)
         let current = try await model.openPersonalYear()

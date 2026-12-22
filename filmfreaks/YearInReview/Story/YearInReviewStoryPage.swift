@@ -1,7 +1,7 @@
 import Foundation
 
 nonisolated enum YearInReviewStoryScene: String, Hashable, Sendable {
-    case opening, calendar, quiz, genres, award, finale
+    case opening, calendar, quiz, genres, award, memory, twin, personalAward, finale
 
     var title: String {
         switch self {
@@ -10,6 +10,9 @@ nonisolated enum YearInReviewStoryScene: String, Hashable, Sendable {
         case .quiz: "Geteilte Meinungen"
         case .genres: "Unsere Filmwelt"
         case .award: "Auszeichnung"
+        case .memory: "Weißt du noch?"
+        case .twin: "Filmzwilling"
+        case .personalAward: "Deine Auszeichnung"
         case .finale: "Jahreskarte"
         }
     }
@@ -22,6 +25,8 @@ nonisolated enum YearInReviewStoryAction: Equatable, Sendable {
     case selectMonth(Int, token: UUID)
     case selectFilmPage(Int, token: UUID)
     case answerQuiz(UUID?, token: UUID)
+    case answerMemory(Int?, token: UUID)
+    case retryMemory(token: UUID)
 }
 
 /// A single rendering. Neither a source nor a permission to select another year.
@@ -40,6 +45,8 @@ nonisolated struct YearInReviewStoryPage: Equatable, Sendable {
     let reel: YearInReviewReel
     let club: YearInReviewClubScenes?
     let quiz: YearInReviewQuiz?
+    let personal: YearInReviewPersonalScenes?
+    let memory: YearInReviewMemory?
 }
 
 /// Derive the sequence only from the selected period. A text contribution
@@ -70,6 +77,10 @@ nonisolated struct YearInReviewStoryFacts: Equatable, Sendable {
             if club.mostDivisive.count > 0 { available.append(.quiz) }
             if club.genres.mostFrequent.count > 0 { available.append(.genres) }
             if club.bestRated.count > 0 { available.append(.award) }
+        } else if let personal {
+            if personal.numericCount > 1 && personal.largestGap.count > 0 { available.append(.memory) }
+            if personal.mostSimilar.count > 0 { available.append(.twin) }
+            if personal.bestRated.count > 0 { available.append(.personalAward) }
         }
         if canOpenCard { available.append(.finale) }
         scenes = available

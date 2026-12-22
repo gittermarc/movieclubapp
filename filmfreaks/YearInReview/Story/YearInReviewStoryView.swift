@@ -53,14 +53,22 @@ struct YearInReviewStoryView: View {
         switch page.scene {
         case .opening: art.posterWidth
         case .calendar: art.stripWidth
-        case .quiz, .genres, .award: YearInReviewClubLayout(size: size, page: page).posterWidth
-        case .finale: 0
+        case .quiz, .genres, .award, .memory, .personalAward:
+            YearInReviewClubLayout(size: size, page: page).posterWidth
+        case .twin, .finale: 0
         }
     }
 
     private func portrait(_ display: YearInReviewPosterDisplay) -> Image? {
-        guard page.scene == .award, page.club?.awardCount == 1,
-              let film = page.reel.films.first else { return nil }
+        guard let film = page.reel.films.first else { return nil }
+        switch page.scene {
+        case .award where page.club?.awardCount == 1,
+             .personalAward where page.personal?.awardCount == 1,
+             .memory where page.memory?.revealed == false || page.personal?.gapCount == 1:
+            break
+        default:
+            return nil
+        }
         return display.image(for: film)
     }
 

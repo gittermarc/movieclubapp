@@ -21,7 +21,6 @@ final class YearInReviewModel: ObservableObject {
     private var requestedMember: UUID?
     private var clubCalendar: YearInReviewFilmCalendar?
     private var clubScenes: YearInReviewClubScenes?
-    private var personalCalendar: YearInReviewFilmCalendar?
     private var clubGeneration = UUID()
     let cardSession = YearInReviewCardSession()
     private let imageSession: YearInReviewImageSession
@@ -40,7 +39,8 @@ final class YearInReviewModel: ObservableObject {
             cardSession.discard()
         }
     }
-    @Published private var detail: YearInReviewPersonalSnapshot?
+    // Report, calendar and personal scenes are published and retired together.
+    @Published private var detail: YearInReviewPersonalResult?
     private(set) var task: Task<Void, Never>?
     @Published private var phase = YearInReviewPhase.loading
 
@@ -89,9 +89,13 @@ final class YearInReviewModel: ObservableObject {
     }
 
     var personal: YearInReviewPersonalSnapshot? {
-        guard let requestedMember, let detail, requestedMember == detail.report.memberID,
-              profile?.id == requestedMember, snapshot?.report.year == detail.report.year else { return nil }
-        return detail
+        guard let requestedMember, let detail, detail.activationID == observation?.profile.activationID,
+              profile?.id == requestedMember, let club = snapshot?.report else { return nil }
+        let report = detail.snapshot.report
+        guard report.memberID == requestedMember, report.period == .selected,
+              report.year == club.year, report.range == club.range, report.scope == club.scope,
+              report.libraryRevision == club.libraryRevision else { return nil }
+        return detail.snapshot
     }
 
     /// O(1) value access for this opening only. Never fall back to the club
@@ -100,7 +104,12 @@ final class YearInReviewModel: ObservableObject {
         guard !storyHidden, !cardSession.hasDraft, snapshot != nil else { return nil }
         if requestedMember == nil { return clubCalendar }
         guard personal != nil else { return nil }
-        return personalCalendar
+        return detail?.filmCalendar
+    }
+
+    var selectedPersonalScenes: YearInReviewPersonalScenes? {
+        guard !storyHidden, !cardSession.hasDraft, personal != nil else { return nil }
+        return detail?.scenes
     }
 
     var selectedClubScenes: YearInReviewClubScenes? {
@@ -137,7 +146,6 @@ final class YearInReviewModel: ObservableObject {
         closed = true
         clubCalendar = nil
         clubScenes = nil
-        personalCalendar = nil
         clubGeneration = UUID()
         requestedMember = nil
         detail = nil
@@ -204,7 +212,7 @@ final class YearInReviewModel: ObservableObject {
         }
         guard let id = profile?.id else { return }
         requestedMember = id
-        personalCalendar = nil
+        detail = nil
         generation = UUID()
         guard let job = personalJob() else {
             returnToClub()
@@ -225,7 +233,6 @@ final class YearInReviewModel: ObservableObject {
             task = nil
         }
         requestedMember = nil
-        personalCalendar = nil
         detail = nil
         generation = UUID()
     }
@@ -244,7 +251,6 @@ final class YearInReviewModel: ObservableObject {
         generation = token
         clubCalendar = nil
         clubScenes = nil
-        personalCalendar = nil
         detail = nil
         directory = nil
         index = reuse
@@ -312,15 +318,15 @@ final class YearInReviewModel: ObservableObject {
             schedule()
             return
         }
-        guard let result, profile?.id == job.memberID, let report = snapshot?.report,
+        guard let result, result.activationID == job.activationID, profile?.id == job.memberID,
+              let report = snapshot?.report, result.snapshot.report.range == report.range,
               report.year == job.year, report.scope == job.index.scope,
               report.libraryRevision == job.index.libraryRevision else {
             phase = .unavailable
             return
         }
         if result.snapshot.report.filmCount == 0 { story.reset() }
-        personalCalendar = result.filmCalendar
-        detail = result.snapshot
+        detail = result
     }
 }
 

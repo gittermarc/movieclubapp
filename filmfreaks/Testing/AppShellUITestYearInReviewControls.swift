@@ -57,6 +57,12 @@ struct AppShellUITestYearInReviewControls: View {
                     action("Abwählen", "deselect") { fixture.userStore.selectedUser = nil }
                     action("Nur Vorjahr", "pastOnly") { keepEarlierFilms() }
                     action("Genrevergleich", "genres") { prepareGenreComparison() }
+                    #if targetEnvironment(simulator)
+                    if fixture.yearPosters != nil {
+                        action("Profil A", "selectA") { selectMember(History.a.id) }
+                        action("Name B", "renameB") { renameMember(History.b.id, to: "Ben") }
+                    }
+                    #endif
                 }
             }
             .accessibilityIdentifier("shell.fixture.controls")
@@ -84,13 +90,17 @@ struct AppShellUITestYearInReviewControls: View {
     }
 
     private func renameSelectedMember() {
+        renameMember(fixture.userStore.selectedUser?.id, to: "Alex")
+    }
+
+    private func renameMember(_ id: UUID?, to name: String) {
         let store = fixture.userStore
-        guard let id = store.selectedUser?.id, let index = store.users.firstIndex(where: { $0.id == id }) else {
+        guard let id, let index = store.users.firstIndex(where: { $0.id == id }) else {
             failure = "Kein aktuelles Testprofil"
             return
         }
         // Deliberately leave the name on the selected value stale. The roster is authoritative.
-        store.users[index].name = "Alex"
+        store.users[index].name = name
     }
 
     private func changeRating(delete: Bool) {

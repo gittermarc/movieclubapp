@@ -4,6 +4,31 @@ import XCTest
 
 final class YearInReviewPersonalUITests: AppShellUITestCase {
     @MainActor
+    func testRenamedTwinAtZeroDistanceUsesTheNewRosterInTheSameOpening() throws {
+        let app = launchPosters(clubOption: "unanimous")
+        let opening = try openingID(in: app)
+        showPersonal(in: app)
+        for name in ["B", "Ben"] {
+            if name == "Ben" {
+                fixtureAction("year.renameB", in: app)
+                XCTAssertTrue(app.staticTexts["yearInReview.personal.films"].waitForExistence(timeout: 8))
+                checkProfile("A", selected: "A", in: app)
+                assertYear("2026", in: app)
+            }
+            reportAction("start", in: app).tap()
+            tapStory("next", in: app)
+            scene("calendar", contains: "5 Filme mit eigener Note", in: app)
+            tapStory("next", in: app)
+            scene("twin", contains: "Dein Filmzwilling", in: app)
+            let id = "yearInReview.story.twin.result.0"
+            let row = app.descendants(matching: .any).matching(identifier: id).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 8))
+            XCTAssertEqual(row.label, name + ". 5 gemeinsam benotete Filme. Mittlerer Abstand 0 Punkte.")
+            XCTAssertEqual(try openingID(in: app), opening)
+        }
+    }
+
+    @MainActor
     func testPersonalNumbersAndComparisonsUseTheSelectedProfile() {
         let app = launchStatistics(holdPeople: true)
         waitLabel("shell.fixture.stats.loads", equals: "1", in: app)
@@ -102,7 +127,7 @@ final class YearInReviewPersonalUITests: AppShellUITestCase {
     }
 }
 
-extension YearInReviewPersonalUITests: YearInReviewUIFlow {}
+extension YearInReviewPersonalUITests: YearInReviewStoryUIFlow {}
 
 extension YearInReviewUIFlow where Self: AppShellUITestCase {
     @MainActor

@@ -10,7 +10,7 @@ nonisolated enum YearInReviewLayoutPart: Hashable, Sendable {
     case personalMonth(Int)
     case storyStart, storyNumbers, storyClose, storyChapters, storyBackToScene
     case storyHeading, storyProgress, storyPrevious, storyNext, storyRestart
-    case storyPerspective, storyAllNumbers, storyCard
+    case storyPerspective, storyAllNumbers, storyCard, storyRetryMemory
     case storyChapter(YearInReviewStoryScene), storyScene(YearInReviewStoryScene)
     case storyMontage, storyMonth(Int), storyFilm(Int)
     case storyPagePrevious, storyPageNext, storyPagePosition

@@ -27,8 +27,9 @@ final class YearInReviewPosterBinding {
         guard let model, !reel.films.isEmpty, model.story.reelID == reel.token else { return false }
         switch reel.location {
         case .entry: return model.entryReel == reel
-        case .opening, .calendar, .quiz, .genres, .award: return model.storyPage?.reel == reel
-        case .hidden: return false
+        case .opening, .calendar, .quiz, .genres, .award, .memory, .personalAward:
+            return model.storyPage?.reel == reel
+        case .twin, .hidden: return false
         }
     }
 

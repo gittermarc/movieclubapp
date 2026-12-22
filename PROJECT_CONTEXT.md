@@ -1,5 +1,13 @@
 # PROJECT_CONTEXT.md
 
+## Filmjahr · PR 05/09 · Eigene Noten wiederentdecken · 22.12.2026
+
+Nach der ausdrücklichen Wahl von „Mein Jahr“ folgen auf den persönlichen Filmkalender je nach Datenlage „Weißt du noch?“, „Filmzwilling“ und „Deine Auszeichnung“. Wer eine alte Note erraten möchte, kann einmal tippen, direkt auflösen oder erst weiterblättern. Nur ein tatsächlich vergebenes ganzzahliges Fazit von 1 bis 10 eignet sich als Frage. Bei einer berechneten Note erklärt die Auflösung die Herkunft aus den eigenen Kriterien.
+
+Die geteilte Leinwand vergleicht die eigene Note mit dem Schnitt der übrigen Bewertungen. Der Filmzwilling beruht auf gemeinsam benoteten Filmen. Die Auszeichnung verwendet das persönliche Ergebnis. „Alle Zahlen“ und der persönliche Karteneditor bleiben erreichbar. Die Karte enthält weder Mitspielernamen noch einzelne Notenpaare oder den Tipp. Die Clubfolge aus PR04 einschließlich FIX01 bleibt erhalten.
+
+[Umsetzung, Beispiele und offene Abnahme](PR_NOTES/TMC_FILMJAHR_PR05.md)
+
 ## Filmjahr · PR 04/09 · Rätsel, Filmwelt und Auszeichnung · 21.12.2026
 
 „Unser Jahr“ zeigt nach dem Filmkalender bis zu drei weitere Kapitel. Bei „Geteilte Meinungen“ könnt ihr unter drei Filmen tippen, direkt auflösen oder weiterblättern. „Unsere Filmwelt“ zeigt, welche Genres in wie vielen Filmen vorkommen. Die Auszeichnung gilt dem nach den bisherigen Clubregeln am besten bewerteten Film oder allen gleichauf Führenden. Für jedes Kapitel müssen ausreichend Daten vorliegen.

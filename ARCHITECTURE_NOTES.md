@@ -1,5 +1,15 @@
 # ARCHITECTURE_NOTES.md
 
+## Filmjahr · PR 05/09 · Persönliche Szenen je Öffnung · 22.12.2026
+
+YearInReviewPersonalJob bereitet nach dem Perspektivwechsel den persönlichen Bericht, den bisherigen Vergleich, den Filmkalender und die Szenen in einem abbrechbaren Hintergrundauftrag vor. YearInReviewPersonalResult bindet diese Werte an die Profilaktivierung. YearInReviewPersonalScenes prüft die Belege gegen den Index, die eigene Jahresmenge und den zugehörigen Kalendertag. Die Sichten erhalten höchstens drei Beispiele je Rang. Sie berechnen keine Rangliste.
+
+YearInReviewModel gibt die persönliche Projektion nur zusammen mit der passenden Öffnung, Generation, Profilaktivierung, Gruppe, Revision und Berichtsperiode frei. Während der Berechnung gibt es keinen persönlichen Durchlauf. Ein Wechsel der Profilwahl verwirft die persönliche Projektion und erhält das gültige Clubjahr. Die vorhandene Beobachtung löst Namen erneut aus dem aktuellen Verzeichnis auf.
+
+YearInReviewStoryCursor führt pro Durchlauf genau eine flüchtige Antwortrunde. Die Frage enthält kein gekennzeichnetes Lösungsfeld. Film und Tasten reichen für die Darstellung. Kapitel und Bildauswahl haben getrennte kurzlebige Kennungen. Nach der ersten Auflösung sind die bisherigen Aktionen ungültig. Poster laufen über die vorhandene Bindung, die Darstellung über die gemeinsame Bühne aus PR04. Der Filmzwilling braucht keine Bildquelle. Die Kartenfreigabe bleibt eigenständig.
+
+[Technische Entscheidungen und Nachweise](PR_NOTES/TMC_FILMJAHR_PR05.md)
+
 ## Filmjahr · PR 04/09 · Belege und Bedienung der Club-Szenen · 21.12.2026
 
 YearInReviewJob erzeugt im bestehenden Hintergrundauftrag aus dem ausgewählten Bericht, dessen Index und dem Filmkalender die begrenzten YearInReviewClubScenes. Die bisherigen Leader bestimmen alle Spitzen, Stimmenbasen und Gleichstände. Nur für die Auswahl unterscheidbarer Rätselalternativen vergleicht der Auftrag vorübergehend bekannte Motivschlüssel der Originalquelle. Die Schlüssel gelangen weder in den Jahresindex noch in die Ansicht.

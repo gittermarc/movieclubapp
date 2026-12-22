@@ -34,8 +34,11 @@ extension YearInReviewModel {
         // Until a deliberate reveal, the SwiftUI hierarchy receives only the
         // alternatives. The solution and the votes remain with the owner.
         let visible = quiz?.revealed == false ? nil : club
+        let evidence = story.chaptersOpen ? nil : selectedPersonalScenes?.visible(in: scene)
+        let memory = scene == .memory ? evidence.flatMap { YearInReviewMemory(personal: $0, run: story.quizRun) } : nil
+        let disclosed = memory?.revealed == false ? nil : evidence
         guard let reel = YearInReviewReel(calendar: calendar, cursor: story,
-                                           club: visible, quiz: quiz) else { return nil }
+                                          club: visible, quiz: quiz, personal: disclosed, memory: memory) else { return nil }
         return YearInReviewStoryPage(
             year: snapshot.report.year, perspective: perspective,
             filmCount: facts.films, highlightCount: facts.highlight,
@@ -43,7 +46,7 @@ extension YearInReviewModel {
             scene: scene, chaptersOpen: story.chaptersOpen, token: story.token,
             cutoff: YearInReviewViewText.cutoff(snapshot),
             activeMemberCount: perspective == .club ? snapshot.report.totals.activeMemberCount : 0,
-            reel: reel, club: visible, quiz: quiz
+            reel: reel, club: visible, quiz: quiz, personal: disclosed, memory: memory
         )
     }
 
@@ -63,9 +66,16 @@ extension YearInReviewModel {
 
     func sendStory(_ action: YearInReviewStoryAction, token: UUID) {
         guard token == story.token, let page = storyPage, page.token == token else { return }
-        if let next = story.moving(action, in: page.scenes, token: token)
-            ?? story.selecting(action, on: page.reel)
-            ?? selectedClubScenes.flatMap({ story.answering(action, on: page, club: $0) }) {
+        let next: YearInReviewStoryCursor?
+        switch action {
+        case .answerQuiz:
+            next = selectedClubScenes.flatMap { story.answering(action, on: page, club: $0) }
+        case .answerMemory, .retryMemory:
+            next = selectedPersonalScenes.flatMap { story.recalling(action, on: page, personal: $0) }
+        default:
+            next = story.moving(action, in: page.scenes, token: token) ?? story.selecting(action, on: page.reel)
+        }
+        if let next {
             objectWillChange.send()
             invalidateImages()
             story = next
