@@ -1,85 +1,53 @@
 import Foundation
 
-/// Strict text adapter. A repeated hour must be chosen again after changing the input.
+/// Only successfully resolved minutes enter the list. Binding to the shared
+/// time is explicit and transient, never inferred from the numeric value.
 nonisolated struct MovieNightPollOptionDraft: Equatable, Sendable, Identifiable {
-    let id: UUID
-    var dateText: String {
-        didSet { if dateText != oldValue { resetResolution() } }
-    }
-    var timeText: String {
-        didSet { if timeText != oldValue { resetResolution() } }
-    }
-    var occurrence: MovieNightPollTimeOccurrence?
+    let day: MovieNightPollDay
+    let time: MovieNightPollStartTime
+    let isShared: Bool
+    let occurrence: MovieNightPollTimeOccurrence?
+    let value: MovieNightPollDateOption
 
-    // At most one calendar lookup per changed row, also for invalid times.
-    // The cache belongs to the draft and is independent of the current clock.
-    private var preparedZone: String?
-    private var preparedTimes: Result<[Date], MovieNightPollError>?
-
-    init(id: UUID = UUID(), dateText: String = "", timeText: String = "",
-         occurrence: MovieNightPollTimeOccurrence? = nil) {
-        self.id = id
-        self.dateText = dateText
-        self.timeText = timeText
-        self.occurrence = occurrence
+    var id: UUID { value.id }
+    var key: String {
+        day.key + "." + time.key + (occurrence.map { "." + $0.rawValue } ?? "")
     }
 
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.id == rhs.id && lhs.dateText == rhs.dateText && lhs.timeText == rhs.timeText
-            && lhs.occurrence == rhs.occurrence
-    }
-
-    mutating func resetResolution() {
-        occurrence = nil
-        preparedZone = nil
-        preparedTimes = nil
-    }
-
-    mutating func prepare(in zoneID: String) {
-        guard preparedZone != zoneID else { return }
-        do { preparedTimes = .success(try localTime().candidates(in: zoneID)) }
-        catch let issue as MovieNightPollError { preparedTimes = .failure(issue) }
-        catch { preparedTimes = .failure(.unreadable) }
-        preparedZone = zoneID
-    }
-
-    func candidates(in zoneID: String) throws -> [Date] {
-        if preparedZone == zoneID, let preparedTimes { return try preparedTimes.get() }
-        return try localTime().candidates(in: zoneID)
-    }
-
-    func resolved(in zoneID: String) throws -> MovieNightPollDateOption {
-        let date = try MovieNightPollLocalTime.select(candidates(in: zoneID), occurrence: occurrence)
-        return try MovieNightPollDateOption(id: id, startDate: date)
-    }
-
-    func preview(in zoneID: String, deviceTimeZone: TimeZone = .current) throws -> String {
-        try previewLabel(in: zoneID, deviceTimeZone: deviceTimeZone).text
-    }
-
-    func previewLabel(in zoneID: String, deviceTimeZone: TimeZone) throws -> MovieNightPollTimeLabel {
-        let option = try resolved(in: zoneID)
-        return MovieNightPollTimeLabel(date: option.startDate, planningTimeZoneID: zoneID,
-            deviceTimeZone: deviceTimeZone)
-    }
-
-    private func localTime() throws -> MovieNightPollLocalTime {
-        let date = try numbers(dateText, separator: ".", lengths: [2, 2, 4],
-            message: "Trage das Datum vollständig als TT.MM.JJJJ ein.")
-        let time = try numbers(timeText, separator: ":", lengths: [2, 2],
-            message: "Trage die Uhrzeit vollständig als HH:mm ein.")
-        return MovieNightPollLocalTime(year: date[2], month: date[1], day: date[0], hour: time[0], minute: time[1])
-    }
-
-    private func numbers(_ text: String, separator: Character, lengths: [Int], message: String) throws -> [Int] {
-        let pieces = text.split(separator: separator, omittingEmptySubsequences: false)
-        guard pieces.count == lengths.count else { throw MovieNightPollError.invalidInput(message) }
-        var values: [Int] = []
-        for (index, piece) in pieces.enumerated() {
-            guard piece.count == lengths[index], piece.utf8.allSatisfy({ $0 >= 48 && $0 <= 57 }),
-                  let value = Int(piece) else { throw MovieNightPollError.invalidInput(message) }
-            values.append(value)
+    init(id: UUID, day: MovieNightPollDay, time: MovieNightPollStartTime, isShared: Bool,
+         occurrence: MovieNightPollTimeOccurrence?, zoneID: String, now: Date) throws {
+        self.day = day
+        self.time = time
+        self.isShared = isShared
+        var candidates: [Date] = []
+        do {
+            candidates = try day.at(time).candidates(in: zoneID)
+            let date = try MovieNightPollLocalTime.select(candidates, occurrence: occurrence)
+            guard date > now else {
+                throw MovieNightPollError.invalidInput(
+                    "Diese Zeit liegt nicht mehr in der Zukunft. Wähle eine spätere Uhrzeit oder einen anderen Tag.")
+            }
+            self.occurrence = candidates.count == 2 ? occurrence : nil
+            value = try MovieNightPollDateOption(id: id, startDate: date)
+        } catch {
+            throw MovieNightPollDayIssue(day: day, time: time, reason: error.localizedDescription,
+                candidates: candidates)
         }
-        return values
     }
+}
+
+nonisolated struct MovieNightPollDayIssue: LocalizedError, Equatable, Sendable {
+    let day: MovieNightPollDay
+    let time: MovieNightPollStartTime
+    let reason: String
+    let candidates: [Date]
+
+    init(day: MovieNightPollDay, time: MovieNightPollStartTime, reason: String, candidates: [Date] = []) {
+        self.day = day
+        self.time = time
+        self.reason = reason
+        self.candidates = candidates
+    }
+
+    var errorDescription: String? { "\(day.stamp) um \(time.text) Uhr. \(reason)" }
 }

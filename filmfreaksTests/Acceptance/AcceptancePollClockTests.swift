@@ -87,21 +87,30 @@ struct AcceptancePollClockTests {
             let create = MovieNightPollCreateModel(authority: f.authority(), nights: f.nights,
                 makeAuthority: { f.authority() }, now: { f.now })
             #expect(!create.hasChanges && !create.protectsDismissal)
-            create.edit {
-                $0.title = "Zeitumstellung"
-                $0.options[0].dateText = "28.03.2027"
-                $0.options[0].timeText = "02:30"
-                $0.options[1].dateText = "31.10.2027"
-                $0.options[1].timeText = "02:30"
-                $0.options[1].occurrence = .last
-            }
-            #expect(!create.canSave)
+            create.edit { $0.title = "Zeitumstellung" }
+            let spring = MovieNightPollDay(year: 2027, month: 3, day: 28)
+            let autumn = MovieNightPollDay(year: 2027, month: 10, day: 31)
+            create.setSharedTime(.init(hour: 2, minute: 30))
+            create.tap(spring)
+            #expect(create.correction?.issue?.day == spring)
+            #expect(!create.canSave && create.draft.options.isEmpty)
             await create.save()
             let before = try await f.local.loadConfirmed()
             #expect(before.pollRecords.isEmpty && create.submission == nil)
-            create.edit { $0.options[0].dateText = "31.10.2027" }
-            #expect(!create.canSave)
-            create.edit { $0.options[0].occurrence = .first }
+            create.tap(autumn)
+            create.correct(autumn)
+            let overlap = try #require(create.timeSession?.issue)
+            #expect(overlap.candidates.count == 2 && !create.canSave)
+            create.choose(.last, for: overlap)
+            create.commitTime()
+            let late = try #require(create.draft.options.first)
+            #expect(!create.canSave && late.isShared)
+            create.openTime(late.id)
+            create.commitTime(adding: true)
+            let second = try #require(create.timeSession?.issue)
+            #expect(!create.canSave && create.draft.options.count == 1)
+            create.choose(.first, for: second)
+            create.commitTime(adding: true)
             let ids = create.draft.options.map(\.id)
             try #require(create.canSave)
             await create.save()
@@ -142,7 +151,10 @@ struct AcceptancePollClockTests {
             let before = try await f.local.loadConfirmed()
             #expect(before.pollRecords.isEmpty)
             #expect(before.pollsByGroup[f.group]?.isEmpty ?? true)
-            create.edit { $0.options[0].timeText = "20:01" }
+            let first = try #require(draft.options.first)
+            create.openTime(first.id)
+            create.updateTime(.init(hour: 20, minute: 1))
+            create.commitTime()
             try #require(create.canSave)
             await create.save()
             let content = try f.poll(create.pollID).dateContent()
@@ -159,13 +171,9 @@ struct AcceptancePollClockTests {
     private func makeCreation(_ f: AcceptanceJourneyFixture) -> MovieNightPollCreateModel {
         let model = MovieNightPollCreateModel(authority: f.authority(), nights: f.nights,
             makeAuthority: { f.authority() }, planningTimeZoneID: "UTC", now: { f.now })
-        model.edit {
-            $0.title = "Die injizierte Uhr gilt bis zum bestätigten Write"
-            $0.options[0].dateText = "02.01.1970"
-            $0.options[0].timeText = "20:00"
-            $0.options[1].dateText = "03.01.1970"
-            $0.options[1].timeText = "20:00"
-        }
+        model.edit { $0.title = "Die injizierte Uhr gilt bis zum bestätigten Write" }
+        model.tap(.init(year: 1970, month: 1, day: 2))
+        model.tap(.init(year: 1970, month: 1, day: 3))
         return model
     }
 }

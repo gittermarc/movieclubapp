@@ -13,7 +13,10 @@ final class MovieNightPollCreateModel: ObservableObject {
     var id: UUID { pollID }
     private let resultEventID = UUID()
     private let contentRevision = UUID()
-    private let initialTimeZoneID: String
+    let planningZone: TimeZone
+    @Published var month: MovieNightPollDay
+    @Published var timeSession: MovieNightPollTimeSession?
+    @Published var correction: MovieNightPollTimeSession?
     @Published private(set) var draft: MovieNightPollCreateDraft
     @Published private(set) var isSaving = false
     @Published private(set) var isComplete = false
@@ -37,19 +40,20 @@ final class MovieNightPollCreateModel: ObservableObject {
             // then use the live editor clock for any actual publication at the write boundary.
             await nights.performPoll(command, authority: authority, now: command.requestedAt, publicationClock: now)
         }
-        initialTimeZoneID = planningTimeZoneID
+        let zone = TimeZone(identifier: planningTimeZoneID) ?? .gmt
+        planningZone = zone
+        month = MovieNightPollDay(date: now(), zone: zone)
         draft = MovieNightPollCreateDraft(planningTimeZoneID: planningTimeZoneID)
     }
 
     var isCurrent: Bool { openingAuthority.isCurrent }
     var needsStorageRetry: Bool { submission != nil && !isComplete }
-    var hasChanges: Bool {
-        !isComplete && (!draft.title.isEmpty || !draft.note.isEmpty || draft.planningTimeZoneID != initialTimeZoneID || draft.options.count != 2
-            || draft.options.contains { !$0.dateText.isEmpty || !$0.timeText.isEmpty || $0.occurrence != nil })
-    }
-    var protectsDismissal: Bool { isSaving || hasChanges || needsStorageRetry }
+    var today: MovieNightPollDay { MovieNightPollDay(date: now(), zone: planningZone) }
+    var hasChanges: Bool { !isComplete && draft.hasChanges }
+    var protectsDismissal: Bool { isSaving || hasChanges || needsStorageRetry || timeSession != nil }
     var canEdit: Bool { isCurrent && !isSaving && !isComplete && submission == nil && !isConflicted && !permissionWasDenied }
     var validationMessage: String? {
+        guard draft.hasChanges else { return nil }
         guard openingAuthority.actorID != nil, openingAuthority.context.groupId?.isEmpty == false else {
             return MovieNightPollError.invalidContext.localizedDescription
         }
@@ -57,18 +61,22 @@ final class MovieNightPollCreateModel: ObservableObject {
         catch { return error.localizedDescription }
     }
     var canSave: Bool {
-        isCurrent && !isSaving && !isComplete && !isConflicted && !permissionWasDenied
-            && (needsStorageRetry || validationMessage == nil)
+        timeSession == nil && isCurrent && !isSaving && !isComplete && !isConflicted && !permissionWasDenied
+            && (needsStorageRetry || (draft.hasChanges && validationMessage == nil))
     }
 
     func edit(_ body: (inout MovieNightPollCreateDraft) -> Void) {
-        guard canEdit else { return }
+        guard canEdit, timeSession == nil else { return }
         var next = draft
         body(&next)
-        next.prepareOptions()
+        correction = nil
         draft = next
         message = nil
         outcome = nil
+    }
+
+    func reportFailure(_ description: String) {
+        message = description
     }
 
     private func command(operationID: UUID) throws -> MovieNightPollCommand {
@@ -80,7 +88,7 @@ final class MovieNightPollCreateModel: ObservableObject {
     }
 
     func save() async {
-        guard isCurrent, !isSaving, !isComplete, !isConflicted, !permissionWasDenied,
+        guard draft.hasChanges || needsStorageRetry, timeSession == nil, isCurrent, !isSaving, !isComplete, !isConflicted, !permissionWasDenied,
               !Task.isCancelled else { return }
         if !needsStorageRetry, let issue = validationMessage {
             message = issue

@@ -1,16 +1,25 @@
 import CoreGraphics
+import Foundation
 import XCTest
 
 @MainActor
 extension MovieNightPollTimeUITests {
     func openDateForm(in app: XCUIApplication) {
         let open = app.buttons["movieNight.polls.create"]
-        reveal(open, in: app)
+        let list = app.scrollViews["movieNight.polls.list"]
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        let inset = app.descendants(matching: .any).matching(identifier: "movieNight.planning.section").firstMatch
+        revealByScrolling(open, in: app, attempts: 40, scroll: list, inset: inset)
         XCTAssertTrue(open.isEnabled)
         open.tap()
         XCTAssertTrue(app.scrollViews["movieNight.poll.create.form"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["movieNight.poll.create.save"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["movieNight.poll.create.save"].isEnabled)
+        XCTAssertTrue(app.staticTexts["Wann habt ihr Zeit?"].exists)
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        assertMonth("Oktober 2030", in: app)
+        assertCount(0, in: app)
+        XCTAssertTrue(app.buttons["movieNight.poll.shared.2000"].isSelected)
         XCTAssertFalse(app.descendants(matching: .any)["movieNight.poll.create.time-zone"].exists)
         XCTAssertFalse(app.staticTexts["Planungszeitzone"].exists)
         for field in app.textFields.allElementsBoundByIndex {
@@ -18,10 +27,9 @@ extension MovieNightPollTimeUITests {
         }
     }
 
-    @discardableResult
-    func enterField(_ id: String, text: String, in app: XCUIApplication) -> XCUIElement {
-        let single = app.textFields[id]
-        let field = id == "movieNight.poll.create.title" && !single.exists ? app.textViews[id] : single
+    func enterTitle(_ text: String, in app: XCUIApplication) -> XCUIElement {
+        let id = "movieNight.poll.create.title"
+        let field = app.textFields[id].exists ? app.textFields[id] : app.textViews[id]
         exposeInput(field, in: app)
         field.tap()
         field.typeText(text)
@@ -29,13 +37,54 @@ extension MovieNightPollTimeUITests {
         return field
     }
 
-    func chooseOccurrence(_ choice: String, row: Int, offset: String, in app: XCUIApplication) {
-        let button = app.buttons["movieNight.poll.option.\(row).occurrence.\(choice)"]
-        exposeInput(button, in: app)
+    func pollElement(_ id: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "movieNight.poll.\(id)").firstMatch
+    }
+
+    func assertCount(_ count: Int, in app: XCUIApplication) {
+        let value = pollElement("selection.count", in: app)
+        XCTAssertTrue(value.waitForExistence(timeout: 5))
+        XCTAssertEqual(value.label, "\(count) von 12 Terminen")
+        let edits = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movieNight.poll.selection.edit."))
+        XCTAssertEqual(edits.count, count)
+    }
+
+    func assertMonth(_ text: String, in app: XCUIApplication) {
+        let month = pollElement("calendar.month", in: app)
+        XCTAssertTrue(month.wait(for: \.label, toEqual: text, timeout: 5))
+    }
+
+    func nextMonths(_ months: [String], in app: XCUIApplication) {
+        for month in months {
+            tapForm("calendar.next", in: app)
+            assertMonth(month, in: app)
+        }
+    }
+
+    @discardableResult
+    func tapForm(_ suffix: String, in app: XCUIApplication, forward: Bool = true) -> XCUIElement {
+        let button = app.buttons["movieNight.poll.\(suffix)"]
+        exposeInput(button, in: app, forward: forward)
+        XCTAssertTrue(button.isEnabled)
+        XCTAssertGreaterThanOrEqual(button.frame.width, 44)
         XCTAssertGreaterThanOrEqual(button.frame.height, 44)
-        XCTAssertTrue(button.label.contains(offset))
         button.tap()
-        XCTAssertTrue(button.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        return button
+    }
+
+    @discardableResult
+    func assertSelection(_ key: String, contains text: String, in app: XCUIApplication) -> XCUIElement {
+        let button = app.buttons["movieNight.poll.selection.edit.\(key)"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertTrue(button.label.contains(text), button.label)
+        return button
+    }
+
+    func keepPollScreen(_ title: String, in app: XCUIApplication) {
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = title
+        capture.lifetime = .keepAlways
+        add(capture)
     }
 
     /// The interactive keyboard can move the pinned action during a drag.

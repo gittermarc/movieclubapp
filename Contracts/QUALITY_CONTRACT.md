@@ -34,6 +34,8 @@ Hosts. Weitere Qualitäts-PRs werden hierdurch nicht vorweggenommen.
 
 ## Gemeinsame Darstellung und Accessibility
 
+Die [Kalenderauswahl](MOVIE_NIGHT_POLL_CONTRACT.md#kalenderauswahl-ab-abstimmungen-pr-02) benötigt bei sieben Spalten mindestens 44 pt je Tag zuzüglich Zwischenräumen und Außenabständen. Bei 320 pt und ab den Accessibility-Schriftgrößen steht jeder Tag in der Monatsliste. VoiceOver benennt das volle Datum, Heute, die Anzahl und die mögliche Aktion. Zeitwahl und Auswahl der Tage benötigen keine Tastatur. Große Schrift verwendet native Menüs für Stunde und Minute. Eine gescheiterte Änderung bleibt am betroffenen Datum korrigierbar.
+
 Die [Terminoptionen](MOVIE_NIGHT_POLL_CONTRACT.md#terminzeiten-ab-abstimmungen-pr-01) bleiben bei AX5 und schmaler Fensterbreite vollständig lesbar. Das gilt auch für „Bei dir“ mit eigenem Datum und für beide Zeitversätze einer doppelten Ortszeit. VoiceOver verbindet jede Antwort mit dem betreffenden Termin und ihrem Wert. Die beiden Vorkommen haben eigene Bedienziele mit mindestens 44 pt Höhe.
 
 Abstände, Rundungen und Schriftentwurf kommen aus DisplaySettings. Tints folgen

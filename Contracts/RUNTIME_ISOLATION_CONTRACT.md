@@ -34,6 +34,8 @@ Gruppenprüfung und Domain-Syncstatus bleiben getrennt. Ein früher erfolgreiche
 
 ## Nachweis und Grenze
 
+Für die [Kalenderauswahl](../PR_NOTES/TMC_ABSTIMMUNGEN_PR02.md) verwenden Unit- und Hostingtests die injizierte Uhr, transiente Darstellungseinstellungen und die bestehende isolierte Testumgebung. Die UI-Tests für die Monatsliste verwenden die vorhandene Größensteuerung des Planungshosts. Die Kalenderwoche und der Tag in der Planungszone sind unabhängig von der Gerätezone.
+
 Die [Prüfungen der Terminzeiten](../PR_NOTES/TMC_ABSTIMMUNGEN_PR01.md) verwenden explizite Zeitzonenwerte und vorhandene isolierte Uhren. Für den UI-Weg bleiben die lokalen Planungsdaten und die bestehende Auswahl des Testhosts maßgeblich. Die Prüfungen ändern weder die Gerätesprache noch die Systemzeitzone und benötigen keinen weiteren Startschalter.
 
 Reine Tests injizieren Werte und kontrollierte Folgen von Erkennungsdaten in eigene Policies. Sie verändern keine Prozessumgebung und öffnen keine produktiven Defaults oder Dateien. Reale Host-, Service- und Persistenzisolationsprüfungen bleiben zusätzlich erhalten. Der geänderte Gerätebefund muss mit demselben installierten Build über Xcode und anschließend ohne Debugsitzung vom Homescreen lokal bestätigt werden. Welches einzelne alte Erkennungssignal auf dem Gerät ausgelöst hat, ist weiterhin nicht nachgewiesen.

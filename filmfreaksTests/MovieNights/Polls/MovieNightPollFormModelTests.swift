@@ -12,19 +12,33 @@ struct MovieNightPollFormModelTests {
                 makeAuthority: { f.planningAuthority() }, planningTimeZoneID: "UTC", now: { PollTestSupport.now })
             #expect(model.draft.planningTimeZoneID == "Europe/Berlin" && utc.draft.planningTimeZoneID == "UTC")
             #expect(!model.hasChanges && !model.protectsDismissal && !utc.hasChanges && !utc.protectsDismissal)
-            fill(model)
-            model.edit {
-                $0.options[0].dateText = "31.10.2027"
-                $0.options[0].timeText = "02:30"
-            }
-            #expect(!model.canSave)
-            model.edit { $0.options[0].occurrence = .last }
+            let day = MovieNightPollDay(year: 2027, month: 10, day: 31)
+            model.tap(day)
+            let id = try #require(model.draft.options.first?.id)
+            model.tap(.init(year: 2099, month: 6, day: 2))
+            model.edit { $0.title = "Unser nächster Filmabend" }
+            model.openTime(id)
+            model.updateTime(.init(hour: 2, minute: 30))
+            model.commitTime()
+            let issue = try #require(model.timeSession?.issue)
+            #expect(!model.canSave && issue.candidates.count == 2)
+            model.choose(.last, for: issue)
+            model.commitTime()
             model.edit { $0.note = "Zeitumstellung" }
-            #expect(model.canSave && model.draft.options[0].occurrence == .last)
-            model.edit { $0.options[0].timeText = "02:31" }
-            #expect(!model.canSave && model.draft.options[0].occurrence == nil)
-            model.edit { $0.options[0].occurrence = .first }
-            #expect(model.canSave)
+            #expect(model.canSave && model.draft.options.first?.occurrence == .last)
+            model.openTime(id)
+            model.commitTime()
+            let renewed = try #require(model.timeSession?.issue)
+            model.choose(.first, for: renewed)
+            model.updateTime(.init(hour: 2, minute: 31))
+            #expect(!model.canSave && model.timeSession?.occurrences.isEmpty == true)
+            model.commitTime()
+            let updated = try #require(model.timeSession?.issue)
+            model.choose(.last, for: renewed)
+            #expect(model.timeSession?.occurrences.isEmpty == true)
+            model.choose(.first, for: updated)
+            model.commitTime()
+            #expect(model.canSave && model.draft.options.first?.id == id)
             await model.save()
             let disk = try await f.local.loadConfirmed()
             let poll = try #require(disk.pollsByGroup[f.group]?.first)
@@ -41,7 +55,7 @@ struct MovieNightPollFormModelTests {
                 makeAuthority: { f.planningAuthority() }, now: { clock.now })
             fill(model)
             let draft = model.draft
-            let first = try draft.options[0].resolved(in: draft.planningTimeZoneID)
+            let first = try #require(draft.options.first?.value)
             clock.now = first.startDate.addingTimeInterval(-1)
             #expect(model.canSave)
             let gate = SnapshotBuildTestGate()
@@ -57,7 +71,9 @@ struct MovieNightPollFormModelTests {
             #expect(disk.pollsByGroup[f.group]?.isEmpty ?? true)
             #expect(model.canEdit && !model.canSave && model.submission == nil)
             #expect(model.message?.contains("Zukunft") == true && model.draft == draft)
-            model.edit { $0.options[0].timeText = "19:31" }
+            model.openTime(first.id)
+            model.updateTime(.init(hour: 19, minute: 31))
+            model.commitTime()
             #expect(model.canSave)
             await model.save()
             let saved = try await f.local.loadConfirmed()
@@ -76,7 +92,7 @@ struct MovieNightPollFormModelTests {
             await model.save()
             let command = try #require(model.submission)
             let content = try command.targetPoll.dateContent()
-            clock.now = content.options[0].startDate
+            clock.now = try #require(content.options.first?.startDate)
             #expect(model.needsStorageRetry && model.canSave && !model.canEdit)
             await model.save()
             let disk = try await f.local.loadConfirmed()
@@ -242,13 +258,16 @@ struct MovieNightPollFormModelTests {
     }
 
     private func fill(_ model: MovieNightPollCreateModel) {
-        model.edit {
-            $0.title = "Unser nächster Filmabend"
-            $0.options[0].dateText = "01.06.2099"
-            $0.options[0].timeText = "19:30"
-            $0.options[1].dateText = "02.06.2099"
-            $0.options[1].timeText = "20:00"
+        model.edit { $0.title = "Unser nächster Filmabend" }
+        model.tap(.init(year: 2099, month: 6, day: 1))
+        guard let id = model.draft.options.first?.id else {
+            Issue.record("Der erste Kalendertermin fehlt.")
+            return
         }
+        model.openTime(id)
+        model.updateTime(.init(hour: 19, minute: 30))
+        model.commitTime()
+        model.tap(.init(year: 2099, month: 6, day: 2))
     }
 
     private func seedPoll(_ f: CompletionWorkflowFixture) async throws -> MovieNightPoll {

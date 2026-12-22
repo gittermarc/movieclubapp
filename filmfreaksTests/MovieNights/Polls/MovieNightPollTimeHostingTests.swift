@@ -11,7 +11,9 @@ struct MovieNightPollTimeHostingTests {
     @Test func repeatedTimeWithTravelPreviewFitsAllPresetsAndGrowsAtAX5() throws {
         let display = try isolatedDisplay()
         let newYork = try #require(TimeZone(identifier: "America/New_York"))
-        let draft = MovieNightPollOptionDraft(dateText: "31.10.2027", timeText: "02:30", occurrence: .last)
+        let draft = try MovieNightPollOptionDraft(id: UUID(), day: .init(year: 2027, month: 10, day: 31),
+            time: .init(hour: 2, minute: 30), isShared: false, occurrence: .last,
+            zoneID: "Europe/Berlin", now: PollTestSupport.now)
         for preset in DisplaySettings.AppearancePreset.allCases {
             display.applyPreset(preset)
             let widths: [CGFloat] = preset == .redCarpet || preset == .driveIn ? [288, 508, 720] : [288]
@@ -25,13 +27,31 @@ struct MovieNightPollTimeHostingTests {
     @Test func springCorrectionAndUnansweredAutumnChoiceFitInNarrowAndWideLayouts() throws {
         let display = try isolatedDisplay()
         let berlin = try #require(TimeZone(identifier: "Europe/Berlin"))
-        let spring = MovieNightPollOptionDraft(dateText: "28.03.2027", timeText: "02:30")
-        let autumn = MovieNightPollOptionDraft(dateText: "31.10.2027", timeText: "02:30")
-        for preset in [DisplaySettings.AppearancePreset.redCarpet, .driveIn] {
-            display.applyPreset(preset)
-            for width in [CGFloat(288), 720] {
-                check(spring, display: display, device: berlin, width: width)
-                check(autumn, display: display, device: berlin, width: width)
+        let spring = MovieNightPollDay(year: 2027, month: 3, day: 28)
+        let autumn = MovieNightPollDay(year: 2027, month: 10, day: 31)
+        let time = MovieNightPollStartTime(hour: 2, minute: 30)
+        for day in [spring, autumn] {
+            var draft = MovieNightPollCreateDraft()
+            do {
+                try draft.apply(.add(day, individual: time), now: PollTestSupport.now)
+                Issue.record("Eine ungültige oder mehrdeutige Uhrzeit erfordert eine Korrektur.")
+            } catch let issue as MovieNightPollDayIssue {
+                #expect(issue.day == day && issue.time == time && draft.options.isEmpty)
+                #expect(issue.candidates.count == (day == autumn ? 2 : 0))
+                let editor = VStack {
+                    MovieNightPollMinutePicker(time: .constant(time))
+                    MovieNightPollTimeChoices(time: time, choose: { _ in
+                        Issue.record("Die Darstellung darf keine Uhrzeit wählen.")
+                    }, other: nil)
+                    MovieNightPollTimeFeedback(issue: issue, zone: berlin, selection: nil,
+                        choose: { _ in Issue.record("Keine automatische Wahl beim Anzeigen.") })
+                }
+                for preset in [DisplaySettings.AppearancePreset.redCarpet, .driveIn] {
+                    display.applyPreset(preset)
+                    for width in [CGFloat(288), 508, 720] {
+                        measure(editor, display: display, device: berlin, width: width)
+                    }
+                }
             }
         }
     }
@@ -73,13 +93,16 @@ struct MovieNightPollTimeHostingTests {
 
     private func check(_ draft: MovieNightPollOptionDraft, display: DisplaySettings,
                        device: TimeZone, width: CGFloat) {
-        let input = Binding<MovieNightPollOptionDraft>(get: { draft }, set: { _ in
-            Issue.record("Die Darstellung hat die Eingabe geändert.")
-        })
-        let row = MovieNightPollOptionFieldsView(option: input, number: 2,
-            planningTimeZoneID: "Europe/Berlin", canRemove: true) {
-                Issue.record("Die Darstellung hat einen Termin entfernt.")
-            }
+        let row = VStack {
+            Text("Startzeit · 20:00 Uhr").font(.headline)
+            MovieNightPollTimeChoices(time: .standard,
+                choose: { _ in Issue.record("Die Darstellung darf keine Zeit auswählen.") },
+                other: { Issue.record("Kein automatisches Öffnen der Uhrzeitwahl.") })
+            Text("Deine Termine").font(.headline)
+            MovieNightPollOptionFieldsView(option: draft, planningTimeZoneID: "Europe/Berlin", expired: false,
+                onEdit: { Issue.record("Die Darstellung hat die Eingabe geändert.") },
+                onRemove: { Issue.record("Die Darstellung hat einen Termin entfernt.") })
+        }
         measure(row, display: display, device: device, width: width)
     }
 

@@ -675,6 +675,8 @@ gemeinsame Einstimmigkeitsregel dieselbe unveränderte UI-Erwartung prüft. Es g
 keine automatische Livefreigabe aufgrund von `useCloud: false` oder DEBUG.
 ## TMC-PLANUNG-PR 06/12 – Festlegung eines Abstimmungsergebnisses
 
+Die [Kalenderauswahl vor der Veröffentlichung](MOVIE_NIGHT_POLL_CONTRACT.md#kalenderauswahl-ab-abstimmungen-pr-02) nutzt die vollständigen Monatstage aus `MonthGridBuilder`. Die Einfachauswahl, die Tagesagenda und die native Startzeit eines konkreten Filmabends behalten ihre bisherigen Regeln. Das Auswählen oder Ändern eines Vorschlags erzeugt keinen Filmabend und keine Zusage.
+
 Die [Planungszone einer Terminabstimmung](MOVIE_NIGHT_POLL_CONTRACT.md#terminzeiten-ab-abstimmungen-pr-01) bestimmt die Beschriftung bis zur gebundenen Wahl und ihrer Auswertung. Der entstehende Abend erhält den exakten Zeitpunkt der gewählten UTC-Minute. Eine abweichende Geräteanzeige erzeugt keine Verschiebung, keine neue Revision und keinen Antwortbedarf.
 
 Die Ergebnisübernahme erstellt genau das vorreservierte Event mit bestehendem

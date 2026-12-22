@@ -1,12 +1,22 @@
 # Gemeinsame Termin- und Filmabstimmungen – TMC-PLANUNG-PR 04–12/12
 
+## Kalenderauswahl ab Abstimmungen PR 02
+
+1. Die Erstellung beginnt mit „Wann habt ihr Zeit?“ im Planungsmonat der injizierten Uhr. Es ist kein Termin ausgewählt. Die Woche beginnt montags. Raster und Tagesliste enthalten den ganzen Monat. Die Liste ersetzt das Raster bei zu schmaler Breite oder großer Schrift. Heute, frühere Tage, Auswahl und mehrere Uhrzeiten sind unterscheidbar. Vergangene Tage sind gesperrt. Für heute zählt, ob die jeweilige Minute noch bevorsteht.
+2. Ein Tipp auf einen freien Tag legt einen Vorschlag mit neuer UUID an. Ein einzelner Eintrag kann durch erneutes Tippen entfallen. Bei mehreren Uhrzeiten führt der Tipp zur gezielten Bearbeitung in „Deine Termine“. Die Liste zählt alle Vorschläge bis zwölf, bleibt beim Monatswechsel erhalten und folgt der UTC-Minute. Blättern und ein leerer unveränderter Entwurf erzeugen keine Verwerfrückfrage.
+3. Die gemeinsame Startzeit beginnt bei 20:00 Uhr. 19:00, 19:30 und 20:00 sind direkt wählbar. „Andere“ öffnet die minutengenaue Zeitwahl. Gemeinsame Änderungen betreffen nur gebundene Termine und neue Tage. „Uhrzeit ändern“ behält die UUID und macht den Termin auch bei gleichem Zahlenwert unabhängig. „Weitere Uhrzeit hinzufügen“ ergänzt eine eigene Einzelzeit mit neuer UUID. „Gemeinsame Zeit übernehmen“ bestätigt im gemeinsamen Editor die neue Startzeit und bindet im Einzelzeiteditor die betreffende Ausnahme an die aktuelle Startzeit zurück. Pro Tag kann höchstens ein Termin gebunden sein. Abbrechen verwirft ausschließlich die vorläufige Zeitwahl.
+4. Eine neue Uhrzeit löscht die vorläufigen Entscheidungen für wiederholte Stunden. Jede mehrdeutige Tageszeit erfordert eine eigene Wahl. Ist die gemeinsame Startzeit heute bereits verstrichen, bleibt der Tag für eine andere Zeit erreichbar. Zeitlücken, fehlende Entscheidungen, abgelaufene Zeiten, Duplikate und ein dreizehnter Vorschlag ändern keinen Eintrag. Der Hinweis nennt den betroffenen Tag. Eine gescheiterte gemeinsame Änderung behält auch die bisherige Startzeit bei.
+5. Die Zeitwahl bleibt bis zur ausdrücklichen Entscheidung im aktuellen Fenster geschützt. Nach Kontextwechsel bleiben Eingaben der ursprünglichen Aktivierung zugeordnet. Die gemeinsame Zeit und ihre Bindungen, der angezeigte Monat sowie die offene Zeitwahl sind reine Entwurfsdaten. Sie ändern weder gespeicherte Inhalte noch Kalenderkopien oder Erinnerungen.
+
+[Entwurf und Referenzansichten](../PR_NOTES/TMC_ABSTIMMUNGEN_DESIGN/TMC-Abstimmungen.pdf) · [Prüfung der Kalenderauswahl](../PR_NOTES/TMC_ABSTIMMUNGEN_PR02.md)
+
 ## Terminzeiten ab Abstimmungen PR 01
 
-Diese Regeln gelten für neue und bereits veröffentlichte Terminabstimmungen, einschließlich ihrer Ergebnisansicht. Die [Entwürfe](../PR_NOTES/TMC_ABSTIMMUNGEN_DESIGN/TMC-Abstimmungen.pdf) zeigen den späteren Kalender. In diesem Schritt bleiben die Eingabezeilen bestehen.
+Diese Regeln gelten für neue und bereits veröffentlichte Terminabstimmungen, einschließlich ihrer Ergebnisansicht.
 
-1. Die produktive Voreinstellung für neue Umfragen ist `Europe/Berlin`. Der Nutzer gibt Datum und Uhrzeit ein. Eine explizit injizierte Zone gilt auch für die Erkennung eines unveränderten Entwurfs. Veröffentlichte Inhalte behalten `planningTimeZoneID`, Options-IDs und `utcMinute`.
+1. Die produktive Voreinstellung für neue Umfragen ist `Europe/Berlin`. Eine explizit injizierte Zone bleibt für den gesamten Entwurf fest. Die Zone allein erzeugt keine Änderung. Veröffentlichte Inhalte behalten `planningTimeZoneID`, Options-IDs und `utcMinute`.
 2. Jahr, Monat, Tag, Stunde und Minute durchlaufen die gregorianische Prüfung mit Rückvergleich. Die Suche verwendet `.strict` sowie `.first` und `.last`. Ein ungültiger Tag oder eine Zeitlücke verlangt Korrektur. Bei einer Rückstellung werden die beiden möglichen Zeitpunkte mit tatsächlichem UTC-Versatz gezeigt. Änderungen an Datum, Uhrzeit oder Planungszone löschen die zugehörige Wahl, Änderungen an Titel oder Darstellung erhalten sie. Zwei verschiedene UTC-Minuten derselben Ortszeit sind zulässig.
-3. Das Formular und die Annahme prüfen dieselben Grenzen von zwei bis zwölf unterschiedlichen künftigen Minuten. Gleichheit mit der Uhr genügt nicht. Nach Zugangsprüfung und vorausgehendem Schreibvorgang wird die injizierte Uhr unmittelbar vor der Übergabe an die Speicherung erneut gelesen. Ein identischer bereits geschriebener Beleg bestätigt den ursprünglichen Auftrag auch nach Ablauf. Ohne Beleg sperrt ein verstrichener Termin die Anlage und der Entwurf bleibt korrigierbar.
+3. Beim Veröffentlichen prüfen Formular und Annahme dieselben Grenzen von zwei bis zwölf unterschiedlichen künftigen Minuten. Gleichheit mit der Uhr genügt nicht. Nach Zugangsprüfung und vorausgehendem Schreibvorgang wird die injizierte Uhr unmittelbar vor der Übergabe an die Speicherung erneut gelesen. Ein identischer bereits geschriebener Beleg bestätigt den ursprünglichen Auftrag auch nach Ablauf. Ohne Beleg sperrt ein verstrichener Termin die Anlage und der Entwurf bleibt korrigierbar.
 4. Vorschau, eigene und gespeicherte Antworten, Karten, Matrix, Auswahl, Bestätigung und festgehaltene Auswertung verwenden die tatsächliche Planungszone. Das Datum enthält deutschen Wochentag und vierstelliges Jahr, die Uhrzeit Stunden und Minuten im 24-Stunden-Format. VoiceOver erhält den vollständigen Wochentag. Nur bei abweichender Ortszeit folgt „Bei dir“ mit eigenem Datum. Wiederholte Stunden werden in jeder betroffenen Anzeige über ihren Zeitversatz unterschieden.
 5. Die gebundene Wahl bezieht sich auf den unveränderlichen Originalpoll im Plan. Bei einem isoliert bekannten Zeitpunkt ohne belegbare Herkunft ist allein eine als Gerätezeit bezeichnete Anzeige zulässig. Eine beschädigte oder unbekannte Nutzlast bleibt geschützt. Es gibt keine automatische Reparatur oder Zuweisung der Berliner Zone an alte Daten.
 
@@ -474,13 +484,7 @@ zentralen Refresh an. Keine Repositoryaufrufe aus Zellen oder onAppear.
 | Fremder eigener Ballot / Informationskonflikt | Lokale Eingabe unverändert halten; aktuellen gespeicherten Stand zeigen, Baseline nur ausdrücklich prüfen; keine Union und kein automatisches Rebase |
 | Kontextwechsel / bestätigter Rechteverlust | Ursprüngliche Sitzung für neue Mutationen sperren; zurückkehrendes A erneuert sie nicht |
 
-Erstellung beginnt mit zwei leeren Datum-/Uhrzeilen, ohne vorgegebenen Termin
-oder Abfrage der Zeitzone. Bis PR 02 bleiben TT.MM.JJJJ und HH:mm erhalten.
-Neue Vorschläge gelten in deutscher Ortszeit (`Europe/Berlin`). Vor Veröffentlichung
-sind zwei bis zwölf Optionen möglich. Titel mit 1–80 und Notiz mit bis zu
-1000 Zeichen werden vollständig übernommen. Für strikte Zeitprüfung, Vorschau,
-Zeitumstellung und erneute Prüfung bei der Annahme gelten die
-[Terminzeiten ab Abstimmungen PR 01](#terminzeiten-ab-abstimmungen-pr-01).
+Die [Kalenderauswahl](#kalenderauswahl-ab-abstimmungen-pr-02) beginnt ohne Vorschlag und ohne Abfrage der Zeitzone. Neue Termine gelten in deutscher Ortszeit (`Europe/Berlin`). Der Entwurf erlaubt null bis zwölf Vorschläge. Zum Veröffentlichen sind zwei bis zwölf verschiedene künftige UTC-Minuten erforderlich. Titel mit 1–80 und Notiz mit bis zu 1000 Zeichen werden vollständig übernommen. Für Zeitprüfung, Anzeige, Zeitumstellung und erneute Prüfung bei der Annahme gelten die [Terminzeiten ab Abstimmungen PR 01](#terminzeiten-ab-abstimmungen-pr-01).
 
 Eigene Ballots behalten originale Poll-/Ballotbaseline und Aktivierung. Jede
 Option bietet Passt, Vielleicht, Passt nicht und Offen mit mindestens 44 Punkten.

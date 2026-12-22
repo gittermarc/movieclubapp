@@ -1,12 +1,12 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
-## Abstimmungen · PR 01/13 · 22.12.2026
+## Abstimmungen · PR 02/13 · 22.12.2026
 
-[Prüfbericht und konkrete Testauswahl](PR_NOTES/TMC_ABSTIMMUNGEN_PR01.md) · [Gestaltung, Seiten 1, 2 und 7](PR_NOTES/TMC_ABSTIMMUNGEN_DESIGN/TMC-Abstimmungen.pdf)
+[Prüfbericht, Auswahl und offene Geräteprüfungen](PR_NOTES/TMC_ABSTIMMUNGEN_PR02.md) · [Gestaltung, Seiten 1, 6 und 7](PR_NOTES/TMC_ABSTIMMUNGEN_DESIGN/TMC-Abstimmungen.pdf)
 
-Der neue Testweg prüft die Erstellung ohne Zonenfrage, die Zeitumstellung und die Darstellung gespeicherter Zeiten bis zum Ergebnis. Die isolierte App-Uhr beginnt im Oktober 2030. Die UI verwendet daher den 27.10.2030 und 30.03.2031. Die festen Fach- und Hostingtests verwenden unter anderem den 28.03.2027 und den 31.10.2027. Die bisherigen UTC-Fälle mit historischer Uhr bleiben aktiv.
+Für den Ausgangsstand PR 01 bestätigt der eingereichte Unit-Lauf 212 von 212 Methoden in 231 Ausführungen. Die dort vertagten UI-Läufe bleiben offen. PR 02 migriert die Erstellung auf Kalendertipps und native Zeitwahl. Die Tests für Uhr, Antwort, Festlegung und Auswertung bleiben Bestandteil der Prüfung. Die Fortsetzung verwendet die festen UTC-Fälle von 1970, die Freitage 8., 15. und 22. Januar 2027, beide Zeitwechsel 2027 und den Schalttag 2028. Der bestehende UI-Testhost beginnt am 18.10.2030. Die passenden UI-Fälle verwenden deshalb den 27.10.2030, drei Freitage im Januar 2031 und den 30.03.2031.
 
-Die drei getrennten Läufe für Unit und Hosting, iPhone sowie iPad sind auf dem Mac offen. Der Starter prüft die erwarteten Methoden gegen die Quellen und das jeweilige Ergebnis. Die Abnahme erfordert separat eine Sicht- und Bedienprüfung der beiden Geräteklassen, insbesondere der Ansagen für beide Vorkommen und des Tageswechsels auf Reisen.
+Im Paket für PR 02 `PRUEFEN.command` getrennt für Unit und Hosting, iPhone sowie iPad starten. Die Auswahl umfasst 229 Methoden in 53 Suiten mit 253 Ausführungen und je zehn UI-Methoden pro Gerätefamilie. Die native Abnahme für diesen Stand ist offen. Zusätzlich die beiden Referenzpresets, VoiceOver, 320 pt, AX5, Fensterbreiten und Übergaben mit ungespeicherten Eingaben prüfen.
 
 ## Darstellung · PR 12/12 · 22.12.2026
 
