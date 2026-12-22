@@ -13,6 +13,7 @@ nonisolated enum YearInReviewLayoutPart: Hashable, Sendable {
     case storyPerspective, storyAllNumbers, storyCard, storyRetryMemory
     case storyChapter(YearInReviewStoryScene), storyScene(YearInReviewStoryScene)
     case storyMontage, storyMonth(Int), storyFilm(Int)
+    case storyMonthName
     case storyPagePrevious, storyPageNext, storyPagePosition
     case storyChoice(Int), storyChoiceTitle(Int), storyReveal, storyResult(Int)
     case storyLoadHelp, storyLoad
@@ -20,6 +21,7 @@ nonisolated enum YearInReviewLayoutPart: Hashable, Sendable {
     case selected, previous, filmChange, averageChange
     case option(YearInReviewCardOption)
     case coverHint, previewMotif
+    case geometryChoice(String), previewGeometry, previewContent
     case previewAction(String)
     case image, readback, close, previewError, shareError
 }

@@ -31,30 +31,35 @@ nonisolated final class YearInReviewPreview: Sendable, CustomDebugStringConverti
     let png: Data
     let text: String
     let hasCover: Bool
+    let geometry: YearInReviewCardGeometry
     private let bitmap: PreparedImageBitmap
     var image: CGImage { bitmap.image }
     var debugDescription: String { "YearInReviewPreview" }
 
-    fileprivate init(png: Data, text: String, bitmap: PreparedImageBitmap, hasCover: Bool) {
+    fileprivate init(png: Data, text: String, bitmap: PreparedImageBitmap, hasCover: Bool,
+                     geometry: YearInReviewCardGeometry) {
         self.png = png
         self.text = text
         self.bitmap = bitmap
         self.hasCover = hasCover
+        self.geometry = geometry
     }
 }
 
 nonisolated struct YearInReviewPreviewRenderer: Sendable {
-    typealias Encode = @Sendable (YearInReviewCardContent, YearInReviewPreviewVersion, PreparedImageBitmap?) async throws -> Data
+    typealias Encode = @Sendable (
+        YearInReviewCardContent, YearInReviewPreviewVersion, PreparedImageBitmap?, YearInReviewCardGeometry
+    ) async throws -> Data
     private let encode: Encode
 
     init(_ encode: @escaping Encode) { self.encode = encode }
 
-    static let local = Self { content, version, cover in
-        try await YearInReviewRasterWorker.shared.encode(content, version: version, cover: cover)
+    static let local = Self { content, version, cover, geometry in
+        try await YearInReviewRasterWorker.shared.encode(content, version: version, cover: cover, geometry: geometry)
     }
 
     func render(_ content: YearInReviewCardContent, _ version: YearInReviewPreviewVersion,
-                cover: PreparedImageBitmap? = nil) async throws -> Data {
+                cover: PreparedImageBitmap? = nil, geometry: YearInReviewCardGeometry = .card) async throws -> Data {
         try Task.checkCancellation()
         if cover != nil {
             guard content.highlights.contains(where: {
@@ -62,18 +67,18 @@ nonisolated struct YearInReviewPreviewRenderer: Sendable {
                 return false
             }) else { throw YearInReviewPreviewError.coverUnavailable }
         }
-        return try await encode(content, version, cover)
+        return try await encode(content, version, cover, geometry)
     }
 
     func preview(_ content: YearInReviewCardContent, version: YearInReviewPreviewVersion,
-                 cover: PreparedImageBitmap? = nil) async throws
+                 cover: PreparedImageBitmap? = nil, geometry: YearInReviewCardGeometry = .card) async throws
         -> YearInReviewPreview {
         try Task.checkCancellation()
-        let bytes = try await render(content, version, cover: cover)
+        let bytes = try await render(content, version, cover: cover, geometry: geometry)
         try Task.checkCancellation()
-        let image = try await YearInReviewRasterWorker.shared.decode(bytes)
+        let image = try await YearInReviewRasterWorker.shared.decode(bytes, geometry: geometry)
         try Task.checkCancellation()
         return YearInReviewPreview(png: bytes, text: YearInReviewCardText.plainText(for: content),
-                                   bitmap: image, hasCover: cover != nil)
+                                   bitmap: image, hasCover: cover != nil, geometry: geometry)
     }
 }

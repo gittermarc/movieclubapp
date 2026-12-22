@@ -14,7 +14,7 @@ nonisolated struct YearInReviewTicketDetails {
         let facts = content.highlights
         guard !facts.isEmpty else { return Self(placements: [], rules: []) }
         let personal = content.perspective == .personal
-        let capacity = YearInReviewTicketLayout.safeArea.maxY - top
+        let capacity = stage.geometry.safeArea.maxY - top
         // At the smallest setting even two very long neighbours can reflow
         // into full-width rows. No fact changes place in the reading copy.
         let twoAcross = facts.count >= 2 && stage.size > 32
@@ -23,8 +23,9 @@ nonisolated struct YearInReviewTicketDetails {
             try Task.checkCancellation()
             let paired = index < 2 && twoAcross
             let field = YearInReviewCardText.field(fact, personal: personal)
+            let lastInline = index == 2 && (stage.geometry == .card || stage.size < 40)
             guard let cell = try Cell.make(field, fact: fact, size: stage.size, paired: paired,
-                                           compact: index == 2 || stage.size == 32)
+                                           compact: lastInline || stage.size == 32)
             else { return nil }
             if paired && index == 1 { rows[0].append(cell) } else { rows.append([cell]) }
         }

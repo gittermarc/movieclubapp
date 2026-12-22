@@ -36,7 +36,15 @@ struct YearInReviewShareStoreTests {
     }
 
     @Test func groupRoundTripCannotReviveAnAlreadyPresentedItem() async throws {
-        try await checkRevocation(.club) { setup, model, _, _ in
+        try await roundTripGroup(.card)
+    }
+
+    @Test func theFirstStoryPullAfterAGroupRoundTripCannotUseThePriorActivation() async throws {
+        try await roundTripGroup(.story)
+    }
+
+    private func roundTripGroup(_ geometry: YearInReviewCardGeometry) async throws {
+        try await checkRevocation(.club, geometry: geometry) { setup, model, _, _ in
             let movies = setup.movies
             let initial = movies.ratingWriteContext
             setup.rig.fixture.persistence.flushPendingWritesForTesting()
@@ -53,8 +61,16 @@ struct YearInReviewShareStoreTests {
     }
 
     @Test func switchingProfilesAndBackRevokesBothPerspectives() async throws {
+        try await roundTripProfile(.card)
+    }
+
+    @Test func switchingProfilesAndBackRevokesTheHeldStoryProviderInBothPerspectives() async throws {
+        try await roundTripProfile(.story)
+    }
+
+    private func roundTripProfile(_ geometry: YearInReviewCardGeometry) async throws {
         for perspective in [YearInReviewPerspective.club, .personal] {
-            try await checkRevocation(perspective) { setup, model, id, _ in
+            try await checkRevocation(perspective, geometry: geometry) { setup, model, id, _ in
                 setup.users.selectedUser = Club.b
                 setup.users.selectedUser = Club.a
                 #expect(model.perspective == .club)
@@ -168,6 +184,7 @@ struct YearInReviewShareStoreTests {
 
     private func checkRevocation(
         _ perspective: YearInReviewPerspective,
+        geometry: YearInReviewCardGeometry = .card,
         change: @MainActor (YearInReviewModelSetup, YearInReviewModel, UUID, Sheet) async throws -> Void
     ) async throws {
         let setup = try YearInReviewModelSetup()
@@ -179,14 +196,22 @@ struct YearInReviewShareStoreTests {
         _ = try await model.finishedSnapshot()
         if perspective == .personal { try await model.openPersonalYear() }
         let id = try model.openDefaultHistoryCard(perspective)
-        _ = try await model.generateTestPreview(cardID: id)
+        if geometry == .story { model.setCardGeometry(.story, cardID: id) }
+        let visible = try await model.generateTestPreview(cardID: id)
+        let share = try #require(model.previewControls(cardID: id).sharing)
+        #expect(share.ticket.geometry == geometry && visible.geometry == geometry)
+        #expect(share.ticket.current(in: share.session) === visible)
         let probe = YearInReviewShareProbe()
         probe.tap(model, cardID: id)
         try await dataSafetyEventually("Die lokale Freigabe muss montiert sein.") { !probe.presentations.isEmpty }
         let sheet = try #require(probe.presentations.first)
         let reservation = try #require(probe.handoff.activeSessionID)
+        let provider = try sheet.pngProvider()
         try await change(setup, model, id, sheet)
         expectDenied(sheet)
+        #expect(share.ticket.current(in: share.session) == nil)
+        let payload = await YearInReviewShareProbe.pullPNG(provider)
+        #expect(payload == nil)
         try await dataSafetyEventually("Die ungültige Freigabe muss schließen.") { sheet.dismissCount > 0 }
         #expect(sheet.dismissCount == 1)
         #expect(probe.handoff.activeSessionID == reservation)

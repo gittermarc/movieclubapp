@@ -2,10 +2,6 @@ import CoreGraphics
 import Foundation
 
 nonisolated struct YearInReviewTicketLayout {
-    static let width = 1080
-    static let height = 1350
-    static let safeArea = CGRect(x: 86, y: 66, width: 908, height: 1172)
-
     nonisolated enum Role: Equatable {
         case brand, heading, cutoff, filmLabel, filmCount
         case caption(Int), value(Int)
@@ -25,8 +21,8 @@ nonisolated struct YearInReviewTicketLayout {
         }
 
         // Translate the measured baseline from Core Text's upward y-axis.
-        var origin: CGPoint {
-            CGPoint(x: frame.minX - type.bounds.minX, y: 1350 - frame.minY - type.bounds.maxY)
+        func origin(in geometry: YearInReviewCardGeometry) -> CGPoint {
+            CGPoint(x: frame.minX - type.bounds.minX, y: geometry.bounds.maxY - frame.minY - type.bounds.maxY)
         }
     }
 
@@ -34,12 +30,14 @@ nonisolated struct YearInReviewTicketLayout {
     let placements: [Placement]
     let stage: YearInReviewTicketStage
     let rules: [CGRect]
+    var geometry: YearInReviewCardGeometry { stage.geometry }
     var tear: CGFloat { stage.tear }
 
     private typealias Copy = YearInReviewCardText
     private typealias TypeSetter = YearInReviewTicketType
 
-    static func make(for content: YearInReviewCardContent, hasCover: Bool = false) throws -> Self {
+    static func make(for content: YearInReviewCardContent, hasCover: Bool = false,
+                     geometry: YearInReviewCardGeometry = .card) throws -> Self {
         try Task.checkCancellation()
         let personal = content.perspective == .personal
         let title = content.highlights.contains { value in
@@ -53,7 +51,7 @@ nonisolated struct YearInReviewTicketLayout {
         let empty = content.highlights.isEmpty
         // Compact settings reclaim vertical room above the stub, without
         // scaling a whole finished card or pushing type below the minimum.
-        for stage in YearInReviewTicketStage.variants(hasCover: hasCover) {
+        for stage in YearInReviewTicketStage.variants(hasCover: hasCover, geometry: geometry) {
             try Task.checkCancellation()
             let dateY = stage.tear + (empty ? 88 : 51)
             let top = date.map { dateY + $0.bounds.height / 2 + 12 } ?? (stage.tear + 26)
@@ -66,10 +64,11 @@ nonisolated struct YearInReviewTicketLayout {
                 // A fixed label may still fit the wider single-column variant.
                 continue
             }
+            let titleTop = stage.brandY + 24
             let heading = try TypeSetter.heading(Copy.heading(for: content), year: content.year,
-                                                  height: stage.panel.minY - 141, accent: color)
-            var lines = [Placement(.brand, brand, center: 90),
-                         Placement(.heading, heading, center: (114 + stage.panel.minY) / 2)]
+                                                  height: stage.panel.minY - titleTop - 27, accent: color)
+            var lines = [Placement(.brand, brand, center: stage.brandY),
+                         Placement(.heading, heading, center: (titleTop + stage.panel.minY) / 2)]
             if let date { lines.append(Placement(.cutoff, date, center: dateY)) }
             // Placement order follows the reading copy, not geometric scan lines.
             let count = try stage.count(Copy.count(for: content), empty: empty)
@@ -83,10 +82,14 @@ nonisolated struct YearInReviewTicketLayout {
     }
 
     private var fits: Bool {
+        if let frame = stage.coverBounds {
+            guard geometry == .card || geometry.safeArea.contains(frame), stage.panel.contains(frame),
+                  !frame.intersects(stage.clearArea) else { return false }
+        }
         for (index, item) in placements.enumerated() {
             let frame = item.frame
             let box = frame.insetBy(dx: -1, dy: -1)
-            guard Self.safeArea.contains(frame),
+            guard geometry.safeArea.contains(frame),
                   !placements.prefix(index).contains(where: { box.intersects($0.frame) }),
                   !rules.contains(where: { box.intersects($0) }),
                   stage.coverBounds?.intersects(box) != true else { return false }

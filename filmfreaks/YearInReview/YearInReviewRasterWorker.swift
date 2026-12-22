@@ -24,7 +24,7 @@ actor YearInReviewRasterWorker {
     }
 
     func encode(_ content: YearInReviewCardContent, version: YearInReviewPreviewVersion,
-                cover: PreparedImageBitmap? = nil) async throws -> Data {
+                cover: PreparedImageBitmap?, geometry: YearInReviewCardGeometry) async throws -> Data {
         try Task.checkCancellation()
         guard version == .current else { throw Failure.unavailable }
         let art: PreparedImageBitmap
@@ -37,11 +37,11 @@ actor YearInReviewRasterWorker {
         // finalization. All windows still share one serial raster executor.
         try Task.checkCancellation()
         return try autoreleasepool {
-            let layout = try Layout.make(for: content, hasCover: cover != nil)
+            let layout = try Layout.make(for: content, hasCover: cover != nil, geometry: geometry)
             try Task.checkCancellation()
             guard let srgb = CGColorSpace(name: CGColorSpace.sRGB),
-                  let context = CGContext(data: nil, width: Layout.width, height: Layout.height,
-                                          bitsPerComponent: 8, bytesPerRow: Layout.width * 4, space: srgb,
+                  let context = CGContext(data: nil, width: geometry.width, height: geometry.height,
+                                          bitsPerComponent: 8, bytesPerRow: geometry.bytesPerRow, space: srgb,
                                           bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
                 throw Failure.unavailable
             }
@@ -58,28 +58,28 @@ actor YearInReviewRasterWorker {
             try Task.checkCancellation()
             guard CGImageDestinationFinalize(destination) else { throw Failure.unavailable }
             try Task.checkCancellation()
-            return try YearInReviewCardPNG.fromLocalRaster(data as Data)
+            return try YearInReviewCardPNG.fromLocalRaster(data as Data, geometry: geometry)
         }
     }
 
-    func decode(_ png: Data) throws -> PreparedImageBitmap {
+    func decode(_ png: Data, geometry: YearInReviewCardGeometry) throws -> PreparedImageBitmap {
         try Task.checkCancellation()
-        try YearInReviewCardPNG.checkForPreview(png)
+        try YearInReviewCardPNG.checkForPreview(png, geometry: geometry)
         return try autoreleasepool {
             let options = [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
             let opaque: [CGImageAlphaInfo] = [.none, .noneSkipFirst, .noneSkipLast]
-            guard png.count <= Layout.width * Layout.height * 5,
+            guard png.count <= geometry.maxPNGBytes,
                   let source = CGImageSourceCreateWithData(png as CFData, nil),
                   CGImageSourceGetType(source) as String? == UTType.png.identifier,
                   CGImageSourceGetCount(source) == 1, CGImageSourceGetStatus(source) == .statusComplete,
                   let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-                  (info[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue == Layout.width,
-                  (info[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue == Layout.height
+                  (info[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue == geometry.width,
+                  (info[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue == geometry.height
             else { throw Failure.unavailable }
             try Task.checkCancellation()
             guard let image = CGImageSourceCreateImageAtIndex(source, 0, options),
                   CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete,
-                  image.width == Layout.width, image.height == Layout.height,
+                  geometry.matches(image),
                   image.colorSpace?.model == .rgb, image.bitsPerComponent == 8,
                   opaque.contains(image.alphaInfo) else {
                 throw Failure.unavailable

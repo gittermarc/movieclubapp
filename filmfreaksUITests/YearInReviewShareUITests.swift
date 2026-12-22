@@ -17,6 +17,24 @@ final class YearInReviewShareUITests: AppShellUITestCase {
         checkLocalShare(in: app, heading: "Mein Jahr 2026", count: "Filme mit meinem Beitrag · 4")
         waitLabel("shell.fixture.year.selected", equals: "A", in: app)
     }
+
+    @MainActor
+    func testSharingAStoryThenACardRequiresTwoCheckedPreviewsAtLargestText() {
+        let app = openReviewAtLargestText()
+        checkLocalShare(in: app, heading: "Unser Jahr 2026", count: "Filme im Club · 5", geometry: .story)
+        let text = app.staticTexts["yearInReview.card.text"]
+        let approved = text.label
+        chooseGeometry(.card, from: .story, in: app)
+        button("preview", in: app).tap()
+        checkReadyGeometry(.card, in: app)
+        XCTAssertEqual(text.label, approved)
+        XCTAssertFalse(app.staticTexts["yearInReview.card.localReceipt"].exists)
+        button("share", in: app).tap()
+        waitLabel("yearInReview.card.localReceipt", equals: "PNG lokal geprüft", in: app)
+        checkReadyGeometry(.card, in: app)
+        XCTAssertFalse(app.sheets.firstMatch.exists)
+        waitLabel("shell.fixture.network", equals: "offline", in: app)
+    }
 }
 
 extension YearInReviewShareUITests: YearInReviewUIFlow {}
@@ -37,7 +55,8 @@ private extension YearInReviewShareUITests {
         return app
     }
 
-    func checkLocalShare(in app: XCUIApplication, heading: String, count: String) {
+    func checkLocalShare(in app: XCUIApplication, heading: String, count: String,
+                         geometry: YearInReviewGeometryUI = .card) {
         visibleCardEntry(in: app).tap()
         let editor = app.scrollViews["yearInReview.card.scroll"]
         XCTAssertTrue(editor.waitForExistence(timeout: 8))
@@ -51,8 +70,11 @@ private extension YearInReviewShareUITests {
         let candidate = app.staticTexts["yearInReview.card.titleCandidate"]
         revealInEditor(candidate, in: app)
         XCTAssertGreaterThan(candidate.frame.height, 40)
+        if geometry == .story { chooseGeometry(.story, from: .card, in: app) }
+        checkGeometry(geometry, in: app)
         button("preview", in: app).tap()
         XCTAssertTrue(ready.waitForExistence(timeout: 8))
+        checkReadyGeometry(geometry, in: app)
         let readback = app.staticTexts["yearInReview.card.text"]
         revealInEditor(readback, in: app)
         let expected = ["The Movie Club", heading, "Stand 30. September 2026", count,
@@ -75,6 +97,7 @@ private extension YearInReviewShareUITests {
         XCTAssertTrue(ready.waitForNonExistence(timeout: 8))
         XCTAssertFalse(share.exists)
         XCTAssertFalse(receipt.exists)
+        checkGeometry(geometry, in: app)
         XCTAssertTrue(editor.exists)
         waitLabel("shell.fixture.statsPathCount", equals: "1", in: app)
         XCTAssertFalse(app.staticTexts["shell.fixture.error"].exists)

@@ -105,5 +105,59 @@ final class YearInReviewTicketUITests: AppShellUITestCase, YearInReviewStoryUIFl
         shareTicket(in: app)
         checkReads(2, in: app)
     }
+
+    @MainActor
+    func testPortraitWinnerKeepsOnePreviewAcrossResizingAndNeedsFreshApprovalAfterEditing() throws {
+        let app = openTicket(.allowed, personal: true)
+        let original = try openingID(in: app)
+        chooseTitle(in: app)
+        chooseCover(true, in: app)
+        chooseGeometry(.story, from: .card, in: app)
+        checkReads(0, in: app)
+        generate(cover: true, in: app)
+        checkReadyGeometry(.story, in: app)
+        captureGeometry("Story-Siegercover", in: app)
+        try checkPortraitResize(opening: original, in: app)
+        revealTicketStub(in: app)
+        captureGeometry("Abriss-Siegercover", in: app)
+        checkTicketText(personal: true, title: true, in: app)
+        shareTicket(in: app)
+        checkReads(1, in: app)
+        editTicket(in: app)
+        chooseGeometry(.card, from: .story, in: app)
+        checkCover(true, in: app)
+        checkReads(1, in: app)
+        generate(cover: true, in: app)
+        checkReadyGeometry(.card, in: app)
+        captureGeometry("Karte-Nach-Wechsel", in: app)
+        checkTicketText(personal: true, title: true, in: app)
+        shareTicket(in: app)
+        checkReads(2, in: app)
+        XCTAssertEqual(try openingID(in: app), original)
+    }
+
+    @MainActor
+    func testSwitchingBackToTheCardRejectsTheHeldImageAtLargestText() {
+        let app = openTicket(.held)
+        chooseTitle(in: app)
+        chooseCover(true, in: app)
+        checkReads(0, in: app)
+        pressTicket("preview", in: app)
+        let release = app.buttons["shell.fixture.year.releasePoster"]
+        waitTicketValue(release, equals: "held")
+        checkReads(1, in: app)
+        chooseGeometry(.story, from: .card, in: app)
+        chooseGeometry(.card, from: .story, in: app)
+        fixtureAction("year.releasePoster", in: app)
+        waitTicketValue(release, equals: "returned")
+        checkReads(1, cancelled: true, in: app)
+        assertNoTicket(in: app)
+        checkCover(true, in: app)
+        generate(cover: true, in: app)
+        checkReadyGeometry(.card, in: app)
+        checkTicketText(title: true, in: app)
+        shareTicket(in: app)
+        checkReads(2, cancelled: true, in: app)
+    }
 }
 #endif

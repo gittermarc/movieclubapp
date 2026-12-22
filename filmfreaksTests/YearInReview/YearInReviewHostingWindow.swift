@@ -58,10 +58,55 @@ final class YearInReviewHostingWindow {
         return try #require(host.viewIfLoaded)
     }
 
+    private func mount<V: View>(_ content: V, frames: YearInReviewHostingFrames,
+                                text: DynamicTypeSize, color: ColorScheme,
+                                settings: MovieDetailAccessibilitySettings) async throws -> UIView {
+        let sink = YearInReviewGeometrySink { part, instance, frame in
+            frames.record(part, instance: instance, frame: frame)
+        }
+        let page = content
+            .frame(width: viewport.width, height: viewport.height, alignment: .topLeading)
+            .yearInReviewFootprint(.viewport)
+            .environment(\.yearInReviewGeometry, sink)
+            .environmentObject(display)
+            .environment(\.calendar, calendar)
+            .environment(\.timeZone, calendar.timeZone)
+            .environment(\.locale, Locale(identifier: "de_DE"))
+            .environment(\.displayScale, 2)
+            .environment(\.dynamicTypeSize, text)
+            .environment(\.colorScheme, color)
+            .environment(\.movieDetailAccessibilityOverride, settings)
+            .ignoresSafeArea()
+        return try await mount(page)
+    }
+
+    func calendarFrames(for value: YearInReviewStoryPage, text: DynamicTypeSize) async throws -> [Part: CGRect] {
+        let frames = YearInReviewHostingFrames()
+        let settings = MovieDetailAccessibilitySettings(
+            reduceMotion: true, reduceTransparency: false, increasedContrast: false
+        )
+        let page = YearInReviewStoryView(page: value) { _ in }
+        let root = try await mount(page, frames: frames, text: text, color: .dark, settings: settings)
+        var parts: [Part] = [.viewport, .page, .storyMonthName, .storyScene(.calendar),
+                             .storyFilm(0), .storyNext, .storyClose]
+        parts += value.reel.months.map { Part.storyMonth($0) }
+        var previous: [Part: CGRect] = [:]
+        try await dataSafetyEventually("Filmkalender · stabile Geometrie bei \(viewport.width) pt · \(text)") {
+            root.setNeedsLayout()
+            root.layoutIfNeeded()
+            defer { previous = frames.latest }
+            return previous == frames.latest && parts.allSatisfy { frames.latest[$0]?.isEmpty == false }
+        }
+        try #require(root.window === window && host.appearances == 1 && host.departures == 0)
+        verifiedLayoutCount += 1
+        return frames.latest
+    }
+
     /// Keep contrast and reduced motion independent of the color scheme
     /// and of each other. Each combination receives a fresh geometry sink.
     func check<V: View>(_ name: String, actions: [Part], texts: [Part],
                         initialAtStandardSize: [Part] = [],
+                        previewGeometry: YearInReviewCardGeometry? = nil,
                         @ViewBuilder content: () -> V) async throws {
         for text in [DynamicTypeSize.large, .accessibility5] {
             for color in [ColorScheme.light, .dark] {
@@ -72,25 +117,11 @@ final class YearInReviewHostingWindow {
                         )
                         let label = "\(name) · \(viewport.width) pt · \(text) · \(color) · Kontrast \(contrast) · Bewegung reduziert \(reduced)"
                         let frames = YearInReviewHostingFrames()
-                        let sink = YearInReviewGeometrySink { part, instance, frame in
-                            frames.record(part, instance: instance, frame: frame)
-                        }
-                        let page = content()
-                            .frame(width: viewport.width, height: viewport.height, alignment: .topLeading)
-                            .yearInReviewFootprint(.viewport)
-                            .environment(\.yearInReviewGeometry, sink)
-                            .environmentObject(display)
-                            .environment(\.calendar, calendar)
-                            .environment(\.timeZone, calendar.timeZone)
-                            .environment(\.locale, Locale(identifier: "de_DE"))
-                            .environment(\.displayScale, 2)
-                            .environment(\.dynamicTypeSize, text)
-                            .environment(\.colorScheme, color)
-                            .environment(\.movieDetailAccessibilityOverride, settings)
-                            .ignoresSafeArea()
-                        let root = try await mount(page)
+                        let root = try await mount(content(), frames: frames, text: text,
+                                                   color: color, settings: settings)
                         try await frames.verify(label, root: root, viewport: viewport, actions: actions, texts: texts,
-                                                initiallyVisible: text == .large ? initialAtStandardSize : [])
+                                                initiallyVisible: text == .large ? initialAtStandardSize : [],
+                                                previewGeometry: previewGeometry)
                         try #require(root.window === window && host.appearances == 1 && host.departures == 0)
                         verifiedLayoutCount += 1
                     }

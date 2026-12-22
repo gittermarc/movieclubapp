@@ -61,6 +61,14 @@ struct YearInReviewInterruptionTests {
     }
 
     @Test func sameGroupAndProfileNamesCannotReopenAPendingPNGReadAfterReactivation() async throws {
+        try await reactivateBeforeRead(.card)
+    }
+
+    @Test func aHeldStoryReadCannotAdoptAReactivatedGroupWithTheSameProfileAndTitle() async throws {
+        try await reactivateBeforeRead(.story)
+    }
+
+    private func reactivateBeforeRead(_ geometry: YearInReviewCardGeometry) async throws {
         let setup = try YearInReviewModelSetup()
         defer { setup.rig.fixture.cleanup() }
         let movies = setup.movies
@@ -79,14 +87,20 @@ struct YearInReviewInterruptionTests {
         _ = try await original.finishedSnapshot()
         try await original.openPersonalYear()
         let card = try original.chooseHistoryCardExtras(.personal)
+        #expect(original.cardGeometry == .card)
+        if geometry == .story { original.setCardGeometry(.story, cardID: card) }
         let before = try await original.generateTestPreview(cardID: card)
+        #expect(before.geometry == geometry)
         let probe = YearInReviewShareProbe()
         probe.tap(original, cardID: card)
         let sheet = try await probe.mounted()
         defer { sheet.events.didDismiss() }
+        let provider = try sheet.pngProvider()
         let held = Task { @MainActor in
             await gate.wait()
-            return sheet.item.read() == nil
+            let delayed = await YearInReviewShareProbe.pullPNG(provider)
+            let denied = sheet.item.read() == nil
+            return delayed == nil && denied
         }
         try await dataSafetyEventually("Der erste Datenabruf muss noch ausstehen.") { gate.isHolding }
 
@@ -113,7 +127,10 @@ struct YearInReviewInterruptionTests {
         _ = try await current.finishedSnapshot()
         try await current.openPersonalYear()
         let next = try current.chooseHistoryCardExtras(.personal)
+        #expect(current.cardGeometry == .card && next != card)
+        if geometry == .story { current.setCardGeometry(.story, cardID: next) }
         let after = try await current.generateTestPreview(cardID: next)
+        #expect(after.geometry == geometry)
         #expect(before !== after && before.text == after.text)
         gate.release()
         let denied = await held.value
@@ -129,6 +146,10 @@ struct YearInReviewInterruptionTests {
         defer { fresh.events.didDismiss() }
         sheet.events.complete(.failed)
         sheet.events.didDismiss()
+        let authorized = try fresh.pngProvider()
+        let delivered = await YearInReviewShareProbe.pullPNG(authorized)
+        let identical = delivered == after.png
+        #expect(identical)
         let sameBytes = fresh.item.read() == after.png
         #expect(sameBytes && fresh.dismissCount == 0 && !current.cardSession.preview.share.failed)
     }

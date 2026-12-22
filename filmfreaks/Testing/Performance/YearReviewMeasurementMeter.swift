@@ -73,10 +73,10 @@ nonisolated final class YearReviewMeasurementMeter: Sendable {
     }
 
     var renderer: YearInReviewPreviewRenderer {
-        YearInReviewPreviewRenderer { [self] content, version, cover in
-            guard cover == nil else { throw YearInReviewPreviewError.unavailable }
+        YearInReviewPreviewRenderer { [self] content, version, cover, geometry in
+            guard cover == nil, geometry == .card else { throw YearInReviewPreviewError.unavailable }
             state.withLock { $0.reading.renderRuns += 1 }
-            return try await YearInReviewPreviewRenderer.local.render(content, version)
+            return try await YearInReviewPreviewRenderer.local.render(content, version, geometry: geometry)
         }
     }
 }

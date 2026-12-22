@@ -1,4 +1,5 @@
 #if DEBUG && targetEnvironment(simulator)
+internal import CoreGraphics
 import Foundation
 import Testing
 import UniformTypeIdentifiers
@@ -8,32 +9,40 @@ import UniformTypeIdentifiers
 @Suite(.serialized)
 struct YearInReviewShareItemTests {
     @Test func bothPerspectivesHaveOnePNGAndExactlyTheDisplayedBytesEvenOnDelayedRead() async throws {
+        try await verifyProvider(.card)
+    }
+
+    @Test func bothPerspectivesOfferExactlyTheFullStoryInsteadOfTheDefaultTicket() async throws {
+        try await verifyProvider(.story)
+    }
+
+    private func verifyProvider(_ geometry: YearInReviewCardGeometry) async throws {
         for perspective in [YearInReviewPerspective.club, .personal] {
             let setup = try YearInReviewModelSetup()
-            try await setup.withSharePreview(perspective) { model, id, probe in
+            try await setup.withSharePreview(perspective, geometry: geometry) { model, id, probe in
                 let visible = try #require(model.cardPreview.result)
                 let render = model.cardSession.preview.request
                 probe.tap(model, cardID: id)
                 let sheet = try await probe.mounted()
-                let providers = sheet.item.providers(requireLive: false)
-                try #require(providers.count == 1)
-                let provider = try #require(providers.first)
+                defer { sheet.events.didDismiss() }
+                let provider = try sheet.pngProvider()
                 #expect(provider.suggestedName == "Filmjahr-2026.png")
-                #expect(provider.registeredTypeIdentifiers == ["public.png"])
                 #expect(!provider.hasItemConformingToTypeIdentifier(UTType.jpeg.identifier))
                 #expect(!provider.hasItemConformingToTypeIdentifier(UTType.text.identifier))
                 #expect(!provider.hasItemConformingToTypeIdentifier(UTType.url.identifier))
-                let bytes = await read(provider)
+                let bytes = await YearInReviewShareProbe.pullPNG(provider)
                 let identical = bytes == visible.png
                 #expect(identical)
+                let png = try #require(bytes)
+                let decoded = try YearInReviewPNGProbe.decode(png, geometry: geometry)
+                #expect(decoded.width == 1080 && decoded.height == (geometry == .card ? 1350 : 1920))
                 #expect(model.cardPreview.result === visible)
                 #expect(model.cardSession.preview.request == render)
                 model.leaveCardTarget()
-                let denied = await read(provider)
+                let denied = await YearInReviewShareProbe.pullPNG(provider)
                 let blocked = denied == nil
                 let copyStillMatches = bytes == visible.png
                 #expect(blocked && copyStillMatches)
-                sheet.events.didDismiss()
             }
         }
     }
@@ -54,34 +63,42 @@ struct YearInReviewShareItemTests {
             probe.tap(model, cardID: id)
             let sheet = try await probe.mounted()
             let provider = try #require(sheet.item.providers(requireLive: true).first)
-            let rejected = await read(provider)
+            let rejected = await YearInReviewShareProbe.pullPNG(provider)
             #expect(rejected == nil)
             sheet.events.didDismiss()
         }
     }
 
     @Test func theIsolatedReceiverFinishesOnlyAfterAnExplicitRequest() async throws {
+        try await verifyReceiver(.card)
+    }
+
+    @Test func theIsolatedReceiverFinishesOnlyAfterAnExplicitStoryRequest() async throws {
+        try await verifyReceiver(.story)
+    }
+
+    private func verifyReceiver(_ geometry: YearInReviewCardGeometry) async throws {
         let setup = try YearInReviewModelSetup()
-        try await setup.withSharePreview(.personal) { model, id, probe in
+        try await setup.withSharePreview(.personal, geometry: geometry) { model, id, probe in
             let action = try #require(model.previewControls(cardID: id).sharing)
+            let preview = try #require(model.cardPreview.result)
+            let render = try #require(model.cardSession.preview.request)
             #expect(!action.session.locallyChecked && !action.session.busy)
             action.session.start(action.ticket, anchor: probe.anchor(), handoff: probe.handoff,
                                  presenter: .localReceiver)
+            let reservation = try #require(probe.handoff.activeSessionID)
+            probe.tap(model, cardID: id)
+            #expect(probe.handoff.activeSessionID == reservation)
             try await dataSafetyEventually("Der isolierte Empfänger muss das Ergebnis zurückgeben.") {
                 action.session.locallyChecked
             }
             #expect(probe.handoff.activeSessionID == nil)
             #expect(!action.session.busy && !action.session.failed)
+            #expect(probe.factoryCount == 0 && model.cardSession.preview.request == render)
+            #expect(action.ticket.current(in: action.session) === preview)
             model.discardPreview(cardID: id)
             #expect(!action.session.locallyChecked)
-        }
-    }
-
-    private func read(_ provider: NSItemProvider) async -> Data? {
-        await withCheckedContinuation { continuation in
-            _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.png.identifier) { data, _ in
-                continuation.resume(returning: data)
-            }
+            #expect(model.cardGeometry == geometry)
         }
     }
 }

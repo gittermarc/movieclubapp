@@ -19,8 +19,8 @@ nonisolated enum YearInReviewTicketArtwork {
             try Task.checkCancellation()
             poster(image, frame: frame, ink: ink, in: canvas)
         } else {
-            place(image, in: CGRect(x: 0, y: panel.minY, width: 1080, height: 540), on: canvas)
-            glints(around: digits.frame, ink: ink, in: canvas)
+            place(image, in: layout.stage.auditorium, on: canvas)
+            glints(around: digits.frame, width: panel.width, ink: ink, in: canvas)
         }
     }
 
@@ -32,7 +32,7 @@ nonisolated enum YearInReviewTicketArtwork {
         canvas.restoreGState()
     }
 
-    private static func glints(around digits: CGRect, ink: YearInReviewTicketInk, in canvas: CGContext) {
+    private static func glints(around digits: CGRect, width: CGFloat, ink: YearInReviewTicketInk, in canvas: CGContext) {
         let start = min(digits.minX - 40, 446)
         guard start > 264 else { return }
         canvas.setStrokeColor(ink.screen)
@@ -44,7 +44,7 @@ nonisolated enum YearInReviewTicketArtwork {
             let end = digits.midY + offset * 45
             canvas.strokeLineSegments(between: [
                 CGPoint(x: x, y: y), CGPoint(x: outer, y: end),
-                CGPoint(x: 1080 - x, y: y), CGPoint(x: 1080 - outer, y: end)
+                CGPoint(x: width - x, y: y), CGPoint(x: width - outer, y: end)
             ])
         }
     }
@@ -63,8 +63,8 @@ nonisolated enum YearInReviewTicketArtwork {
         let radius = max(198, hypot(digits.width, digits.height) / 2 + 16)
         // A rounded quiet zone protects even the longer personal legend.
         canvas.saveGState()
-        let labelY = stage.panel.minY + stage.panel.height * 0.835
-        let band = CGRect(x: 58, y: labelY - 43, width: 558, height: 86)
+        let band = CGRect(x: stage.clearArea.minX - 30, y: stage.labelY - 43,
+                          width: stage.clearArea.width + 60, height: 86)
         canvas.addRect(stage.panel)
         canvas.addPath(CGPath(roundedRect: band, cornerWidth: 42, cornerHeight: 42, transform: nil))
         canvas.clip(using: .evenOdd)
@@ -80,7 +80,8 @@ nonisolated enum YearInReviewTicketArtwork {
         canvas.setFillColor(ink.cream)
         YearInReviewTicketDrawing.star(57, center.y - 85, 16, canvas)
         canvas.setFillColor(ink.accent)
-        YearInReviewTicketDrawing.star(609, center.y + 48, 18, canvas)
+        let sparkle = stage.geometry == .story ? stage.clearArea.maxX + 8 : 609
+        YearInReviewTicketDrawing.star(sparkle, center.y + 48, stage.geometry == .story ? 8 : 18, canvas)
         canvas.fill(CGRect(x: 0, y: stage.panel.minY, width: stage.panel.width, height: 2))
     }
 

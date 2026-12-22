@@ -15,6 +15,7 @@ final class YearInReviewPreviewProbe {
     private let first: FirstReply
     private(set) var inputs: [YearInReviewCardContent] = []
     private(set) var versions: [YearInReviewPreviewVersion] = []
+    private(set) var geometries: [YearInReviewCardGeometry] = []
     private(set) var lastPNG: Data?
 
     init(_ first: FirstReply = .png) {
@@ -22,20 +23,21 @@ final class YearInReviewPreviewProbe {
     }
 
     var renderer: YearInReviewPreviewRenderer {
-        YearInReviewPreviewRenderer { content, version, cover in
-            try await self.reply(content, version: version, cover: cover)
+        YearInReviewPreviewRenderer { content, version, cover, geometry in
+            try await self.reply(content, version: version, cover: cover, geometry: geometry)
         }
     }
 
     private func reply(_ content: YearInReviewCardContent, version: YearInReviewPreviewVersion,
-                       cover: PreparedImageBitmap?) async throws -> Data {
+                       cover: PreparedImageBitmap?, geometry: YearInReviewCardGeometry) async throws -> Data {
         inputs.append(content)
         versions.append(version)
+        geometries.append(geometry)
         let response = inputs.count == 1 ? first : .png
         let png: Data
         switch response {
         case .png:
-            png = try await YearInReviewPreviewRenderer.local.render(content, version, cover: cover)
+            png = try await YearInReviewPreviewRenderer.local.render(content, version, cover: cover, geometry: geometry)
             lastPNG = png
         case .invalidPNG:
             png = Data([137, 80, 78, 71, 13, 10, 26, 10])

@@ -644,3 +644,19 @@ Bei 1080 × 1350 Pixeln gelten seitlich mindestens 86 Pixel, oben mindestens 66 
 Die wesentlichen Texte benötigen mindestens 7:1 Kontrast zum jeweiligen tatsächlichen Hintergrund. Die Prüfung umfasst die erwarteten Schriftzüge, die Pixel beider Motive, zweidimensionale Abstände und die Lesereihenfolge. Eine reine Illustration und eine um den gewählten Filmnamen verkürzte Karte müssen als unvollständig erkannt werden.
 
 Die Vorschau ist dekorativ. Die zugängliche vollständige Textfassung erscheint einmal. Schalter, Freigabezustand, Fehler und Korrektur bleiben bei größter Schrift erreichbar. Zur Praxisprüfung gehören VoiceOver, sichtbare Glyphen und Bildausschnitte auf iPhone und iPad, das schmale iPad-Fenster sowie die Übergabe am Gerät.
+
+## Filmjahr · PR 08/09 · Hochformat und zugängliche Vorschau · 22.12.2026
+
+Das Hochformat erhält eine eigene Aufteilung für Leinwand und Zahl beziehungsweise Strahlen und gerahmtes Poster. Die App setzt Kopf, Bühne, Abriss, Zeilen und Perforation direkt im angeforderten Raster. Die Ausgangsillustration behält ihr Seitenverhältnis. Auf 4:5 gelten die bisherigen Sicherheitsabstände.
+
+Für die 1080 × 1920 Pixel große Story bleiben seitlich je 86, oben 240 und unten 260 Pixel von wesentlichen Angaben frei. Die Textflächen und der gedrehte Posterrahmen liegen innerhalb von x = 86 bis 994 und y = 240 bis 1660. Diese interne Gestaltungsentscheidung lässt Platz für mögliche Bedienelemente der Empfänger. Sie garantiert keine unverdeckte Anzeige in jeder Ziel-App. Schmuck darf bis an den Rand reichen. Die Anforderungen an vollständige Glyphen, Umbrüche, Kollisionsfreiheit, mindestens 32 Pixel Schriftgröße und 7:1 Kontrast bleiben bestehen.
+
+Die Formatwahl vermittelt das Verhältnis über Miniaturrahmen und ausgeschriebene Auswahl. Häkchen und VoiceOver-Auswahlstatus ergänzen die farbliche Kennzeichnung. Bei großer Schrift stehen beide Tasten untereinander. Die Vorschau zeigt Format und Motiv vor dem dekorativen Bild. Sie verwendet das gewählte Seitenverhältnis mit höchstens 540 Punkten Breite und bleibt in einem einzigen Scrollbereich erreichbar. Eine einzige Vorschaugruppe enthält genau eine vollständige Lesefassung. Bei Änderung der Fenstergröße bleibt dasselbe geprüfte Ergebnis erhalten.
+
+Zur Praxisabnahme gehören zwei iPad-Fenster, Drehung und schmale Ansicht, die Verankerung des echten Teilen-Dialogs, VoiceOver mit maximaler Schrift und die Kontrolle der tatsächlich erhaltenen Datei in beiden Formaten.
+
+## Filmjahr · PR 08 FIX01 · Gleichbleibende Kalenderbreite · 22.12.2026
+
+Bei gleicher Fensterbreite, Schriftstufe und Perspektive behalten Filmkalender und Monatsauswahl ihre horizontalen Grenzen beim Monatswechsel. Der ausgeschriebene Monatsname und der farbige Punkt passen gemeinsam in die Spalte. Die typografische Überschrift bleibt einzeilig, die zugängliche Monatsangabe bleibt Teil der gemeinsamen Ansage. Datum, Filmtitel und Bedientexte dürfen in die Höhe wachsen. Der dekorative Rand des schrägen Filmstreifens darf bis zum Bühnenrand laufen.
+
+Der Vergleich umfasst alle zwölf deutschen Monatsnamen in beiden Perspektiven bei Standardschrift und AX5. Die schmale UI-Abnahme vergleicht die Kanten mit Mai und kontrolliert die vollständige Ausgabe einschließlich September.

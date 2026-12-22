@@ -35,6 +35,31 @@ final class YearInReviewPreviewUITests: AppShellUITestCase {
         closePreview(in: app, heading: "Mein Jahr")
         waitLabel("shell.fixture.year.selected", equals: "A", in: app)
     }
+
+    @MainActor
+    func testLargestTextPreservesTheStoryChoiceUntilTheEditorCloses() {
+        let app = openEditor(personal: false)
+        let club = ["The Movie Club", "Unser Jahr 2026", "Stand 30. September 2026",
+                    "Filme im Club · 5"] + highlights
+        checkLargeType(in: app)
+        chooseGeometry(.story, from: .card, in: app)
+        captureGeometry("Formatwahl", in: app)
+        generate(club, geometry: .story, in: app) {
+            captureGeometry("Story-AX5", in: app)
+        }
+        press("edit", in: app, forward: false)
+        XCTAssertTrue(app.staticTexts["yearInReview.card.ready"].waitForNonExistence(timeout: 8))
+        checkGeometry(.story, in: app)
+        press("title", in: app, selectedBefore: false)
+        checkGeometry(.story, in: app)
+        generate(club + ["Spitzenfilm · Flut"], geometry: .story, in: app)
+        closePreview(in: app, heading: "Unser Jahr")
+        visibleCardEntry(in: app).tap()
+        checkGeometry(.card, in: app)
+        XCTAssertFalse(app.buttons["yearInReview.card.title"].isSelected)
+        generate(club, in: app)
+        closePreview(in: app, heading: "Unser Jahr")
+    }
 }
 
 extension YearInReviewPreviewUITests: YearInReviewUIFlow {}
@@ -67,12 +92,16 @@ private extension YearInReviewPreviewUITests {
         XCTAssertGreaterThan(title.frame.height, 40)
     }
 
-    func generate(_ expected: [String], in app: XCUIApplication) {
+    func generate(_ expected: [String], geometry: YearInReviewGeometryUI = .card,
+                  in app: XCUIApplication, onReady: () -> Void = {}) {
+        checkGeometry(geometry, in: app)
         let ready = app.staticTexts["yearInReview.card.ready"]
         XCTAssertFalse(ready.exists)
         press("preview", in: app)
         XCTAssertTrue(ready.waitForExistence(timeout: 8))
         reach(ready, name: "Bildvorschau", in: app)
+        checkReadyGeometry(geometry, in: app)
+        onReady()
         let scroll = app.scrollViews["yearInReview.card.scroll"]
         let groups = scroll.descendants(matching: .any).matching(identifier: "yearInReview.card.previewContent")
         XCTAssertEqual(groups.count, 1)

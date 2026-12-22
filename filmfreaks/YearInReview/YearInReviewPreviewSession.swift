@@ -8,6 +8,8 @@ struct YearInReviewPreviewControls {
     let discard: () -> Void
     var sharing: (ticket: YearInReviewShareTicket, session: YearInReviewShareSession)? = nil
     var cover: YearInReviewCoverControl? = nil
+    var geometry: YearInReviewCardGeometry = .card
+    var setGeometry: (YearInReviewCardGeometry) -> Void = { _ in }
 }
 
 /// One non-persistent slot per card session. Only this slot, never the PNG,
@@ -62,7 +64,12 @@ extension YearInReviewModel {
                 self.discardPreview(cardID: cardID)
             },
             sharing: YearInReviewShareTicket(model: self, cardID: cardID).map { ($0, preview.share) },
-            cover: current ? coverControl(cardID: cardID) : nil
+            cover: current ? coverControl(cardID: cardID) : nil,
+            geometry: current ? (cardGeometry ?? .card) : .card,
+            setGeometry: { [weak self] value in
+                guard current, let self, self.preview.controlID == revision else { return }
+                self.setCardGeometry(value, cardID: cardID)
+            }
         )
     }
 
@@ -80,7 +87,8 @@ extension YearInReviewModel {
     }
 
     func requestPreview(cardID: UUID) {
-        guard let content = contentForPreview(cardID), !cardSession.cover.lost else { return }
+        guard let content = contentForPreview(cardID), let geometry = cardGeometry,
+              !cardSession.cover.lost else { return }
         switch preview.state {
         case .idle, .failed: break
         case .rendering, .ready: return
@@ -89,7 +97,8 @@ extension YearInReviewModel {
         objectWillChange.send()
         preview.state = .rendering
         let order = YearInReviewPreviewOrder(card: cardID, content: content, version: preview.version,
-                                            control: preview.controlID, motif: cardSession.cover.revision)
+                                            geometry: geometry, control: preview.controlID,
+                                            motif: cardSession.cover.revision)
         preview.request = order.request
         preview.motif = order.motif
         let read = order.read(for: self)
@@ -104,7 +113,8 @@ extension YearInReviewModel {
                     cover = try await self.readCover(read)
                     guard order.accepts(self) else { return }
                 }
-                outcome = .ready(try await renderer.preview(content, version: order.version, cover: cover))
+                outcome = .ready(try await renderer.preview(content, version: order.version, cover: cover,
+                                                            geometry: order.geometry))
             } catch {
                 outcome = .failed(error as? YearInReviewPreviewError ?? .unavailable)
             }

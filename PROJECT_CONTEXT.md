@@ -1,5 +1,17 @@
 # PROJECT_CONTEXT.md
 
+## Filmjahr · PR 08 FIX01 · Filmkalender und Formattest · 22.12.2026
+
+Beim Monatswechsel in „Unser Jahr“ und „Mein Jahr“ behalten Filmstreifen, Datum, Filmtitel und Monatsauswahl dieselbe Spaltenbreite. Der große Monatsname mit farbigem Punkt passt sich dem vorhandenen Platz an. Die vollständigen Namen bleiben sichtbar und für VoiceOver erhalten. Die beiden Kartenformate und die erzeugten Dateien bleiben unverändert. [Befund und Nachprüfung](PR_NOTES/TMC_FILMJAHR_PR08_FIX01.md)
+
+## Filmjahr · PR 08/09 · Karte oder Story · 22.12.2026
+
+Im bestehenden Karteneditor wählt die Person vor der Vorschau „Karte · 4:5“ oder „Story · 9:16“. Jede neue Karte beginnt mit 4:5. Beide Formate zeigen dieselben ausgewählten Angaben. Die Story ist ein eigenständig gezeichnetes Hochformat. „Auswahl ändern“ lässt die gültigen Entscheidungen zur Bearbeitung stehen und verwirft die fertige Datei. Ein neues Bild entsteht nur auf ausdrückliche Anforderung.
+
+„Karte teilen“ bietet im ursprünglichen Fenster genau die geprüfte PNG an. Der Kinosaal funktioniert in beiden Größen auch ohne Highlights oder Netz. Für fremde Filmplakate fehlt weiterhin eine belegte Erlaubnis zur Weitergabe. Das eigene Flut-Plakat bleibt der isolierten Abnahme vorbehalten.
+
+[Formate, Bedienung und Praxischeck](PR_NOTES/TMC_FILMJAHR_PR08.md)
+
 ## Filmjahr · PR 07/09 · Illustriertes Kinoticket und Siegercover · 22.12.2026
 
 Die Jahreskarte zeigt im Standardmotiv einen Kinosaal mit New Yorker Skyline. Die Filmzahl steht auf der Leinwand, die gewählten Highlights auf dem hellen Abriss. Apricot kennzeichnet „Unser Jahr“, Mint „Mein Jahr“. Auch ganz ohne Highlights ist eine Karte möglich. Vorschau und Teilen verwenden dieselbe geprüfte PNG mit 1080 × 1350 Pixeln.

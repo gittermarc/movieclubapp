@@ -160,7 +160,7 @@ struct YearInReviewHostingTests {
         let fixture = try YearInReviewCardFixture()
         let editors = try [fixture.clubEditor(), fixture.ownEditor()]
         let options: [Part] = [.close, .option(.month), .option(.genre), .option(.average), .option(.title),
-                               .previewAction("cover")]
+                               .previewAction("cover"), .geometryChoice("card"), .geometryChoice("story")]
         let cases: [(YearInReviewPreviewState, String, Bool, [Part], [Part])] = [
             (.idle, "Auswahl", true, [.previewAction("preview")], []),
             (.rendering, "Abbruch", true, [.previewAction("cancel")], []),
@@ -175,14 +175,18 @@ struct YearInReviewHostingTests {
             try #require(editor.isSelected(.title))
             for (state, name, allowed, buttons, messages) in cases {
                 let cover = YearInReviewCoverControl(selected: true, available: allowed, set: { _ in })
-                let controls = YearInReviewPreviewControls(state: state, generate: {}, discard: {}, cover: cover)
-                try await window.check("\(editor.perspective) · \(name)", actions: options + buttons,
-                                       texts: messages + [.coverHint, .readback]) {
-                    YearInReviewCardEditorView(editor: editor, preview: controls, onToggle: { _, _ in }, onClose: {})
+                for geometry in [YearInReviewCardGeometry.card, .story] {
+                    let controls = YearInReviewPreviewControls(state: state, generate: {}, discard: {}, cover: cover,
+                                                               geometry: geometry, setGeometry: { _ in })
+                    try await window.check("\(editor.perspective) · \(geometry) · \(name)", actions: options + buttons,
+                                           texts: messages + [.coverHint, .readback]) {
+                        YearInReviewCardEditorView(editor: editor, preview: controls,
+                                                   onToggle: { _, _ in }, onClose: {})
+                    }
                 }
             }
         }
-        #expect(window.verifiedLayoutCount == 192)
+        #expect(window.verifiedLayoutCount == 384)
     }
 
     @Test(arguments: [280, 320, 768, 1024])
@@ -200,36 +204,42 @@ struct YearInReviewHostingTests {
         let route = YearInReviewShareRoute(navigation: fixture.shell, opening: opening, handoff: fixture.coordinator)
         for perspective in [YearInReviewPerspective.club, .personal] {
             if perspective == .personal { try await model.openPersonalYear() }
-            let card = try model.chooseHistoryCardExtras(perspective)
-            let image = try await model.generateTestPreview(cardID: card)
-            let editor = try #require(model.cardEditor)
-            let controls = model.previewControls(cardID: card)
-            let action = try #require(controls.sharing)
-            let belongsToOpening = route.owns(action.session, in: fixture.coordinator)
-            try #require(belongsToOpening)
-            for failure in [false, true] {
-                if failure {
-                    // A missing anchor must fail locally before a provider or a sheet exists.
-                    action.session.start(action.ticket, anchor: nil, handoff: fixture.coordinator,
-                                         presenter: .localReceiver)
+            for geometry in [YearInReviewCardGeometry.card, .story] {
+                let card = try model.chooseHistoryCardExtras(perspective)
+                try #require(model.cardGeometry == .card)
+                if geometry == .story { model.setCardGeometry(.story, cardID: card) }
+                model.expectIdlePreview()
+                let image = try await model.generateTestPreview(cardID: card)
+                try #require(image.geometry == geometry)
+                let editor = try #require(model.cardEditor)
+                let controls = model.previewControls(cardID: card)
+                let action = try #require(controls.sharing)
+                let belongsToOpening = route.owns(action.session, in: fixture.coordinator)
+                try #require(belongsToOpening)
+                for failure in [false, true] {
+                    if failure {
+                        // A missing anchor must fail locally before a provider or a sheet exists.
+                        action.session.start(action.ticket, anchor: nil, handoff: fixture.coordinator,
+                                             presenter: .localReceiver)
+                    }
+                    try #require(action.session.failed == failure)
+                    let parts: [Part] = failure ? [.image, .shareError, .readback] : [.image, .readback]
+                    try await window.check("\(perspective) · \(geometry) · Freigabefehler \(failure)",
+                                           actions: [.previewAction("edit"), .previewAction("share"), .close],
+                                           texts: parts + [.previewMotif, .previewGeometry], previewGeometry: geometry) {
+                        YearInReviewCardEditorView(editor: editor, preview: controls, onToggle: { _, _ in }, onClose: {})
+                            .environment(\.appRatingHandoff, fixture.coordinator)
+                            .environment(\.yearInReviewShareRoute, route)
+                            .environment(\.yearInReviewSharePresenter, .localReceiver)
+                    }
+                    #expect(model.cardPreview.result === image)
+                    #expect(fixture.coordinator.activeSessionID == nil)
+                    #expect(!action.session.locallyChecked)
                 }
-                try #require(action.session.failed == failure)
-                let parts: [Part] = failure ? [.image, .shareError, .readback] : [.image, .readback]
-                try await window.check("\(perspective) · Freigabefehler \(failure)",
-                                       actions: [.previewAction("edit"), .previewAction("share"), .close],
-                                       texts: parts + [.previewMotif]) {
-                    YearInReviewCardEditorView(editor: editor, preview: controls, onToggle: { _, _ in }, onClose: {})
-                        .environment(\.appRatingHandoff, fixture.coordinator)
-                        .environment(\.yearInReviewShareRoute, route)
-                        .environment(\.yearInReviewSharePresenter, .localReceiver)
-                }
-                #expect(model.cardPreview.result === image)
-                #expect(fixture.coordinator.activeSessionID == nil)
-                #expect(!action.session.locallyChecked)
+                model.closeCard(cardID: card)
             }
-            model.closeCard(cardID: card)
         }
-        #expect(window.verifiedLayoutCount == 64)
+        #expect(window.verifiedLayoutCount == 128)
     }
 }
 #endif

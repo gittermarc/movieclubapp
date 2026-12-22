@@ -4,25 +4,27 @@ import Foundation
 /// Preserve the compressed pixels and their checksums, never ancillary
 /// properties supplied by the encoder. This is not a colour converter.
 nonisolated enum YearInReviewCardPNG {
-    private typealias Layout = YearInReviewTicketLayout
     private typealias Failure = YearInReviewPreviewError
     private static let signature: [UInt8] = [137, 80, 78, 71, 13, 10, 26, 10]
     // Length, "sRGB", perceptual intent (0), then the PNG CRC for those five bytes.
     private static let color: [UInt8] = [0, 0, 0, 1, 115, 82, 71, 66, 0, 174, 206, 28, 233]
 
-    static func fromLocalRaster(_ data: Data) throws -> Data {
+    static func fromLocalRaster(_ data: Data, geometry: YearInReviewCardGeometry) throws -> Data {
         var result = Data()
-        try inspect(data, strict: false) { result.append($0) }
+        try inspect(data, geometry: geometry, strict: false) { result.append($0) }
+        guard result.count <= geometry.maxPNGBytes else { throw Failure.unavailable }
         return result
     }
 
     /// Also enforce the boundary for injected renderers, before decoding.
-    static func checkForPreview(_ data: Data) throws {
-        try inspect(data, strict: true) { _ in }
+    static func checkForPreview(_ data: Data, geometry: YearInReviewCardGeometry) throws {
+        try inspect(data, geometry: geometry, strict: true) { _ in }
     }
 
-    private static func inspect(_ data: Data, strict: Bool, write: (Data) -> Void) throws {
-        guard data.count <= Layout.width * Layout.height * 5, data.count >= 57,
+    private static func inspect(_ data: Data, geometry: YearInReviewCardGeometry,
+                                strict: Bool, write: (Data) -> Void) throws {
+        try Task.checkCancellation()
+        guard data.count <= geometry.maxPNGBytes, data.count >= 57,
               data.starts(with: signature) else { throw Failure.unavailable }
         let first = data.startIndex + signature.count
         func number(_ offset: Int) -> Int {
@@ -30,7 +32,7 @@ nonisolated enum YearInReviewCardPNG {
         }
         guard number(first) == 13,
               data[(first + 4)..<(first + 8)].elementsEqual("IHDR".utf8),
-              number(first + 8) == Layout.width, number(first + 12) == Layout.height,
+              number(first + 8) == geometry.width, number(first + 12) == geometry.height,
               data[first + 16] == 8, data[first + 17] == 2,
               data[first + 18] == 0, data[first + 19] == 0, data[first + 20] <= 1 else {
             throw Failure.unavailable

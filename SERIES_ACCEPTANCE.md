@@ -1,5 +1,19 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Filmjahr · PR 08 FIX01 · 22.12.2026
+
+**Eingesandter PR08-Unit-Lauf.** Auf dem iPhone 17 Pro mit iOS 26.5 wurden alle 728 geplanten Ausführungen erfasst. 624 von 625 Methoden bestanden. Zwei Meldungen in derselben Methode betreffen die Seitenverhältnisse. Alle 64 Swift-Warnungen waren aus PR07 bekannt, keine betraf die PR08-Lieferung. Ein separater Diagnosehinweis mit Code 72 blieb im Protokoll.
+
+**FIX01 ist nativ offen.** Mit dem zugehörigen Prüfstarter zuerst 4 für Kartenformate und Filmkalender, dann 1 für alle 154 Unit-Suiten mit 626 Methoden und 733 geplanten Ausführungen. Die zusätzlichen 240 Monatslayouts laufen innerhalb von fünf parametrisierten Ausführungen. 2 und 3 prüfen später je 64 UI-Methoden auf iPhone und iPad mit je 54 lokalen Aufnahmen. Der frühere AX5-Einzeltest bleibt in beiden UI-Auswahlen. [Prüfplan und Sichtkontrolle](PR_NOTES/TMC_FILMJAHR_PR08_FIX01.md)
+
+## Filmjahr · PR 08/09 · 22.12.2026
+
+**Implementiert, native Abnahme offen.** Die konkrete Auswahl für PR08 sieht 153 Unit-Suiten, 625 Methoden und 728 Ausführungen vor. Enthalten sind die Matrix aus 88 PNG-Varianten beider Formate, die bisherigen Prüfungen für 4:5 und die verspätete Datenabholung nach einem Kontextwechsel. Die neun parametrisierten Hostingmethoden planen 5.632 Layoutprüfungen. Auf iPhone und iPad sind jeweils 63 UI-Methoden in 13 Suiten und 52 lokale Aufnahmen vorgesehen.
+
+In PRUEFEN.command zuerst 1 Unit auf dem iPhone, anschließend 2 UI auf dem iPhone und 3 UI auf dem iPad ausführen. Die UI-Auswahl enthält die noch offenen Fälle aus PR06 und PR07. Der frühere Einzeltest unter 4 ist bereits in 2 und 3 enthalten. [Sichtkontrolle, VoiceOver und tatsächliche Systemübergabe](PR_NOTES/TMC_FILMJAHR_PR08.md)
+
+**Nachtrag zu PR07.** Der eingesandte Unit-Lauf auf dem iPhone 17 Pro mit iOS 26.5 bestand alle 605 Methoden mit 705 Ausführungen in 151 Suiten. Kein fehlender, wiederholter oder übersprungener Fall. Alle 71 Swift-Warnungen lagen außerhalb der PR07-Lieferung. Die sieben gegenüber PR06 zusätzlich gemeldeten Stellen betreffen unveränderte Dateien. Die strenge automatische Abnahme blieb wegen der Warnungen aus. Separate UI-Ergebnisse für PR07 stehen aus.
+
 ## Filmjahr · PR 07/09 · 22.12.2026
 
 **Implementiert, native Abnahme offen.** Die Prüfauswahl umfasst 151 Unit-Suiten, 605 Methoden und 705 geplante Ausführungen. Die neun parametrisierten Hostingmethoden planen 4.608 Layoutprüfungen. Die Kartenmatrix umfasst je Perspektive 15 Kinokarten und sieben ausdrücklich gewählte Covervarianten. Je Gerät sind 59 UI-Methoden in 13 Suiten und 44 lokale Aufnahmen vorgesehen. Die fünf neuen Aufnahmen und die manuelle Abnahme sind in den [PR-Notizen](PR_NOTES/TMC_FILMJAHR_PR07.md) beschrieben.

@@ -15,6 +15,12 @@ struct YearInReviewPreviewView: View {
             .accessibilityFocused($atHeading)
             .onAppear { atHeading = true }
 
+        Text(verbatim: result.geometry.label)
+            .font(.headline)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("yearInReview.card.geometry.ready")
+            .yearInReviewFootprint(.previewGeometry)
+
         Text(verbatim: result.hasCover ? "Motiv mit Filmcover" : "Motiv mit Kinosaal")
             .font(.subheadline.weight(.medium))
             .fixedSize(horizontal: false, vertical: true)
@@ -27,7 +33,7 @@ struct YearInReviewPreviewView: View {
             let image = Image(decorative: result.image, scale: 1, orientation: .up).interpolation(.high)
             context.draw(image, in: CGRect(origin: .zero, size: size))
         }
-        .aspectRatio(4.0 / 5.0, contentMode: .fit)
+        .aspectRatio(result.geometry.aspectRatio, contentMode: .fit)
         .yearInReviewFootprint(.image)
         .frame(maxWidth: 540)
         .frame(maxWidth: .infinity)

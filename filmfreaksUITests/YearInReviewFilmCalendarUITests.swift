@@ -80,6 +80,36 @@ final class YearInReviewFilmCalendarUITests: AppShellUITestCase, YearInReviewSto
     }
 
     @MainActor
+    func testShortAndLongMonthsKeepTheSameCalendarEdges() throws {
+        let app = launchPosters()
+        let opening = try openingID(in: app)
+        selectYear("2025", in: app)
+        reportAction("start", in: app).tap()
+        scene("opening", year: "2025", contains: "4 Filme im Club", in: app)
+        tapStory("next", in: app)
+        let lead = "Geteilte Spitze · 4 Monate"
+        checkMonth("Februar", number: 2, year: "2025", days: ["1. Februar · Deich"], lead: lead, in: app)
+        fixtureAction("year.narrow", in: app)
+        waitLabel("shell.fixture.width", equals: "320", in: app)
+        tapStory("month.5", in: app)
+        checkMonth("Mai", number: 5, year: "2025", days: ["1. Mai · Sand"], lead: lead, in: app)
+        let may = calendarColumn(in: app)
+        captureCalendarWidth("Mai", in: app)
+        for (number, name, day) in [(9, "September", "30. September · Strand"),
+                                     (12, "Dezember", "31. Dezember · Eis"),
+                                     (2, "Februar", "1. Februar · Deich"),
+                                     (5, "Mai", "1. Mai · Sand")] {
+            tapStory("month.\(number)", in: app)
+            checkMonth(name, number: number, year: "2025", days: [day], lead: lead, in: app)
+            compareCalendarColumn(with: may, month: name, in: app)
+            if number == 9 { captureCalendarWidth("September", in: app) }
+        }
+        XCTAssertEqual(try openingID(in: app), opening)
+        waitLabel("shell.fixture.year.posterRequests", equals: "0", in: app)
+        waitLabel("shell.fixture.network", equals: "offline", in: app)
+    }
+
+    @MainActor
     func testMissingPostersOnlyReachTheInjectedLoaderAfterAnExplicitTap() {
         let app = launchPosters(missing: true)
         checkMontage(club, missing: true, in: app)

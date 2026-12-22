@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// A button belongs to one successful render. It never keeps a retired bitmap alive.
@@ -13,15 +14,18 @@ struct YearInReviewShareTicket {
     private let version: YearInReviewPreviewVersion
     private let contents: YearInReviewCardContent
     private let profile: UUID?
+    let geometry: YearInReviewCardGeometry
 
     init?(model: YearInReviewModel, cardID: UUID) {
         let slot = model.cardSession.preview
         guard model.cardID == cardID, let editor = model.cardEditor,
               let result = slot.state.result, let request = slot.request, let motif = slot.motif,
+              model.cardGeometry == result.geometry,
               model.cardSession.cover.revision == motif, !model.cardSession.cover.lost,
               result.hasCover == (model.cardSession.cover.grant != nil) else { return nil }
         self.model = model
         image = result
+        geometry = result.geometry
         generation = model.generation
         card = cardID
         render = request
@@ -41,6 +45,8 @@ struct YearInReviewShareTicket {
         let slot = model.cardSession.preview
         guard slot.share === session, slot.request == render, slot.controlID == control,
               slot.version == version, slot.state.result === image,
+              model.cardGeometry == geometry, image.geometry == geometry,
+              geometry.matches(image.image), image.png.count <= geometry.maxPNGBytes,
               model.contentForPreview(card) == contents, model.profile?.id == profile,
               slot.motif == motif, model.cardSession.cover.revision == motif, !model.cardSession.cover.lost,
               image.hasCover == (model.cardSession.cover.grant != nil),

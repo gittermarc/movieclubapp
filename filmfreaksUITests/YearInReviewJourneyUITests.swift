@@ -36,6 +36,8 @@ final class YearInReviewJourneyUITests: AppShellUITestCase {
         checkVisible("comparison.average", "Du hast im Schnitt 0,667 Punkte höher bewertet.", in: app)
         checkCard(personal: true, in: app)
         XCTAssertEqual(try opening(in: app), first)
+        checkCard(personal: true, geometry: .story, in: app)
+        XCTAssertEqual(try opening(in: app), first)
 
         returnToStatistics(in: app)
         openReview(in: app)
@@ -78,7 +80,7 @@ private extension YearInReviewJourneyUITests {
         XCTAssertTrue(app.navigationBars["Statistiken"].waitForExistence(timeout: 8))
     }
 
-    func checkCard(personal: Bool, in app: XCUIApplication) {
+    func checkCard(personal: Bool, geometry: YearInReviewGeometryUI = .card, in app: XCUIApplication) {
         // The entry precedes the comparison. A lazy snapshot may not
         // contain a frame for it until we scroll back towards the header.
         let entry = app.buttons["yearInReview.card.open"]
@@ -90,15 +92,25 @@ private extension YearInReviewJourneyUITests {
         let receipt = app.staticTexts["yearInReview.card.localReceipt"]
         XCTAssertFalse(receipt.exists)
         XCTAssertFalse(app.buttons["yearInReview.card.share"].exists)
+        checkGeometry(.card, in: app)
         let average = editorButton("average", in: app)
         XCTAssertFalse(average.isSelected)
         if personal {
             average.tap()
             XCTAssertTrue(average.wait(for: \.isSelected, toEqual: true, timeout: 8))
         }
+        if geometry == .story { chooseGeometry(.story, from: .card, in: app) }
         editorButton("preview", in: app).tap()
         let ready = app.staticTexts["yearInReview.card.ready"]
         XCTAssertTrue(ready.waitForExistence(timeout: 8))
+        checkReadyGeometry(geometry, in: app)
+        if geometry == .story {
+            XCTAssertEqual(app.staticTexts["yearInReview.card.motif"].label, "Motiv mit Kinosaal")
+            revealInViewport(ready, name: "Hochformat", scroll: editor, in: app, attempts: 40)
+            captureGeometry("Story-Kinosaal", in: app)
+            revealTicketStub(in: app)
+            captureGeometry("Abriss-Kinosaal", in: app)
+        }
         let text = app.staticTexts["yearInReview.card.text"]
         revealInViewport(text, name: "Kartentext", scroll: editor, in: app, attempts: 40)
         var lines = ["The Movie Club", personal ? "Mein Jahr 2026" : "Unser Jahr 2026",

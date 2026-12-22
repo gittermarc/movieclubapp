@@ -14,6 +14,7 @@ struct YearInReviewFilmCalendarControlsView: View {
             if reel.pageCount > 1 { pages }
             if reel.months.count > 1 { months }
         }
+        .frame(width: size.artWidth)
     }
 
     private var films: some View {

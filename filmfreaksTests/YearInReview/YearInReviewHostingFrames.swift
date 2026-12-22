@@ -23,9 +23,14 @@ final class YearInReviewHostingFrames {
     }
 
     func verify(_ label: String, root: UIView, viewport: CGSize, actions: [Part], texts: [Part],
-                initiallyVisible: [Part]) async throws {
+                initiallyVisible: [Part], previewGeometry: YearInReviewCardGeometry?) async throws {
         let parts = actions + texts
-        let expected = Set(parts + [.page, .viewport])
+        try #require(parts.contains(.image) == (previewGeometry != nil), "\(label) · erwartetes Vorschauformat")
+        var containers: [Part] = previewGeometry == nil ? [.page, .viewport] : [.page, .viewport, .previewContent]
+        // The large type is inside the combined calendar surface. It is
+        // intentionally not a sibling or a second VoiceOver element.
+        if texts.contains(.storyScene(.calendar)) { containers.append(.storyMonthName) }
+        let expected = Set(parts + containers)
         var previous: [Part: CGRect] = [:]
         do {
             try await dataSafetyEventually("\(label) · stabile Geometrie") {
@@ -34,7 +39,7 @@ final class YearInReviewHostingFrames {
                 defer { previous = self.latest }
                 return previous == self.latest && expected.allSatisfy { self.latest[$0]?.isEmpty == false }
             }
-            #expect(parts.count + 2 == expected.count, "\(label) · doppelte Sollrolle")
+            #expect(parts.count + containers.count == expected.count, "\(label) · doppelte Sollrolle")
             verifyRoles(expected, label: label)
             let bounds = try #require(latest[.viewport])
             let page = try #require(latest[.page])
@@ -47,6 +52,9 @@ final class YearInReviewHostingFrames {
             #expect(page.minX >= bounds.minX - 1 && page.maxX <= bounds.maxX + 1, "\(label)")
             #expect(scroll.contentSize.height >= page.height - 1, "\(label)")
             try checkSiblings(label, page: page, parts: parts, actions: Set(actions))
+            if let previewGeometry {
+                try checkPreview(label, page: page, parts: parts, geometry: previewGeometry)
+            }
             try checkFilmRows(label, texts: texts)
             if texts.contains(.storyScene(.credits)) { try checkCreditRows(label, texts: texts) }
             if actions.contains(.storyReveal) {
@@ -83,6 +91,9 @@ final class YearInReviewHostingFrames {
             }
             try await reader.reveal(.page, edge: .bottom, frames: self, label: label)
             verifyRoles(expected, label: label)
+            if let previewGeometry {
+                try checkPreview(label, page: try #require(latest[.page]), parts: parts, geometry: previewGeometry)
+            }
         } catch {
             let missing = expected.subtracting(latest.keys)
             Issue.record("\(label) · fehlend \(missing) · letzte Geometrie \(latest)")
@@ -90,11 +101,35 @@ final class YearInReviewHostingFrames {
         }
     }
 
+    /// The group contains the image, its description and all controls. The
+    /// ratio comes from the test case, independently of the view and renderer.
+    private func checkPreview(_ label: String, page: CGRect, parts: [Part],
+                              geometry: YearInReviewCardGeometry) throws {
+        let group = try #require(latest[.previewContent])
+        let image = try #require(latest[.image])
+        let caption = try #require(latest[.previewGeometry])
+        let readback = try #require(latest[.readback])
+        #expect(page.insetBy(dx: -1, dy: -1).contains(group), "\(label) · Vorschau außerhalb der Seite")
+        let container = group.insetBy(dx: -1, dy: -1)
+        for part in parts {
+            let frame = try #require(latest[part])
+            #expect(container.contains(frame), "\(label) · \(part) außerhalb der Vorschaugruppe")
+        }
+        let ratio: CGFloat = geometry == .card ? 4.0 / 5.0 : 9.0 / 16.0
+        #expect(abs(image.height * ratio - image.width) <= 1, "\(label) · Seitenverhältnis der Vorschau")
+        #expect(abs(image.width - min(group.width, 540)) <= 1, "\(label) · Vorschaugröße")
+        #expect(caption.maxY <= image.minY + 1 && image.maxY <= readback.minY + 1,
+                "\(label) · Format, Bild und Lesefassung")
+    }
+
     /// Keep the visible reading order of the separately labelled film rows
     /// consistent with the chronological sequence announced by the calendar.
     private func checkFilmRows(_ label: String, texts: [Part]) throws {
         guard texts.contains(.storyScene(.calendar)) else { return }
         var previous = try #require(latest[.storyScene(.calendar)])
+        let name = try #require(latest[.storyMonthName])
+        #expect(name.width > 0 && name.width <= previous.width * 0.92 + 1, "\(label) · Monatsname")
+        #expect(abs(name.midX - previous.midX) <= 1, "\(label) · Monatsmitte")
         var position = 0
         for part in texts {
             guard case .storyFilm(let index) = part else { continue }
@@ -114,9 +149,6 @@ final class YearInReviewHostingFrames {
             #expect(content.contains(frame), "\(label) · \(part) außerhalb der Seite")
             if actions.contains(part) {
                 #expect(frame.width >= 44 && frame.height >= 44, "\(label) · \(part) kleiner als 44 × 44 pt")
-            }
-            if part == .image {
-                #expect(abs(frame.height * 0.8 - frame.width) <= 1, "\(label) · Seitenverhältnis der Karte")
             }
             for other in parts.prefix(index) {
                 let sibling = try #require(latest[other])

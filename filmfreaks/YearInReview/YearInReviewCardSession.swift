@@ -10,6 +10,7 @@ final class YearInReviewCardSession {
         let generation: UUID
         let winnerID: UUID?
         var editor: YearInReviewCardEditor
+        var geometry = YearInReviewCardGeometry.card
     }
 
     fileprivate var draft: Draft?
@@ -57,6 +58,7 @@ extension YearInReviewModel {
 
     var cardEditor: YearInReviewCardEditor? { currentCard?.editor }
     var cardID: UUID? { currentCard?.id }
+    var cardGeometry: YearInReviewCardGeometry? { currentCard?.geometry }
 
     func openCard(generation token: UUID) {
         guard token == generation, canOpenCard, let snapshot else { return }
@@ -67,6 +69,14 @@ extension YearInReviewModel {
         invalidateImages()
         objectWillChange.send()
         cardSession.draft = .init(generation: token, winnerID: choice.winnerID, editor: choice.editor)
+    }
+
+    func setCardGeometry(_ geometry: YearInReviewCardGeometry, cardID: UUID) {
+        guard var draft = cardForAction(cardID), draft.geometry != geometry else { return }
+        objectWillChange.send()
+        cardSession.resetPreview()
+        draft.geometry = geometry
+        cardSession.draft = draft
     }
 
     func setCardOption(_ option: YearInReviewCardOption, enabled: Bool, cardID: UUID) {

@@ -88,9 +88,18 @@ struct YearInReviewShareSessionTests {
     }
 
     @Test func presentationRefusalAndActivityErrorRequireAnExplicitRetry() async throws {
+        try await checkRetry(.card)
+    }
+
+    @Test func aFailedStoryAttemptLeavesItsUnchangedPreviewAvailableForAnExplicitRetry() async throws {
+        try await checkRetry(.story)
+    }
+
+    private func checkRetry(_ geometry: YearInReviewCardGeometry) async throws {
         let setup = try YearInReviewModelSetup()
-        try await setup.withSharePreview { model, id, probe in
+        try await setup.withSharePreview(geometry: geometry) { model, id, probe in
             let preview = try #require(model.cardPreview.result)
+            let request = try #require(model.cardSession.preview.request)
             let session = model.cardSession.preview.share
             probe.attach = false
             probe.tap(model, cardID: id)
@@ -100,15 +109,20 @@ struct YearInReviewShareSessionTests {
             probe.attach = true
             probe.tap(model, cardID: id)
             let first = try await probe.mounted()
+            let old = try first.pngProvider()
             first.events.complete(.failed)
             first.events.complete(.finished)
             #expect(session.busy)
+            #expect(first.item.read() == nil && probe.handoff.activeSessionID != nil)
             first.events.didDismiss()
             #expect(session.failed && !session.busy)
             #expect(probe.factoryCount == 2 && model.cardPreview.result === preview)
             probe.tap(model, cardID: id)
             let next = try await probe.mounted(1)
             #expect(!session.failed)
+            let denied = await YearInReviewShareProbe.pullPNG(old)
+            #expect(denied == nil && model.cardSession.preview.request == request)
+            #expect(model.cardGeometry == geometry && probe.factoryCount == 3)
             let same = next.item.read() == preview.png
             #expect(same)
             next.events.complete(.finished)

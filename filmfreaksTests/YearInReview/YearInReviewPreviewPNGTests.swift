@@ -21,12 +21,18 @@ struct YearInReviewPreviewPNGTests {
 
     @Test func solidOpaquePNGPassesFormatChecksButFailsContentChecks() throws {
         try requireIsolation()
-        let png = try YearInReviewPNGProbe.blankPNG()
-        let image = try YearInReviewPNGProbe.decode(png)
+        for geometry in YearInReviewCardGeometry.allCases {
+            try checkBlank(geometry)
+        }
+    }
+
+    private func checkBlank(_ geometry: YearInReviewCardGeometry) throws {
+        let png = try YearInReviewPNGProbe.blankPNG(geometry: geometry)
+        let image = try YearInReviewPNGProbe.decode(png, geometry: geometry)
         var editor = try YearInReviewCardFixture().clubEditor()
         editor.set(.month, enabled: false)
         editor.set(.genre, enabled: false)
-        let layout = try YearInReviewTicketLayout.make(for: editor.content)
+        let layout = try YearInReviewTicketLayout.make(for: editor.content, geometry: geometry)
         let sample = YearInReviewInkProbe(image: image, layout: layout)
         let result = try #require(sample)
         #expect(result.hasOpaqueSamples)
@@ -38,7 +44,13 @@ struct YearInReviewPreviewPNGTests {
 
     @Test func textMetadataCannotReachTheStoredPreviewOrPassTheIndependentProbe() async throws {
         try requireIsolation()
-        let source = try YearInReviewPNGProbe.blankPNG()
+        for geometry in YearInReviewCardGeometry.allCases {
+            try await checkMetadata(geometry)
+        }
+    }
+
+    private func checkMetadata(_ geometry: YearInReviewCardGeometry) async throws {
+        let source = try YearInReviewPNGProbe.blankPNG(geometry: geometry)
         try #require(source.count > 46)
         // A complete tEXt chunk, including a valid CRC, inserted before the first IDAT.
         let payload = Array("tEXtComment\0PRIVATE".utf8)
@@ -46,26 +58,32 @@ struct YearInReviewPreviewPNGTests {
         var annotated = source
         annotated.insert(contentsOf: comment, at: 46)
         do {
-            _ = try YearInReviewPNGProbe.decode(annotated)
+            _ = try YearInReviewPNGProbe.decode(annotated, geometry: geometry)
             Issue.record("Die unabhängige Prüfung hat Textmetadaten zugelassen.")
         } catch let reason as YearInReviewPNGProbe.Failure {
             #expect(reason == .metadata)
         }
         do {
-            _ = try await YearInReviewRasterWorker.shared.decode(annotated)
+            _ = try await YearInReviewRasterWorker.shared.decode(annotated, geometry: geometry)
             Issue.record("Ein fremder Textblock hat die Vorschaugrenze passiert.")
         } catch let reason as YearInReviewPreviewError {
             #expect(reason == .unavailable)
         }
         // This is the same compressed image, never an independent second drawing.
-        let cleaned = try YearInReviewCardPNG.fromLocalRaster(annotated)
+        let cleaned = try YearInReviewCardPNG.fromLocalRaster(annotated, geometry: geometry)
         #expect(cleaned == source)
-        _ = try YearInReviewPNGProbe.decode(cleaned)
+        _ = try YearInReviewPNGProbe.decode(cleaned, geometry: geometry)
     }
 
     @Test func truncatedOrAnimatedDataCannotBecomeAStillCard() throws {
         try requireIsolation()
-        let png = try YearInReviewPNGProbe.blankPNG()
+        for geometry in YearInReviewCardGeometry.allCases {
+            try checkInvalid(geometry)
+        }
+    }
+
+    private func checkInvalid(_ geometry: YearInReviewCardGeometry) throws {
+        let png = try YearInReviewPNGProbe.blankPNG(geometry: geometry)
         try #require(png.count > 46)
         var animated = png
         let control: [UInt8] = [0, 0, 0, 8, 97, 99, 84, 76, 0, 0, 0, 1, 0, 0, 0, 0, 180, 45, 233, 160]
@@ -74,7 +92,7 @@ struct YearInReviewPreviewPNGTests {
         invalidLength[46] = 255
         for data in [Data(png.dropLast()), animated, invalidLength] {
             do {
-                _ = try YearInReviewCardPNG.fromLocalRaster(data)
+                _ = try YearInReviewCardPNG.fromLocalRaster(data, geometry: geometry)
                 Issue.record("Unvollständige oder animierte Rasterdaten wurden angenommen.")
             } catch let reason as YearInReviewPreviewError {
                 #expect(reason == .unavailable)
@@ -109,9 +127,9 @@ struct YearInReviewPreviewPNGTests {
 
     private func checkPNG(_ content: YearInReviewCardContent, personal: Bool, highlights: Int) async throws
         -> YearInReviewInkProbe {
-        let bytes = try await YearInReviewPreviewRenderer.local.render(content, .current)
-        let image = try YearInReviewPNGProbe.decode(bytes)
-        let expected = try YearInReviewTicketLayout.make(for: content)
+        let bytes = try await YearInReviewPreviewRenderer.local.render(content, .current, geometry: .card)
+        let image = try YearInReviewPNGProbe.decode(bytes, geometry: .card)
+        let expected = try YearInReviewTicketLayout.make(for: content, geometry: .card)
         #expect(expected.personal == personal)
         let sample = YearInReviewInkProbe(image: image, layout: expected)
         let result = try #require(sample)

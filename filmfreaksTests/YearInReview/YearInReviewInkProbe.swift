@@ -15,7 +15,7 @@ struct YearInReviewInkProbe {
     private(set) var countRows = 0
     private(set) var highlightRows = 0
     private(set) var contrast = 21.0
-    private var lowerRowInk = [Int](repeating: 0, count: 1350)
+    private var lowerRowInk: [Int]
     private var visible: [CGRect] = []
     private let expected: Int
     private let fields: Int
@@ -34,29 +34,32 @@ struct YearInReviewInkProbe {
 
     func hasText(in frame: CGRect) -> Bool { visible.contains(frame) }
 
-    static func context() -> CGContext? {
+    static func context(_ geometry: YearInReviewCardGeometry) -> CGContext? {
         let info = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
         guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-        return CGContext(data: nil, width: 1080, height: 1350, bitsPerComponent: 8,
-                         bytesPerRow: 4320, space: space, bitmapInfo: info)
+        return CGContext(data: nil, width: geometry.width, height: geometry.height, bitsPerComponent: 8,
+                         bytesPerRow: geometry.bytesPerRow, space: space, bitmapInfo: info)
     }
 
     init?(image: CGImage, layout: YearInReviewTicketLayout) {
+        let geometry = layout.geometry
+        let rowBytes = geometry.bytesPerRow
+        lowerRowInk = [Int](repeating: 0, count: geometry.height)
         expected = layout.placements.count
         fields = layout.placements.filter { line in
             if case .caption = line.role { return true }
             return false
         }.count
-        guard image.width == 1080, image.height == 1350,
-              let actual = Self.context(), let glyphs = Self.context() else { return nil }
-        let bounds = CGRect(x: 0, y: 0, width: 1080, height: 1350)
+        guard image.width == geometry.width, image.height == geometry.height,
+              let actual = Self.context(geometry), let glyphs = Self.context(geometry) else { return nil }
+        let bounds = geometry.bounds
         actual.setBlendMode(.copy)
         actual.draw(image, in: bounds)
         glyphs.clear(bounds)
         glyphs.textMatrix = .identity
         let ink = YearInReviewTicketInk(personal: layout.personal)
         for placement in layout.placements {
-            glyphs.textPosition = placement.origin
+            glyphs.textPosition = placement.origin(in: geometry)
             glyphs.setFillColor(ink.color(for: placement.role, cinema: layout.stage.cover == nil))
             CTLineDraw(placement.type.line, glyphs)
         }
@@ -66,9 +69,9 @@ struct YearInReviewInkProbe {
         let navy = RGB(16, 29, 49)
         let cream = RGB(255, 241, 210)
         let accent = layout.personal ? RGB(129, 229, 214) : RGB(255, 178, 103)
-        for y in stride(from: 4, to: 1348, by: 4) {
-            for x in stride(from: 4, to: 1078, by: 4) {
-                let offset = 4320 * y + x * 4
+        for y in stride(from: 4, to: geometry.height - 2, by: 4) {
+            for x in stride(from: 4, to: geometry.width - 2, by: 4) {
+                let offset = rowBytes * y + x * 4
                 if pixels[offset + 3] != 255 { hasOpaqueSamples = false }
                 let color = RGB(pixels, offset)
                 if color.near(navy) { backgroundSamples += 1 }
@@ -77,11 +80,12 @@ struct YearInReviewInkProbe {
             }
         }
         for item in layout.placements {
+            guard geometry.safeArea.contains(item.frame) else { return nil }
             var line = LineSamples()
             for y in stride(from: Int(item.frame.minY), to: Int(item.frame.maxY), by: 2) {
                 let before = line.found
                 for x in stride(from: Int(item.frame.minX), to: Int(item.frame.maxX), by: 2) {
-                    line.read(pixels: pixels, mask: mask, offset: 4320 * y + x * 4)
+                    line.read(pixels: pixels, mask: mask, offset: rowBytes * y + x * 4, rowBytes: rowBytes)
                 }
                 let hits = line.found - before
                 if hits > 0 {
@@ -110,7 +114,7 @@ private struct LineSamples {
     private var darkestGround = 1.0
     private var lightestGround = 0.0
 
-    mutating func read(pixels: UnsafePointer<UInt8>, mask: UnsafePointer<UInt8>, offset: Int) {
+    mutating func read(pixels: UnsafePointer<UInt8>, mask: UnsafePointer<UInt8>, offset: Int, rowBytes: Int) {
         let alpha = mask[offset + 3]
         if alpha >= 254 {
             expected += 1
@@ -121,7 +125,7 @@ private struct LineSamples {
             darkestInk = min(darkestInk, light)
             lightestInk = max(lightestInk, light)
         } else if alpha == 0, mask[offset - 1] == 0, mask[offset + 7] == 0,
-                  mask[offset - 4317] == 0, mask[offset + 4323] == 0 {
+                  mask[offset + 3 - rowBytes] == 0, mask[offset + 3 + rowBytes] == 0 {
             // Use the actual image in the same line box, clear of the
             // antialiasing edge. This includes the illustrated screen.
             let light = RGB(pixels, offset).luminance

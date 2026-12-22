@@ -49,6 +49,7 @@ struct YearInReviewCardEditorPage: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("yearInReview.card.previewContent")
+                .yearInReviewFootprint(.previewContent)
             } else {
                 close
                 StatsDashboardCard(title: YearInReviewCardText.heading(for: editor.content)) {
@@ -63,6 +64,7 @@ struct YearInReviewCardEditorPage: View {
                         YearInReviewCoverToggle(control: cover)
                     }
                 }
+                YearInReviewGeometryPicker(selection: preview.geometry, choose: preview.setGeometry)
                 YearInReviewPreviewAction(controls: preview) { onToggle(.title, false) }
                 readback(YearInReviewCardText.plainText(for: editor.content))
             }

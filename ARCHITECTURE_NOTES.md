@@ -1,5 +1,19 @@
 # ARCHITECTURE_NOTES.md
 
+## Filmjahr · PR 08 FIX01 · Breite des Filmkalenders · 22.12.2026
+
+YearInReviewStorySize.artWidth bestimmt die Kalenderbreite einschließlich der Aufteilung mit Kapitelindex. Der Filmstreifen übernimmt sie über YearInReviewPosterLayout.width, die Bedienung direkt aus der Szenengröße. YearInReviewCalendarTitle fasst Monatsname und Akzentpunkt in einem skalierbaren Text mit fester Zeilenfläche zusammen. Die Probe storyMonthName erfasst den Text innerhalb der gemeinsamen Szene ohne zusätzliche Ansage. Im isolierten Testfenster teilen sich die bestehende Layoutmatrix und der Monatsvergleich die Umgebung und den Lebenszyklus des Controllers.
+
+Der Seitenverhältnistest vergleicht die typisierten Werte außerhalb des Testmakros und prüft zusätzlich die ganzzahligen Pixelverhältnisse. Keine Änderung an Auftragsgeometrie, Renderer oder Freigabe. [Details](PR_NOTES/TMC_FILMJAHR_PR08_FIX01.md)
+
+## Filmjahr · PR 08/09 · Geometrie des Kartenauftrags · 22.12.2026
+
+YearInReviewCardGeometry begrenzt die Ausgabe auf 1080 × 1350 oder 1080 × 1920. Sie gehört an den flüchtigen Entwurf in YearInReviewCardSession, den konkreten YearInReviewPreviewOrder, das dekodierte Ergebnis und YearInReviewShareTicket. Die fünf Inhaltsfelder, Textformat 1, Ticketlayout 2 für die bisherige Karte und die Motivfreigabe bleiben erhalten. Die Fensterbreite steuert ausschließlich die maßstäbliche Anzeige.
+
+Eine geänderte Auswahl entwertet über resetPreview die Bedienidentität, den lokalen Bildleser, den Renderauftrag und die Übergabe. Die PNG-Prüfung liest keine Größenentscheidung aus einem fremden Header. Sie vergleicht ihn mit dem Auftrag. Derselbe serielle Rasterworker zeichnet und dekodiert ausschließlich das angeforderte Format. Die Messung schützt weiterhin den einen Standardrender.
+
+Der bestehende Freigabeweg bindet den Button, die Statistiköffnung und den Handoff des Fensters. Der Anbieter liefert die geprüften Bytes erst bei gültigem Abruf. Rückgabe und Dialogende bleiben getrennt. Es gibt keinen zusätzlichen Exportweg und keine dauerhafte Formatpräferenz. [Details und Nachweise](PR_NOTES/TMC_FILMJAHR_PR08.md)
+
 ## Filmjahr · PR 07/09 · Kartenmotiv je Öffnung · 22.12.2026
 
 YearInReviewCardProjector liefert der laufenden Öffnung neben dem Editor die lokale UUID des zulässigen Spitzenfilms. YearInReviewCardContent bleibt auf seine fünf Felder beschränkt. YearInReviewCoverPolicy wird an der vorhandenen Öffnung injiziert. Sie ordnet die UUID einer widerrufbaren, an genau einen Posterpfad gebundenen Freigabe zu. Die Standardumgebung erteilt keine Bildrechte. Erst nach Titelwahl kann YearInReviewCoverSelection eine ausdrückliche Bildwahl halten.

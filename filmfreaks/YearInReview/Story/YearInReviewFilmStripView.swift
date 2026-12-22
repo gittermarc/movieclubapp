@@ -20,27 +20,14 @@ struct YearInReviewFilmStripView: View {
                 .textCase(.uppercase)
                 .font(YearInReviewStoryStyle.mono)
                 .foregroundStyle(style.accent)
-            monthName
+            YearInReviewCalendarTitle(month: month, width: layout.width, accent: style.accent)
             strip
                 .rotationEffect(.degrees(accessibility.increasedContrast ? 0 : -3.2))
                 .padding(.vertical, 3 + layout.width * 0.035)
             Text(verbatim: billing.monthFilms)
                 .font(.custom("DMSans-Bold", size: 20, relativeTo: .title3))
         }
-    }
-
-    private var monthName: some View {
-        let name = YearInReviewViewText.month(month).uppercased()
-        let length = max(3.45, CGFloat(name.count + 1) * 0.45)
-        let pointSize = max(1, min(118, layout.width / length))
-        return HStack(spacing: 2) {
-            Text(verbatim: name)
-            Text(verbatim: ".").foregroundStyle(style.accent)
-        }
-        .font(.custom("BebasNeue-Regular", fixedSize: pointSize))
-        .fixedSize()
-        .frame(height: pointSize * 1.03)
-        .offset(y: pointSize * 0.03)
+        .frame(width: layout.width)
     }
 
     private var strip: some View {
@@ -60,7 +47,7 @@ struct YearInReviewFilmStripView: View {
             perforations
         }
         .padding(.vertical, 7)
-        .frame(maxWidth: .infinity)
+        .frame(width: layout.width)
         .background { Color.black.padding(.horizontal, -48) }
         .accessibilityHidden(true)
     }

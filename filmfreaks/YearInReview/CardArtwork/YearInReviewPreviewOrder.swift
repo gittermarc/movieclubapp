@@ -8,6 +8,7 @@ struct YearInReviewPreviewOrder {
     let card: UUID
     let content: YearInReviewCardContent
     let version: YearInReviewPreviewVersion
+    let geometry: YearInReviewCardGeometry
     let control: UUID
     let motif: UUID
 
@@ -17,6 +18,7 @@ struct YearInReviewPreviewOrder {
         let slot = session.preview
         return !Task.isCancelled && slot.request == request && slot.controlID == control
             && model.contentForPreview(card) == content && slot.version == version
+            && model.cardGeometry == geometry
             && !session.cover.lost && session.cover.revision == motif && slot.motif == motif
             && slot.request == request && slot.controlID == control
     }

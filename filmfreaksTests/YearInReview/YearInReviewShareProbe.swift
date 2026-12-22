@@ -1,6 +1,7 @@
 #if DEBUG && targetEnvironment(simulator)
 import Foundation
 import Testing
+import UniformTypeIdentifiers
 @testable import filmfreaks
 
 /// A mounted local host that intentionally keeps its callbacks and delays
@@ -29,6 +30,25 @@ final class YearInReviewShareProbe {
         }
 
         func dismiss() { dismissCount += 1 }
+
+        /// Retain the actual representation before interrupting the owner.
+        /// Pulling it later must repeat the complete permission check.
+        func pngProvider() throws -> NSItemProvider {
+            let providers = item.providers(requireLive: false)
+            try #require(providers.count == 1)
+            let provider = try #require(providers.first)
+            #expect(provider.registeredTypeIdentifiers == ["public.png"])
+            #expect(provider.suggestedName == item.filename)
+            return provider
+        }
+    }
+
+    static func pullPNG(_ provider: NSItemProvider) async -> Data? {
+        await withCheckedContinuation { continuation in
+            _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.png.identifier) { data, _ in
+                continuation.resume(returning: data)
+            }
+        }
     }
 
     let handoff = AppRatingHandoffCoordinator()
@@ -75,6 +95,7 @@ final class YearInReviewShareProbe {
 @MainActor
 extension YearInReviewModelSetup {
     func withSharePreview(_ perspective: YearInReviewPerspective = .club,
+                          geometry: YearInReviewCardGeometry = .card,
                           check: @MainActor (YearInReviewModel, UUID, YearInReviewShareProbe) async throws -> Void) async throws {
         defer { rig.fixture.cleanup() }
         users.selectedUser = YearInReviewHistory.a
@@ -84,7 +105,14 @@ extension YearInReviewModelSetup {
         _ = try await model.finishedSnapshot()
         if perspective == .personal { try await model.openPersonalYear() }
         let id = try model.chooseHistoryCardExtras(perspective)
-        _ = try await model.generateTestPreview(cardID: id)
+        #expect(model.cardGeometry == .card)
+        if geometry != .card { model.setCardGeometry(geometry, cardID: id) }
+        model.expectIdlePreview()
+        let visible = try await model.generateTestPreview(cardID: id)
+        let action = try #require(model.previewControls(cardID: id).sharing)
+        #expect(model.cardGeometry == geometry && visible.geometry == geometry)
+        #expect(action.ticket.geometry == geometry)
+        #expect(action.ticket.current(in: action.session) === visible)
         try await check(model, id, YearInReviewShareProbe())
     }
 }

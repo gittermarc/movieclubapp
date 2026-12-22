@@ -15,15 +15,29 @@ struct YearInReviewPreviewHostingTests {
         let editors = try [fixture.clubEditor(), fixture.ownEditor()]
         for var editor in editors {
             editor.set(.average, enabled: true)
-            let result = try await YearInReviewPreviewRenderer.local.preview(editor.content, version: .current)
-            let ready = YearInReviewPreviewView(result: result, onEdit: {})
-            #expect(ready.result === result)
-            #expect(ready.result.image === result.image)
-            #expect(ready.result.png == result.png)
             let readback = YearInReviewCardText.plainText(for: editor.content)
-            #expect(ready.result.text == readback)
-            for width: CGFloat in [280, 320, 768, 1024] {
-                checkSizes(editor, state: .ready(result), width: width)
+            var cardHeights: [CGFloat: CGFloat] = [:]
+            for geometry in [YearInReviewCardGeometry.card, .story] {
+                let result = try await YearInReviewPreviewRenderer.local.preview(
+                    editor.content, version: .current, geometry: geometry
+                )
+                let ready = YearInReviewPreviewView(result: result, onEdit: {})
+                #expect(ready.result === result)
+                #expect(ready.result.image === result.image)
+                #expect(ready.result.png == result.png)
+                #expect(ready.result.text == readback)
+                #expect(ready.result.geometry == geometry)
+                #expect(result.image.width == 1080)
+                #expect(result.image.height == (geometry == .card ? 1350 : 1920))
+                for width: CGFloat in [280, 320, 768, 1024] {
+                    let height = checkSizes(editor, state: .ready(result), width: width, geometry: geometry)
+                    if geometry == .card {
+                        cardHeights[width] = height
+                    } else {
+                        let cardHeight = try #require(cardHeights[width])
+                        #expect(height > cardHeight)
+                    }
+                }
             }
         }
     }
@@ -34,26 +48,32 @@ struct YearInReviewPreviewHostingTests {
         editor.set(.title, enabled: true)
         let states: [YearInReviewPreviewState] = [.idle, .rendering, .failed(.titleTooLong), .failed(.unavailable)]
         for state in states {
-            checkSizes(editor, state: state, width: 280)
-            checkSizes(editor, state: state, width: 540)
+            for geometry in [YearInReviewCardGeometry.card, .story] {
+                checkSizes(editor, state: state, width: 280, geometry: geometry)
+                checkSizes(editor, state: state, width: 540, geometry: geometry)
+            }
         }
     }
 
-    private func checkSizes(_ editor: YearInReviewCardEditor, state: YearInReviewPreviewState, width: CGFloat) {
-        let small = measure(editor, state: state, width: width, large: false)
-        let large = measure(editor, state: state, width: width, large: true)
+    @discardableResult
+    private func checkSizes(_ editor: YearInReviewCardEditor, state: YearInReviewPreviewState,
+                            width: CGFloat, geometry: YearInReviewCardGeometry) -> CGFloat {
+        let small = measure(editor, state: state, width: width, large: false, geometry: geometry)
+        let large = measure(editor, state: state, width: width, large: true, geometry: geometry)
         #expect(small.width > 0 && small.width <= width + 1)
         #expect(large.width > 0 && large.width <= width + 1)
         #expect(small.height.isFinite && small.height > 100)
         #expect(large.height.isFinite && large.height > small.height)
+        return small.height
     }
 
     private func measure(_ editor: YearInReviewCardEditor, state: YearInReviewPreviewState,
-                         width: CGFloat, large: Bool) -> CGSize {
+                         width: CGFloat, large: Bool, geometry: YearInReviewCardGeometry) -> CGSize {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = Locale(identifier: "de_DE")
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        let controls = YearInReviewPreviewControls(state: state, generate: {}, discard: {})
+        let controls = YearInReviewPreviewControls(state: state, generate: {}, discard: {},
+                                                   geometry: geometry, setGeometry: { _ in })
         let page = YearInReviewCardEditorPage(editor: editor, preview: controls, onToggle: { _, _ in }, onClose: {})
             .appSectionReadableWidth(maximum: 760)
             .padding()

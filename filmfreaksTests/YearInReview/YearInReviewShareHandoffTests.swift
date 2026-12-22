@@ -154,6 +154,14 @@ struct YearInReviewShareHandoffTests {
     }
 
     @Test func aNewClubRequestWaitsForTheMountedShareToActuallyDismiss() async throws {
+        try await replaceClubOpening(geometry: .card)
+    }
+
+    @Test func aNewClubRequestRevokesTheStoryProviderAndStartsAgainAtFourByFive() async throws {
+        try await replaceClubOpening(geometry: .story)
+    }
+
+    private func replaceClubOpening(geometry: YearInReviewCardGeometry) async throws {
         let fixture = try YearInReviewEntryFixture()
         defer { fixture.cleanup() }
         try await fixture.stores.prepare()
@@ -164,17 +172,23 @@ struct YearInReviewShareHandoffTests {
         let old = try #require(fixture.shell.yearInReviewOpening)
         let started = old.start(movies: fixture.stores.movies, users: fixture.stores.users, clock: fixture.clock)
         let model = try #require(started)
-        let card = try await preparedCard(model)
+        let card = try await preparedCard(model, geometry: geometry)
+        let previous = try #require(model.previewControls(cardID: card).sharing)
+        #expect(previous.ticket.geometry == geometry)
         probe.tap(model, cardID: card)
         try await dataSafetyEventually("Die Vorschau benötigt einen montierten Empfänger.") {
             !probe.presentations.isEmpty
         }
         let sheet = try #require(probe.presentations.first)
+        let provider = try sheet.pngProvider()
+        let reserved = try #require(probe.handoff.activeSessionID)
         entry.start(try fixture.request(), using: probe.handoff) { open in open() }
         try await dataSafetyEventually("Der Clubaufruf muss die Freigabe schließen.") {
             sheet.dismissCount == 1
         }
         #expect(fixture.shell.yearInReviewOpening === old)
+        let delayed = await YearInReviewShareProbe.pullPNG(provider)
+        #expect(delayed == nil && probe.handoff.activeSessionID == reserved)
         #expect(sheet.item.read() == nil)
         sheet.events.didDismiss()
         try await dataSafetyEventually("Der neue Clubaufruf muss nach dem Schließen starten.") {
@@ -186,12 +200,25 @@ struct YearInReviewShareHandoffTests {
         #expect(probe.handoff.activeSessionID == nil)
         sheet.events.complete(.cancelled)
         #expect(fixture.shell.yearInReviewOpening === fresh)
+        let restarted = fresh.start(movies: fixture.stores.movies, users: fixture.stores.users, clock: fixture.clock)
+        let current = try #require(restarted)
+        _ = try await current.finishedSnapshot()
+        let next = try current.openDefaultHistoryCard(.club)
+        #expect(next != card && current.cardGeometry == .card)
+        current.expectIdlePreview()
+        #expect(current.previewControls(cardID: next).sharing == nil)
+        let denied = await YearInReviewShareProbe.pullPNG(provider)
+        #expect(denied == nil && previous.ticket.current(in: previous.session) == nil)
+        #expect(probe.presentations.count == 1 && probe.handoff.activeSessionID == nil)
     }
 
-    private func preparedCard(_ model: YearInReviewModel) async throws -> UUID {
+    private func preparedCard(_ model: YearInReviewModel, geometry: YearInReviewCardGeometry = .card) async throws -> UUID {
         _ = try await model.finishedSnapshot()
         let card = try model.openDefaultHistoryCard(.club)
-        _ = try await model.generateTestPreview(cardID: card)
+        #expect(model.cardGeometry == .card)
+        if geometry == .story { model.setCardGeometry(.story, cardID: card) }
+        let shown = try await model.generateTestPreview(cardID: card)
+        #expect(shown.geometry == geometry)
         return card
     }
 

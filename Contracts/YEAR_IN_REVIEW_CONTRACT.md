@@ -877,3 +877,30 @@ Nur „Vorschau erstellen“ oder der ausdrückliche Neuversuch startet die Arbe
 Jede Motivänderung entwertet den alten Auftrag auch bei gleichem Text. Die Freigabe setzt bis zur Datenabholung die gültige Öffnung, Leseberechtigung, Perspektive, Profilaktivierung, Gruppe, Revision, Jahr, Bedienidentität, Motivrevision, Version und Vorschauidentität voraus. A → B → A reaktiviert keinen früheren Stand. Eine entzogene Bildfreigabe sperrt die Vorschau und die noch ausstehende Übergabe sofort. Ein fehlendes Bild erlaubt keine automatische Ersatzkarte. Der Editor bietet die ausdrückliche Korrektur und anschließend eine neue Vorschau an. Die Titelabwahl löscht auch bei der Fehlerkorrektur synchron die Bildwahl und den zugehörigen Auftrag. Eine erneute Titelwahl beginnt wieder ohne Cover.
 
 [Entscheidungen und Abnahme](../PR_NOTES/TMC_FILMJAHR_PR07.md)
+
+## Filmjahr · PR 08/09 · Bildformat und Übergabe · 22.12.2026
+
+Diese Ergänzung erweitert die bisherige feste PNG-Geometrie der Jahreskarte auf zwei zulässige Formate. Karteninhalt 1, Textformat 1, die bisherigen Regeln des Ticketlayouts 2 für 4:5 und die Motivfreigabe 1 bleiben gültig. Für 9:16 kommt eine eigene Komposition hinzu. Die Freigabe bietet weiterhin genau ein Bild an.
+
+### Auswahl und Lebensdauer
+
+- Jede neue Karte beginnt mit „Karte · 4:5“. Vor der Vorschau kann die Person „Story · 9:16“ wählen. Das Bildformat gehört ausschließlich zum Entwurf in dieser Öffnung. Es belegt keinen Highlight-Platz und verändert weder Kartentext noch Titel- oder Coverzulassung. Ohne gesonderte gültige Motivfreigabe bleibt der Kinosaal das verfügbare Motiv.
+- Die erneute Wahl desselben Formats ist wirkungslos. Eine Änderung verwirft sofort den alten Auftrag einschließlich Bildleser, Bedienidentität, Vorschau und noch abrufbarer Freigabedaten. Das gilt auch bei 4:5 → 9:16 → 4:5 und in Gegenrichtung. Alle früheren Antworten und Fehler verfallen. „Auswahl ändern“ erhält die weiterhin zulässige Auswahl. Schließen verwirft den Entwurf.
+- Erst „Vorschau erstellen“ oder der bewusste Neuversuch startet die Arbeit. Drehung, Größenänderung und erneutes Anzeigen lösen weder einen zusätzlichen Renderauftrag noch eine Freigabe aus.
+
+### Verbindliche Rastergrenzen
+
+| Auswahl | Pixel | Arbeitsfläche in Byte | PNG höchstens in Byte |
+| --- | --- | --- | --- |
+| Karte · 4:5 | 1080 × 1350 | 5.832.000 | 7.290.000 |
+| Story · 9:16 | 1080 × 1920 | 8.294.400 | 10.368.000 |
+
+Die Bildmaße bestimmt der typisierte Auftrag. IHDR, ImageIO-Eigenschaften und dekodiertes Einzelbild müssen genau dazu passen. Auch eine gültige Datei des jeweils anderen Formats ist abzuweisen. Vor Dekodierung gelten die Datenobergrenze von fünf Byte pro Zielpixel, die bisherige PNG-Signatur und die Positivliste aus IHDR für deckendes 8-Bit-RGB, genau einem sRGB-Block, IDAT und abschließendem IEND. Metadaten, Transparenz, Animation und angehängte Inhalte sind ausgeschlossen. Der gemeinsame Rasterworker zeichnet ausschließlich das gewählte Bild. Die Arbeitsfläche mit vier Byte je Pixel und die Dateigrenze sind unterschiedliche Größen.
+
+### Freigabe im ursprünglichen Fenster
+
+YearInReviewShareTicket bindet zusätzlich zur bisherigen Berechtigung die Geometrie, die Vorschauidentität und die tatsächlich geprüften Maße. Die sichtbare Taste gehört zur aktiven Statistiköffnung und ihrem AppRatingHandoffCoordinator. Reservierung, Präsentation und jeder spätere Abruf prüfen den jeweiligen Besitz. Auf dem iPad folgt die Verankerung der tatsächlichen Quelltaste bei Drehung und Größenwechsel. Ein bereits geöffneter Systemdialog darf die Taste verdecken. Eine fremde Öffnung oder ein inzwischen abgelöster Anker berechtigen zu keiner Übergabe.
+
+Es gibt genau eine Repräsentation public.png mit neutralem Jahresnamen wie Filmjahr-2026.png. Sie liefert die vollständigen bereits geprüften Bytes der sichtbaren Vorschau. Die App fügt weder weitere Bildtypen noch Links, Begleittext oder eine zweite Datei hinzu. Der bisherige Umgang mit Abbruch, Fehler, spätem Ergebnis und tatsächlichem Ende des Dialogs bleibt verbindlich. Eine gültige Vorschau kann nach Abbruch erneut verwendet werden. Bereits abgerufene Kopien bleiben außerhalb des Zugriffs der App. Die App bestätigt keine Veröffentlichung oder Ablage.
+
+[Gestaltung und Abnahme](../PR_NOTES/TMC_FILMJAHR_PR08.md)

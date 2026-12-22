@@ -11,6 +11,15 @@ import Testing
 struct YearInReviewTicketMatrixTests {
     @Test(arguments: [false, true])
     func decodedInkAndReadbackMatchAllTwentyTwoVariantsPerPerspective(personal: Bool) async throws {
+        try await checkMatrix(personal: personal, geometry: .card)
+    }
+
+    @Test(arguments: [false, true])
+    func storyInkAndReadbackMatchAllTwentyTwoVariantsPerPerspective(personal: Bool) async throws {
+        try await checkMatrix(personal: personal, geometry: .story)
+    }
+
+    private func checkMatrix(personal: Bool, geometry: YearInReviewCardGeometry) async throws {
         try #require(DataSafetyRuntime.requiresIsolation && !DataSafetyRuntime.allowsLiveServices)
         let fixture = try YearInReviewCardFixture()
         let editor = try (personal ? fixture.ownEditor() : fixture.clubEditor())
@@ -26,24 +35,29 @@ struct YearInReviewTicketMatrixTests {
             }
             let content = choice.content
             try #require(content.highlights.count == mask.nonzeroBitCount)
-            try await verify(content, cover: nil)
+            try await verify(content, cover: nil, geometry: geometry)
             verified += 1
             if choice.isSelected(.title) {
-                try await verify(content, cover: cover)
+                try await verify(content, cover: cover, geometry: geometry)
                 verified += 1
             }
         }
         #expect(verified == 22)
     }
 
-    private func verify(_ content: YearInReviewCardContent, cover: PreparedImageBitmap?) async throws {
+    private func verify(_ content: YearInReviewCardContent, cover: PreparedImageBitmap?,
+                        geometry: YearInReviewCardGeometry) async throws {
         let renderer = YearInReviewPreviewRenderer.local
-        let image = try await renderer.preview(content, version: .current, cover: cover)
+        let image = try await renderer.preview(content, version: .current, cover: cover, geometry: geometry)
+        #expect(image.geometry == geometry)
+        #expect(image.image.width == 1080)
+        #expect(image.image.height == (geometry == .card ? 1350 : 1920))
         #expect(image.hasCover == (cover != nil))
         #expect(image.text == YearInReviewCardText.plainText(for: content))
         try autoreleasepool {
-            let layout = try YearInReviewTicketLayout.make(for: content, hasCover: cover != nil)
-            let decoded = try YearInReviewPNGProbe.decode(image.png)
+            let layout = try YearInReviewTicketLayout.make(for: content, hasCover: cover != nil, geometry: geometry)
+            try #require(layout.geometry == geometry)
+            let decoded = try YearInReviewPNGProbe.decode(image.png, geometry: geometry)
             let ink = try #require(YearInReviewInkProbe(image: decoded, layout: layout))
             #expect(ink.hasContent(highlights: content.highlights.count))
             #expect(ink.contrast >= 7)
