@@ -50,7 +50,7 @@ struct MovieDetailRatingAccessView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 44)
         }
-        .buttonStyle(.borderedProminent)
+        .appearancePrimaryAction()
         .accessibilityIdentifier("rating.editor.open")
     }
 

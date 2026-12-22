@@ -39,6 +39,8 @@ struct CollectionExportPanel<Content: View>: View {
 
 struct CollectionExportAction: View {
     @EnvironmentObject private var display: DisplaySettings
+    @Environment(\.isEnabled) private var enabled
+    var appearance = AppearancePaletteReader()
     let title: String
     let id: String
     var emphasized = false
@@ -46,6 +48,10 @@ struct CollectionExportAction: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: display.pillCornerRadius, style: .continuous)
+        let palette = appearance.customPalette(for: display)
+        let pair = palette?.actionColors(emphasized ? .primary : .secondary, enabled: enabled)
+        let standardInk = emphasized ? Color(uiColor: .systemBackground) : Color.primary
+        let standardFill = emphasized ? Color.primary : Color.clear
         Button(action: perform) {
             Text(verbatim: title)
                 .font(.body.weight(.semibold))
@@ -53,9 +59,9 @@ struct CollectionExportAction: View {
                 .multilineTextAlignment(.center)
                 .padding(display.metrics.rowPadding)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .foregroundStyle(emphasized ? Color(uiColor: .systemBackground) : Color.primary)
-                .background(emphasized ? Color.primary : Color.clear, in: shape)
-                .overlay { shape.strokeBorder(Color.primary, lineWidth: 1.5) }
+                .foregroundStyle(pair?.foreground ?? standardInk)
+                .background(pair?.fill ?? standardFill, in: shape)
+                .overlay { shape.strokeBorder(palette?.controlOutline ?? .primary, lineWidth: 1.5) }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

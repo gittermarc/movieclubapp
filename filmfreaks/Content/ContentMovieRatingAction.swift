@@ -35,6 +35,8 @@ struct ContentMovieRatingAction: View {
 
 struct ContentMovieRatingSwipeAction: View {
     @EnvironmentObject private var userStore: UserStore
+    @Environment(\.self) private var environment
+    var appearance = AppearancePaletteReader()
 
     let movie: Movie
     let onRateMovie: (UUID) -> Void
@@ -48,7 +50,7 @@ struct ContentMovieRatingSwipeAction: View {
                 systemImage: "star.bubble"
             )
         }
-        .tint(.accentColor)
+        .tint(appearance.current?.swipeTint(in: environment) ?? .accentColor)
         .accessibilityIdentifier("rating.movie.swipe.\(movie.id.uuidString)")
     }
 }

@@ -55,7 +55,7 @@ struct MovieRouletteStageCard: View {
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .appearancePrimaryAction(displaySettings)
             .tint(displaySettings.tintColor)
             .disabled(viewModel.candidates.isEmpty || viewModel.isSpinning || viewModel.selectionFilter.enrichment.isRunning)
             .accessibilityIdentifier("movieNight.roulette.spin")

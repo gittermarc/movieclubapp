@@ -5,13 +5,12 @@ internal import SwiftUI
 struct FilmfreaksLiveAppRoot: View {
     @ObservedObject var state: FilmfreaksLiveAppEnvironment
     @ObservedObject private var movieStore: MovieStore
-    @ObservedObject private var displaySettings: DisplaySettings
+    private var displaySettings: DisplaySettings { state.displaySettings }
     let scenePhase: ScenePhase
 
     init(state: FilmfreaksLiveAppEnvironment, scenePhase: ScenePhase) {
         self.state = state
         self.movieStore = state.movieStore
-        self.displaySettings = state.displaySettings
         self.scenePhase = scenePhase
     }
 
@@ -40,7 +39,6 @@ struct FilmfreaksLiveAppRoot: View {
             ToastHost()
                 .zIndex(4)
         }
-        .environmentObject(displaySettings)
         .environment(\.movieNightCompletion, state.movieNightCompletion)
         .environment(\.movieNightReminderOpening, state.movieNightReminders)
         .environment(\.movieNightReminderServices, .live(owner: state.movieNightReminders, permissions: .shared))
@@ -54,9 +52,7 @@ struct FilmfreaksLiveAppRoot: View {
             movieStore.launchSelection?.persistIfNeeded()
             state.requestRefresh(.appActivation)
         }
-        .preferredColorScheme(displaySettings.preferredColorScheme)
-        .tint(displaySettings.tintColor)
-        .fontDesign(displaySettings.preferredFontDesign)
+        .movieClubAppearance(displaySettings)
     }
 
     private func refreshFromUser() async {

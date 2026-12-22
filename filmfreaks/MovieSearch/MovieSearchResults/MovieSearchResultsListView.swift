@@ -72,7 +72,7 @@ struct MovieSearchResultsListView<Row: View>: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .frame(minHeight: 44)
-                .background(displaySettings.tintSoftBackground)
+                .appearanceSoftLabel(displaySettings, standardFill: displaySettings.tintSoftBackground)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             }
             .buttonStyle(.plain)

@@ -60,7 +60,7 @@ struct MovieNightPollListView: View {
                         Label("Terminabstimmung erstellen", systemImage: "plus.circle")
                             .frame(minHeight: 44)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .appearancePrimaryAction(displaySettings)
                     .disabled(!canCreate)
                     .accessibilityIdentifier("movieNight.polls.create")
                     Button { openCreateFilm() } label: {

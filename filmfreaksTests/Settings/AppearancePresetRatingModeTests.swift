@@ -10,16 +10,39 @@ struct AppearancePresetRatingModeTests {
                 let suite = try TestUserDefaultsSuite(prefix: "filmfreaks.tests.preset-mode")
                 let settings = DisplaySettings(defaults: suite.defaults)
                 settings.ratingDisplayMode = mode
+                settings.showGroupActivityCard = false
+                settings.surfaceStyle = .driveIn
 
                 settings.applyPreset(preset)
 
+                #expect(settings.surfaceStyle == preset.configuration.surfaceStyle)
+                #expect(!settings.showGroupActivityCard)
                 #expect(settings.ratingDisplayMode == mode)
                 #expect(suite.defaults.string(forKey: DisplaySettings.Keys.ratingDisplayMode) == mode.rawValue)
                 #expect(settings.currentPreset == preset)
                 let reloaded = DisplaySettings(defaults: suite.defaults)
+                #expect(reloaded.surfaceStyle == preset.configuration.surfaceStyle)
+                #expect(!reloaded.showGroupActivityCard)
                 #expect(reloaded.ratingDisplayMode == mode)
                 #expect(reloaded.currentPreset == preset)
             }
+        }
+    }
+
+    @Test func legacyPresetsRestoreStandardAndRecognizeOnlyAnExactSurfaceMatch() {
+        let settings = DisplaySettings.transient()
+        for preset in [DisplaySettings.AppearancePreset.blockbuster, .filmNoir, .festivalCut, .neonNight] {
+            settings.surfaceStyle = .redCarpet
+            settings.applyPreset(preset)
+            #expect(settings.surfaceStyle == .standard)
+            #expect(settings.currentPreset == preset)
+            settings.surfaceStyle = .driveIn
+            #expect(settings.currentPreset == nil)
+            settings.showMovieYearInLists.toggle()
+            #expect(settings.surfaceStyle == .driveIn)
+            settings.showMovieYearInLists.toggle()
+            settings.surfaceStyle = .standard
+            #expect(settings.currentPreset == preset)
         }
     }
 
@@ -54,6 +77,7 @@ struct AppearancePresetRatingModeTests {
         let suite = try TestUserDefaultsSuite(prefix: "filmfreaks.tests.preset-reset")
         let settings = DisplaySettings(defaults: suite.defaults)
         settings.applyPreset(.neonNight)
+        settings.surfaceStyle = .redCarpet
         settings.ratingDisplayMode = .fazitAverage
         settings.showGroupActivityCard = false
 
@@ -61,6 +85,7 @@ struct AppearancePresetRatingModeTests {
 
         #expect(settings.ratingDisplayMode == DisplaySettings.defaultRatingDisplayMode)
         #expect(settings.colorScheme == DisplaySettings.defaultColorScheme)
+        #expect(settings.surfaceStyle == .standard)
         #expect(settings.accentColor == DisplaySettings.defaultAccentColor)
         #expect(settings.showGroupActivityCard == DisplaySettings.defaultShowGroupActivityCard)
         #expect(DisplaySettings(defaults: suite.defaults).ratingDisplayMode == DisplaySettings.defaultRatingDisplayMode)

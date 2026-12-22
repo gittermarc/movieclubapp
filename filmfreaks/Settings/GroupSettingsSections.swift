@@ -144,7 +144,7 @@ struct GroupSettingsHeroCardView: View {
             Button(action: onShareActiveGroup) {
                 GroupSettingsActionLabel(title: "Gruppe teilen", systemImage: "person.2.badge.plus")
             }
-            .buttonStyle(.borderedProminent)
+            .appearancePrimaryAction(displaySettings)
             .disabled(isPerformingGroupAction)
             .accessibilityIdentifier("groups.active.share")
         }
@@ -334,7 +334,7 @@ struct GroupSettingsGroupCardView: View {
             Button(action: onPrimaryAction) {
                 GroupSettingsActionLabel(title: primaryActionTitle, systemImage: primaryActionSystemImage)
             }
-            .buttonStyle(.borderedProminent)
+            .appearancePrimaryAction(displaySettings)
             .disabled(isPerformingGroupAction || !areCloudActionsAvailable)
             .accessibilityIdentifier(actionIdentifier("switch"))
         }
@@ -373,7 +373,7 @@ struct GroupSettingsCreateGroupCardView: View {
                 Button(action: onCreateGroup) {
                     GroupSettingsActionLabel(title: "Neue Gruppe erstellen", systemImage: "plus.circle.fill")
                 }
-                .buttonStyle(.borderedProminent)
+                .appearancePrimaryAction()
                 .disabled(trimmedGroupName.isEmpty || isDisabled)
             }
         }

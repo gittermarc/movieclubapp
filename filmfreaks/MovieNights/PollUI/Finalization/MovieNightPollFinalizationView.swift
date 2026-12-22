@@ -156,7 +156,7 @@ struct MovieNightPollFinalizationView: View {
                     .font(.headline).multilineTextAlignment(.center)
             }.frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent)
+        .appearancePrimaryAction(displaySettings)
         .disabled(!model.isComplete && (!model.canConfirm || !contextIsCurrent))
         .padding(.horizontal, 16).padding(.vertical, 8)
         .appSectionReadableWidth(maximum: 760).movieNightBarSurface()

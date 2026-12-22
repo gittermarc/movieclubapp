@@ -3,7 +3,7 @@ internal import SwiftUI
 
 struct MovieNightFilmPollFinalizationView: View {
     @StateObject var model: MovieNightFilmPollFinalizationModel
-    @EnvironmentObject private var displaySettings: DisplaySettings
+    @EnvironmentObject var displaySettings: DisplaySettings
     @EnvironmentObject private var groups: CloudKitGroupStore
     @Environment(\.appRefreshAction) private var refresh
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -139,7 +139,7 @@ struct MovieNightFilmPollFinalizationView: View {
                 Text(model.isResolved ? "Fertig" : model.submission == nil ? "Auswahl und Zielabend prüfen" : "Denselben Auftrag fortsetzen")
                     .font(.headline).multilineTextAlignment(.center)
             }.frame(maxWidth: .infinity, minHeight: 44)
-        }.buttonStyle(.borderedProminent)
+        }.appearancePrimaryAction(displaySettings)
             .disabled(!model.isResolved && (!model.canConfirm || !contextIsCurrent))
             .padding(.horizontal, 16).padding(.vertical, 8)
             .appSectionReadableWidth(maximum: 760).movieNightBarSurface()

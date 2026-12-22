@@ -1,5 +1,9 @@
 # PROJECT_CONTEXT.md
 
+## Darstellung · PR 02/12 · 22.12.2026
+
+Der Flächenstil ist als eigenständige Wahl im bisherigen Darstellungsarchiv enthalten. Live-App, beide UI-Fixtures und geroutete Sheets verwenden dieselbe Anbindung. Die vier vorhandenen Presets und Reset setzen `standard`. Red Carpet und Drive-In folgen als Auswahl in PR 03. [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) · [Prüfstand PR 02](PR_NOTES/TMC_THEMES_PR02.md)
+
 ## Darstellung · PR 01/12 · 22.12.2026
 
 Die Farbrollen für Red Carpet und Drive-In sind im App-Target verfügbar. Die vier bisherigen Presets bleiben sichtbar und unverändert. Speicherung und Anbindung der Wurzeln folgen in PR 02, die Auswahl in PR 03. Siehe [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md) und [Stand von PR 01](PR_NOTES/TMC_THEMES_PR01.md).

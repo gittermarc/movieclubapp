@@ -26,7 +26,7 @@ extension MovieNightFilmPollFinalizationView {
                     winningCandidateId: model.winningCandidate?.id, sourceTitle: model.poolTitle)
                 Button(model.isSpinning ? "Auslosung läuft" : model.winningCandidate == nil ? model.poolTitle : "Neu losen", systemImage: "dice") {
                     model.spin(reduceMotion: reduceMotion)
-                }.buttonStyle(.borderedProminent).frame(minHeight: 44).disabled(!model.canSpin)
+                }.appearancePrimaryAction(displaySettings).frame(minHeight: 44).disabled(!model.canSpin)
                     .accessibilityIdentifier("movieNight.filmPoll.finalize.spin")
                 if let winner = model.winningCandidate {
                     Label("Losentscheid: \(MovieNightFilmPollComparison.movieLabel(winner.movieRef))", systemImage: "sparkles")

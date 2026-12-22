@@ -85,7 +85,7 @@ struct MovieNightPollDetailView: View {
                         Button(hasLocalFinalization ? "Übernahme prüfen und fortsetzen" : "Abstimmungstermin festlegen", systemImage: "calendar.badge.checkmark") {
                             requestClose(.finalization)
                         }
-                        .buttonStyle(.borderedProminent).frame(minHeight: 44)
+                        .appearancePrimaryAction(displaySettings).frame(minHeight: 44)
                         .disabled(model.isSaving || model.needsStorageRetry)
                         .accessibilityIdentifier("movieNight.poll.finalize.open")
                     }
@@ -182,7 +182,7 @@ struct MovieNightPollDetailView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent).disabled(!model.canSave || !contextIsCurrent)
+        .appearancePrimaryAction(displaySettings).disabled(!model.canSave || !contextIsCurrent)
         .padding(.horizontal, 16).padding(.vertical, 8)
         .appSectionReadableWidth(maximum: 760).movieNightBarSurface()
         .accessibilityIdentifier("movieNight.poll.saveAnswers")

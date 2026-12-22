@@ -149,7 +149,6 @@ private struct ContentRoutingModifier: ViewModifier {
             themed(
                 GroupActivitySheetView()
                     .environmentObject(movieStore)
-                    .environmentObject(displaySettings)
             )
 
         case .goals:
@@ -178,15 +177,12 @@ private struct ContentRoutingModifier: ViewModifier {
                 MovieRatingFlowHost(request: request, draftStore: draftStore)
                     .environmentObject(movieStore)
                     .environmentObject(userStore)
-                    .environmentObject(displaySettings)
             )
         }
     }
 
     private func themed<V: View>(_ view: V) -> some View {
-        view
-            .preferredColorScheme(displaySettings.preferredColorScheme)
-            .tint(displaySettings.tintColor)
+        view.movieClubAppearance(displaySettings)
     }
 
     private func switchRoute(to newRoute: ContentRoute) {

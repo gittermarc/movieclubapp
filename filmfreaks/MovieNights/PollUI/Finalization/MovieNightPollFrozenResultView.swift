@@ -22,7 +22,7 @@ struct MovieNightPollFrozenResultView: View {
             MovieNightPollFinalizationSnapshotView(plan: plan)
             if canOpen {
                 Button("Entstandenen Filmabend öffnen", systemImage: "calendar") { onOpen() }
-                    .buttonStyle(.borderedProminent).frame(minHeight: 44)
+                    .appearancePrimaryAction().frame(minHeight: 44)
                     .accessibilityIdentifier("movieNight.poll.result.open")
             } else {
                 Text(isResolved

@@ -28,7 +28,7 @@ extension MovieNightDetailSheet {
                     Button { openFilmPoll(pollID: nil) } label: {
                         Label("Film abstimmen", systemImage: "checklist").frame(minHeight: 44)
                     }
-                    .buttonStyle(.borderedProminent).disabled(actionsDisabled)
+                    .appearancePrimaryAction(displaySettings).disabled(actionsDisabled)
                     .accessibilityIdentifier("movieNight.filmPoll.open")
                 }
             }

@@ -34,7 +34,7 @@ struct MovieRatingDraftStatusView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Button("Entwurf fortsetzen") { editor.continueDraft() }
-                    .buttonStyle(.borderedProminent)
+                    .appearancePrimaryAction()
                     .disabled(!editor.isAvailable || editor.isBacklog)
                     .accessibilityIdentifier("rating.draft.continue")
                 Button("Aktuelle Bewertung laden") { Task { await editor.loadCurrentRating() } }

@@ -20,6 +20,7 @@ final class DisplaySettings: ObservableObject {
     /// Access-Level ist absichtlich nicht `private`, damit Split-Extensions in
     /// separaten Dateien darauf zugreifen können. Bitte nicht extern nutzen.
     enum Keys {
+        static let surfaceStyle = "DisplaySettings_SurfaceStyle"
         static let colorScheme = "DisplaySettings_ColorScheme"
         static let accentColor = "DisplaySettings_AccentColor"
 
@@ -83,6 +84,11 @@ final class DisplaySettings: ObservableObject {
     }
 
     // MARK: - Persisted Properties
+
+    /// Independent of preset recognition, the requested scheme and the manual accent.
+    @Published var surfaceStyle: AppearanceSurfaceStyle {
+        didSet { persist(.text(surfaceStyle.rawValue), forKey: Keys.surfaceStyle) }
+    }
 
     @Published var colorScheme: ColorSchemePreference {
         didSet { persist(.text(colorScheme.rawValue), forKey: Keys.colorScheme) }
@@ -182,6 +188,7 @@ final class DisplaySettings: ObservableObject {
 
         // Erst die Startwerte setzen. Beim anschließenden Einlesen sind
         // die Schreibzugriffe der Property-Observer gesperrt.
+        self.surfaceStyle = Self.defaultSurfaceStyle
         self.colorScheme = Self.defaultColorScheme
         self.accentColor = Self.defaultAccentColor
         self.fontDesign = Self.defaultFontDesign

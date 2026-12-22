@@ -17,6 +17,8 @@ struct DisplaySettingsArchiveTests {
         files.defaults.set("dark", forKey: Keys.colorScheme)
         let settings = open(files)
         #expect(settings.colorScheme == .dark)
+        #expect(settings.surfaceStyle == .standard)
+        #expect(files.defaults.object(forKey: Keys.surfaceStyle) == nil)
         #expect(settings.showMovieYearInLists)
         #expect(!FileManager.default.fileExists(atPath: url.path))
         #expect(files.defaults.object(forKey: Keys.showMovieYearInLists) == nil)
@@ -24,10 +26,14 @@ struct DisplaySettingsArchiveTests {
         settings.showMovieYearInLists = false
         #expect(!settings.hasStorageError)
         let saved = try Data(contentsOf: url)
+        #expect(settings.archive?.value(for: Keys.surfaceStyle) == nil)
         #expect(files.defaults.object(forKey: Keys.showMovieYearInLists) as? Bool == false)
+        files.defaults.set("driveIn", forKey: Keys.surfaceStyle)
         files.defaults.set(true, forKey: Keys.showMovieYearInLists)
         files.defaults.set("light", forKey: Keys.colorScheme)
         let restarted = open(files)
+        #expect(restarted.surfaceStyle == .driveIn)
+        #expect(restarted.archive?.value(for: Keys.surfaceStyle) == nil)
         #expect(!restarted.showMovieYearInLists)
         #expect(restarted.colorScheme == .light)
         #expect(files.defaults.bool(forKey: Keys.showMovieYearInLists))
@@ -41,6 +47,63 @@ struct DisplaySettingsArchiveTests {
         #expect(fourth.showMovieYearInLists)
     }
 
+    @Test func nestedBatchDefersSurfaceAndRelaunchIgnoresAStaleMirror() throws {
+        let files = DataSafetyResources(component: "display-surface-batch")
+        defer { try? files.dispose() }
+        let url = files.rootURL.appendingPathComponent(DisplaySettingsArchive.fileName)
+        let settings = open(files)
+        settings.beginDisplayBatch()
+        settings.applyPreset(.filmNoir)
+        settings.surfaceStyle = .redCarpet
+        settings.retrySavingIfNeeded()
+        settings.loadFromDefaults()
+        #expect(settings.surfaceStyle == .redCarpet)
+        #expect(settings.currentPreset == nil)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        #expect(files.defaults.object(forKey: Keys.surfaceStyle) == nil)
+        settings.finishDisplayBatch()
+        #expect(!settings.hasStorageError)
+        #expect(files.defaults.string(forKey: Keys.surfaceStyle) == "redCarpet")
+        let saved = try Data(contentsOf: url)
+        let object = try JSONSerialization.jsonObject(with: saved)
+        let document = try #require(object as? [String: Any])
+        #expect(document["version"] as? Int == 1)
+        let choices = try #require(document["choices"] as? [String: Any])
+        #expect(choices["DisplaySettings_SurfaceStyle"] != nil)
+        files.defaults.set("driveIn", forKey: Keys.surfaceStyle)
+        let restarted = open(files)
+        #expect(restarted.surfaceStyle == .redCarpet)
+        #expect(restarted.archive?.value(for: Keys.surfaceStyle) == .text("redCarpet"))
+        #expect(files.defaults.string(forKey: Keys.surfaceStyle) == "driveIn")
+        let afterLaunch = try Data(contentsOf: url)
+        #expect(afterLaunch == saved)
+        restarted.resetToDefaults()
+        #expect(open(files).surfaceStyle == .standard)
+        #expect(files.defaults.string(forKey: Keys.surfaceStyle) == "standard")
+    }
+
+    @Test func unsupportedSurfaceValuesOutrankDefaultsAndSurviveUnrelatedEdits() throws {
+        let files = DataSafetyResources(component: "display-surface-unknown")
+        defer { try? files.dispose() }
+        let url = files.rootURL.appendingPathComponent(DisplaySettingsArchive.fileName)
+        let archive = DisplaySettingsArchive(root: files.rootURL)
+        for value in [DisplaySettingsArchive.Value.text("future"), .flag(true)] {
+            archive.stage(value, for: Keys.surfaceStyle)
+            archive.commit(mirroringTo: files.defaults)
+            files.defaults.set("driveIn", forKey: Keys.surfaceStyle)
+            let before = try Data(contentsOf: url)
+            let settings = open(files)
+            #expect(settings.surfaceStyle == .standard)
+            #expect(!settings.hasStorageError)
+            let after = try Data(contentsOf: url)
+            #expect(before == after)
+            settings.showRatings.toggle()
+            let restarted = open(files)
+            #expect(restarted.archive?.value(for: Keys.surfaceStyle) == value)
+            #expect(files.defaults.string(forKey: Keys.surfaceStyle) == "driveIn")
+        }
+    }
+
     @Test func presetRatingModeAndResetSurviveLossOfAllDisplayDefaults() {
         let files = DataSafetyResources(component: "display-preset")
         let empty = DataSafetyResources(component: "display-other")
@@ -50,10 +113,12 @@ struct DisplaySettingsArchiveTests {
         }
         let settings = open(files)
         settings.showGroupActivityCard = false
+        settings.surfaceStyle = .redCarpet
         settings.ratingDisplayMode = .fazitAverage
         settings.applyPreset(.filmNoir)
         let restarted = DisplaySettings(defaults: empty.defaults, archive: DisplaySettingsArchive(root: files.rootURL))
         #expect(restarted.currentPreset == .filmNoir)
+        #expect(restarted.surfaceStyle == .standard)
         #expect(restarted.ratingDisplayMode == .fazitAverage)
         #expect(!restarted.showGroupActivityCard)
         #expect(empty.defaults.object(forKey: Keys.colorScheme) == nil)
@@ -76,6 +141,9 @@ struct DisplaySettingsArchiveTests {
         let url = files.rootURL.appendingPathComponent(DisplaySettingsArchive.fileName)
         let before = try Data(contentsOf: url)
         disk.failWrites = true
+        settings.surfaceStyle = .driveIn
+        #expect(archive.value(for: Keys.surfaceStyle) == .text("driveIn"))
+        #expect(files.defaults.string(forKey: Keys.surfaceStyle) == "standard")
         settings.applyPreset(.filmNoir)
         settings.ratingDisplayMode = .fazitAverage
         #expect(settings.hasStorageError)
@@ -83,11 +151,14 @@ struct DisplaySettingsArchiveTests {
         let unchanged = try Data(contentsOf: url)
         #expect(unchanged == before)
         #expect(open(files).currentPreset == .blockbuster)
+        #expect(archive.value(for: Keys.surfaceStyle) == .text("standard"))
         disk.failWrites = false
         settings.retrySavingIfNeeded()
         #expect(!settings.hasStorageError)
         let recovered = open(files)
         #expect(recovered.currentPreset == .filmNoir)
+        #expect(recovered.surfaceStyle == .standard)
+        #expect(files.defaults.string(forKey: Keys.surfaceStyle) == "standard")
         #expect(recovered.ratingDisplayMode == .fazitAverage)
     }
 
@@ -96,19 +167,26 @@ struct DisplaySettingsArchiveTests {
         defer { try? files.dispose() }
         let existing = open(files)
         existing.showMovieYearInLists = false
+        existing.surfaceStyle = .driveIn
         files.defaults.removeObject(forKey: Keys.showMovieYearInLists)
         let access = Access()
         let archive = DisplaySettingsArchive(root: files.rootURL, allowsAccess: { access.allowed })
         let settings = DisplaySettings(defaults: files.defaults, archive: archive)
         #expect(settings.hasStorageError)
         settings.showWatchedDate = false
+        settings.surfaceStyle = .redCarpet
+        #expect(settings.surfaceStyle == .redCarpet)
+        #expect(files.defaults.string(forKey: Keys.surfaceStyle) == "driveIn")
         #expect(files.defaults.object(forKey: Keys.showWatchedDate) == nil)
         access.allowed = true
         settings.retrySavingIfNeeded()
         #expect(!settings.hasStorageError)
         #expect(!settings.showMovieYearInLists)
         #expect(!settings.showWatchedDate)
+        #expect(settings.surfaceStyle == .redCarpet)
+        #expect(files.defaults.string(forKey: Keys.surfaceStyle) == "redCarpet")
         let reloaded = open(files)
+        #expect(reloaded.surfaceStyle == .redCarpet)
         #expect(!reloaded.showMovieYearInLists)
         #expect(!reloaded.showWatchedDate)
     }
@@ -126,8 +204,12 @@ struct DisplaySettingsArchiveTests {
         try original.write(to: url, options: .atomic)
         let settings = open(files)
         #expect(settings.hasStorageError)
+        #expect(settings.surfaceStyle == .standard)
+        settings.surfaceStyle = .driveIn
         settings.showMovieYearInLists = false
         settings.retrySavingIfNeeded()
+        #expect(settings.surfaceStyle == .driveIn)
+        #expect(files.defaults.object(forKey: Keys.surfaceStyle) == nil)
         #expect(!settings.showMovieYearInLists)
         #expect(settings.hasStorageError)
         let result = try Data(contentsOf: url)

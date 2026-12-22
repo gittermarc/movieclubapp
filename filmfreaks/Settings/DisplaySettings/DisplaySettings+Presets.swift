@@ -52,6 +52,7 @@ extension DisplaySettings {
             switch self {
             case .blockbuster:
                 return PresetConfiguration(
+                    surfaceStyle: .standard,
                     colorScheme: .system,
                     accentColor: .orange,
                     fontDesign: .rounded,
@@ -71,6 +72,7 @@ extension DisplaySettings {
 
             case .filmNoir:
                 return PresetConfiguration(
+                    surfaceStyle: .standard,
                     colorScheme: .dark,
                     accentColor: .gray,
                     fontDesign: .serif,
@@ -90,6 +92,7 @@ extension DisplaySettings {
 
             case .festivalCut:
                 return PresetConfiguration(
+                    surfaceStyle: .standard,
                     colorScheme: .light,
                     accentColor: .teal,
                     fontDesign: .serif,
@@ -109,6 +112,7 @@ extension DisplaySettings {
 
             case .neonNight:
                 return PresetConfiguration(
+                    surfaceStyle: .standard,
                     colorScheme: .dark,
                     accentColor: .cyan,
                     fontDesign: .system,
@@ -132,6 +136,7 @@ extension DisplaySettings {
     /// Nur die von einem Preset angewandten Darstellungswerte.
     /// Der Bewertungsmaßstab ist eine unabhängige Auswahl und gehört nicht zur Erkennung.
     struct PresetConfiguration: Equatable {
+        let surfaceStyle: AppearanceSurfaceStyle
         let colorScheme: ColorSchemePreference
         let accentColor: AccentColorPreference
         let fontDesign: FontDesignPreference
@@ -163,6 +168,7 @@ extension DisplaySettings {
         defer { finishDisplayBatch() }
         let c = preset.configuration
 
+        surfaceStyle = c.surfaceStyle
         colorScheme = c.colorScheme
         accentColor = c.accentColor
         fontDesign = c.fontDesign
@@ -185,6 +191,7 @@ extension DisplaySettings {
 
     private var currentPresetConfiguration: PresetConfiguration {
         PresetConfiguration(
+            surfaceStyle: surfaceStyle,
             colorScheme: colorScheme,
             accentColor: accentColor,
             fontDesign: fontDesign,

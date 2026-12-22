@@ -61,7 +61,7 @@ struct MovieNightEditFormView: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent)
+        .appearancePrimaryAction(displaySettings)
         .disabled(!model.canSave)
         .accessibilityIdentifier("movieNight.edit.save")
         .padding(.horizontal, 16).padding(.vertical, 8)

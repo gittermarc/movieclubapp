@@ -14,10 +14,15 @@ struct MovieSearchCardActionsView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.isEnabled) private var enabled
     @ScaledMetric(relativeTo: .footnote) private var primaryWidth: CGFloat = 82
     @MovieDetailAccessibility private var accessibility
+    var appearance = AppearancePaletteReader()
 
     var body: some View {
+        let palette = appearance.customPalette(for: displaySettings)
+        let colors = palette?.actionColors(.secondary, enabled: enabled && !membership.isKnown)
+        let border = accessibility.increasedContrast ? Color.primary : displaySettings.tintStroke
         let layout = onMoreLikeThis == nil
             ? AnyLayout(HStackLayout(alignment: .center, spacing: 4))
             : AnyLayout(MovieSearchAdaptiveRow(primaryMinimum: primaryWidth, spacing: 4,
@@ -31,16 +36,15 @@ struct MovieSearchCardActionsView: View {
                     .padding(.vertical, 4)
                     .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
-                    .background(Color(.tertiarySystemBackground),
+                    .background(colors?.fill ?? Color(.tertiarySystemBackground),
                         in: RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius))
                     .overlay {
                         RoundedRectangle(cornerRadius: displaySettings.pillCornerRadius)
-                            .strokeBorder(accessibility.increasedContrast ? Color.primary : displaySettings.tintStroke,
-                                          lineWidth: 1)
+                            .strokeBorder(palette?.controlOutline ?? border, lineWidth: 1)
                     }
             }
             .buttonStyle(.plain)
-            .foregroundStyle(actionColor)
+            .foregroundStyle(colors?.foreground ?? actionColor)
             .disabled(membership.isKnown)
             .accessibilityLabel("\(backlogTitle): \(result.title)")
             .accessibilityIdentifier("\(identifierPrefix).\(result.id).backlog")

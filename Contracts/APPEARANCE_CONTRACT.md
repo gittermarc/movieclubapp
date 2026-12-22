@@ -1,17 +1,17 @@
 # The Movie Club · Darstellung
 
-Stand 22.12.2026 · TMC-THEMES · PR 01/12
+Stand 22.12.2026 · TMC-THEMES · PR 02/12
 
-[Entwürfe](../PR_NOTES/TMC_THEMES_DESIGN/TMC-Themes.pdf) · [Prüfstand](../PR_NOTES/TMC_THEMES_PR01.md) · [Qualitätsregeln](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md) · [Filmjahr](YEAR_IN_REVIEW_CONTRACT.md)
+[Entwürfe](../PR_NOTES/TMC_THEMES_DESIGN/TMC-Themes.pdf) · [PR 01](../PR_NOTES/TMC_THEMES_PR01.md) · [PR 02](../PR_NOTES/TMC_THEMES_PR02.md) · [Qualitätsregeln](QUALITY_CONTRACT.md) · [Testisolation](RUNTIME_ISOLATION_CONTRACT.md) · [Refresh](APP_REFRESH_CONTRACT.md) · [Filmjahr](YEAR_IN_REVIEW_CONTRACT.md)
 
 ## Aktueller Umfang
 
-PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende SwiftUI-Anbindung zur Verfügung. Die App zeigt weiterhin die bisherigen vier Presets. Es gibt noch keinen neuen Speicherschlüssel, keinen Eingriff in die Startreihenfolge und keinen Wechsel der sichtbaren Oberflächen. PR 02 übernimmt die Speicherung und die Anbindung der Wurzeln. PR 03 ergänzt die zwei auswählbaren Presets.
+PR 01 stellt dem App-Target Farbwerte, Kontrastberechnung und eine lesende SwiftUI-Anbindung zur Verfügung. Seit PR 02 sind Speicherung, die drei Wurzeln und die gefüllten Primäraktionen angebunden. Die App zeigt weiterhin die bisherigen vier Presets. PR 03 ergänzt die zwei auswählbaren Presets und die eigenen Akzentwerte.
 
 | PR | Aufgabe | Stand |
 |---|---|---|
-| 01 | Paletten, Kontrastpaare, alternative Schemata, Tests und Vertrag | Implementiert, native Prüfung offen |
-| 02 | Speicherung, App- und Testwurzeln, gemeinsame Aktionen | Geplant |
+| 01 | Paletten, Kontrastpaare, alternative Schemata, Tests und Vertrag | 21/21 Unit und Hosting bestanden, UI vertagt |
+| 02 | Speicherung, App- und Testwurzeln, gemeinsame Aktionen | Implementiert, native Prüfung offen |
 | 03 | Presetauswahl, Akzentwahl und Live-Vorschau | Geplant |
 | 04 | Club und gemeinsame Navigation | Geplant |
 | 05 | Filme, Backlog, Kompaktliste und Cover-Grid | Geplant |
@@ -54,6 +54,16 @@ Für `standard` bleiben die semantischen Systemfarben, der bisherige Tint und di
 - `AppearanceAccentSource.design` liefert die definierte Variante. Bei `currentSetting` wird der individuelle Tint aufgelöst. Die Berechnung begrenzt die Komponenten auf sRGB und mischt bei Bedarf in linearem Licht in Richtung Weiß oder Schwarz. Maßgeblich ist die ungünstigste Helligkeit aus Grundfläche, Karte, eingelassener Fläche, Kopfbereich, Datum, weicher Akzentfläche und Primärbeschriftung. Ziel mit Reserve sind 4,65 zu 1, bei erhöhtem Kontrast 7 zu 1 für diese manuelle Akzentberechnung. Die abgeleitete Füllung ist deckend. Die gespeicherte Wahl bleibt unverändert.
 - Ab PR 02 wird der Flächenstil eigenständig in der vorhandenen Darstellung gespeichert. Bei geänderter Systemdarstellung bleibt er erhalten. Rückkehr zum ursprünglichen Schema stellt die Originalwerte wieder her. Ein manuell gewählter Akzent verwendet die angepasste Variante. Ein anderer Jahresschalter, die Schriftwahl oder ein geändertes Layout dürfen die Flächen nicht abschalten. Ein früheres Preset oder Reset setzt den Stil wieder auf standard.
 - Auswahl zusätzlich durch Haken, Text oder eindeutige Form und zugänglichen Wert kennzeichnen. Status, Erfolg, Warnung, Fehler und Wertung behalten ihre fachliche Bedeutung. Tomatenrot ist Dekor. Die App respektiert große Schrift, VoiceOver und die vorhandenen Mindestgrößen der Ziele. Dekor weicht vor Text, empfängt keine Taps und wird von VoiceOver ignoriert. Keine Übergangsanimation oder Bewegung bei deaktivierter Bewegung. Systemmaterial nur gemäß der jeweiligen Fachregel.
+
+## Speicherung und Präsentation ab PR 02
+
+- `DisplaySettings_SurfaceStyle` ist ein einzelner Textwert in `choices` von `display-settings-v1.json`. Ausstehende Bearbeitungen haben Vorrang vor gespeicherten Werten. Fehlt der Schlüssel, gilt ein vorhandener gültiger Defaults-Wert, sonst `standard`. Unbekannte oder falsch typisierte Archivwerte ergeben `standard` und bleiben bei fremden Änderungen erhalten. Start und erneutes Lesen schreiben keine Werkseinstellungen. Kein zusätzlich gespeicherter Presetname.
+- Das vorhandene Archiv führt vor dem Commit die aktuellen Werte zusammen. Erst nach erfolgreichem Schreiben und Rücklesen werden die bearbeiteten Werte in Defaults gespiegelt. Bei Fehlern bleiben die Wahl und der bisherige Fehler- und Retry-Weg erhalten. Reine Defaults- und transiente Instanzen nutzen ihre bisherigen Grenzen.
+- Die vier alten Profile und der Reset setzen `standard` innerhalb des vorhandenen Batchs. Eine individuelle Abweichung kann `currentPreset` auf nil setzen, während der Flächenstil erhalten bleibt. Ein Presetwechsel erhält den Bewertungsmaßstab und die unabhängigen Einstellungen. Der ausdrückliche Reset stellt weiterhin die Werkseinstellungen her.
+- `movieClubAppearance` verwendet das konkrete DisplaySettings-Objekt am Live-Root, an beiden isolierten UI-Wurzeln und in ContentRouting. Die Präferenz geht über `preferredColorScheme` an die Präsentation. Die Palette verwendet das wirksame Schema. Schrift und Tint werden an derselben Grenze gesetzt. Ein lokaler Wechsel von Schema oder Accessibility führt beim Lesen zur erneuten Auflösung. Eigenständige Hosts können `reader.palette(for: displaySettings)` mit der vorhandenen beobachteten Instanz verwenden.
+- Bis PR 03 verwendet die produktive Auflösung die vorhandene Akzentwahl über `currentSetting`. Der Testhost überprüft die unveränderten Designpaare über `design`. PR 03 ordnet die neuen Akzentwerte der Auflösung zu. Der exakte Presetvergleich steuert dabei keine Farben.
+- `appearancePrimaryAction` und `appearanceSecondaryAction` werden direkt an einzelnen Aktionen verwendet. Systemstil, explizite frühere Tints und Rollen bleiben auf Standardflächen erhalten. Bei neuen Flächen teilen sich Label und Fortschrittsanzeige eine geprüfte Schriftfarbe. Drücken verstärkt den Innenrand. Gesperrte Aktionen verwenden eingelassene Fläche, Metadatenfarbe und beim gemeinsamen Tastenstil einen gestrichelten Rand. Die native Swipe-Aktion erhält eine auf weißes Systemlabel geprüfte Farbe. Kontextmenüs und destruktive Rollen bleiben systemgeführt.
+- Die Farbauflösung hat keinen Zugriff auf Refresh, Live-Dienste oder neue Speicherorte. Eine geänderte Farbe kann die vorhandene Beobachtung wecken. Gleiche fachliche Eingaben dürfen keine neue Aktivitätsprojektion auslösen. Startfreigabe, Splash, Navigation, lokale Testdaten und Accessibility-Overrides bleiben an ihren bisherigen Besitzern.
 
 ## Profile ab PR 03
 

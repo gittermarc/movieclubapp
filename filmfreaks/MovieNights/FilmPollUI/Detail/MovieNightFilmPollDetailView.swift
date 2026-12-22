@@ -65,7 +65,7 @@ struct MovieNightFilmPollDetailView: View {
                 if canOpenFinalization {
                     Button(resultPlan == nil ? "Filmwahl abschließen" : "Ergebnis prüfen und zuordnen", systemImage: "checkmark.seal") {
                         requestClose(information: false, finalization: true)
-                    }.buttonStyle(.borderedProminent).frame(minHeight: 44)
+                    }.appearancePrimaryAction(displaySettings).frame(minHeight: 44)
                         .disabled(model.isSaving || model.needsStorageRetry)
                         .accessibilityIdentifier("movieNight.filmPoll.openFinalization")
                 }
@@ -234,7 +234,7 @@ struct MovieNightFilmPollDetailView: View {
                     .font(.headline).multilineTextAlignment(.center)
             }.frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent).disabled(!model.canSave || !contextIsCurrent)
+        .appearancePrimaryAction(displaySettings).disabled(!model.canSave || !contextIsCurrent)
         .padding(.horizontal, 16).padding(.vertical, 8)
         .appSectionReadableWidth(maximum: 760).movieNightBarSurface()
         .accessibilityIdentifier("movieNight.filmPoll.saveFavorites")

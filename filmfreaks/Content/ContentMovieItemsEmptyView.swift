@@ -24,10 +24,10 @@ struct ContentMovieItemsEmptyView: View {
                 switch state {
                 case .emptySource:
                     Button("Film suchen", systemImage: "magnifyingglass", action: onFindMovie)
-                        .buttonStyle(.borderedProminent)
+                        .appearancePrimaryAction()
                 case .needsMember:
                     Button("Mitglied auswählen", systemImage: "person.crop.circle", action: onSelectMember)
-                        .buttonStyle(.borderedProminent)
+                        .appearancePrimaryAction()
                         .accessibilityIdentifier("content.empty.selectMember")
                 case .noMissingOwnRatings, .noMatches:
                     restrictionActions

@@ -57,7 +57,7 @@ struct QuickStartView: View {
                             Label("Gruppen verwalten", systemImage: "person.3.sequence.fill")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .appearancePrimaryAction()
                     } else if page == 1 {
                         Button {
                             onOpenUsers()
@@ -65,7 +65,7 @@ struct QuickStartView: View {
                             Label("Mitglieder hinzufügen", systemImage: "person.3")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .appearancePrimaryAction()
                     } else {
                         Button {
                             onOpenSearch()
@@ -73,7 +73,7 @@ struct QuickStartView: View {
                             Label("Film suchen", systemImage: "magnifyingglass")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .appearancePrimaryAction()
                     }
 
                     HStack(spacing: 12) {

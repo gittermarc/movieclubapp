@@ -64,7 +64,7 @@ struct MovieNightSchedulingFormView: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent).disabled(!model.canSave)
+        .appearancePrimaryAction(displaySettings).disabled(!model.canSave)
         .accessibilityIdentifier("movieNight.scheduling.confirm")
         .padding(.horizontal, 16).padding(.vertical, 8)
         .appSectionReadableWidth(maximum: 760)

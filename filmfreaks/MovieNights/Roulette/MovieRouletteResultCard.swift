@@ -87,7 +87,7 @@ struct MovieRouletteResultCard: View {
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .appearancePrimaryAction(displaySettings)
             .tint(displaySettings.tintColor)
             .accessibilityIdentifier("movieNight.roulette.propose")
 
@@ -99,7 +99,7 @@ struct MovieRouletteResultCard: View {
                     Label("Nochmal drehen", systemImage: "arrow.clockwise.circle")
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.bordered)
+                .appearanceSecondaryAction(displaySettings)
                 .accessibilityIdentifier("movieNight.roulette.again")
 
                 if let onRemoveWinnerAndSpinAgain {

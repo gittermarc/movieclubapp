@@ -95,8 +95,8 @@ struct MovieRecommendationCardView: View {
                         .padding(.vertical, 7)
                         .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
-                        .background(displaySettings.tint(0.14))
-                        .foregroundStyle(.tint)
+                        .appearanceSoftLabel(displaySettings, standardFill: displaySettings.tint(0.14),
+                                             standardInk: AnyShapeStyle(.tint))
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(.plain)

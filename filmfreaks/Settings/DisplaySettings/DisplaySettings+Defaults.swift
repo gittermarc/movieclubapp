@@ -11,6 +11,7 @@ extension DisplaySettings {
 
     // MARK: - Defaults
 
+    static let defaultSurfaceStyle: AppearanceSurfaceStyle = .standard
     static let defaultColorScheme: ColorSchemePreference = .system
     static let defaultAccentColor: AccentColorPreference = .system
     static let defaultFontDesign: FontDesignPreference = .system
@@ -40,6 +41,7 @@ extension DisplaySettings {
     func applyDefaults() {
         beginDisplayBatch()
         defer { finishDisplayBatch() }
+        surfaceStyle = Self.defaultSurfaceStyle
         colorScheme = Self.defaultColorScheme
         accentColor = Self.defaultAccentColor
         fontDesign = Self.defaultFontDesign

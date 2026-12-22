@@ -10,8 +10,6 @@ internal import SwiftUI
 struct SettingsView: View {
     let host: SettingsHost
 
-    @EnvironmentObject private var displaySettings: DisplaySettings
-
     @AppStorage(WatchProvidersRegionSettings.storageKey, store: DataSafetyRuntime.defaults)
     private var watchProvidersRegionCode: String = WatchProvidersRegionSettings.deviceRegionCode()
 
@@ -135,8 +133,6 @@ struct SettingsView: View {
         } message: {
             Text("Bereinigt lokal gespeicherte Bilder und TMDb-Metadaten. Diese können bei Bedarf erneut geladen werden. Filme, Bewertungen, Entwürfe, Ausblendungen und Avataroriginale bleiben erhalten.")
         }
-        .preferredColorScheme(displaySettings.preferredColorScheme)
-        .tint(displaySettings.tintColor)
         .appShellUITestRefreshControls()
     }
 

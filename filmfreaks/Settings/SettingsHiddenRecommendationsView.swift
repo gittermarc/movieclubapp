@@ -35,9 +35,6 @@ struct SettingsHiddenRecommendationsView: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Ausgeblendete Empfehlungen")
         .navigationBarTitleDisplayMode(.inline)
-        .fontDesign(display.preferredFontDesign)
-        .preferredColorScheme(display.preferredColorScheme)
-        .tint(display.tintColor)
     }
 
     private func scope(_ context: MovieFeedbackContext) -> some View {

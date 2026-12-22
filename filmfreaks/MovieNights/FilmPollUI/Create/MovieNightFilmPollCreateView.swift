@@ -164,7 +164,7 @@ struct MovieNightFilmPollCreateView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent).disabled(!contextIsCurrent || (!model.isComplete && !model.canSave))
+        .appearancePrimaryAction(displaySettings).disabled(!contextIsCurrent || (!model.isComplete && !model.canSave))
         .accessibilityIdentifier("movieNight.filmPoll.create.publish")
         .padding(.horizontal, 16).padding(.vertical, 8)
         .appSectionReadableWidth(maximum: 760).movieNightBarSurface()

@@ -46,13 +46,42 @@ enum AppearanceAccentSource {
 }
 
 /// Read effective values inside the presenting hierarchy, including test overrides.
-/// The surface choice is an explicit input until the settings are wired in PR 02.
 @MainActor
 struct AppearancePaletteReader: DynamicProperty {
     @Environment(\.self) private var environment
     @MovieDetailAccessibility private var accessibility
 
     init() {}
+
+    /// Old controls and previews without any appearance context keep the native style.
+    var current: AppearancePalette? {
+        guard let host = environment.movieClubAppearance else { return nil }
+        if host.scheme == environment.colorScheme && host.palette.accessibility == accessibility {
+            return host.palette
+        }
+        return palette(for: host.settings)
+    }
+
+    func source(for settings: DisplaySettings) -> AppearanceAccentSource {
+        guard let host = environment.movieClubAppearance, host.settings === settings else {
+            return .currentSetting
+        }
+        return host.source
+    }
+
+    /// An independently hosted sheet can supply just its observed DisplaySettings.
+    func palette(for settings: DisplaySettings) -> AppearancePalette {
+        palette(for: settings.surfaceStyle, settings: settings, accent: source(for: settings))
+    }
+
+    /// A nil result preserves a control's original system styling and local tint.
+    func customPalette(for settings: DisplaySettings) -> AppearancePalette? {
+        guard settings.surfaceStyle != .standard else { return nil }
+        if environment.movieClubAppearance?.settings === settings {
+            return current
+        }
+        return palette(for: settings)
+    }
 
     func palette(for style: AppearanceSurfaceStyle, settings: DisplaySettings,
                  accent: AppearanceAccentSource = .design) -> AppearancePalette {

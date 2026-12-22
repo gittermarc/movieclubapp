@@ -23,7 +23,7 @@ struct ClubHomeNextMovieNightView: View {
                     hasRefreshMessage: snapshot.sourceState.refreshMessage != nil)
                 if !snapshot.sourceState.isLoading {
                     Button("Filmabend planen", systemImage: "calendar.badge.plus") { open(.calendar) }
-                        .buttonStyle(.borderedProminent)
+                        .appearancePrimaryAction(displaySettings)
                         .controlSize(.large)
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("shell.club.plan-night")
@@ -64,7 +64,7 @@ struct ClubHomeNextMovieNightView: View {
                 Label("Filmabend öffnen", systemImage: "calendar")
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .appearancePrimaryAction(displaySettings)
             .accessibilityLabel(accessibilitySummary(night))
             .accessibilityHint("Öffnet die vorhandenen Filmabenddetails mit Antworten und Status.")
             .accessibilityIdentifier("shell.club.next-night")

@@ -38,7 +38,7 @@ extension MovieNightDetailSheet {
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .appearancePrimaryAction(displaySettings)
                         .disabled(completedMovieRatingDisabled)
                         .accessibilityIdentifier("movieNight.completion.rate")
                     }
@@ -50,7 +50,7 @@ extension MovieNightDetailSheet {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .appearancePrimaryAction(displaySettings)
                     .disabled(completionFormDisabled)
                     .accessibilityIdentifier("movieNight.completion.open")
                 }

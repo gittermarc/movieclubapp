@@ -12,15 +12,19 @@ struct TransientDisplaySettingsTests {
         #expect(first.archive == nil)
         #expect(first.launchProbe == nil)
         first.applyPreset(.filmNoir)
+        first.surfaceStyle = .redCarpet
         first.showMovieYearInLists = false
         first.loadFromDefaults()
         first.retrySavingIfNeeded()
         #expect(first.colorScheme == .dark)
+        #expect(first.surfaceStyle == .redCarpet)
         #expect(!first.showMovieYearInLists)
         #expect(!first.hasStorageError)
         #expect(second.colorScheme == DisplaySettings.defaultColorScheme)
+        #expect(second.surfaceStyle == .standard)
         #expect(second.showMovieYearInLists)
         first.resetToDefaults()
+        #expect(first.surfaceStyle == .standard)
         #expect(first.colorScheme == second.colorScheme)
         #expect(first.showMovieYearInLists == second.showMovieYearInLists)
     }

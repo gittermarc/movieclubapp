@@ -103,7 +103,7 @@ private struct AppShellUITestMountedShell: View {
             .environmentObject(fixture.goalsStore)
             .environmentObject(fixture.groupStore)
             .environmentObject(fixture.movieFeedback.store)
-            .environmentObject(fixture.displaySettings)
+            .movieClubAppearance(fixture.displaySettings)
     }
 }
 #endif

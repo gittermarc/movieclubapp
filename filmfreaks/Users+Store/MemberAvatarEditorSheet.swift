@@ -44,7 +44,7 @@ struct MemberAvatarEditorSheet: View {
                             )
                             .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .appearancePrimaryAction()
                         .disabled(isLoadingPhoto)
 
                         if sourceImage != nil {

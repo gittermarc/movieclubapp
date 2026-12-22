@@ -14,7 +14,7 @@ struct RatingDraftUITestFixtureRoot: View {
             .environmentObject(fixture.movieStore)
             .environmentObject(fixture.userStore)
             .environmentObject(fixture.movieFeedback)
-            .environmentObject(fixture.displaySettings)
+            .movieClubAppearance(fixture.displaySettings)
             .environment(\.locale, Locale(identifier: "de_DE"))
             .defaultAppStorage(RatingDraftUITestConfiguration.defaults)
             .environment(\.movieDetailAccessibilityOverride, MovieDetailAccessibilitySettings(

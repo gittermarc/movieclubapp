@@ -1,5 +1,9 @@
 # ARCHITECTURE_NOTES.md
 
+## Darstellung · PR 02/12 · 22.12.2026
+
+`DisplaySettings.surfaceStyle` verwendet den vorhandenen v1-Schreibweg. `movieClubAppearance` beobachtet das vorhandene Objekt, setzt die Präferenz des Fensters und löst die Palette aus dem wirksamen Schema auf. `AppearancePaletteReader` berücksichtigt lokale Overrides. Hervorgehobene Aktionen verwenden den gemeinsamen Stil am einzelnen Control. Die Identität der Shell bleibt erhalten. Details im [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md).
+
 ## Darstellung · PR 01/12 · 22.12.2026
 
 Unter `filmfreaks/Settings/DisplaySettings/Appearance` trennt `AppearanceSwatches` die sRGB-Werte von SwiftUI. `AppearancePaletteReader` liest effektives Schema und vorhandene Accessibility-Overrides. `DisplaySettings.appearancePalette` nutzt die übergebene Instanz ohne Schreibzugriff. Für die Kombination von Stil und Akzent gilt der [Gestaltungsvertrag](Contracts/APPEARANCE_CONTRACT.md).

@@ -38,6 +38,55 @@ struct ContentActivitySourceBindingTests {
         }
     }
 
+    @Test func coalescedAppearanceChangesDoNotRebuildActivityButRatingModeDoes() async throws {
+        try await withActivitySources { sources in
+            let calls = ActivityBuildCounter()
+            let model = ContentActivityPreviewModel(snapshotBuilder: { inputs in
+                calls.record(isMainThread: Thread.isMainThread)
+                return ContentActivityPreviewSnapshotBuilder.build(input: .init(
+                    watchedMovies: inputs.watchedMovies, backlogMovies: inputs.backlogMovies,
+                    movieNightEvents: inputs.movieNightEvents, ratingDisplayMode: inputs.ratingDisplayMode
+                ))
+            })
+            var received: [RatingDisplayMode] = []
+            var update: Task<Void, Never>?
+            let binding = ContentActivitySourceBinding(
+                movieStore: sources.movies, movieNightStore: sources.nights,
+                userStore: sources.users, displaySettings: sources.display
+            ) { inputs in
+                update = model.update(inputs)
+                received.append(inputs.ratingDisplayMode)
+            }
+            defer { withExtendedLifetime(binding) {} }
+            binding.refresh()
+            await update?.value
+            let revision = model.revision
+            let deliveries = received.count
+            try #require(calls.count == 1)
+
+            sources.display.surfaceStyle = .redCarpet
+            sources.display.colorScheme = .dark
+            sources.display.accentColor = .brown
+            try await dataSafetyEventually("Appearance observation did not settle.") {
+                received.count > deliveries
+            }
+            await update?.value
+            #expect(received.count == deliveries + 1)
+            #expect(received.last == .ratingAverage)
+            #expect(sources.resources.defaults.string(forKey: DisplaySettings.Keys.surfaceStyle) == "redCarpet")
+            #expect(calls.count == 1)
+            #expect(model.revision == revision)
+
+            sources.display.ratingDisplayMode = .fazitAverage
+            try await dataSafetyEventually("The rating change did not reach the activity model.") {
+                received.last == .fazitAverage
+            }
+            await update?.value
+            #expect(calls.count == 2)
+            #expect(model.revision == revision + 1)
+        }
+    }
+
     @Test func bindingAndSnapshotReadsDoNotWriteDomainFilesPreferencesOrViewedState() async throws {
         try await withActivitySources { sources in
             sources.movies.movies = [Movie(title: "Film", year: "2026", addedAt: Date())]

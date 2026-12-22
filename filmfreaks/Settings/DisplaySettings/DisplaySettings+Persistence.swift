@@ -18,6 +18,8 @@ extension DisplaySettings {
         isLoadingDefaults = true
         defer { isLoadingDefaults = false }
 
+        self.surfaceStyle = readSurfaceStyle()
+
         let schemeRaw = readText(forKey: Keys.colorScheme) ?? Self.defaultColorScheme.rawValue
         self.colorScheme = ColorSchemePreference(rawValue: schemeRaw) ?? Self.defaultColorScheme
 
@@ -59,6 +61,17 @@ extension DisplaySettings {
     }
 
     // MARK: - Helpers
+
+    /// An unknown or mistyped archive value still outranks a stale defaults mirror.
+    private func readSurfaceStyle() -> AppearanceSurfaceStyle {
+        let raw: String?
+        switch archive?.value(for: Keys.surfaceStyle) {
+        case .text(let value)?: raw = value
+        case .flag(_)?: return Self.defaultSurfaceStyle
+        case nil: raw = defaults?.string(forKey: Keys.surfaceStyle)
+        }
+        return raw.flatMap { AppearanceSurfaceStyle(rawValue: $0) } ?? Self.defaultSurfaceStyle
+    }
 
     private func readText(forKey key: String) -> String? {
         if case .text(let text)? = archive?.value(for: key) { return text }

@@ -39,7 +39,7 @@ struct MovieSearchRecommendationsSectionView<Card: View>: View {
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
-                    .background(displaySettings.tintSoftBackground)
+                    .appearanceSoftLabel(displaySettings, standardFill: displaySettings.tintSoftBackground)
                     .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)

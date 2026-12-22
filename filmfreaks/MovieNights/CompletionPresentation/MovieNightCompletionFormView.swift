@@ -68,7 +68,7 @@ struct MovieNightCompletionFormView: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent)
+        .appearancePrimaryAction(displaySettings)
         .disabled(!model.canConfirm)
         .accessibilityIdentifier("movieNight.completion.confirm")
         .padding(.horizontal, 16).padding(.vertical, 8)

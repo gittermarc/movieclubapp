@@ -68,14 +68,14 @@ struct MovieRatingSaveBar: View {
     private var saveButton: some View {
         Button(action: onSave) {
                 HStack(spacing: 8) {
-                    if editor.isSaving { ProgressView().tint(.white) }
+                    if editor.isSaving { AppearanceSaveProgress() }
                     Text(editor.isSaving ? "Wird gespeichert" : "Bewertung speichern")
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.borderedProminent)
+            .appearancePrimaryAction()
             .disabled(!isContextCurrent || !editor.canSubmit || isBusy)
             .accessibilityIdentifier("rating.editor.save")
     }
@@ -89,11 +89,20 @@ struct MovieRatingSaveBar: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.bordered)
+            .appearanceSecondaryAction()
             .disabled(!isContextCurrent || !editor.canSubmit || isBusy)
             .accessibilityLabel(continuation.actionTitle)
             .accessibilityHint("Speichert nur diesen Beitrag. Öffnet den nächsten passenden Film erst nach erfolgreichem Speicher- und Editorabschluss.")
             .accessibilityIdentifier("rating.editor.saveAndContinue")
         }
+    }
+}
+
+/// Read inside the label so a themed style can supply the actual foreground.
+private struct AppearanceSaveProgress: View {
+    @Environment(\.appearanceActionInk) private var actionInk
+
+    var body: some View {
+        ProgressView().tint(actionInk ?? .white)
     }
 }

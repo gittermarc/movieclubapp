@@ -125,7 +125,7 @@ struct MovieNightPollCreateView: View {
                     .font(.headline).multilineTextAlignment(.center)
             }.frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent).disabled(!model.isComplete && (!model.canSave || !contextIsCurrent))
+        .appearancePrimaryAction(displaySettings).disabled(!model.isComplete && (!model.canSave || !contextIsCurrent))
         .accessibilityIdentifier("movieNight.poll.create.save")
         .padding(.horizontal, 16).padding(.vertical, 8)
         .appSectionReadableWidth(maximum: 760).movieNightBarSurface()
