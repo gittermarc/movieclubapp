@@ -28,7 +28,6 @@ struct MovieNightPollCreateView: View {
                 Text("Schlage zwei bis zwölf konkrete Termine vor. Nach Veröffentlichung bleiben die Optionen fest. Eine Terminpräferenz ist noch keine Zusage für einen festgelegten Filmabend.")
                     .font(.callout)
                 textFields.disabled(!model.canEdit || !contextIsCurrent)
-                zoneFields.disabled(!model.canEdit || !contextIsCurrent)
                 ForEach(Array(model.draft.options.enumerated()), id: \.element.id) { index, option in
                     MovieNightPollOptionFieldsView(option: binding(for: option), number: index + 1,
                         planningTimeZoneID: model.draft.planningTimeZoneID,
@@ -45,7 +44,10 @@ struct MovieNightPollCreateView: View {
                 if !contextIsCurrent {
                     Text("Gruppe, Profil oder Schreibzugang wurde geändert. Die Eingaben bleiben dieser ursprünglichen Gruppe zugeordnet. Schließe das Formular und öffne es erneut.").font(.callout)
                 }
-                if let issue = model.validationMessage, !model.isComplete { Text(issue).font(.callout) }
+                if model.hasChanges, model.message == nil, !model.needsStorageRetry,
+                   let issue = model.validationMessage {
+                    Text(issue).font(.callout)
+                }
                 if let message = model.message {
                     Text(message).font(.callout).accessibilityIdentifier("movieNight.poll.create.feedback")
                 }
@@ -54,6 +56,7 @@ struct MovieNightPollCreateView: View {
             .appSectionReadableWidth(maximum: 760).padding(16)
         }
         .scrollDismissesKeyboard(.interactively)
+        .accessibilityIdentifier("movieNight.poll.create.form")
         .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
         .navigationBarBackButtonHidden()
         .toolbar {
@@ -77,7 +80,6 @@ struct MovieNightPollCreateView: View {
             isSaving: model.isSaving, onClose: onClose)
         .fontDesign(displaySettings.preferredFontDesign)
         .movieNightPage(displaySettings)
-        .accessibilityIdentifier("movieNight.poll.create.form")
     }
 
     private var contextIsCurrent: Bool {
@@ -98,19 +100,6 @@ struct MovieNightPollCreateView: View {
                 .movieNightField().lineLimit(3...8).frame(minHeight: 44)
                 .accessibilityIdentifier("movieNight.poll.create.note")
             Text("\(model.draft.note.count)/1000 Zeichen").font(.caption)
-        }
-    }
-
-    private var zoneFields: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Planungszeitzone").font(.headline)
-            TextField("IANA-Zeitzone, z. B. Europe/Berlin", text: Binding(get: { model.draft.planningTimeZoneID }, set: { value in model.edit { $0.planningTimeZoneID = value } }))
-                .textInputAutocapitalization(.never).autocorrectionDisabled().movieNightField()
-                .frame(minHeight: 44).accessibilityIdentifier("movieNight.poll.create.time-zone")
-            Text("Alle Eingaben und Vorschauen gelten in dieser Zeitzone. Die gespeicherten Zeitpunkte bleiben auch auf Reisen eindeutig.").font(.callout)
-            if model.draft.planningTimeZoneID != TimeZone.current.identifier {
-                Text("Dein Gerät zeigt Termine in \(TimeZone.current.identifier). Die Planung erfolgt in \(model.draft.planningTimeZoneID); die Detailansicht zeigt den Unterschied.").font(.callout)
-            }
         }
     }
 

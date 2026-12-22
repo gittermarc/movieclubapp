@@ -1,5 +1,13 @@
 # TMC-PLANUNG – PR 01–12 und integrierte Vorgängerserie
 
+## Abstimmungen · PR 01/13 · 22.12.2026
+
+[Prüfbericht und konkrete Testauswahl](PR_NOTES/TMC_ABSTIMMUNGEN_PR01.md) · [Gestaltung, Seiten 1, 2 und 7](PR_NOTES/TMC_ABSTIMMUNGEN_DESIGN/TMC-Abstimmungen.pdf)
+
+Der neue Testweg prüft die Erstellung ohne Zonenfrage, die Zeitumstellung und die Darstellung gespeicherter Zeiten bis zum Ergebnis. Die isolierte App-Uhr beginnt im Oktober 2030. Die UI verwendet daher den 27.10.2030 und 30.03.2031. Die festen Fach- und Hostingtests verwenden unter anderem den 28.03.2027 und den 31.10.2027. Die bisherigen UTC-Fälle mit historischer Uhr bleiben aktiv.
+
+Die drei getrennten Läufe für Unit und Hosting, iPhone sowie iPad sind auf dem Mac offen. Der Starter prüft die erwarteten Methoden gegen die Quellen und das jeweilige Ergebnis. Die Abnahme erfordert separat eine Sicht- und Bedienprüfung der beiden Geräteklassen, insbesondere der Ansagen für beide Vorkommen und des Tageswechsels auf Reisen.
+
 ## Darstellung · PR 12/12 · 22.12.2026
 
 [Abschlussstand](PR_NOTES/TMC_THEMES_PR12.md) mit 3.380 Unit- und Hostingmethoden in 829 Suiten, 4.171 geplanten Ausführungen mit Varianten sowie 22 iPhone- und 24 iPad-Methoden. Debug, Release, native Tests, Warnvergleich und [Praxischeck](PR_NOTES/TMC_THEMES_PR12_PRAXISCHECK.md) stehen aus. Keine Serienfreigabe. Die [Matrix](PR_NOTES/TMC_THEMES_PR12_MATRIX.md) nennt die tatsächlichen Auswahlen.
@@ -2333,9 +2341,12 @@ Manueller kurzer Abnahmeweg:
 1. Debug und Release mit bestehendem Scheme bauen; neue Poll-/Shelltests sowie
    bisherige Unit-/UI-Suite ausführen. Eine Testgruppe und eigenes Profil wählen.
 2. Club → Abstimmungen öffnen. Zwei bis zwölf ausdrückliche zukünftige Termine
-   anlegen; Duplikat, Vergangenheit, ungültige Zone, Sommerzeitlücke und doppelte
-   Winterzeit prüfen. Eingaben verwerfen/weiter bearbeiten beim Bereichs-, Tab-
-   und Profilwechsel testen. Kein Filmabend erscheint im Kalender/Home.
+   ohne Eingabe einer Zeitzone anlegen. Duplikat, Ablauf vor Speichern, fehlende
+   Frühlingsstunde und beide Vorkommen der Herbststunde prüfen. Die Prüfung
+   ungültiger Zonen erfolgt mit isolierten Daten. Bei bestehender Abstimmung
+   die ursprüngliche Zone und auf Reisen den örtlichen Tag vergleichen.
+   Verwerfen und Weiterbearbeiten beim Bereichs-, Tab- und Profilwechsel testen.
+   Die Erstellung allein erzeugt keinen Filmabend im Kalender oder im Club.
 3. Auf zwei Geräten mit verschiedenen aktuellen Mitgliedern unabhängig einzelne
    Optionen beantworten und ausdrücklich speichern. Offen lassen/zurücknehmen;
    neu öffnen und neu starten. Zahlen, aktuelle Namen und Gleichstand vergleichen.

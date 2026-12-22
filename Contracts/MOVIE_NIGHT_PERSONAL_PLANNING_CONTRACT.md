@@ -10,6 +10,8 @@ offen, solange die unten genannten Apple-SDK- und Geräteprüfungen nicht laufen
 
 ### Ausdrückliche persönliche Auswahl
 
+Die [Zeitdarstellung einer Abstimmung](MOVIE_NIGHT_POLL_CONTRACT.md#terminzeiten-ab-abstimmungen-pr-01) verändert keine persönlichen Daten. Kalenderkopie und Erinnerung verwenden weiterhin den tatsächlichen Start des bestehenden Filmabends. Weder eine Auswahl in der Abstimmung noch eine geänderte Gerätezone erzeugt dafür einen persönlichen Auftrag.
+
 Beide Detailhosts bieten „Erinnerung auf diesem Gerät“ für das aktuell
 ausgewählte tatsächliche Gruppenmitglied. Vorschlagenden- und Gruppenwrite-
 Privilegien sind keine Voraussetzung. Gruppe, vollständige Profil-UUID und

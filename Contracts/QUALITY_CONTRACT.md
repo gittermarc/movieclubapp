@@ -34,6 +34,8 @@ Hosts. Weitere Qualitäts-PRs werden hierdurch nicht vorweggenommen.
 
 ## Gemeinsame Darstellung und Accessibility
 
+Die [Terminoptionen](MOVIE_NIGHT_POLL_CONTRACT.md#terminzeiten-ab-abstimmungen-pr-01) bleiben bei AX5 und schmaler Fensterbreite vollständig lesbar. Das gilt auch für „Bei dir“ mit eigenem Datum und für beide Zeitversätze einer doppelten Ortszeit. VoiceOver verbindet jede Antwort mit dem betreffenden Termin und ihrem Wert. Die beiden Vorkommen haben eigene Bedienziele mit mindestens 44 pt Höhe.
+
 Abstände, Rundungen und Schriftentwurf kommen aus DisplaySettings. Tints folgen
 dem übergebenen Darstellungskontext beziehungsweise der Fazitskala.
 MovieRatingCardStyle behält für Standard und Aufrufer ohne Themenpalette das

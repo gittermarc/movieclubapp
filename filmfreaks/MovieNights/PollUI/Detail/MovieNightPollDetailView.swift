@@ -9,6 +9,7 @@ struct MovieNightPollDetailView: View {
     @EnvironmentObject private var movies: MovieStore
     @EnvironmentObject private var groups: CloudKitGroupStore
     @Environment(\.movieNightPollResultAction) private var openResult
+    @Environment(\.timeZone) private var deviceTimeZone
     @State private var showsDiscard = false
     @State private var showsInfo = false
     @State private var showsFinalization = false
@@ -57,18 +58,22 @@ struct MovieNightPollDetailView: View {
     }
 
     private var detail: some View {
-        ScrollView {
+        let content = try? displayedPoll.dateContent()
+        let comparison = self.comparison
+        let times = content.map { MovieNightPollTimes(content: $0, deviceTimeZone: deviceTimeZone) }
+        let resultPlan = self.resultPlan
+        return ScrollView {
             VStack(alignment: .leading, spacing: displaySettings.metrics.cardInnerSpacing) {
-                overview
+                overview(comparison: comparison, times: times)
                 if let plan = resultPlan {
                     MovieNightPollFrozenResultView(plan: plan, isResolved: (try? displayedPoll.status()) == .resolved,
                         canOpen: resultRoute != nil, onOpen: {
                             if let route = resultRoute { openResult(route) }
                         }, onResume: canStartFinalization ? { requestClose(.finalization) } : nil)
                 }
-                if let content = try? displayedPoll.dateContent() {
+                if let content, let times {
                     if let authority = model.authority, authority.actorID != nil, (try? displayedPoll.status()) == .open {
-                        MovieNightPollOwnAnswersView(model: model, content: content)
+                        MovieNightPollOwnAnswersView(model: model, content: content, times: times)
                             .disabled(!contextIsCurrent)
                     }
                     if let comparison = comparison {
@@ -76,7 +81,7 @@ struct MovieNightPollDetailView: View {
                             Text("Aktuell gelesener Stimmenbestand · getrennt von der festgehaltenen Ergebnisauswertung")
                                 .font(.subheadline.bold())
                         }
-                        MovieNightPollComparisonView(comparison: comparison, now: model.now())
+                        MovieNightPollComparisonView(comparison: comparison, times: times, now: model.now())
                     }
                     if canStartFinalization, resultPlan == nil {
                         if hasLocalFinalization {
@@ -132,21 +137,22 @@ struct MovieNightPollDetailView: View {
         .accessibilityIdentifier("movieNight.poll.detail")
     }
 
-    private var overview: some View {
+    private func overview(comparison: MovieNightPollComparison?, times: MovieNightPollTimes?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(displayedPoll.title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
             if let note = displayedPoll.note, !note.isEmpty { Text(note) }
             Text(statusText).font(.subheadline.bold())
-            if let content = try? displayedPoll.dateContent(), content.planningTimeZoneID != TimeZone.current.identifier {
-                Text("Geplant in \(content.planningTimeZoneID). Die angezeigten Zeiten gelten für \(TimeZone.current.identifier).")
-                    .font(.callout).foregroundStyle(theme.metadata)
-            }
             if model.requiresReview, (try? displayedPoll.status()) == .open {
                 Text("Die Abstimmung oder deine gespeicherte Antwort hat sich geändert. Deine Eingaben bleiben erhalten.").font(.callout)
-                if let comparison, let ownID = model.authority?.actorID {
+                if let comparison, let times, let ownID = model.authority?.actorID {
                     ForEach(comparison.content.options) { option in
-                        Text("\(option.startDate.formatted(date: .abbreviated, time: .shortened)): aktuell gespeichert \(MovieNightPollComparison.label(comparison.decision(memberID: ownID, optionID: option.id)))")
-                            .font(.callout).foregroundStyle(theme.metadata)
+                        let decision = comparison.decision(memberID: ownID, optionID: option.id)
+                        VStack(alignment: .leading, spacing: 3) {
+                            MovieNightPollTimeText(time: times.label(for: option))
+                            Text("Aktuell gespeichert: \(MovieNightPollComparison.label(decision))")
+                        }
+                        .font(.callout).foregroundStyle(theme.metadata)
+                        .accessibilityElement(children: .combine)
                     }
                 }
                 Button("Aktuellen Stand als Ausgangslage prüfen") { model.reviewLatest() }

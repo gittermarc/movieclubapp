@@ -52,10 +52,7 @@ nonisolated struct MovieNightPollComparison {
         "\(count.yes) passen · \(count.maybe) vielleicht · \(count.no) passen nicht · \(count.open) offen"
     }
 
-    static func dateLabel(_ option: MovieNightPollDateOption) -> String {
-        let date = option.startDate
-        let label = date.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute())
-        let zone = TimeZone.current.abbreviation(for: date) ?? TimeZone.current.identifier
-        return "\(label) \(zone)"
+    func times(in deviceTimeZone: TimeZone) -> MovieNightPollTimes {
+        MovieNightPollTimes(content: content, deviceTimeZone: deviceTimeZone)
     }
 }

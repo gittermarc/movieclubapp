@@ -1,18 +1,20 @@
 import Foundation
 
-nonisolated enum MovieNightPollTimeOccurrence: String, CaseIterable, Identifiable, Sendable {
-    case first, last
-    var id: String { rawValue }
-    var title: String { self == .first ? "Erstes Mal" : "Zweites Mal" }
-}
-
-/// Wall-clock input stays text until an exact valid instant has been chosen.
-/// Calendar normalization must never silently move a nonexistent DST time.
+/// Strict text adapter. A repeated hour must be chosen again after changing the input.
 nonisolated struct MovieNightPollOptionDraft: Equatable, Sendable, Identifiable {
     let id: UUID
-    var dateText: String
-    var timeText: String
+    var dateText: String {
+        didSet { if dateText != oldValue { resetResolution() } }
+    }
+    var timeText: String {
+        didSet { if timeText != oldValue { resetResolution() } }
+    }
     var occurrence: MovieNightPollTimeOccurrence?
+
+    // At most one calendar lookup per changed row, also for invalid times.
+    // The cache belongs to the draft and is independent of the current clock.
+    private var preparedZone: String?
+    private var preparedTimes: Result<[Date], MovieNightPollError>?
 
     init(id: UUID = UUID(), dateText: String = "", timeText: String = "",
          occurrence: MovieNightPollTimeOccurrence? = nil) {
@@ -22,64 +24,51 @@ nonisolated struct MovieNightPollOptionDraft: Equatable, Sendable, Identifiable 
         self.occurrence = occurrence
     }
 
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.dateText == rhs.dateText && lhs.timeText == rhs.timeText
+            && lhs.occurrence == rhs.occurrence
+    }
+
+    mutating func resetResolution() {
+        occurrence = nil
+        preparedZone = nil
+        preparedTimes = nil
+    }
+
+    mutating func prepare(in zoneID: String) {
+        guard preparedZone != zoneID else { return }
+        do { preparedTimes = .success(try localTime().candidates(in: zoneID)) }
+        catch let issue as MovieNightPollError { preparedTimes = .failure(issue) }
+        catch { preparedTimes = .failure(.unreadable) }
+        preparedZone = zoneID
+    }
+
     func candidates(in zoneID: String) throws -> [Date] {
-        guard let zone = TimeZone(identifier: zoneID) else {
-            throw MovieNightPollError.invalidInput("Wähle eine gültige Planungszeitzone, zum Beispiel Europe/Berlin.")
-        }
+        if preparedZone == zoneID, let preparedTimes { return try preparedTimes.get() }
+        return try localTime().candidates(in: zoneID)
+    }
+
+    func resolved(in zoneID: String) throws -> MovieNightPollDateOption {
+        let date = try MovieNightPollLocalTime.select(candidates(in: zoneID), occurrence: occurrence)
+        return try MovieNightPollDateOption(id: id, startDate: date)
+    }
+
+    func preview(in zoneID: String, deviceTimeZone: TimeZone = .current) throws -> String {
+        try previewLabel(in: zoneID, deviceTimeZone: deviceTimeZone).text
+    }
+
+    func previewLabel(in zoneID: String, deviceTimeZone: TimeZone) throws -> MovieNightPollTimeLabel {
+        let option = try resolved(in: zoneID)
+        return MovieNightPollTimeLabel(date: option.startDate, planningTimeZoneID: zoneID,
+            deviceTimeZone: deviceTimeZone)
+    }
+
+    private func localTime() throws -> MovieNightPollLocalTime {
         let date = try numbers(dateText, separator: ".", lengths: [2, 2, 4],
             message: "Trage das Datum vollständig als TT.MM.JJJJ ein.")
         let time = try numbers(timeText, separator: ":", lengths: [2, 2],
             message: "Trage die Uhrzeit vollständig als HH:mm ein.")
-        guard (1...9999).contains(date[2]), (1...12).contains(date[1]),
-              (1...31).contains(date[0]), (0...23).contains(time[0]), (0...59).contains(time[1]) else {
-            throw MovieNightPollError.invalidInput("Prüfe Datum und Uhrzeit dieser Option.")
-        }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = zone
-        let components = DateComponents(year: date[2], month: date[1], day: date[0],
-            hour: time[0], minute: time[1], second: 0)
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = TimeZone(secondsFromGMT: 0)!
-        guard let nominal = utc.date(from: components), matches(nominal, in: utc, components: components) else {
-            throw MovieNightPollError.invalidInput("Dieses Kalenderdatum gibt es nicht.")
-        }
-        let anchor = nominal.addingTimeInterval(-172_800)
-        var values: [Date] = []
-        let policies: [Calendar.RepeatedTimePolicy] = [.first, .last]
-        for policy in policies {
-            if let candidate = calendar.nextDate(after: anchor, matching: components,
-                matchingPolicy: .strict, repeatedTimePolicy: policy, direction: .forward),
-               abs(candidate.timeIntervalSince(nominal)) <= 172_800,
-               matches(candidate, in: calendar, components: components), !values.contains(candidate) {
-                values.append(candidate)
-            }
-        }
-        guard !values.isEmpty else {
-            throw MovieNightPollError.invalidInput("Diese Ortszeit gibt es in der Planungszeitzone nicht. Prüfe die Sommerzeitumstellung.")
-        }
-        return values.sorted()
-    }
-
-    func resolved(in zoneID: String) throws -> MovieNightPollDateOption {
-        let values = try candidates(in: zoneID)
-        let selected: Date
-        if values.count > 1 {
-            guard let occurrence else {
-                throw MovieNightPollError.invalidInput("Diese Uhrzeit kommt bei der Zeitumstellung zweimal vor. Wähle das erste oder zweite Mal.")
-            }
-            selected = occurrence == .first ? values[0] : values[values.count - 1]
-        } else { selected = values[0] }
-        return try MovieNightPollDateOption(id: id, startDate: selected)
-    }
-
-    func preview(in zoneID: String) throws -> String {
-        let option = try resolved(in: zoneID)
-        let formatter = DateFormatter()
-        formatter.locale = .current
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = TimeZone(identifier: zoneID)
-        formatter.setLocalizedDateFormatFromTemplate("EEEE dd MMM yyyy HHmm zzzz")
-        return formatter.string(from: option.startDate)
+        return MovieNightPollLocalTime(year: date[2], month: date[1], day: date[0], hour: time[0], minute: time[1])
     }
 
     private func numbers(_ text: String, separator: Character, lengths: [Int], message: String) throws -> [Int] {
@@ -92,11 +81,5 @@ nonisolated struct MovieNightPollOptionDraft: Equatable, Sendable, Identifiable 
             values.append(value)
         }
         return values
-    }
-
-    private func matches(_ date: Date, in calendar: Calendar, components: DateComponents) -> Bool {
-        let actual = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
-        return actual.year == components.year && actual.month == components.month && actual.day == components.day
-            && actual.hour == components.hour && actual.minute == components.minute && actual.second == 0
     }
 }

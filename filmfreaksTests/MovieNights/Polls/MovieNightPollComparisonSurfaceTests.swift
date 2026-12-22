@@ -72,3 +72,116 @@ struct MovieNightPollComparisonSurfaceTests {
         return ballot
     }
 }
+
+extension MovieNightPollComparisonSurfaceTests {
+    @Test func german24HourLabelsShowTheLocalLeapDayOnlyWhenItDiffers() throws {
+        let berlin = try #require(TimeZone(identifier: "Europe/Berlin"))
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        let vienna = try #require(TimeZone(identifier: "Europe/Vienna"))
+        let comparison = try timeComparison(zoneID: berlin.identifier, starts: [30_591_060, 30_591_315])
+        let content = comparison.content
+        let home = comparison.times(in: berlin)
+        let away = comparison.times(in: newYork)
+        let normal = home.label(for: content.options[0])
+        #expect(normal.text == "Di., 29.02.2028 · 20:00 Uhr")
+        #expect(normal.secondary == nil)
+        #expect(normal.accessibilityLabel == "Dienstag, 29.02.2028, 20:00 Uhr")
+        #expect(comparison.times(in: vienna).label(for: content.options[0]) == normal)
+        let midnight = away.label(for: content.options[1])
+        #expect(midnight.primary == "Mi., 01.03.2028 · 00:15 Uhr")
+        #expect(midnight.primary == home.label(for: content.options[1]).primary)
+        #expect(midnight.secondary == "Bei dir: Di., 29.02.2028 · 18:15 Uhr")
+        #expect(midnight.accessibilityLabel.contains("Bei dir: Dienstag, 29.02.2028, 18:15 Uhr"))
+        #expect(comparison.content == content)
+    }
+
+    @Test func bothBerlinOccurrencesStayDistinctInTheComparisonAndItsSpokenLabels() throws {
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        let comparison = try timeComparison(zoneID: "Europe/Berlin", starts: [30_415_710, 30_415_770])
+        let times = comparison.times(in: newYork)
+        let first = times.label(for: comparison.content.options[0])
+        let last = times.label(for: comparison.content.options[1])
+        #expect(first.primary == "So., 31.10.2027 · 02:30 Uhr (UTC+02:00)")
+        #expect(last.primary == "So., 31.10.2027 · 02:30 Uhr (UTC+01:00)")
+        #expect(first.secondary == "Bei dir: Sa., 30.10.2027 · 20:30 Uhr")
+        #expect(last.secondary == "Bei dir: Sa., 30.10.2027 · 21:30 Uhr")
+        #expect(first.accessibilityLabel.contains("UTC+02:00"))
+        #expect(last.accessibilityLabel.contains("UTC+01:00"))
+    }
+
+    @Test func olderNewYorkPollKeepsItsOriginalZoneInTheConfirmedAndReopenedResult() throws {
+        let berlin = try #require(TimeZone(identifier: "Europe/Berlin"))
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        let original = try timePoll(zoneID: newYork.identifier, starts: [30_426_090, 30_426_150])
+        let content = try original.dateContent()
+        let choice = content.options[1]
+        let plan = try MovieNightPollFinalizationPlan(baseline: original, selectedOptionID: choice.id,
+            actorID: original.creatorID, actorName: "Marc", memberIDs: [original.creatorID],
+            ballots: [], now: PollTestSupport.now)
+        let resolved = try plan.resolvedPoll(deliveryAttemptID: UUID())
+        let restored = try resolved.finalizationPlan()
+        let frozen = try #require(restored)
+        let comparison = try MovieNightPollComparison(poll: resolved, ballots: [], members: [], ownID: nil)
+        let times = MovieNightPollTimes(plan: frozen, deviceTimeZone: berlin)
+        let label = times.label(for: choice)
+        #expect(frozen.selectedDateOption == choice)
+        #expect(frozen.resultEvent.proposedStart == choice.startDate)
+        #expect(frozen.resultEvent.id == original.resultEventID)
+        #expect(resolved.payload == original.payload)
+        #expect(comparison.content == content && content.planningTimeZoneID == newYork.identifier)
+        #expect(label == comparison.times(in: berlin).label(for: choice))
+        #expect(label.primary == "So., 07.11.2027 · 01:30 Uhr (UTC-05:00)")
+        #expect(label.secondary == "Bei dir: So., 07.11.2027 · 07:30 Uhr")
+        #expect(times.label(for: content.options[0]).primary.contains("UTC-04:00"))
+        #expect(comparison.times(in: newYork).label(for: choice).text == label.primary)
+    }
+
+    @Test func repeatedDeviceTimesAndHalfHourTransitionsUseTheirActualOffsets() throws {
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        let comparison = try timeComparison(zoneID: "UTC", starts: [30_426_090, 30_426_150])
+        let times = comparison.times(in: newYork)
+        #expect(times.label(for: comparison.content.options[0]).secondary?.contains("01:30 Uhr (UTC-04:00)") == true)
+        #expect(times.label(for: comparison.content.options[1]).secondary?.contains("01:30 Uhr (UTC-05:00)") == true)
+        let lordHowe = try #require(TimeZone(identifier: "Australia/Lord_Howe"))
+        let halfHour = try timeComparison(zoneID: lordHowe.identifier, starts: [30_112_725, 30_112_755])
+        let island = halfHour.times(in: lordHowe)
+        #expect(island.label(for: halfHour.content.options[0]).text.contains("01:45 Uhr (UTC+11:00)"))
+        #expect(island.label(for: halfHour.content.options[1]).text.contains("01:45 Uhr (UTC+10:30)"))
+    }
+
+    @Test func missingProvenanceIsExplicitlyDeviceTimeAndOpaquePollRemainsProtected() throws {
+        let device = try #require(TimeZone(identifier: "America/New_York"))
+        let poll = try PollTestSupport.poll()
+        let instant = MovieNightPollDateOption(utcMinute: 30_591_315).startDate
+        let missing = MovieNightPollTimeLabel(date: instant, planningTimeZoneID: nil, deviceTimeZone: device)
+        let unknown = MovieNightPollTimeLabel(date: instant, planningTimeZoneID: "No/SuchZone", deviceTimeZone: device)
+        #expect(missing == unknown)
+        #expect(missing.text == "Gerätezeit: Di., 29.02.2028 · 18:15 Uhr")
+        #expect(missing.accessibilityLabel.hasPrefix("Gerätezeit: Dienstag"))
+        let encoded = try #require(poll.payload.cloudString)
+        let damaged = encoded.replacingOccurrences(of: "Europe/Berlin", with: "No/SuchZone")
+            .replacingOccurrences(of: "Europe\\/Berlin", with: "No/SuchZone")
+        let opaque = MovieNightPoll(id: poll.id, groupId: poll.groupId, creatorID: poll.creatorID,
+            title: poll.title, note: poll.note, createdAt: poll.createdAt, updatedAt: poll.updatedAt,
+            payload: MovieNightPollPayload(cloudString: damaged), statusPayload: poll.statusPayload,
+            resultEventID: poll.resultEventID, revision: poll.revision)
+        #expect(opaque.issue != nil)
+        #expect(throws: (any Error).self) {
+            _ = try MovieNightPollComparison(poll: opaque, ballots: [], members: [], ownID: nil)
+        }
+        #expect(opaque.payload.cloudString == damaged)
+    }
+
+    private func timePoll(zoneID: String, starts: [Int64]) throws -> MovieNightPoll {
+        let command = try MovieNightPollCommand.createDatePoll(groupID: "Zeit", creatorID: PollTestSupport.creator,
+            title: "Termine", options: starts.map { MovieNightPollDateOption(utcMinute: $0) },
+            planningTimeZoneID: zoneID, now: PollTestSupport.now)
+        guard case .create(let poll) = command.mutation else { throw MovieNightPollError.unreadable }
+        return poll
+    }
+
+    private func timeComparison(zoneID: String, starts: [Int64]) throws -> MovieNightPollComparison {
+        let poll = try timePoll(zoneID: zoneID, starts: starts)
+        return try MovieNightPollComparison(poll: poll, ballots: [], members: [], ownID: nil)
+    }
+}

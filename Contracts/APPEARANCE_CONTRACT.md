@@ -101,6 +101,8 @@ Beide setzen Jahr, Datum, Bewertung, TMDb-Ersatzwert und Kompaktposter auf sicht
 
 ## Filmabende ab PR 06
 
+- Für [Terminabstimmungen](MOVIE_NIGHT_POLL_CONTRACT.md#terminzeiten-ab-abstimmungen-pr-01) gelten dieselben sechs Presets. Die Wahl bei einer Zeitumstellung verwendet die eingelassene Fläche und die Auswahlbuttons der Planung. Haken, Zeitversatz und ausgewählter Zustand bleiben ohne Farberkennung verständlich. Ein Wechsel des Presets erhält Fokus, Position, Eingaben und Vorkommen.
+
 - Beide Detailhosts und die Planungsseiten verwenden dieselben opaken Rollen für Karte, Einlass, Leiste und Auswahl. Auf Standardflächen bleiben Systemmaterialien und der deckende Zweig für Plain oder reduzierte Transparenz wirksam. Höherer Kontrast verstärkt die Konturen. Filme, Buttons und Eingabefelder behalten ihre Identität.
 - „Heute“ ist im gestalteten Raster unterstrichen und in der Agenda ausgeschrieben. Die Tagesauswahl hat eine eigene Kontur oder einen Haken. Ereignismarker behalten Kontrast zur jeweils sichtbaren Füllung. Teilnahme und erneuter Antwortbedarf verwenden eigene Wörter und Symbole. Abgelehnte, fehlende und gesperrte Werte bleiben unterscheidbar.
 - Die feste Gewinneranzeige und die bewegungsarme Bühne lesen dieselbe Auslosung. Roulette-Auswahlen bleiben [Filmfilter](MOVIE_NIGHT_SELECTION_FILTER_CONTRACT.md). Eine geänderte Darstellung löst weder [Terminänderungen](MOVIE_NIGHT_PLANNING_CONTRACT.md) noch [Stimmen oder eine Übernahme](MOVIE_NIGHT_POLL_CONTRACT.md) aus.

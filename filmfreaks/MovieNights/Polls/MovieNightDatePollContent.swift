@@ -28,23 +28,27 @@ nonisolated struct MovieNightDatePollContent: Codable, Equatable, Sendable {
     static let keys: Set<String> = ["schemaVersion", "kind", "contentRevision", "planningTimeZoneID", "options"]
 
     func validate() throws {
-        guard schemaVersion == 1, kind == "date", TimeZone(identifier: planningTimeZoneID) != nil,
-              options.count >= MovieNightPollLimits.minimumOptions,
+        guard schemaVersion == 1, kind == "date", TimeZone(identifier: planningTimeZoneID) != nil else {
+            throw MovieNightPollError.unreadable
+        }
+        guard options.count >= MovieNightPollLimits.minimumOptions,
               options.count <= MovieNightPollLimits.maximumOptions,
               Set(options.map(\.id)).count == options.count,
               Set(options.map(\.utcMinute)).count == options.count else {
-            throw MovieNightPollError.invalidInput("Eine Terminabstimmung benötigt zwei bis zwölf unterschiedliche Termine und eine gültige Planungszeitzone.")
+            throw MovieNightPollError.invalidInput("Eine Terminabstimmung benötigt zwei bis zwölf unterschiedliche Termine.")
         }
         for option in options {
             guard abs(Double(option.utcMinute)) <= 150_119_987_579_000 else { throw MovieNightPollError.unreadable }
         }
     }
 
+    static let expiredMessage = "Alle Termine müssen in der Zukunft liegen. Wähle für vergangene oder gerade beginnende Termine eine spätere Uhrzeit oder ein anderes Datum."
+
     func validatePublication(at now: Date) throws {
         try validate()
         guard now.timeIntervalSince1970.isFinite,
               options.allSatisfy({ $0.startDate > now }) else {
-            throw MovieNightPollError.invalidInput("Alle Termine müssen bei Veröffentlichung in der Zukunft liegen.")
+            throw MovieNightPollError.invalidInput(Self.expiredMessage)
         }
     }
 }

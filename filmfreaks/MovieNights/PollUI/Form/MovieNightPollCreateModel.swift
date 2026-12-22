@@ -25,14 +25,18 @@ final class MovieNightPollCreateModel: ObservableObject {
 
     init(authority: MovieNightPlanningAuthority, nights: MovieNightStore,
          makeAuthority: @escaping @MainActor () -> MovieNightPlanningAuthority,
-         planningTimeZoneID: String = TimeZone.current.identifier,
+         planningTimeZoneID: String = MovieNightPollLocalTime.defaultZoneID,
          now: @escaping @MainActor () -> Date = { Date() },
          perform: (@MainActor (MovieNightPollCommand, MovieNightPlanningAuthority) async -> MovieNightPollOutcome)? = nil) {
         openingAuthority = authority
         self.nights = nights
         self.makeAuthority = makeAuthority
         self.now = now
-        self.perform = perform ?? { command, authority in await nights.performPoll(command, authority: authority, now: now()) }
+        self.perform = perform ?? { command, authority in
+            // A retry can already have an on-disk receipt. Check the original request first,
+            // then use the live editor clock for any actual publication at the write boundary.
+            await nights.performPoll(command, authority: authority, now: command.requestedAt, publicationClock: now)
+        }
         initialTimeZoneID = planningTimeZoneID
         draft = MovieNightPollCreateDraft(planningTimeZoneID: planningTimeZoneID)
     }
@@ -46,7 +50,10 @@ final class MovieNightPollCreateModel: ObservableObject {
     var protectsDismissal: Bool { isSaving || hasChanges || needsStorageRetry }
     var canEdit: Bool { isCurrent && !isSaving && !isComplete && submission == nil && !isConflicted && !permissionWasDenied }
     var validationMessage: String? {
-        do { _ = try command(operationID: UUID()); return nil }
+        guard openingAuthority.actorID != nil, openingAuthority.context.groupId?.isEmpty == false else {
+            return MovieNightPollError.invalidContext.localizedDescription
+        }
+        do { _ = try draft.validatedContent(revision: contentRevision, at: now()); return nil }
         catch { return error.localizedDescription }
     }
     var canSave: Bool {
@@ -56,7 +63,10 @@ final class MovieNightPollCreateModel: ObservableObject {
 
     func edit(_ body: (inout MovieNightPollCreateDraft) -> Void) {
         guard canEdit else { return }
-        body(&draft)
+        var next = draft
+        body(&next)
+        next.prepareOptions()
+        draft = next
         message = nil
         outcome = nil
     }
@@ -70,14 +80,20 @@ final class MovieNightPollCreateModel: ObservableObject {
     }
 
     func save() async {
-        guard canSave else { return }
+        guard isCurrent, !isSaving, !isComplete, !isConflicted, !permissionWasDenied,
+              !Task.isCancelled else { return }
+        if !needsStorageRetry, let issue = validationMessage {
+            message = issue
+            return
+        }
         isSaving = true
         defer { isSaving = false }
         do {
             let command = try submission ?? self.command(operationID: UUID())
             submission = command
             let authority = makeAuthority()
-            guard isCurrent, authority.context == openingAuthority.context,
+            guard isCurrent, authority.isCurrent, authority.context == openingAuthority.context,
+                  authority.storeRevision == openingAuthority.storeRevision,
                   authority.profileActivationID == openingAuthority.profileActivationID,
                   authority.actorID == openingAuthority.actorID else {
                 outcome = .invalidContext
@@ -85,7 +101,7 @@ final class MovieNightPollCreateModel: ObservableObject {
                 return
             }
             let result = await perform(command, authority)
-            guard isCurrent, !Task.isCancelled else {
+            guard isCurrent, authority.contextIsCurrent, !Task.isCancelled else {
                 message = MovieNightPollOutcome.invalidContext.message
                 return
             }
@@ -95,6 +111,10 @@ final class MovieNightPollCreateModel: ObservableObject {
             case .confirmed, .acceptedPendingSync: isComplete = true
             case .storageFailure:
                 message = "\(result.message) Deine Eingaben bleiben erhalten. Mit Speicherung prüfen wird derselbe Auftrag geprüft. Schließen nimmt möglicherweise bereits gespeicherte Arbeit nicht zurück."
+            case .conflict(let reason) where reason == MovieNightDatePollContent.expiredMessage:
+                // The disk transaction found no receipt and refused a new publication.
+                // Keep all input, allowing correction without retrying an expired command.
+                submission = nil
             case .conflict:
                 isConflicted = true
                 message = "\(result.message) Prüfe nach dem Schließen die Abstimmungsliste. Es wird keine zweite Abstimmung angelegt."

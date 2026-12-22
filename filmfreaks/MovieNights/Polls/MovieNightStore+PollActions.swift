@@ -4,7 +4,8 @@ extension MovieNightStore {
     /// PR 5 consumes this command boundary; no surface, event, activity, movie or
     /// rating is created here. The original authority is never recaptured.
     func performPoll(_ original: MovieNightPollCommand, authority: MovieNightPlanningAuthority,
-                     now: Date? = nil) async -> MovieNightPollOutcome {
+                     now: Date? = nil,
+                     publicationClock: (@MainActor () -> Date)? = nil) async -> MovieNightPollOutcome {
         var source: MovieNightPollSourceLease?
         do {
             let command = try original.canonicalized()
@@ -38,9 +39,12 @@ extension MovieNightStore {
                     guard authority.isCurrent, !Task.isCancelled else { throw MovieNightPollError.invalidContext }
                     guard lease.isCurrent else { throw MovieNightPollError.conflict }
                     try self.validatePollCommand(command, actorID: actor, now: now ?? .now)
+                    // Re-sample after access verification and the prior write. commitPoll checks
+                    // an exact receipt first, then validates fresh/retried writes with this time.
+                    let publicationTime = publicationClock?() ?? now
                     return .success(try await self.persistence.commitPoll(command, actorID: actor,
                         activationID: authority.context.activationID, profileActivationID: authority.profileActivationID,
-                        cloudPending: pending, permit: authority.permit, now: now))
+                        cloudPending: pending, permit: authority.permit, now: publicationTime))
                 } catch { return .failure(error) }
             }
             persistenceTask = Task { _ = await operation.value }

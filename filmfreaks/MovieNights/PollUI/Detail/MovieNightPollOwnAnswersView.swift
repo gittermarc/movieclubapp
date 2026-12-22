@@ -4,6 +4,7 @@ struct MovieNightPollOwnAnswersView: View {
     @MovieNightTheme private var theme
     @ObservedObject var model: MovieNightPollBallotModel
     let content: MovieNightDatePollContent
+    let times: MovieNightPollTimes
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -11,9 +12,9 @@ struct MovieNightPollOwnAnswersView: View {
             Text("Du kannst einzelne Termine beantworten und die übrigen offen lassen. Mit Offen nimmst du die Antwort für diesen Termin zurück. Erst Antworten speichern übernimmt deine Auswahl.")
                 .font(.callout).foregroundStyle(theme.metadata)
             ForEach(content.options) { option in
+                let time = times.label(for: option)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(MovieNightPollComparison.dateLabel(option))
-                        .font(.headline).fixedSize(horizontal: false, vertical: true)
+                    MovieNightPollTimeText(time: time).font(.headline)
                     Menu {
                         choice(nil, optionID: option.id)
                         choice(.yes, optionID: option.id)
@@ -27,7 +28,7 @@ struct MovieNightPollOwnAnswersView: View {
                     }
                     .buttonStyle(.bordered)
                     .disabled(!model.canEdit)
-                    .accessibilityLabel("Meine Antwort für \(option.startDate.formatted(date: .complete, time: .shortened))")
+                    .accessibilityLabel("Meine Antwort für \(time.accessibilityLabel)")
                     .accessibilityValue(MovieNightPollComparison.label(model.answers[option.id]))
                     .accessibilityIdentifier("movieNight.poll.answer.\(option.id.uuidString)")
                 }

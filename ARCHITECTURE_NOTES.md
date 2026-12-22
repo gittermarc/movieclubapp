@@ -1,5 +1,12 @@
 # ARCHITECTURE_NOTES.md
 
+## Abstimmungen · PR 01/13 · 22.12.2026
+
+- `MovieNightPollLocalTime` prüft die gregorianischen Komponenten und bestimmt die zulässigen Zeitpunkte pro Ortsminute. `MovieNightPollOptionDraft` liest den Text und hält das Ergebnis nur für dieselben Eingaben und dieselbe Zone im Entwurf. Die Wahl des Vorkommens gehört zur einzelnen Zeile. Der Datumswechsel des Geräts ändert keinen Vorschlag.
+- Die Modelluhr aus `MovieNightPollListView.pollNow` gilt auch nach der Zugangsprüfung und dem vorherigen Speichervorgang. `performPoll` prüft beim Erstellen zunächst den Originalauftrag und liest die Uhr direkt vor dem Aufruf von `commitPoll` erneut. Dessen synchroner Abschnitt erkennt zuerst einen identischen Speicherbeleg. Bei fehlendem Beleg prüft er die Zukunft aller Optionen mit dem frischen Zeitpunkt. Der Aufrufer kann weiterhin eine feste Testzeit übergeben.
+- `MovieNightPollTimes` bereitet Beschriftungen je Option für alle Mitglieder vor. Maßgeblich sind Options-ID, UTC-Minute und die unveränderte Zone aus dem Inhalt. Für eine gebundene Wahl liefert `plan.baseline` den Ursprung. Standardwerte neuer Entwürfe gelangen nie in den Leseweg. Zeitangaben und VoiceOver verwenden `MovieNightPollTimeLabel` mit der Gerätezone aus der SwiftUI-Umgebung.
+- Die [fachlichen Zeitregeln](Contracts/MOVIE_NIGHT_POLL_CONTRACT.md#terminzeiten-ab-abstimmungen-pr-01) lassen die bestehenden Zuständigkeiten für Speicherung, Gruppenaktivierung, Fensterwechsel, Kalender und Erinnerungen unverändert.
+
 ## Darstellung · PR 12/12 · 22.12.2026
 
 Die Ansage für das kombinierte Club-Ziel entsteht in `ClubHomeNightText.actionLabel` aus demselben Snapshot wie der sichtbare Inhalt. [PR 12](PR_NOTES/TMC_THEMES_PR12.md) prüft den gemeinsamen `DisplaySettings`-Besitz über zwei Hosts. Pfade, Bewertungsauftrag und Export bleiben fenstergebunden. Beobachter für aufgelöste Palette und Bewertungsrevision sind auf die isolierte UI-Testszene begrenzt.

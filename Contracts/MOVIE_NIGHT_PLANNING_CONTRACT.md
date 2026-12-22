@@ -675,6 +675,8 @@ gemeinsame Einstimmigkeitsregel dieselbe unveränderte UI-Erwartung prüft. Es g
 keine automatische Livefreigabe aufgrund von `useCloud: false` oder DEBUG.
 ## TMC-PLANUNG-PR 06/12 – Festlegung eines Abstimmungsergebnisses
 
+Die [Planungszone einer Terminabstimmung](MOVIE_NIGHT_POLL_CONTRACT.md#terminzeiten-ab-abstimmungen-pr-01) bestimmt die Beschriftung bis zur gebundenen Wahl und ihrer Auswertung. Der entstehende Abend erhält den exakten Zeitpunkt der gewählten UTC-Minute. Eine abweichende Geräteanzeige erzeugt keine Verschiebung, keine neue Revision und keinen Antwortbedarf.
+
 Die Ergebnisübernahme erstellt genau das vorreservierte Event mit bestehendem
 scheduled-Raw-Value und explizitem PR-03-Festlegungsfakt. Sie erzeugt keine
 Teilnahmeantworten, auch nicht für den Ersteller; Passt/Vielleicht bleiben

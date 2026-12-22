@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 
 final class AcceptancePlanningUITests: AcceptanceJourneyUITestCase {
@@ -15,6 +16,9 @@ final class AcceptancePlanningUITests: AcceptanceJourneyUITestCase {
         let option = app.buttons["movieNight.poll.finalize.option.\(acceptanceDateOptionID)"]
         reveal(option, in: app)
         XCTAssertTrue(option.isEnabled)
+        // This older fixture was explicitly planned in UTC. In Berlin the
+        // same instant is already the following day.
+        XCTAssertTrue(option.label.contains("Freitag, 18.10.2030, 22:30 Uhr"))
         option.tap()
         let confirm = app.buttons["movieNight.poll.finalize.confirm"]
         reveal(confirm, in: app)
@@ -41,6 +45,9 @@ final class AcceptancePlanningUITests: AcceptanceJourneyUITestCase {
         reveal(row, in: app)
         row.tap()
         XCTAssertFalse(app.buttons["movieNight.poll.finalize.open"].exists)
+        let selected = app.descendants(matching: .any).matching(identifier: "movieNight.poll.result.time").firstMatch
+        XCTAssertTrue(selected.waitForExistence(timeout: 5))
+        XCTAssertTrue(selected.label.contains("Freitag, 18.10.2030, 22:30 Uhr"))
         let result = app.buttons["movieNight.poll.result.open"]
         reveal(result, in: app)
         result.tap()

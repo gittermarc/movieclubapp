@@ -3,6 +3,7 @@ internal import SwiftUI
 
 /// Always renders the claim's frozen counts, never today's mutable ballots.
 struct MovieNightPollFrozenResultView: View {
+    @Environment(\.timeZone) private var deviceTimeZone
     let plan: MovieNightPollFinalizationPlan
     let isResolved: Bool
     let canOpen: Bool
@@ -10,16 +11,18 @@ struct MovieNightPollFrozenResultView: View {
     var onResume: (() -> Void)? = nil
 
     var body: some View {
+        let times = MovieNightPollTimes(plan: plan, deviceTimeZone: deviceTimeZone)
         VStack(alignment: .leading, spacing: 12) {
             Label(isResolved ? "Abstimmung ausgewertet" : "Ergebnis verbindlich gewählt",
                 systemImage: isResolved ? "calendar.badge.checkmark" : "arrow.triangle.2.circlepath")
                 .font(.title3.bold()).accessibilityAddTraits(.isHeader)
-            if let selected = plan.evaluation?.options.first(where: { $0.option.id == plan.selectedOptionID }) {
-                Text(MovieNightPollComparison.dateLabel(selected.option)).font(.headline)
+            if let selected = plan.selectedDateOption {
+                MovieNightPollTimeText(time: times.label(for: selected)).font(.headline)
+                    .accessibilityIdentifier("movieNight.poll.result.time")
             }
             Text("Die Mitglieder antworten für diesen Abend erneut. Terminpräferenzen wurden nicht als Zusagen übernommen.")
                 .font(.callout)
-            MovieNightPollFinalizationSnapshotView(plan: plan)
+            MovieNightPollFinalizationSnapshotView(plan: plan, times: times)
             if canOpen {
                 Button("Entstandenen Filmabend öffnen", systemImage: "calendar") { onOpen() }
                     .appearancePrimaryAction().frame(minHeight: 44)

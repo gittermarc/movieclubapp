@@ -4,6 +4,88 @@ import Testing
 
 @MainActor
 struct MovieNightPollFormModelTests {
+    @Test func defaultAndExplicitZonesStartCleanAndOnlyWallTimeEditsResetAnOccurrence() async throws {
+        try await withPlanningFixture { f in
+            let model = MovieNightPollCreateModel(authority: f.planningAuthority(), nights: f.nights,
+                makeAuthority: { f.planningAuthority() }, now: { PollTestSupport.now })
+            let utc = MovieNightPollCreateModel(authority: f.planningAuthority(), nights: f.nights,
+                makeAuthority: { f.planningAuthority() }, planningTimeZoneID: "UTC", now: { PollTestSupport.now })
+            #expect(model.draft.planningTimeZoneID == "Europe/Berlin" && utc.draft.planningTimeZoneID == "UTC")
+            #expect(!model.hasChanges && !model.protectsDismissal && !utc.hasChanges && !utc.protectsDismissal)
+            fill(model)
+            model.edit {
+                $0.options[0].dateText = "31.10.2027"
+                $0.options[0].timeText = "02:30"
+            }
+            #expect(!model.canSave)
+            model.edit { $0.options[0].occurrence = .last }
+            model.edit { $0.note = "Zeitumstellung" }
+            #expect(model.canSave && model.draft.options[0].occurrence == .last)
+            model.edit { $0.options[0].timeText = "02:31" }
+            #expect(!model.canSave && model.draft.options[0].occurrence == nil)
+            model.edit { $0.options[0].occurrence = .first }
+            #expect(model.canSave)
+            await model.save()
+            let disk = try await f.local.loadConfirmed()
+            let poll = try #require(disk.pollsByGroup[f.group]?.first)
+            let content = try poll.dateContent()
+            #expect(content.planningTimeZoneID == "Europe/Berlin")
+            #expect(content.options.first?.utcMinute == 30_415_711)
+        }
+    }
+
+    @Test func expirationDuringAccessVerificationRejectsTheWriteAndAllowsCorrection() async throws {
+        try await withPlanningFixture { f in
+            let clock = AcceptanceJourneyClock()
+            let model = MovieNightPollCreateModel(authority: f.planningAuthority(), nights: f.nights,
+                makeAuthority: { f.planningAuthority() }, now: { clock.now })
+            fill(model)
+            let draft = model.draft
+            let first = try draft.options[0].resolved(in: draft.planningTimeZoneID)
+            clock.now = first.startDate.addingTimeInterval(-1)
+            #expect(model.canSave)
+            let gate = SnapshotBuildTestGate()
+            f.control.accessGate = gate
+            let save = Task { await model.save() }
+            try await dataSafetyEventually("Die Zulassung muss auf die Freigabe warten.") { gate.isHolding }
+            clock.now = first.startDate
+            gate.release()
+            await save.value
+            f.control.accessGate = nil
+            let disk = try await f.local.loadConfirmed()
+            #expect(disk.pollRecords.isEmpty)
+            #expect(disk.pollsByGroup[f.group]?.isEmpty ?? true)
+            #expect(model.canEdit && !model.canSave && model.submission == nil)
+            #expect(model.message?.contains("Zukunft") == true && model.draft == draft)
+            model.edit { $0.options[0].timeText = "19:31" }
+            #expect(model.canSave)
+            await model.save()
+            let saved = try await f.local.loadConfirmed()
+            #expect(model.isComplete && saved.pollRecords.count == 1)
+            #expect(saved.pollRecords.first?.pollID == model.pollID)
+        }
+    }
+
+    @Test func readBackRetryAfterExpiryConfirmsTheExactOriginalReceipt() async throws {
+        try await withPlanningFixture { f in
+            let clock = AcceptanceJourneyClock()
+            let model = MovieNightPollCreateModel(authority: f.planningAuthority(), nights: f.nights,
+                makeAuthority: { f.planningAuthority() }, now: { clock.now })
+            fill(model)
+            f.files.failWrite("movieNights.json", readBack: true)
+            await model.save()
+            let command = try #require(model.submission)
+            let content = try command.targetPoll.dateContent()
+            clock.now = content.options[0].startDate
+            #expect(model.needsStorageRetry && model.canSave && !model.canEdit)
+            await model.save()
+            let disk = try await f.local.loadConfirmed()
+            #expect(model.isComplete && model.submission == command)
+            #expect(disk.pollRecords.count == 1 && disk.pollRecords.first?.command == command)
+            #expect(disk.pollsByGroup[f.group]?.count == 1)
+        }
+    }
+
     @Test func emptyAndAbandonedCreationNeverWriteAndAConfirmedCreationCannotBeRepeated() async throws {
         try await withPlanningFixture { f in
             let model = createModel(f)

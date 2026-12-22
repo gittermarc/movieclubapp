@@ -4,14 +4,17 @@ internal import SwiftUI
 struct MovieNightPollFinalizationSnapshotView: View {
     @MovieNightTheme private var theme
     let plan: MovieNightPollFinalizationPlan
+    let times: MovieNightPollTimes
 
     var body: some View {
+        let requested = times.timestamp(plan.requestedAt)
         VStack(alignment: .leading, spacing: 12) {
-            Text("Festgehaltener Stimmenstand vom \(plan.requestedAt.formatted(date: .abbreviated, time: .shortened)). Später eingegangene Stimmen verändern diese Auswertung nicht.")
+            Text("Festgehaltener Stimmenstand vom \(requested.text). Später eingegangene Stimmen verändern diese Auswertung nicht.")
                 .font(.callout).foregroundStyle(theme.metadata)
+                .accessibilityLabel("Festgehaltener Stimmenstand vom \(requested.accessibilityLabel). Später eingegangene Stimmen verändern diese Auswertung nicht.")
             ForEach(plan.evaluation?.options ?? [], id: \.option.id) { count in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(MovieNightPollComparison.dateLabel(count.option)).font(.subheadline.bold())
+                    MovieNightPollTimeText(time: times.label(for: count.option)).font(.subheadline.bold())
                     Text(MovieNightPollComparison.summary(count)).font(.callout)
                     Text(count.isTied ? "Rang \(count.rank) · Gleichstand" : "Rang \(count.rank)")
                         .font(.caption).foregroundStyle(theme.metadata)

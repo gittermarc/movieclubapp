@@ -3,6 +3,7 @@ internal import SwiftUI
 struct MovieNightPollComparisonView: View {
     @MovieNightTheme private var theme
     let comparison: MovieNightPollComparison
+    let times: MovieNightPollTimes
     let now: Date
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -52,7 +53,7 @@ struct MovieNightPollComparisonView: View {
                     ForEach(orderedOptions) { option in
                         Text(MovieNightPollComparison.label(comparison.decision(memberID: member.id, optionID: option.id)))
                             .frame(width: 160, alignment: .leading).frame(minHeight: 44, alignment: .leading)
-                            .accessibilityLabel("\(member.name), \(dateText(option)): \(MovieNightPollComparison.label(comparison.decision(memberID: member.id, optionID: option.id)))")
+                            .accessibilityLabel(memberLabel(member, option: option))
                     }
                 }
             }
@@ -73,7 +74,8 @@ struct MovieNightPollComparisonView: View {
                                 .foregroundStyle(theme.metadata)
                         }
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .accessibilityElement(children: .combine)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(memberLabel(member, option: option))
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -86,9 +88,9 @@ struct MovieNightPollComparisonView: View {
 
     private func dateLabel(_ option: MovieNightPollDateOption) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(dateText(option)).font(.headline).fixedSize(horizontal: false, vertical: true)
+            MovieNightPollTimeText(time: times.label(for: option)).font(.headline)
                 .foregroundStyle(theme.palette?.accent ?? .primary)
-            if option.startDate < now { Text("Inzwischen vergangen").font(.caption).foregroundStyle(theme.metadata) }
+            if option.startDate <= now { Text("Inzwischen vergangen").font(.caption).foregroundStyle(theme.metadata) }
         }
     }
 
@@ -102,7 +104,8 @@ struct MovieNightPollComparisonView: View {
         }
     }
 
-    private func dateText(_ option: MovieNightPollDateOption) -> String {
-        MovieNightPollComparison.dateLabel(option)
+    private func memberLabel(_ member: User, option: MovieNightPollDateOption) -> String {
+        let decision = comparison.decision(memberID: member.id, optionID: option.id)
+        return "\(member.name), \(times.label(for: option).accessibilityLabel): \(MovieNightPollComparison.label(decision))"
     }
 }

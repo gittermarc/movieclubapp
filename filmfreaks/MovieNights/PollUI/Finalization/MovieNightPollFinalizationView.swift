@@ -7,6 +7,7 @@ struct MovieNightPollFinalizationView: View {
     @EnvironmentObject private var displaySettings: DisplaySettings
     @EnvironmentObject private var groups: CloudKitGroupStore
     @Environment(\.appRefreshAction) private var refresh
+    @Environment(\.timeZone) private var deviceTimeZone
     @State private var showsConfirmation = false
     @State private var showsDiscard = false
     @State private var showsRetire = false
@@ -37,16 +38,20 @@ struct MovieNightPollFinalizationView: View {
                     Text("Unveränderlicher Übernahmeauftrag").font(.headline)
                     Text("Die Terminwahl dieses Auftrags bleibt fest. Eine verbindliche Cloudannahme wird erst nach erfolgreicher Prüfung bestätigt.")
                         .font(.callout)
-                    MovieNightPollFinalizationSnapshotView(plan: plan)
+                    MovieNightPollFinalizationSnapshotView(plan: plan,
+                        times: MovieNightPollTimes(plan: plan, deviceTimeZone: deviceTimeZone))
                 } else if let comparison = model.comparison {
-                    Text("Angezeigter gespeicherter Stimmenstand · Ansicht vom \(model.readAt.formatted(date: .abbreviated, time: .shortened))")
+                    let times = comparison.times(in: deviceTimeZone)
+                    let readTime = times.timestamp(model.readAt)
+                    Text("Angezeigter gespeicherter Stimmenstand · Ansicht vom \(readTime.text)")
                         .font(.subheadline.bold())
+                        .accessibilityLabel("Gespeicherter Stimmenstand. Ansicht vom \(readTime.accessibilityLabel)")
                     if model.nights.useCloud {
                         Text("Zum verbindlichen Festlegen wird die Abstimmung erneut aus iCloud gelesen. Ein ungeklärter Cloudstand kann nicht als fertige Festlegung bestätigt werden.")
                             .font(.callout).foregroundStyle(theme.metadata)
                     }
-                    MovieNightPollComparisonView(comparison: comparison, now: model.now())
-                    options(comparison)
+                    MovieNightPollComparisonView(comparison: comparison, times: times, now: model.now())
+                    options(comparison, times: times)
                 }
                 if model.submission == nil {
                     Button("Stimmenstand neu laden", systemImage: "arrow.clockwise") {
@@ -91,8 +96,9 @@ struct MovieNightPollFinalizationView: View {
             Button("Diesen Termin festlegen") { Task { await model.save() } }
             Button("Auswahl prüfen", role: .cancel) { model.cancelConfirmation() }
         } message: {
-            if let option = model.selectedOption {
-                Text("\(MovieNightPollComparison.dateLabel(option))\nEs entsteht ein festgelegter Filmabend. Die Mitglieder antworten für diesen Abend erneut.")
+            if let plan = model.submission, let option = plan.selectedDateOption {
+                let time = MovieNightPollTimes(plan: plan, deviceTimeZone: deviceTimeZone).label(for: option)
+                Text("\(time.text)\nEs entsteht ein festgelegter Filmabend. Die Mitglieder antworten für diesen Abend erneut.")
             }
         }
         .confirmationDialog("Ansicht schließen?", isPresented: $showsDiscard, titleVisibility: .visible) {
@@ -123,18 +129,21 @@ struct MovieNightPollFinalizationView: View {
         return model.isCurrent
     }
 
-    private func options(_ comparison: MovieNightPollComparison) -> some View {
+    private func options(_ comparison: MovieNightPollComparison, times: MovieNightPollTimes) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Meine bewusste Terminwahl").font(.title3.bold())
             ForEach(comparison.content.options) { option in
+                let time = times.label(for: option)
                 VStack(alignment: .leading, spacing: 4) {
                     Button { model.select(option.id) } label: {
-                        Label(MovieNightPollComparison.dateLabel(option),
+                        Label(time.text,
                             systemImage: model.selectedOptionID == option.id ? "checkmark.circle.fill" : "circle")
+                            .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
                     .movieNightChoiceButton(model.selectedOptionID == option.id, standardTint: displaySettings.tintColor)
                     .disabled(!model.canSelect || option.startDate <= model.now())
+                    .accessibilityLabel(time.accessibilityLabel)
                     .accessibilityValue(model.selectedOptionID == option.id ? "Ausgewählt" : "Nicht ausgewählt")
                     .accessibilityIdentifier("movieNight.poll.finalize.option.\(option.id.uuidString)")
                     if option.startDate <= model.now() {

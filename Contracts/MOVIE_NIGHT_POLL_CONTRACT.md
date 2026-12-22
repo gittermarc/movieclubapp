@@ -1,5 +1,17 @@
 # Gemeinsame Termin- und Filmabstimmungen – TMC-PLANUNG-PR 04–12/12
 
+## Terminzeiten ab Abstimmungen PR 01
+
+Diese Regeln gelten für neue und bereits veröffentlichte Terminabstimmungen, einschließlich ihrer Ergebnisansicht. Die [Entwürfe](../PR_NOTES/TMC_ABSTIMMUNGEN_DESIGN/TMC-Abstimmungen.pdf) zeigen den späteren Kalender. In diesem Schritt bleiben die Eingabezeilen bestehen.
+
+1. Die produktive Voreinstellung für neue Umfragen ist `Europe/Berlin`. Der Nutzer gibt Datum und Uhrzeit ein. Eine explizit injizierte Zone gilt auch für die Erkennung eines unveränderten Entwurfs. Veröffentlichte Inhalte behalten `planningTimeZoneID`, Options-IDs und `utcMinute`.
+2. Jahr, Monat, Tag, Stunde und Minute durchlaufen die gregorianische Prüfung mit Rückvergleich. Die Suche verwendet `.strict` sowie `.first` und `.last`. Ein ungültiger Tag oder eine Zeitlücke verlangt Korrektur. Bei einer Rückstellung werden die beiden möglichen Zeitpunkte mit tatsächlichem UTC-Versatz gezeigt. Änderungen an Datum, Uhrzeit oder Planungszone löschen die zugehörige Wahl, Änderungen an Titel oder Darstellung erhalten sie. Zwei verschiedene UTC-Minuten derselben Ortszeit sind zulässig.
+3. Das Formular und die Annahme prüfen dieselben Grenzen von zwei bis zwölf unterschiedlichen künftigen Minuten. Gleichheit mit der Uhr genügt nicht. Nach Zugangsprüfung und vorausgehendem Schreibvorgang wird die injizierte Uhr unmittelbar vor der Übergabe an die Speicherung erneut gelesen. Ein identischer bereits geschriebener Beleg bestätigt den ursprünglichen Auftrag auch nach Ablauf. Ohne Beleg sperrt ein verstrichener Termin die Anlage und der Entwurf bleibt korrigierbar.
+4. Vorschau, eigene und gespeicherte Antworten, Karten, Matrix, Auswahl, Bestätigung und festgehaltene Auswertung verwenden die tatsächliche Planungszone. Das Datum enthält deutschen Wochentag und vierstelliges Jahr, die Uhrzeit Stunden und Minuten im 24-Stunden-Format. VoiceOver erhält den vollständigen Wochentag. Nur bei abweichender Ortszeit folgt „Bei dir“ mit eigenem Datum. Wiederholte Stunden werden in jeder betroffenen Anzeige über ihren Zeitversatz unterschieden.
+5. Die gebundene Wahl bezieht sich auf den unveränderlichen Originalpoll im Plan. Bei einem isoliert bekannten Zeitpunkt ohne belegbare Herkunft ist allein eine als Gerätezeit bezeichnete Anzeige zulässig. Eine beschädigte oder unbekannte Nutzlast bleibt geschützt. Es gibt keine automatische Reparatur oder Zuweisung der Berliner Zone an alte Daten.
+
+Die [Prüfungen](../PR_NOTES/TMC_ABSTIMMUNGEN_PR01.md) ergänzen die nachstehenden Regeln für Berechtigungen, lokale Annahme, Wiederholung, Synchronisierung und Ergebnisübernahme.
+
 ## PR 12/12 – Streamingfilter nur vor ausdrücklicher Kandidatenwahl
 
 Die PR-10-Quellpicker neuer Filmabstimmungen verwenden nun die gemeinsame
@@ -462,15 +474,13 @@ zentralen Refresh an. Keine Repositoryaufrufe aus Zellen oder onAppear.
 | Fremder eigener Ballot / Informationskonflikt | Lokale Eingabe unverändert halten; aktuellen gespeicherten Stand zeigen, Baseline nur ausdrücklich prüfen; keine Union und kein automatisches Rebase |
 | Kontextwechsel / bestätigter Rechteverlust | Ursprüngliche Sitzung für neue Mutationen sperren; zurückkehrendes A erneuert sie nicht |
 
-Erstellung beginnt mit zwei leeren Datum-/Uhrzeilen, ohne veröffentlichbare
-Date.now-Defaults. Zwei bis zwölf Optionen sind vor Veröffentlichung hinzufügbar
-und entfernbar. Titel 1–80 und Notiz bis 1000 Zeichen werden nicht gekürzt.
-TT.MM.JJJJ und HH:mm werden strikt in der angegebenen Planungszeitzone aufgelöst.
-Kalendernormalisierung darf keine ungültigen Tage/Frühlingslücken verschieben;
-bei wiederholter Winterzeit muss ausdrücklich erstes/zweites Vorkommen gewählt
-werden. Duplikate sind gleiche UTC-Zeitpunkte. Vorschau nennt Wochentag, Datum,
-Uhrzeit und Zone; abweichende Geräteanzeigezone wird erklärt. Publication nutzt
-unverändert die PR-04-Validierung und deren erneute aktuelle Uhr an der Diskgrenze.
+Erstellung beginnt mit zwei leeren Datum-/Uhrzeilen, ohne vorgegebenen Termin
+oder Abfrage der Zeitzone. Bis PR 02 bleiben TT.MM.JJJJ und HH:mm erhalten.
+Neue Vorschläge gelten in deutscher Ortszeit (`Europe/Berlin`). Vor Veröffentlichung
+sind zwei bis zwölf Optionen möglich. Titel mit 1–80 und Notiz mit bis zu
+1000 Zeichen werden vollständig übernommen. Für strikte Zeitprüfung, Vorschau,
+Zeitumstellung und erneute Prüfung bei der Annahme gelten die
+[Terminzeiten ab Abstimmungen PR 01](#terminzeiten-ab-abstimmungen-pr-01).
 
 Eigene Ballots behalten originale Poll-/Ballotbaseline und Aktivierung. Jede
 Option bietet Passt, Vielleicht, Passt nicht und Offen mit mindestens 44 Punkten.
@@ -548,8 +558,8 @@ nur aus Leerraum bestehende Titel sind ungültig. Date-Inhalt Schema 1 benennt
 den Typ date, contentRevision und planningTimeZoneID. Jede Option besitzt eigene
 UUID und utcMinute, eine ganze Unixminute in UTC; start ist genau dieser
 Zeitpunkt. Veröffentlichung verlangt verschiedene IDs und Zeitpunkte in der
-Zukunft sowie eine gültige IANA-Zeitzone. Produktionsannahme prüft die aktuelle
-Uhr erneut an der synchronen Diskgrenze. Tests können eine feste Uhr injizieren.
+Zukunft sowie eine gültige IANA-Zeitzone. Die synchrone Annahme prüft jede
+neue Veröffentlichung mit der unmittelbar vor dem Aufruf erfassten Uhrzeit. Tests können eine feste Uhr injizieren.
 Nicht minutengenaue Date-Eingaben werden abgewiesen, nicht gerundet. Die Zeitzone
 beschreibt die ursprüngliche Planung, nicht eine lokale 24-Stunden-Rechnung.
 Auch zwei gleich angezeigte Uhrzeiten beim Winterzeitwechsel bleiben durch

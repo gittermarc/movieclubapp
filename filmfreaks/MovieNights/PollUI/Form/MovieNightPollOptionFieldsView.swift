@@ -3,6 +3,7 @@ internal import SwiftUI
 
 struct MovieNightPollOptionFieldsView: View {
     @MovieNightTheme private var theme
+    @Environment(\.timeZone) private var deviceTimeZone
     @Binding var option: MovieNightPollOptionDraft
     let number: Int
     let planningTimeZoneID: String
@@ -29,31 +30,61 @@ struct MovieNightPollOptionFieldsView: View {
                     .accessibilityLabel("Uhrzeit für Termin \(number), Stunde Doppelpunkt Minute")
                     .accessibilityIdentifier("movieNight.poll.option.\(number).time")
             }
-            if (try? option.candidates(in: planningTimeZoneID).count) == 2 {
-                Text("Diese Uhrzeit gibt es beim Wechsel auf Winterzeit zweimal. Wähle den gemeinten Zeitpunkt.")
-                    .font(.callout)
-                Picker("Zeitpunkt beim Winterzeitwechsel", selection: $option.occurrence) {
-                    Text("Bitte wählen").tag(Optional<MovieNightPollTimeOccurrence>.none)
-                    Text("Erstes Mal").tag(Optional(MovieNightPollTimeOccurrence.first))
-                    Text("Zweites Mal").tag(Optional(MovieNightPollTimeOccurrence.last))
-                }
-                .pickerStyle(.menu).frame(minHeight: 44)
-                .accessibilityIdentifier("movieNight.poll.option.\(number).occurrence")
+            if !option.dateText.isEmpty || !option.timeText.isEmpty {
+                feedback
             }
-            if let preview = try? option.preview(in: planningTimeZoneID) {
-                Label(preview, systemImage: "calendar").font(.callout)
-                    .foregroundStyle(theme.palette?.accent ?? .primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("movieNight.poll.option.\(number).preview")
-            } else if !option.dateText.isEmpty || !option.timeText.isEmpty {
-                Text(optionIssue).font(.callout).fixedSize(horizontal: false, vertical: true)
+            Button(role: .destructive, action: onRemove) {
+                Text("Termin entfernen").frame(minHeight: 44)
             }
-            Button("Termin entfernen", role: .destructive, action: onRemove)
-                .frame(minHeight: 44).disabled(!canRemove)
-                .accessibilityIdentifier("movieNight.poll.option.\(number).remove")
+            .disabled(!canRemove)
+            .accessibilityLabel("Termin \(number) entfernen")
+            .accessibilityIdentifier("movieNight.poll.option.\(number).remove")
         }
         .padding(displaySettings.metrics.cardPadding)
         .movieNightCardSurface()
+    }
+
+    @ViewBuilder private var feedback: some View {
+        let dates = try? option.candidates(in: planningTimeZoneID)
+        if let dates, dates.count == 2, let zone = TimeZone(identifier: planningTimeZoneID) {
+            let minutes = Int(dates[1].timeIntervalSince(dates[0]) / 60)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Die Uhr wird um \(minutes) Minuten zurückgestellt. Diese Uhrzeit kommt zweimal vor. Wähle den gemeinten Zeitpunkt.")
+                    .font(.callout).fixedSize(horizontal: false, vertical: true)
+                occurrenceButton(.first, date: dates[0], zone: zone)
+                occurrenceButton(.last, date: dates[1], zone: zone)
+            }
+            .padding(12).movieNightInsetSurface()
+        }
+        if let preview = try? option.previewLabel(in: planningTimeZoneID, deviceTimeZone: deviceTimeZone) {
+            MovieNightPollTimeText(time: preview)
+                .font(.callout).foregroundStyle(theme.palette?.accent ?? .primary)
+                .accessibilityIdentifier("movieNight.poll.option.\(number).preview")
+        } else if dates?.count != 2 {
+            Text(optionIssue).font(.callout).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("movieNight.poll.option.\(number).issue")
+        }
+    }
+
+    private func occurrenceButton(_ occurrence: MovieNightPollTimeOccurrence, date: Date, zone: TimeZone) -> some View {
+        let selected = option.occurrence == occurrence
+        let offset = MovieNightPollTimeLabel.offset(for: date, in: zone)
+        let moment = occurrence == .first ? "vor der Umstellung" : "nach der Umstellung"
+        let title = "\(occurrence.title) · \(moment) (\(offset))"
+        return Button {
+            guard let current = try? option.candidates(in: planningTimeZoneID), current.count == 2,
+                  current[occurrence == .first ? 0 : 1] == date else { return }
+            option.occurrence = occurrence
+        } label: {
+            Label(title, systemImage: selected ? "checkmark.circle.fill" : "circle")
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .movieNightChoiceButton(selected, standardTint: displaySettings.tintColor)
+        .accessibilityLabel("Termin \(number), \(option.timeText) Uhr, \(title)")
+        .accessibilityIdentifier("movieNight.poll.option.\(number).occurrence.\(occurrence.rawValue)")
     }
 
     private var optionIssue: String {
